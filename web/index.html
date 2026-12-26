@@ -261,6 +261,55 @@ select option { background: #0f172a; color: #f1f5ff; }
 .help-log-bar input[type=text] { flex: 1; min-width: 150px; padding: 7px 11px; font-size: .86em; }
 .help-log { max-height: 360px; overflow: auto; margin: 0; font-size: .78em; line-height: 1.45; }
 
+/* Plug & Play Download UX */
+.url-row { display: flex; gap: 8px; align-items: stretch; }
+.url-row textarea { flex: 1; min-width: 0; }
+.url-row .paste-btn { flex: none; padding: 0 16px; border-radius: 12px; }
+.link-preview {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+  margin-top: 8px; padding: 8px 12px; border-radius: 12px; font-size: .84em;
+  background: rgba(56, 189, 248, .12); border: 1px solid rgba(56, 189, 248, .3); color: #bae6fd;
+}
+.link-preview.warn { background: rgba(251, 191, 36, .12); border-color: rgba(251, 191, 36, .35); color: #fde68a; }
+.link-preview.ok { background: rgba(52, 211, 153, .12); border-color: rgba(52, 211, 153, .35); color: #a7f3d0; }
+.link-chip-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 8px; }
+.link-chip {
+  border: 1px solid var(--line); background: rgba(255, 255, 255, .04); color: var(--ink-dim);
+  font: inherit; font-size: .8em; font-weight: 600; padding: 4px 10px; border-radius: 999px; cursor: pointer;
+}
+.link-chip:hover { color: var(--ink); border-color: var(--line-bright); }
+.start-big { width: 100%; padding: 13px 20px; font-size: 1em; margin-top: 12px; }
+.dl-summary {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+  margin-top: 10px; padding: 8px 12px; border-radius: 12px; font-size: .82em; color: var(--ink-dim);
+  background: rgba(5, 9, 20, .48); border: 1px solid var(--line);
+}
+.dl-summary button {
+  border: 0; background: none; color: var(--ps-cyan); font: inherit; font-weight: 600; cursor: pointer; padding: 2px 4px;
+}
+#adv-box { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 10px; }
+#adv-box > summary { cursor: pointer; font-weight: 600; font-size: .86em; color: var(--ink-dim); user-select: none; }
+#adv-box[open] > summary { color: var(--ink); margin-bottom: 10px; }
+.tb-quick {
+  background: linear-gradient(135deg, rgba(0, 112, 243, .22), rgba(56, 189, 248, .12)), var(--surface);
+  border-color: rgba(56, 189, 248, .42);
+}
+.tb-quick h3 { margin: 0 0 6px; font-size: 1em; color: #fff; }
+.tb-quick p { margin: 0 0 12px; font-size: .86em; color: var(--ink-dim); }
+.stepper { display: flex; gap: 6px; align-items: center; margin: 10px 0 8px; flex-wrap: wrap; }
+.step-pill {
+  font-size: .74em; font-weight: 700; padding: 4px 10px; border-radius: 999px;
+  background: rgba(255, 255, 255, .05); border: 1px solid var(--line); color: var(--ink-mute);
+}
+.step-pill.active { background: rgba(0, 112, 243, .25); border-color: rgba(56, 189, 248, .5); color: #e0f2fe; }
+.step-pill.done { background: rgba(52, 211, 153, .16); border-color: rgba(52, 211, 153, .38); color: #6ee7b7; }
+.dl-hero-stats { display: flex; gap: 16px; align-items: baseline; flex-wrap: wrap; margin: 4px 0 6px; font-variant-numeric: tabular-nums; }
+.dl-hero-stats .speed { font-size: 1.38em; }
+.dl-hero-stats .meta { font-size: .88em; color: var(--ink-dim); }
+.dl-tech { margin-top: 8px; }
+.dl-tech > summary { cursor: pointer; font-size: .8em; font-weight: 600; color: var(--ink-mute); user-select: none; }
+.dl-tech[open] > summary { color: var(--ink-dim); margin-bottom: 8px; }
+
 .hint { color: var(--ink-dim); font-size: .85em; margin: 5px 0 0; }
 .msg { margin: 10px 0 0; font-size: .9em; }
 .msg.bad, .err { color: var(--bad); }
@@ -1129,44 +1178,64 @@ main #page-fs { max-width: none; min-height: 70vh; padding-bottom: 24px; }
       <div class="dl-side" id="dl-side">
         <div class="card" id="new-card">
           <h2 data-t="new_download"></h2>
-          <div class="mode-seg" role="tablist">
-            <button type="button" id="mode-single" class="sel" data-t="mode_single"></button>
-            <button type="button" id="mode-multi" data-t="mode_multi"></button>
-          </div>
           <div id="single-box">
             <label for="url" data-t="link"></label>
-            <textarea id="url" rows="1" spellcheck="false" autocomplete="off" placeholder="https://vik1ngf1le.online/f/xxxxxx"></textarea>
-          </div>
-          <div id="multi-box" hidden>
-            <label for="multi-paste" data-t="link"></label>
-            <textarea id="multi-paste" rows="3" spellcheck="false" autocomplete="off"></textarea>
-            <div class="row" style="margin-top:8px">
-              <button type="button" class="btn small" id="multi-load" data-t="multi_load"></button>
-              <button type="button" class="btn small" id="multi-add-row" data-t="multi_add_row"></button>
+            <div class="url-row">
+              <textarea id="url" rows="1" spellcheck="false" autocomplete="off"></textarea>
+              <button type="button" class="btn paste-btn" id="paste-btn" data-t="paste_btn"></button>
             </div>
-            <div class="multi-rows" id="multi-rows"></div>
-          </div>
-          <label class="check" id="use-tb-row" hidden><input type="checkbox" id="use-tb"><span data-t="tb_use"></span></label>
-          <input type="text" id="tb-pass" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" style="margin-top:8px" hidden>
-          <label data-t="folder"></label>
-          <div class="row"><div class="folder grow" id="dl-folder"></div><button class="btn" id="pick-folder" data-t="choose"></button></div>
-          <div class="dl-space" id="dl-space" hidden></div>
-          <div class="favs" id="dl-favs"></div>
-          <div class="row" style="margin-top:6px;align-items:flex-start">
-            <div class="grow">
-              <label for="conns" data-t="connections"></label>
-              <select id="conns"><option value="0" selected data-t="conns_auto"></option><option value="1">1</option><option value="2">2</option><option value="4">4</option><option value="8">8</option><option value="16">16</option><option value="32">32</option><option value="64">64</option></select>
-            </div>
-            <div class="grow">
-              <label for="limit" data-t="limit"></label>
-              <select id="limit"></select>
+            <div class="link-preview" id="link-preview" hidden></div>
+            <div class="link-chip-row" id="simple-chips">
+              <button type="button" class="link-chip" id="chip-pass" data-t="has_pass"></button>
             </div>
           </div>
-          <div class="row" style="margin-top:16px"><button class="btn primary grow" id="start" data-t="download"></button><button class="btn" id="save-later" data-t="save_later"></button></div>
+          <button class="btn primary start-big" id="start" data-t="download"></button>
+          <div class="dl-summary" id="dl-summary">
+            <span id="dl-summary-text"></span>
+            <button type="button" id="dl-summary-edit" data-t="change"></button>
+          </div>
           <p class="msg" id="add-msg" hidden></p>
+          <details id="adv-box">
+            <summary data-t="adv_options"></summary>
+            <div class="mode-seg" role="tablist">
+              <button type="button" id="mode-single" class="sel" data-t="mode_single"></button>
+              <button type="button" id="mode-multi" data-t="mode_multi"></button>
+            </div>
+            <div id="multi-box" hidden>
+              <label for="multi-paste" data-t="link"></label>
+              <textarea id="multi-paste" rows="3" spellcheck="false" autocomplete="off"></textarea>
+              <div class="row" style="margin-top:8px">
+                <button type="button" class="btn small" id="multi-load" data-t="multi_load"></button>
+                <button type="button" class="btn small" id="multi-add-row" data-t="multi_add_row"></button>
+              </div>
+              <div class="multi-rows" id="multi-rows"></div>
+            </div>
+            <label class="check" id="use-tb-row" hidden><input type="checkbox" id="use-tb"><span data-t="tb_use"></span></label>
+            <input type="text" id="tb-pass" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" style="margin-top:8px" hidden>
+            <label data-t="folder"></label>
+            <div class="row"><div class="folder grow" id="dl-folder"></div><button class="btn" id="pick-folder" data-t="choose"></button></div>
+            <div class="dl-space" id="dl-space" hidden></div>
+            <div class="favs" id="dl-favs"></div>
+            <div class="row" style="margin-top:6px;align-items:flex-start">
+              <div class="grow">
+                <label for="conns" data-t="connections"></label>
+                <select id="conns"><option value="0" selected data-t="conns_auto"></option><option value="1">1</option><option value="2">2</option><option value="4">4</option><option value="8">8</option><option value="16">16</option><option value="32">32</option><option value="64">64</option></select>
+              </div>
+              <div class="grow">
+                <label for="limit" data-t="limit"></label>
+                <select id="limit"></select>
+              </div>
+            </div>
+            <div class="row" style="margin-top:12px"><button class="btn small grow" id="save-later" data-t="save_later"></button></div>
+          </details>
+        </div>
+        <div class="card tb-quick" id="tb-quick" hidden>
+          <h3 data-t="tb_quick_title"></h3>
+          <p data-t="tb_quick_text"></p>
+          <button type="button" class="btn primary small" id="tb-quick-btn" data-t="tb_quick_btn"></button>
         </div>
         <details class="card" id="tb-card">
-          <summary>TorBox</summary>
+          <summary id="tb-card-sum">TorBox</summary>
           <div id="tb-key"></div>
         </details>
       </div>
@@ -1180,13 +1249,13 @@ main #page-fs { max-width: none; min-height: 70vh; padding-bottom: 24px; }
           <div id="tb-list"></div>
           <div id="dl-list"></div>
         </div>
-        <div class="card" id="ex-card">
+        <div class="card" id="ex-card" hidden>
           <h2 data-t="extractions"></h2>
           <div id="ex-now"></div>
           <h3 class="sub" data-t="ex_history"></h3>
           <div id="ex-history"></div>
         </div>
-        <div class="card">
+        <div class="card" id="hist-card" hidden>
           <h2 data-t="history"></h2>
           <div id="history"></div>
         </div>
@@ -1426,6 +1495,14 @@ const I18N = {
     space_free_short: "{free} free", space_low: "Low disk space on this drive.", space_not_enough: "May not fit: needs {need}, {free} free.",
     tb_lib_btn: "TorBox Library", tb_lib_title: "My TorBox files", tb_lib_loading: "Loading your TorBox files…", tb_lib_empty: "No files found in your TorBox account.", tb_lib_filter: "Filter by name…", tb_lib_web: "Web", tb_lib_torrent: "Torrent", tb_lib_ready: "Ready", tb_lib_caching: "Caching", tb_lib_dl: "Download to PS5", tb_lib_dl_sel: "Download selected", tb_lib_added: "{n} file(s) sent to Downloads.", tb_lib_files: "{n} file(s)",
     help_diag_title: "Updates & Live Log", help_diag_info: "Version v{version} (build {build}) · {platform} {fw}", help_log_show: "Show live log", help_log_hide: "Hide live log", help_log_filter: "Filter log lines…", help_log_auto: "Auto-update", help_log_copy: "Copy log",
+    paste_btn: "Paste", link_ph: "Paste game link (.pkg, .rar, .zip, magnet…)", has_pass: "Password?", pass_set: "Password set", adv_options: "Advanced options", change: "Change",
+    preview_pkg_auto: "PKG · Will download, install, and clean up automatically", preview_pkg_manual: "PKG · Ready to install after download",
+    preview_arc_auto: "Archive · Will download, extract, and install automatically", preview_arc_manual: "Archive · Will download and offer extraction",
+    preview_multi: "{n} links detected — will queue all automatically", preview_multi_edit: "Edit passwords per link",
+    preview_hoster_tb: "This hoster may limit speed or show captchas. Connect TorBox for max speed.",
+    tb_quick_title: "Speed up downloads with TorBox", tb_quick_text: "Skip captchas, wait timers, and speed caps — download directly at full speed.", tb_quick_btn: "Connect TorBox",
+    step_tb: "TorBox", step_dl: "Downloading", step_inst: "Install", step_done: "Ready", tech_details: "Technical details",
+    ui_simple_mode: "Simple mode (Plug & Play)", ui_simple_hint: "Keeps the download screen clean and hides technical details under Advanced options.", tb_connected_short: "TorBox connected",
     lang_name: "English",
   },
   pt: {
@@ -1540,6 +1617,14 @@ const I18N = {
     space_free_short: "{free} livres", space_low: "Pouco espaço livre neste disco.", space_not_enough: "Pode não caber: precisa de {need}, {free} livres.",
     tb_lib_btn: "Biblioteca TorBox", tb_lib_title: "Meus arquivos no TorBox", tb_lib_loading: "Carregando seus arquivos no TorBox…", tb_lib_empty: "Nenhum arquivo encontrado na sua conta do TorBox.", tb_lib_filter: "Filtrar por nome…", tb_lib_web: "Web", tb_lib_torrent: "Torrent", tb_lib_ready: "Pronto", tb_lib_caching: "Em cache", tb_lib_dl: "Baixar para o PS5", tb_lib_dl_sel: "Baixar selecionados", tb_lib_added: "{n} arquivo(s) enviado(s) para Downloads.", tb_lib_files: "{n} arquivo(s)",
     help_diag_title: "Atualizações e Log ao vivo", help_diag_info: "Versão v{version} (build {build}) · {platform} {fw}", help_log_show: "Mostrar log ao vivo", help_log_hide: "Ocultar log ao vivo", help_log_filter: "Filtrar linhas do log…", help_log_auto: "Atualizar sozinho", help_log_copy: "Copiar log",
+    paste_btn: "Colar", link_ph: "Cole o link do jogo (.pkg, .rar, .zip, magnet…)", has_pass: "Tem senha?", pass_set: "Senha definida", adv_options: "Opções avançadas", change: "Alterar",
+    preview_pkg_auto: "PKG · Vai baixar, instalar e limpar sozinho", preview_pkg_manual: "PKG · Pronto para instalar após baixar",
+    preview_arc_auto: "Arquivo compactado · Vai baixar, extrair e instalar sozinho", preview_arc_manual: "Arquivo compactado · Vai baixar e oferecer extração",
+    preview_multi: "{n} links detectados — todos serão enviados juntos", preview_multi_edit: "Editar senhas por link",
+    preview_hoster_tb: "Este servidor pode limitar velocidade ou pedir captcha. Conecte o TorBox para velocidade máxima.",
+    tb_quick_title: "Acelere seus downloads com TorBox", tb_quick_text: "Sem captchas, espera ou limite de velocidade — baixe direto na velocidade máxima.", tb_quick_btn: "Conectar TorBox",
+    step_tb: "TorBox", step_dl: "Baixando", step_inst: "Instalar", step_done: "Pronto", tech_details: "Detalhes técnicos",
+    ui_simple_mode: "Modo Simples (Plug & Play)", ui_simple_hint: "Deixa a tela de download limpa e guarda opções técnicas em Opções avançadas.", tb_connected_short: "TorBox conectado",
     lang_name: "Português",
   },
   es: {
@@ -1654,6 +1739,14 @@ const I18N = {
     space_free_short: "{free} libres", space_low: "Poco espacio libre en este disco.", space_not_enough: "Puede no caber: necesita {need}, {free} libres.",
     tb_lib_btn: "Biblioteca TorBox", tb_lib_title: "Mis archivos en TorBox", tb_lib_loading: "Cargando tus archivos de TorBox…", tb_lib_empty: "No se encontraron archivos en tu cuenta de TorBox.", tb_lib_filter: "Filtrar por nombre…", tb_lib_web: "Web", tb_lib_torrent: "Torrent", tb_lib_ready: "Listo", tb_lib_caching: "En caché", tb_lib_dl: "Descargar a la PS5", tb_lib_dl_sel: "Descargar seleccionados", tb_lib_added: "{n} archivo(s) enviado(s) a Descargas.", tb_lib_files: "{n} archivo(s)",
     help_diag_title: "Actualizaciones y registro en vivo", help_diag_info: "Versión v{version} (build {build}) · {platform} {fw}", help_log_show: "Mostrar registro en vivo", help_log_hide: "Ocultar registro en vivo", help_log_filter: "Filtrar líneas…", help_log_auto: "Auto-actualizar", help_log_copy: "Copiar registro",
+    paste_btn: "Pegar", link_ph: "Pega el enlace del juego (.pkg, .rar, .zip, magnet…)", has_pass: "¿Tiene contraseña?", pass_set: "Contraseña lista", adv_options: "Opciones avanzadas", change: "Cambiar",
+    preview_pkg_auto: "PKG · Se descargará, instalará y limpiará solo", preview_pkg_manual: "PKG · Listo para instalar tras descargar",
+    preview_arc_auto: "Comprimido · Se descargará, extraerá e instalará solo", preview_arc_manual: "Comprimido · Se descargará y ofrecerá extraer",
+    preview_multi: "{n} enlaces detectados — se enviarán todos", preview_multi_edit: "Editar contraseñas por enlace",
+    preview_hoster_tb: "Este servidor puede limitar la velocidad o pedir captcha. Conecta TorBox para máxima velocidad.",
+    tb_quick_title: "Acelera tus descargas con TorBox", tb_quick_text: "Sin captchas, esperas ni límites de velocidad — descarga al máximo.", tb_quick_btn: "Conectar TorBox",
+    step_tb: "TorBox", step_dl: "Descargando", step_inst: "Instalar", step_done: "Listo", tech_details: "Detalles técnicos",
+    ui_simple_mode: "Modo simple (Plug & Play)", ui_simple_hint: "Mantiene limpia la pantalla de descargas y oculta opciones técnicas.", tb_connected_short: "TorBox conectado",
     lang_name: "Español",
   },
   fr: {
@@ -1768,6 +1861,14 @@ const I18N = {
     space_free_short: "{free} libres", space_low: "Espace faible sur ce disque.", space_not_enough: "Risque de manquer d'espace : {need} requis, {free} libres.",
     tb_lib_btn: "Bibliothèque TorBox", tb_lib_title: "Mes fichiers TorBox", tb_lib_loading: "Chargement de vos fichiers TorBox…", tb_lib_empty: "Aucun fichier trouvé dans votre compte TorBox.", tb_lib_filter: "Filtrer par nom…", tb_lib_web: "Web", tb_lib_torrent: "Torrent", tb_lib_ready: "Prêt", tb_lib_caching: "En cache", tb_lib_dl: "Télécharger sur la PS5", tb_lib_dl_sel: "Télécharger la sélection", tb_lib_added: "{n} fichier(s) envoyé(s) vers Téléchargements.", tb_lib_files: "{n} fichier(s)",
     help_diag_title: "Mises à jour et journal en direct", help_diag_info: "Version v{version} (build {build}) · {platform} {fw}", help_log_show: "Afficher le journal en direct", help_log_hide: "Masquer le journal en direct", help_log_filter: "Filtrer les lignes…", help_log_auto: "Mise à jour auto", help_log_copy: "Copier le journal",
+    paste_btn: "Coller", link_ph: "Collez le lien du jeu (.pkg, .rar, .zip, magnet…)", has_pass: "Mot de passe ?", pass_set: "Mot de passe défini", adv_options: "Options avancées", change: "Modifier",
+    preview_pkg_auto: "PKG · Téléchargement, installation et nettoyage auto", preview_pkg_manual: "PKG · Prêt à installer après téléchargement",
+    preview_arc_auto: "Archive · Téléchargement, extraction et installation auto", preview_arc_manual: "Archive · Téléchargement puis extraction",
+    preview_multi: "{n} liens détectés — ajout groupé automatique", preview_multi_edit: "Modifier les mots de passe",
+    preview_hoster_tb: "Cet hébergeur peut limiter le débit ou afficher un captcha. Connectez TorBox.",
+    tb_quick_title: "Accélérez vos téléchargements avec TorBox", tb_quick_text: "Sans captchas, attente ni limite — téléchargez à pleine vitesse.", tb_quick_btn: "Connecter TorBox",
+    step_tb: "TorBox", step_dl: "Téléchargement", step_inst: "Installer", step_done: "Prêt", tech_details: "Détails techniques",
+    ui_simple_mode: "Mode simple (Plug & Play)", ui_simple_hint: "Garde l'écran de téléchargement épuré et range les options techniques.", tb_connected_short: "TorBox connecté",
     lang_name: "Français",
   },
   de: {
@@ -1882,6 +1983,14 @@ const I18N = {
     space_free_short: "{free} frei", space_low: "Wenig freier Speicher auf diesem Laufwerk.", space_not_enough: "Reicht evtl. nicht: {need} benötigt, {free} frei.",
     tb_lib_btn: "TorBox-Bibliothek", tb_lib_title: "Meine TorBox-Dateien", tb_lib_loading: "Lade deine TorBox-Dateien…", tb_lib_empty: "Keine Dateien in deinem TorBox-Konto gefunden.", tb_lib_filter: "Nach Name filtern…", tb_lib_web: "Web", tb_lib_torrent: "Torrent", tb_lib_ready: "Bereit", tb_lib_caching: "Wird geladen", tb_lib_dl: "Auf PS5 laden", tb_lib_dl_sel: "Auswahl laden", tb_lib_added: "{n} Datei(en) an Downloads gesendet.", tb_lib_files: "{n} Datei(en)",
     help_diag_title: "Updates & Live-Log", help_diag_info: "Version v{version} (Build {build}) · {platform} {fw}", help_log_show: "Live-Log anzeigen", help_log_hide: "Live-Log ausblenden", help_log_filter: "Zeilen filtern…", help_log_auto: "Auto-Aktualisierung", help_log_copy: "Log kopieren",
+    paste_btn: "Einfügen", link_ph: "Spiel-Link einfügen (.pkg, .rar, .zip, magnet…)", has_pass: "Passwort?", pass_set: "Passwort gesetzt", adv_options: "Erweiterte Optionen", change: "Ändern",
+    preview_pkg_auto: "PKG · Lädt, installiert und bereinigt automatisch", preview_pkg_manual: "PKG · Nach Download bereit zur Installation",
+    preview_arc_auto: "Archiv · Lädt, entpackt und installiert automatisch", preview_arc_manual: "Archiv · Lädt und bietet Entpacken an",
+    preview_multi: "{n} Links erkannt — werden automatisch eingereiht", preview_multi_edit: "Passwörter pro Link",
+    preview_hoster_tb: "Dieser Hoster kann drosseln oder Captchas zeigen. Verbinde TorBox für volles Tempo.",
+    tb_quick_title: "Downloads mit TorBox beschleunigen", tb_quick_text: "Ohne Captchas, Wartezeit oder Drosselung — direkt mit vollem Tempo.", tb_quick_btn: "TorBox verbinden",
+    step_tb: "TorBox", step_dl: "Lädt", step_inst: "Installieren", step_done: "Fertig", tech_details: "Technische Details",
+    ui_simple_mode: "Einfacher Modus (Plug & Play)", ui_simple_hint: "Hält den Download-Bildschirm übersichtlich und verbirgt technische Details.", tb_connected_short: "TorBox verbunden",
     lang_name: "Deutsch",
   },
   ru: {
@@ -1996,6 +2105,14 @@ const I18N = {
     space_free_short: "свободно {free}", space_low: "Мало свободного места на этом диске.", space_not_enough: "Может не хватить: нужно {need}, свободно {free}.",
     tb_lib_btn: "Библиотека TorBox", tb_lib_title: "Мои файлы в TorBox", tb_lib_loading: "Загрузка файлов из TorBox…", tb_lib_empty: "В вашем аккаунте TorBox файлы не найдены.", tb_lib_filter: "Фильтр по имени…", tb_lib_web: "Веб", tb_lib_torrent: "Торрент", tb_lib_ready: "Готово", tb_lib_caching: "Кэширование", tb_lib_dl: "Скачать на PS5", tb_lib_dl_sel: "Скачать выбранные", tb_lib_added: "Отправлено файлов в загрузки: {n}.", tb_lib_files: "файлов: {n}",
     help_diag_title: "Обновления и живой журнал", help_diag_info: "Версия v{version} (сборка {build}) · {platform} {fw}", help_log_show: "Показать журнал", help_log_hide: "Скрыть журнал", help_log_filter: "Фильтр строк…", help_log_auto: "Автообновление", help_log_copy: "Копировать журнал",
+    paste_btn: "Вставить", link_ph: "Вставьте ссылку на игру (.pkg, .rar, .zip, magnet…)", has_pass: "Есть пароль?", pass_set: "Пароль задан", adv_options: "Доп. параметры", change: "Изменить",
+    preview_pkg_auto: "PKG · Скачается, установится и очистится сам", preview_pkg_manual: "PKG · Можно установить после загрузки",
+    preview_arc_auto: "Архив · Скачается, распакуется и установится сам", preview_arc_manual: "Архив · Скачается с предложением распаковки",
+    preview_multi: "Найдено ссылок: {n} — все добавятся автоматически", preview_multi_edit: "Пароли по ссылкам",
+    preview_hoster_tb: "Этот хостинг может резать скорость или просить капчу. Подключите TorBox.",
+    tb_quick_title: "Ускорьте загрузки с TorBox", tb_quick_text: "Без капчи, ожидания и лимитов скорости — качайте на максимуме.", tb_quick_btn: "Подключить TorBox",
+    step_tb: "TorBox", step_dl: "Загрузка", step_inst: "Установка", step_done: "Готово", tech_details: "Технические детали",
+    ui_simple_mode: "Простой режим (Plug & Play)", ui_simple_hint: "Убирает лишние настройки в «Доп. параметры».", tb_connected_short: "TorBox подключён",
     lang_name: "Русский",
   },
   ja: {
@@ -2110,6 +2227,14 @@ const I18N = {
     space_free_short: "空き {free}", space_low: "このドライブの空き容量が少なくなっています。", space_not_enough: "容量不足の可能性: 必要 {need}、空き {free}。",
     tb_lib_btn: "TorBox ライブラリ", tb_lib_title: "TorBox のファイル", tb_lib_loading: "TorBox のファイルを読み込み中…", tb_lib_empty: "TorBox アカウントにファイルが見つかりません。", tb_lib_filter: "名前で絞り込み…", tb_lib_web: "Web", tb_lib_torrent: "Torrent", tb_lib_ready: "準備完了", tb_lib_caching: "キャッシュ中", tb_lib_dl: "PS5 にダウンロード", tb_lib_dl_sel: "選択項目をダウンロード", tb_lib_added: "{n} 件のファイルをダウンロードに追加しました。", tb_lib_files: "{n} 個のファイル",
     help_diag_title: "更新とライブログ", help_diag_info: "バージョン v{version} (build {build}) · {platform} {fw}", help_log_show: "ライブログを表示", help_log_hide: "ライブログを隠す", help_log_filter: "行を絞り込み…", help_log_auto: "自動更新", help_log_copy: "ログをコピー",
+    paste_btn: "貼り付け", link_ph: "ゲームリンクを貼り付け (.pkg, .rar, .zip, magnet…)", has_pass: "パスワードあり?", pass_set: "パスワード設定済み", adv_options: "詳細オプション", change: "変更",
+    preview_pkg_auto: "PKG · ダウンロード・インストール・削除を自動実行", preview_pkg_manual: "PKG · ダウンロード後にインストール可能",
+    preview_arc_auto: "書庫 · ダウンロード・展開・インストールを自動実行", preview_arc_manual: "書庫 · ダウンロード後に展開可能",
+    preview_multi: "{n} 件のリンクを検出 — すべて自動追加します", preview_multi_edit: "リンクごとにパスワード編集",
+    preview_hoster_tb: "このサイトは速度制限やキャプチャが出ることがあります。TorBox 接続がおすすめです。",
+    tb_quick_title: "TorBox でダウンロードを高速化", tb_quick_text: "キャプチャ・待ち時間・速度制限なし。最高速度で直接ダウンロード。", tb_quick_btn: "TorBox を接続",
+    step_tb: "TorBox", step_dl: "ダウンロード中", step_inst: "インストール", step_done: "完了", tech_details: "技術詳細",
+    ui_simple_mode: "シンプルモード (Plug & Play)", ui_simple_hint: "ダウンロード画面をすっきり保ち、詳細設定を折りたたみます。", tb_connected_short: "TorBox 接続済み",
     lang_name: "日本語",
   },
 };
@@ -2152,6 +2277,7 @@ function applyLang() {
   document.documentElement.lang = lang === "pt" ? "pt-BR" : lang;
   $("lang").value = lang;
   document.querySelectorAll("[data-t]").forEach(function (e) { e.textContent = t(e.getAttribute("data-t")); });
+  if ($("url")) { $("url").placeholder = t("link_ph"); $("url").setAttribute("aria-label", t("link_ph")); }
   if ($("tb-pass")) {
     const ph = linkMode === "multi" ? t("tb_pass_default_ph") : t("tb_pass_ph");
     $("tb-pass").placeholder = ph; $("tb-pass").setAttribute("aria-label", ph);
@@ -2161,7 +2287,7 @@ function applyLang() {
   if ($("help-log-toggle")) $("help-log-toggle").textContent = t(helpLogOpen ? "help_log_hide" : "help_log_show");
   if ($("quick-settings")) { $("quick-settings").title = t("quick_settings"); $("quick-settings").setAttribute("aria-label", t("quick_settings")); }
   renderDownloads(); renderHistory(); renderExtractions(); renderFaq(); renderFs(); renderPkg(); renderCatch(); renderSaved(); settingsShown = ""; renderSettings();
-  renderDlSpace(); renderHelpDiag();
+  renderDlSpace(); renderDlSummary(); renderLinkPreview(); renderHelpDiag();
   tbKeyShown = tbListShown = ""; renderTorbox();
 }
 
@@ -2795,6 +2921,12 @@ $("quick-settings").onclick = function () {
     tbRow.appendChild(tbChk); tbRow.appendChild(el("span", "", t("tb_default")));
     wrap.appendChild(tbRow);
   }
+  const simpRow = el("label", "check"), simpChk = el("input");
+  simpChk.type = "checkbox"; simpChk.checked = simpleMode;
+  simpChk.onchange = function () { setSimpleMode(simpChk.checked); };
+  simpRow.appendChild(simpChk); simpRow.appendChild(el("span", "", t("ui_simple_mode")));
+  wrap.appendChild(simpRow);
+  wrap.appendChild(el("p", "hint", t("ui_simple_hint")));
   const updRow = el("div", "actions");
   const updMsg = el("p", "msg"); updMsg.hidden = true;
   const updBtn = el("button", "btn small", t("upd_check"));
@@ -2931,6 +3063,7 @@ function showFolder() {
   box.innerHTML = "";
   while (p.firstChild) box.appendChild(p.firstChild);
   renderDlSpace();
+  renderDlSummary();
 }
 const savedConns = store("ps5dm.conns");
 if (savedConns !== null && Array.prototype.some.call($("conns").options, function (o) { return o.value === savedConns; }))
@@ -3012,6 +3145,105 @@ function readLink(text) {
   return { url: text };
 }
 function addMsg(text, bad) { const m = $("add-msg"); m.hidden = !text; m.textContent = bad ? errText(text) : text || ""; m.className = "msg " + (bad ? "bad" : "ok"); }
+let simpleMode = store("ps5dm.simple") !== "0";
+function setSimpleMode(on) {
+  simpleMode = !!on;
+  store("ps5dm.simple", simpleMode ? "1" : "0");
+  if ($("adv-box")) $("adv-box").open = !simpleMode;
+  renderDownloads(); renderDlSummary();
+}
+function renderDlSummary() {
+  const txt = $("dl-summary-text"); if (!txt) return;
+  const parts = [];
+  const d = driveOf(dlFolder);
+  const f = freeBytesFor(dlFolder);
+  parts.push(d ? d.name : placeText(dlFolder));
+  if (f >= 0) parts.push(t("space_free_short", { free: fmtBytes(f) }));
+  const s = state && state.settings;
+  if (s && s.torbox && !$("use-tb-row").hidden && $("use-tb").checked) parts.push("TorBox");
+  const cv = parseInt($("conns").value, 10);
+  parts.push(cv ? cv + " " + t("conns").toLowerCase() : "Auto");
+  if ($("tb-pass") && $("tb-pass").value.trim()) parts.push(t("pass_set"));
+  txt.textContent = parts.join(" · ");
+}
+function renderStepper(activeIdx) {
+  const steps = [t("step_tb"), t("step_dl"), t("step_inst"), t("step_done")];
+  const bar = el("div", "stepper");
+  steps.forEach(function (label, idx) {
+    const cls = idx < activeIdx ? "step-pill done" : idx === activeIdx ? "step-pill active" : "step-pill";
+    bar.appendChild(el("span", cls, (idx + 1) + ". " + label));
+  });
+  return bar;
+}
+function renderLinkPreview() {
+  const box = $("link-preview"); if (!box) return;
+  const raw = ($("url") ? $("url").value : "").trim();
+  box.innerHTML = "";
+  if (!raw || linkMode !== "single" || /^curl(\.exe)?\s/i.test(raw)) { box.hidden = true; return; }
+  const lines = parseMultiLines(raw);
+  if (lines.length > 1) {
+    box.className = "link-preview";
+    box.appendChild(el("span", "", t("preview_multi", { n: lines.length })));
+    const eb = el("button", "btn small", t("preview_multi_edit")); eb.type = "button";
+    eb.onclick = function () {
+      $("adv-box").open = true;
+      setLinkMode("multi");
+      $("multi-rows").innerHTML = "";
+      lines.forEach(function (it) { addMultiRow(it.url, it.password); });
+      $("url").value = "";
+      renderLinkPreview();
+    };
+    box.appendChild(eb);
+    box.hidden = false;
+    return;
+  }
+  const clean = raw.split("?")[0].split("#")[0];
+  const s = state && state.settings, hasTb = !!(s && s.torbox);
+  const autoInst = !!(s && s.pkg_auto_install), autoArc = !!(s && s.arc_auto_extract);
+  if (!hasTb && /(1fichier\.com|vikingfile\.com|vik1ngf1le\.|rapidgator\.|turbobit\.|katfile\.|nitroflare\.)/i.test(raw)) {
+    box.className = "link-preview warn";
+    box.appendChild(el("span", "", t("preview_hoster_tb")));
+    box.hidden = false;
+    return;
+  }
+  if (PKG.test(clean)) {
+    box.className = "link-preview ok";
+    box.appendChild(el("span", "", t(autoInst ? "preview_pkg_auto" : "preview_pkg_manual")));
+    box.hidden = false;
+    return;
+  }
+  if (ARCHIVE.test(clean)) {
+    box.className = "link-preview ok";
+    box.appendChild(el("span", "", t(autoArc ? "preview_arc_auto" : "preview_arc_manual")));
+    box.hidden = false;
+    return;
+  }
+  box.hidden = true;
+}
+if ($("adv-box")) $("adv-box").open = !simpleMode;
+$("dl-summary-edit").onclick = function () { $("adv-box").open = !$("adv-box").open; };
+$("chip-pass").onclick = function () {
+  $("adv-box").open = true;
+  if ($("tb-pass")) { $("tb-pass").hidden = false; $("tb-pass").focus(); }
+};
+$("paste-btn").onclick = async function () {
+  try {
+    if (navigator.clipboard && navigator.clipboard.readText) {
+      const text = await navigator.clipboard.readText();
+      if (text) { $("url").value = text.trim(); tbUseOverride = null; renderUseTb(); renderLinkPreview(); renderDlSummary(); return; }
+    }
+  } catch (e) { /* clipboard blocked on http:// */ }
+  $("url").focus();
+};
+$("tb-quick-btn").onclick = async function () {
+  const b = $("tb-quick-btn"); b.disabled = true;
+  try { await api("POST", "/api/torbox/auth/start"); $("tb-card").open = true; scrollToEl($("tb-card")); }
+  catch (e) { $("tb-card").open = true; scrollToEl($("tb-card")); }
+  b.disabled = false; poll();
+};
+$("tb-pass").addEventListener("input", renderDlSummary);
+$("conns").addEventListener("change", renderDlSummary);
+
 let linkMode = "single";
 const rememberedPasswords = {};
 function rememberPassword(urlOrName, pw) {
@@ -3039,6 +3271,7 @@ function setLinkMode(mode) {
   $("single-box").hidden = linkMode !== "single";
   $("multi-box").hidden = linkMode !== "multi";
   $("save-later").hidden = linkMode === "multi";
+  if (linkMode === "multi" && $("adv-box")) $("adv-box").open = true;
   if ($("tb-pass")) {
     const ph = linkMode === "multi" ? t("tb_pass_default_ph") : t("tb_pass_ph");
     $("tb-pass").placeholder = ph; $("tb-pass").setAttribute("aria-label", ph);
@@ -3130,6 +3363,35 @@ $("start").onclick = async function () {
   }
   const url = $("url").value.trim();
   if (!url) { addMsg(t("need_url"), true); return; }
+  if (!/^curl(\.exe)?\s/i.test(url)) {
+    const quickMulti = parseMultiLines(url);
+    if (quickMulti.length > 1) {
+      const sharedPw = $("tb-pass") ? $("tb-pass").value.trim() : "";
+      $("start").disabled = true;
+      let ok = 0; const failed = [];
+      for (let i = 0; i < quickMulti.length; i++) {
+        try { await enqueueOneLink(quickMulti[i].url, quickMulti[i].password || sharedPw, connsVal); ok++; }
+        catch (e) { failed.push(quickMulti[i]); }
+      }
+      if (!failed.length) {
+        $("url").value = "";
+        if ($("tb-pass")) $("tb-pass").value = "";
+        addMsg(t("multi_added", { ok: ok }), false);
+        setTimeout(function () { addMsg(""); }, 4000);
+      } else {
+        $("adv-box").open = true;
+        setLinkMode("multi");
+        $("multi-rows").innerHTML = "";
+        failed.forEach(function (it) { addMultiRow(it.url, it.password); });
+        $("url").value = "";
+        addMsg(t("multi_partial", { ok: ok, fail: failed.length }), true);
+      }
+      tbUseOverride = null; renderUseTb(); renderLinkPreview(); renderDlSummary();
+      $("start").disabled = false;
+      poll();
+      return;
+    }
+  }
   const magnet = /^magnet:/i.test(url);
   if (magnet && state && state.settings && !state.settings.torbox) { addMsg(t("tb_need_key"), true); $("tb-card").open = true; return; }
   $("start").disabled = true;
@@ -3138,7 +3400,7 @@ $("start").onclick = async function () {
     await enqueueOneLink(url, pw, connsVal);
     $("url").value = "";
     if ($("tb-pass")) $("tb-pass").value = "";
-    tbUseOverride = null; renderUseTb();
+    tbUseOverride = null; renderUseTb(); renderLinkPreview(); renderDlSummary();
     addMsg(t("added"), false);
     setTimeout(function () { addMsg(""); }, 3000);
     poll();
@@ -3160,10 +3422,14 @@ function renderUseTb() {
     $("tb-pass").hidden = linkMode === "multi" ? false : !(!$("use-tb-row").hidden && $("use-tb").checked && !magnet);
   }
   if ($("tb-lib-top")) $("tb-lib-top").hidden = !has;
+  if ($("tb-quick")) $("tb-quick").hidden = has || TV;
+  if ($("tb-card-sum")) $("tb-card-sum").textContent = has ? "⚡ " + t("tb_connected_short") : "TorBox";
+  renderDlSummary();
 }
 $("url").addEventListener("input", function () {
   if (!$("url").value.trim()) tbUseOverride = null;
   renderUseTb();
+  renderLinkPreview();
 });
 $("pick-folder").onclick = async function () {
   const path = await pickFolder(dlFolder, { title: t("dl_pick_t"), dest: { label: t("dl_dest") } });
@@ -3211,16 +3477,23 @@ function renderDownloads() {
     title.appendChild(el("span", "badge " + (page ? "running" : d.state), t(page ? "st_page" : "st_" + d.state)));
     box.appendChild(title);
     const pct = d.size > 0 ? Math.min(100, d.done * 100 / d.size) : 0;
+    box.appendChild(renderStepper(1));
     box.appendChild(progressBar(page ? "running" : d.state, pct));
-    const stats = el("div", "stats");
-    stats.appendChild(stat(d.size > 0 ? pct.toFixed(1) + "%" : "", d.size > 0 ? t("of", { done: fmtBytes(d.done), size: fmtBytes(d.size) }) : (d.done > 0 ? t("unknown_size", { done: fmtBytes(d.done) }) : t("no_size"))));
+    const hero = el("div", "dl-hero-stats");
     if (d.state === "running") {
-      const sp = stat(t("speed"), fmtSpeed(d.speed)); sp.lastChild.className = "speed"; stats.appendChild(sp);
-      stats.appendChild(stat(t("average"), fmtSpeed(d.avg)));
-      stats.appendChild(stat(t("left"), fmtTime(d.eta)));
-    } else if (d.avg > 0) {
-      stats.appendChild(stat(t("average"), fmtSpeed(d.avg)));
+      hero.appendChild(el("span", "speed", fmtSpeed(d.speed)));
+      if (d.size > 0) hero.appendChild(el("span", "meta", pct.toFixed(1) + "% · " + t("of", { done: fmtBytes(d.done), size: fmtBytes(d.size) })));
+      else hero.appendChild(el("span", "meta", d.done > 0 ? t("unknown_size", { done: fmtBytes(d.done) }) : t("no_size")));
+      if (d.eta > 0) hero.appendChild(el("span", "meta", t("left") + ": " + fmtTime(d.eta)));
+    } else {
+      hero.appendChild(el("span", "meta", d.size > 0 ? pct.toFixed(1) + "% · " + t("of", { done: fmtBytes(d.done), size: fmtBytes(d.size) }) : (d.done > 0 ? t("unknown_size", { done: fmtBytes(d.done) }) : t("no_size"))));
     }
+    box.appendChild(hero);
+    const tech = el("details", "dl-tech");
+    if (!simpleMode) tech.open = true;
+    tech.appendChild(el("summary", "", t("tech_details")));
+    const stats = el("div", "stats");
+    if (d.avg > 0) stats.appendChild(stat(t("average"), fmtSpeed(d.avg)));
     let c;
     if (!d.ranges && d.state === "running") c = t("no_ranges");
     else if (d.auto_conns) c = d.state === "running" ? t("conns_auto_val", { active: d.active, asked: d.conns }) : t("conns_auto_idle", { n: d.conns });
@@ -3229,7 +3502,8 @@ function renderDownloads() {
     if (d.refused) c += " · " + t("conns_refused", { n: d.refused });
     if (d.state === "running" || d.accepted || d.auto_conns) stats.appendChild(stat(t("conns"), c));
     stats.appendChild(stat(t("saved_in"), placeText(d.dir)));
-    box.appendChild(stats);
+    tech.appendChild(stats);
+    box.appendChild(tech);
     if (d.state === "failed" && d.error && !page) { if (d.page_error) box.appendChild(el("p", "msg bad", t("page_error"))); else errBox(box, d.error); }
     const a = el("div", "actions");
     const id = d.id;
@@ -3346,9 +3620,11 @@ function renderTorbox() {
     title.appendChild(el("span", "badge " + badge[j.state], t(stKey)));
     box.appendChild(title);
     if (j.state === "adding") {
+      box.appendChild(renderStepper(0));
       box.appendChild(el("p", "hint", t("tb_stage1_hint")));
     }
     if (j.state === "waiting") {
+      box.appendChild(renderStepper(0));
       const pct = Math.min(100, j.progress * 100);
       box.appendChild(progressBar("running", pct));
       const stats = el("div", "stats");
@@ -3556,7 +3832,9 @@ async function loadHistory() {
 }
 function startJob(path, body) { act(async function () { await api("POST", path, body); jobWatch = true; }); }
 function renderHistory() {
-  const list = $("history"); list.innerHTML = "";
+  const list = $("history"), card = $("hist-card");
+  list.innerHTML = "";
+  if (card) card.hidden = !historyData.length;
   if (!historyData.length) { list.appendChild(el("p", "empty", t("no_history"))); return; }
   historyData.forEach(function (h) {
     const box = el("div", "dl"), title = el("div", "name", h.name), dir = parentOf(h.path), a = el("div", "actions");
@@ -3626,10 +3904,16 @@ async function loadExtractions() {
 }
 /* The extraction running now, shown like a download; its speed is worked out here from the job's progress */
 let exSpeed = { path: "", done: 0, at: 0, rate: 0 };
+function updateExCardVisibility() {
+  const card = $("ex-card"); if (!card) return;
+  const exRunning = !!(state && state.job && state.job.op === "extract" && state.job.state === "running");
+  card.hidden = !exRunning && !exData.length;
+}
 function renderExNow() {
   const box = $("ex-now"); if (!box) return;
   const j = state && state.job;
   box.innerHTML = "";
+  updateExCardVisibility();
   if (!j || j.op !== "extract" || j.state !== "running") { exSpeed = { path: "", done: 0, at: 0, rate: 0 }; return; }
   const now = Date.now();
   if (exSpeed.path !== j.path || j.done < exSpeed.done) exSpeed = { path: j.path, done: j.done, at: now, rate: 0 };
@@ -3674,6 +3958,7 @@ function renderFaq() {
 }
 function renderExtractions() {
   const list = $("ex-history"); list.innerHTML = "";
+  updateExCardVisibility();
   if (!exData.length) { list.appendChild(el("p", "empty", t("no_ex"))); return; }
   exData.forEach(function (x) {
     const box = el("div", "dl"), title = el("div", "name", x.name), a = el("div", "actions");
@@ -4435,6 +4720,11 @@ $("exit").onclick = async function () {
 
 applyLang();
 showFolder();
+if (!store("ps5dm.folder")) {
+  api("GET", "/api/fs/list?path=%2Fdata%2Fhomebrew").then(function () {
+    dlFolder = "/data/homebrew"; showFolder();
+  }).catch(function () { /* keep /data */ });
+}
 poll();
 /* Every second, visible or not: the PS5's browser may call a page on screen hidden, which froze
  * the progress there */
