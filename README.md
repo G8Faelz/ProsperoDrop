@@ -16,7 +16,7 @@
 
 <p align="center">
   <a href="https://github.com/G8Faelz/ProsperoDrop/releases/latest"><strong>Download Latest Release (<code>ProsperoDrop2.1.4.elf</code>)</strong></a> ·
-  <a href="#tested-jailbreak-stack-ps5-1442">Tested Jailbreak Stack</a> ·
+  <a href="#tested-environment--jailbreak-stack-ps5-1442">Tested Environment</a> ·
   <a href="#how-to-use-it">How to Use</a> ·
   <a href="#support">Support</a>
 </p>
@@ -25,17 +25,25 @@
 
 ---
 
-## Tested Jailbreak Stack (PS5 14.42)
+## Tested Environment & Jailbreak Stack (PS5 14.42)
 
-Tested and validated live on **PS5 Firmware `14.42`** using the following open-source jailbreak stack. Huge thanks to all developers and contributors behind these projects:
+Tested and validated live on **PS5 Firmware `14.42`** using **TorBox** and the following open-source jailbreak stack. Huge thanks to all developers and contributors behind these projects:
 
-| Component | Repository | Role |
+| Component | Repository / Service | Role |
 |---|---|---|
 | **elnino** | [BreadJS/elnino](https://github.com/BreadJS/elnino) | PS5 `14.x` jailbreak |
 | **elnino-autoloader** | [amrly02/elnino-autoloader](https://github.com/amrly02/elnino-autoloader/releases) | Autoloader for `14.x` payloads |
 | **elnino-autoloader (fork)** | [eymenhuda/elnino-autoloader](https://github.com/eymenhuda/elnino-autoloader/releases) | Updated autoloader releases |
 | **kstuff-ng-fastrace** | [eymenhuda/kstuff-ng-fastrace](https://github.com/eymenhuda/kstuff-ng-fastrace) | Kernel patches / FPKG support |
 | **nexHEN** | [ItsJokerZz/nexHEN](https://github.com/ItsJokerZz/nexHEN/releases) | Homebrew enabler (`14.x`) |
+| **TorBox** | [torbox.app](https://torbox.app) | Debrid / web-download & magnet acceleration (`tor.box/link` device code, passworded hosters, multi-connection CDN downloads) |
+
+### Live PS5 14.42 Validation Highlights
+
+- Boot, Media tab tile registration, and embedded HTTPS root store (`121` roots loaded).
+- **TorBox** account linking via `tor.box/link`, default TorBox routing, password-protected hoster links, and automatic waiting for cached download links before transferring to the PS5.
+- Multi-connection **TorBox** CDN downloads: `1.9 GB` PKG at **`82.45 MB/s`** average and `34.9 GB` PKG (`ASTRO BOT`) at **`89.97 MB/s`** average with **`0` refused connections**.
+- PKG installation via `sceAppInstUtilInstallByPackage` with fast completion (`6 s` after `playable`) and automatic post-install deletion of the `34.9 GB` `.pkg` file.
 
 ---
 
