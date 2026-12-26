@@ -19,8 +19,8 @@
  * TorBox over HTTPS, with the usual engine. Only api.torbox.app and the file links it gives are asked, with the user's key. */
 
 #define TB_API      "https://api.torbox.app/v1/api"
-/* TorBox asks download managers for "4 or less" connections; the user picks (maintainer, 5 Dec) */
-#define TB_CONNS    4
+/* Start TorBox at 8 connections (scaling up to 16 in auto mode) with fast backoff on 429/503 refusals. */
+#define TB_CONNS    8
 #define MAX_JOBS    16
 #define MAGNET_MAX  4096
 #define POLL_MS     5000

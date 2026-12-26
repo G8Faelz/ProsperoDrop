@@ -39,8 +39,11 @@
 #define SPACE_MARGIN  (16LL * 1024 * 1024)
 #define PAGE_MSG      "the link opens a web page, not a file"
 #define DEFAULT_CONNS     32
-#define AUTO_START_CONNS  8
-#define AUTO_TB_MAX       4
+#define AUTO_START_CONNS     8
+#define AUTO_TB_START        8
+#define AUTO_TB_MAX          16
+#define AUTO_MIN_STEADY      4                 /* never drop below 4 on a pure speed dip with 0 refusals/errors */
+#define AUTO_DROP_COOLDOWN_MS 30000            /* 30 s recovery probe after a pure speed-dip drop */
 #define AUTO_EVAL_MS      20000             /* 20 s useful-speed evaluation interval */
 #define AUTO_SETTLE_MS    5000              /* warmup after changing worker count */
 #define AUTO_COOLDOWN_MS     120000         /* base wait before probing higher again */
@@ -1568,7 +1571,7 @@ static void auto_init(auto_t *a, dl_t *d, long long now)
     int tb = is_torbox_host(d->url) || is_torbox_host(d->link) || is_torbox_host(d->final_url);
     a->enabled = 1;
     a->cap = tb ? AUTO_TB_MAX : DL_MAX_CONNS;
-    a->target = d->conns > 0 ? d->conns : (tb ? AUTO_TB_MAX : AUTO_START_CONNS);
+    a->target = d->conns > 0 ? d->conns : (tb ? AUTO_TB_START : AUTO_START_CONNS);
     if (a->target > a->cap) a->target = a->cap;
     a->eval_ms = AUTO_EVAL_MS;
     a->settle_ms = AUTO_SETTLE_MS;
@@ -1593,7 +1596,7 @@ static void auto_init(auto_t *a, dl_t *d, long long now)
     d->auto_cap = a->cap;
     auto_snapshot_locked(a, d, now);
     pthread_mutex_unlock(&g_lock);
-    if (tb) log_line("dl %d: auto connections capped at %d for TorBox", d->id, a->cap);
+    if (tb) log_line("dl %d: auto connections starting at %d for TorBox (up to %d, every %d s)", d->id, a->target, a->cap, a->eval_ms / 1000);
     else log_line("dl %d: auto connections starting at %d (up to %d, every %d s)", d->id, a->target, a->cap, a->eval_ms / 1000);
 }
 
@@ -1759,11 +1762,12 @@ static int auto_tick(auto_t *a, dl_t *d, int alive, long long now, const char **
             }
         } else if (!disk_busy && useful < a->best_speed * ((double)AUTO_STEADY_DROP / 100.0)) {
             a->drop_strikes++;
-            if (a->drop_strikes >= AUTO_DROP_STRIKES && prev > 1 && alive >= prev) {
+            if (a->drop_strikes >= AUTO_DROP_STRIKES && prev > AUTO_MIN_STEADY && alive >= prev) {
                 next = auto_step_down(prev);
                 a->best_speed = 0;
                 a->drop_strikes = 0;
-                a->cooldown_until = now + a->cooldown_ms;
+                long long drop_cd = a->cooldown_ms < AUTO_DROP_COOLDOWN_MS ? a->cooldown_ms : AUTO_DROP_COOLDOWN_MS;
+                a->cooldown_until = now + drop_cd;
                 why = "drop";
             }
         } else {
@@ -2250,7 +2254,7 @@ int dl_add(const char *url, const char *dir, const char *name, int conns, int in
         return 0;
     }
     int auto_conns = conns == DL_CONNS_AUTO;
-    if (auto_conns) conns = is_torbox_host(url) ? AUTO_TB_MAX : AUTO_START_CONNS;
+    if (auto_conns) conns = is_torbox_host(url) ? AUTO_TB_START : AUTO_START_CONNS;
     else if (conns < 0) conns = DEFAULT_CONNS;
     if (conns > DL_MAX_CONNS) conns = DL_MAX_CONNS;
     pthread_mutex_lock(&g_lock);

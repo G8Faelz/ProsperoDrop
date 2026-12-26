@@ -1047,7 +1047,7 @@ static void test_dl_auto_pause_restart_resume_keeps_mode(void)
     remove_file("game.bin");
 }
 
-static void test_dl_auto_torbox_url_capped_at_four(void)
+static void test_dl_auto_torbox_url_starts_at_eight(void)
 {
     /* arrange: pause scheduler before adding so no external request is ever made */
     char err[192];
@@ -1058,7 +1058,7 @@ static void test_dl_auto_torbox_url_capped_at_four(void)
     dl_remove(id);
     dl_init(g_state);
     /* assert */
-    check(id > 0 && v.auto_conns == 1 && v.conns == 4, "auto TorBox URL: capped at 4 connections");
+    check(id > 0 && v.auto_conns == 1 && v.conns == 8, "auto TorBox URL: starts at 8 connections");
 }
 
 static void test_dl_in_order_keep_alive_reuses_sockets(void)
@@ -1142,7 +1142,7 @@ int main(void)
     test_dl_auto_server_limit_scales_down_and_caps();
     test_dl_auto_manual_option_stays_fixed();
     test_dl_auto_pause_restart_resume_keeps_mode();
-    test_dl_auto_torbox_url_capped_at_four();
+    test_dl_auto_torbox_url_starts_at_eight();
     test_dl_in_order_keep_alive_reuses_sockets();
     test_dl_in_order_head_hedge_rescues_slow_chunk();
     test_dl_redirect_followed_file_matches();
