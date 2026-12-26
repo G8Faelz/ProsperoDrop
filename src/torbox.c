@@ -4,6 +4,7 @@
 #include "http.h"
 #include "log.h"
 #include "settings.h"
+#include "stream.h"
 #include "util.h"
 
 #include <ctype.h>
@@ -564,6 +565,15 @@ static int add_files(int id, int web, const char *dir, int conns, int torrent_id
         if (web) snprintf(url, sizeof(url), "%s/webdl/requestdl?web_id=%d&file_id=%d", api_base(), torrent_id, f->id);
         else snprintf(url, sizeof(url), "%s/torrents/requestdl?torrent_id=%d&file_id=%d", api_base(), torrent_id, f->id);
         fs_clean_name(f->name, name, sizeof(name));
+        if (n == 1 && settings_pkg_stream_install() && stream_is_pkg_name(name) && !stream_is_active()) {
+            char serr[192] = "";
+            if (stream_start(url, dir, name, f->size, conns == DL_CONNS_AUTO ? 0 : conns, serr, sizeof(serr))) {
+                log_line("torbox %d: started direct streaming install for %s", id, name);
+                added++;
+                continue;
+            }
+            log_line("torbox %d: stream start failed (%s), falling back to disk download", id, serr);
+        }
         if (dl_add(url, dir, name, conns == DL_CONNS_AUTO ? DL_CONNS_AUTO : (conns > 0 ? conns : TB_CONNS), 1, NULL, err, errn)) added++;
     }
     log_line("torbox %d: %d of %d file(s) added to the downloads", id, added, n);

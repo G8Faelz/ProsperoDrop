@@ -1363,6 +1363,7 @@ main #page-fs { max-width: none; min-height: 70vh; padding-bottom: 24px; }
             <button type="button" class="btn small" id="tb-lib-top" data-t="tb_lib_btn" hidden></button>
           </div>
           <p class="rest-hint" id="rest-hint" data-t="rest_hint" hidden></p>
+          <div id="stream-box"></div>
           <div id="tb-list"></div>
           <div id="dl-list"></div>
         </div>
@@ -1621,6 +1622,10 @@ const I18N = {
     step_tb: "TorBox", step_dl: "Downloading", step_inst: "Install", step_done: "Ready", tech_details: "Technical details",
     ui_simple_mode: "Simple mode (Plug & Play)", ui_simple_hint: "Keeps the download screen clean and hides technical details under Advanced options.", tb_connected_short: "TorBox connected",
     conns_auto_short: "Auto (best)", tb_dot_ok: "TorBox connected · open library", tb_dot_warn: "TorBox waiting / retrying", tb_dot_bad: "TorBox error · check status", tb_dot_off: "TorBox not connected · click to connect",
+    pkg_stream_inst: "Direct streaming install (1× space)", pkg_stream_inst_hint: "Streams direct .pkg/.fpkg links straight into the PS5 installer using RAM only (0 bytes saved beforehand). Archives (.rar/.7z/.zip) always use normal download + extract.",
+    preview_pkg_stream: "PKG · Direct streaming install (1× space, no temp file)", strm_badge: "Direct stream · 1× space",
+    strm_probing: "Connecting", strm_streaming: "Download + Install", strm_done: "Ready to play!", strm_failed: "Failed", strm_cancelled: "Cancelled",
+    strm_ram_buf: "RAM buffer", strm_installed: "Installed", strm_retries: "Retries", strm_retry: "Verify & retry", strm_fallback: "Download to disk",
     lang_name: "English",
   },
   pt: {
@@ -1744,6 +1749,10 @@ const I18N = {
     step_tb: "TorBox", step_dl: "Baixando", step_inst: "Instalar", step_done: "Pronto", tech_details: "Detalhes técnicos",
     ui_simple_mode: "Modo Simples (Plug & Play)", ui_simple_hint: "Deixa a tela de download limpa e guarda opções técnicas em Opções avançadas.", tb_connected_short: "TorBox conectado",
     conns_auto_short: "Auto (rec.)", tb_dot_ok: "TorBox conectado · abrir biblioteca", tb_dot_warn: "TorBox aguardando / tentando", tb_dot_bad: "Erro no TorBox · ver status", tb_dot_off: "TorBox desconectado · clique para conectar",
+    pkg_stream_inst: "Instalação direta por streaming (1× espaço)", pkg_stream_inst_hint: "Envia links diretos .pkg/.fpkg direto para o instalador do PS5 usando só RAM (0 bytes gravados antes). Compactados (.rar/.7z/.zip) continuam usando download + extração normal.",
+    preview_pkg_stream: "PKG · Instalação direta por streaming (1× espaço, sem arquivo temporário)", strm_badge: "Streaming direto · 1× espaço",
+    strm_probing: "Conectando", strm_streaming: "Baixando + Instalando", strm_done: "Pronto para jogar!", strm_failed: "Falhou", strm_cancelled: "Cancelado",
+    strm_ram_buf: "Buffer RAM", strm_installed: "Instalado", strm_retries: "Retentativas", strm_retry: "Verificar e tentar novamente", strm_fallback: "Baixar no disco",
     lang_name: "Português",
   },
   es: {
@@ -1867,6 +1876,10 @@ const I18N = {
     step_tb: "TorBox", step_dl: "Descargando", step_inst: "Instalar", step_done: "Listo", tech_details: "Detalles técnicos",
     ui_simple_mode: "Modo simple (Plug & Play)", ui_simple_hint: "Mantiene limpia la pantalla de descargas y oculta opciones técnicas.", tb_connected_short: "TorBox conectado",
     conns_auto_short: "Auto (rec.)", tb_dot_ok: "TorBox conectado · abrir biblioteca", tb_dot_warn: "TorBox esperando / reintentando", tb_dot_bad: "Error de TorBox · ver estado", tb_dot_off: "TorBox sin conectar · clic para conectar",
+    pkg_stream_inst: "Instalación directa por streaming (1× espacio)", pkg_stream_inst_hint: "Transmite enlaces .pkg/.fpkg directos al instalador de PS5 usando solo RAM. Los comprimidos (.rar/.7z/.zip) usan descarga + extracción normal.",
+    preview_pkg_stream: "PKG · Instalación directa por streaming (1× espacio)", strm_badge: "Streaming directo · 1× espacio",
+    strm_probing: "Conectando", strm_streaming: "Descargando + Instalando", strm_done: "¡Listo para jugar!", strm_failed: "Falló", strm_cancelled: "Cancelado",
+    strm_ram_buf: "Búfer RAM", strm_installed: "Instalado", strm_retries: "Reintentos", strm_retry: "Verificar y reintentar", strm_fallback: "Descargar al disco",
     lang_name: "Español",
   },
   fr: {
@@ -1990,6 +2003,10 @@ const I18N = {
     step_tb: "TorBox", step_dl: "Téléchargement", step_inst: "Installer", step_done: "Prêt", tech_details: "Détails techniques",
     ui_simple_mode: "Mode simple (Plug & Play)", ui_simple_hint: "Garde l'écran de téléchargement épuré et range les options techniques.", tb_connected_short: "TorBox connecté",
     conns_auto_short: "Auto (rec.)", tb_dot_ok: "TorBox connecté · ouvrir la bibliothèque", tb_dot_warn: "TorBox en attente / nouvelle tentative", tb_dot_bad: "Erreur TorBox · voir le statut", tb_dot_off: "TorBox déconnecté · cliquer pour connecter",
+    pkg_stream_inst: "Installation directe en streaming (1× espace)", pkg_stream_inst_hint: "Envoie les liens .pkg/.fpkg directs vers l'installateur PS5 via la RAM uniquement. Les archives (.rar/.7z/.zip) utilisent le téléchargement + extraction classique.",
+    preview_pkg_stream: "PKG · Installation directe en streaming (1× espace)", strm_badge: "Streaming direct · 1× espace",
+    strm_probing: "Connexion", strm_streaming: "Téléchargement + Install", strm_done: "Prêt à jouer !", strm_failed: "Échec", strm_cancelled: "Annulé",
+    strm_ram_buf: "Tampon RAM", strm_installed: "Installé", strm_retries: "Tentatives", strm_retry: "Vérifier et réessayer", strm_fallback: "Télécharger sur le disque",
     lang_name: "Français",
   },
   de: {
@@ -2113,6 +2130,10 @@ const I18N = {
     step_tb: "TorBox", step_dl: "Lädt", step_inst: "Installieren", step_done: "Fertig", tech_details: "Technische Details",
     ui_simple_mode: "Einfacher Modus (Plug & Play)", ui_simple_hint: "Hält den Download-Bildschirm übersichtlich und verbirgt technische Details.", tb_connected_short: "TorBox verbunden",
     conns_auto_short: "Auto (empf.)", tb_dot_ok: "TorBox verbunden · Bibliothek öffnen", tb_dot_warn: "TorBox wartet / versucht erneut", tb_dot_bad: "TorBox-Fehler · Status prüfen", tb_dot_off: "TorBox nicht verbunden · verbinden",
+    pkg_stream_inst: "Direkte Streaming-Installation (1× Speicher)", pkg_stream_inst_hint: "Streamt direkte .pkg/.fpkg-Links nur über RAM direkt an den PS5-Installer. Archive (.rar/.7z/.zip) nutzen weiter Download + Entpacken.",
+    preview_pkg_stream: "PKG · Direkte Streaming-Installation (1× Speicher)", strm_badge: "Direkt-Stream · 1× Speicher",
+    strm_probing: "Verbinde", strm_streaming: "Laden + Installieren", strm_done: "Spielbereit!", strm_failed: "Fehlgeschlagen", strm_cancelled: "Abgebrochen",
+    strm_ram_buf: "RAM-Puffer", strm_installed: "Installiert", strm_retries: "Wiederholungen", strm_retry: "Prüfen & wiederholen", strm_fallback: "Auf Festplatte laden",
     lang_name: "Deutsch",
   },
   ru: {
@@ -2236,6 +2257,10 @@ const I18N = {
     step_tb: "TorBox", step_dl: "Загрузка", step_inst: "Установка", step_done: "Готово", tech_details: "Технические детали",
     ui_simple_mode: "Простой режим (Plug & Play)", ui_simple_hint: "Убирает лишние настройки в «Доп. параметры».", tb_connected_short: "TorBox подключён",
     conns_auto_short: "Авто (рек.)", tb_dot_ok: "TorBox подключён · открыть библиотеку", tb_dot_warn: "TorBox ожидание / повтор", tb_dot_bad: "Ошибка TorBox · проверить статус", tb_dot_off: "TorBox не подключён · подключить",
+    pkg_stream_inst: "Прямая потоковая установка (1× места)", pkg_stream_inst_hint: "Передаёт прямые ссылки .pkg/.fpkg сразу в установщик PS5 через RAM. Архивы (.rar/.7z/.zip) скачиваются и распаковываются как обычно.",
+    preview_pkg_stream: "PKG · Прямая потоковая установка (1× места)", strm_badge: "Прямой поток · 1× места",
+    strm_probing: "Подключение", strm_streaming: "Загрузка + Установка", strm_done: "Готово к игре!", strm_failed: "Ошибка", strm_cancelled: "Отменено",
+    strm_ram_buf: "Буфер RAM", strm_installed: "Установлено", strm_retries: "Повторы", strm_retry: "Проверить и повторить", strm_fallback: "Скачать на диск",
     lang_name: "Русский",
   },
   ja: {
@@ -2359,6 +2384,10 @@ const I18N = {
     step_tb: "TorBox", step_dl: "ダウンロード中", step_inst: "インストール", step_done: "完了", tech_details: "技術詳細",
     ui_simple_mode: "シンプルモード (Plug & Play)", ui_simple_hint: "ダウンロード画面をすっきり保ち、詳細設定を折りたたみます。", tb_connected_short: "TorBox 接続済み",
     conns_auto_short: "自動 (推奨)", tb_dot_ok: "TorBox 接続済み · ライブラリを開く", tb_dot_warn: "TorBox 待機中 / 再試行中", tb_dot_bad: "TorBox エラー · 状態を確認", tb_dot_off: "TorBox 未接続 · クリックして接続",
+    pkg_stream_inst: "ダイレクトストリーミングインストール (1×容量)", pkg_stream_inst_hint: "直接の .pkg/.fpkg リンクを RAM のみで PS5 インストーラーへ直接転送します。書庫 (.rar/.7z/.zip) は通常通りダウンロード後に展開します。",
+    preview_pkg_stream: "PKG · ダイレクトストリーミングインストール (1×容量)", strm_badge: "ダイレクトストリーム · 1×容量",
+    strm_probing: "接続中", strm_streaming: "DL + インストール中", strm_done: "プレイ準備完了！", strm_failed: "失敗", strm_cancelled: "キャンセル",
+    strm_ram_buf: "RAM バッファ", strm_installed: "インストール済み", strm_retries: "再試行", strm_retry: "検証して再試行", strm_fallback: "ディスクにダウンロード",
     lang_name: "日本語",
   },
 };
@@ -3028,6 +3057,12 @@ $("quick-settings").onclick = function () {
   pkgRow.appendChild(pkgChk); pkgRow.appendChild(el("span", "", t("pkg_auto_del")));
   wrap.appendChild(pkgRow);
   wrap.appendChild(el("p", "hint", t("pkg_auto_del_hint")));
+  const strmRow = el("label", "check"), strmChk = el("input");
+  strmChk.type = "checkbox"; strmChk.checked = !!s.pkg_stream_install;
+  strmChk.onchange = function () { act(function () { return api("POST", "/api/settings", { pkg_stream_install: strmChk.checked }); }); };
+  strmRow.appendChild(strmChk); strmRow.appendChild(el("span", "", t("pkg_stream_inst")));
+  wrap.appendChild(strmRow);
+  wrap.appendChild(el("p", "hint", t("pkg_stream_inst_hint")));
   const aexRow = el("label", "check"), aexChk = el("input");
   aexChk.type = "checkbox"; aexChk.checked = !!s.arc_auto_extract;
   aexChk.onchange = function () { act(function () { return api("POST", "/api/settings", { arc_auto_extract: aexChk.checked }); }); };
@@ -3110,7 +3145,7 @@ async function poll() {
     lastExActive = exOn;
     if (!roots.length || dlEnded || exEnded || Date.now() - rootsLoadedAt > 15000) loadRoots().then(renderDlSpace);
     renderPhone();
-    renderDownloads(); renderJob(); renderExNow(); renderRestHint(); renderSettings(); renderCatch(); renderTorbox(); renderUseTb(); renderUpdate(); renderSupportAsk(); renderHelpDiag();
+    renderStream(); renderDownloads(); renderJob(); renderExNow(); renderRestHint(); renderSettings(); renderCatch(); renderTorbox(); renderUseTb(); renderUpdate(); renderSupportAsk(); renderHelpDiag();
     if (tab === "dl" || dlEnded || autoInst || arcAuto) loadHistory();
     if (tab === "dl" || exEnded || autoInst || arcAuto) loadExtractions();
     if (tab === "pkg") loadPkg();
@@ -3354,7 +3389,8 @@ function renderLinkPreview() {
   }
   if (PKG.test(clean)) {
     box.className = "link-preview ok";
-    box.appendChild(el("span", "", t(autoInst ? "preview_pkg_auto" : "preview_pkg_manual")));
+    const canStream = !!(s && s.pkg_stream_install);
+    box.appendChild(el("span", "", t(canStream ? "preview_pkg_stream" : (autoInst ? "preview_pkg_auto" : "preview_pkg_manual"))));
     box.hidden = false;
     return;
   }
@@ -3479,7 +3515,16 @@ async function enqueueOneLink(url, pw, connsVal) {
     if (!magnet && pw) tbBody.password = pw;
     await api("POST", "/api/torbox", tbBody);
   } else {
-    await api("POST", "/api/downloads", Object.assign({ dir: dlFolder, connections: connsVal }, readLink(url)));
+    const parsed = readLink(url);
+    const hasHdrs = !!(parsed.cookie || parsed.auth || parsed.referer || parsed.agent);
+    const strmOn = !!(state && state.settings && state.settings.pkg_stream_install);
+    const strmBusy = !!(state && state.stream && (state.stream.state === "probing" || state.stream.state === "streaming"));
+    const cleanU = (parsed.url || "").split("?")[0].split("#")[0];
+    if (!hasHdrs && strmOn && !strmBusy && PKG.test(cleanU)) {
+      await api("POST", "/api/stream", { url: parsed.url, dir: dlFolder, connections: connsVal });
+    } else {
+      await api("POST", "/api/downloads", Object.assign({ dir: dlFolder, connections: connsVal }, parsed));
+    }
   }
 }
 $("start").onclick = async function () {
@@ -3609,6 +3654,63 @@ function progressBar(status, pct) {
   return bar;
 }
 
+let streamShown = "";
+function renderStream() {
+  const box = $("stream-box"); if (!box) return;
+  const s = state && state.stream;
+  const key = lang + JSON.stringify(s || null) + "|" + simpleMode;
+  if (key === streamShown) return;
+  streamShown = key;
+  box.innerHTML = "";
+  if (!s) return;
+  const card = el("div", "dl");
+  const title = el("div", "name", s.name || "package.pkg");
+  const bCls = s.state === "streaming" || s.state === "probing" ? "running" : s.state === "done" ? "done" : "failed";
+  title.appendChild(el("span", "badge " + bCls, t("strm_badge")));
+  card.appendChild(title);
+  const steps = [t("strm_probing"), t("strm_streaming"), t("strm_done")];
+  const activeStep = s.state === "probing" ? 0 : s.state === "streaming" ? 1 : s.state === "done" ? 3 : -1;
+  const sbar = el("div", "stepper");
+  steps.forEach(function (lbl, idx) {
+    const cls = idx < activeStep ? "step-pill done" : idx === activeStep ? "step-pill active" : "step-pill";
+    sbar.appendChild(el("span", cls, (idx + 1) + ". " + lbl));
+  });
+  card.appendChild(sbar);
+  const doneBytes = s.inst_bytes > 0 ? s.inst_bytes : s.net_bytes;
+  const pct = s.size > 0 ? Math.min(100, doneBytes * 100 / s.size) : 0;
+  card.appendChild(progressBar(bCls, s.state === "done" ? 100 : pct));
+  const hero = el("div", "dl-hero-stats");
+  if (s.state === "streaming") {
+    hero.appendChild(el("span", "speed", fmtSpeed(s.speed)));
+    if (s.size > 0) hero.appendChild(el("span", "meta", pct.toFixed(1) + "% · " + t("of", { done: fmtBytes(doneBytes), size: fmtBytes(s.size) })));
+    if (s.eta > 0) hero.appendChild(el("span", "meta", t("left") + ": " + fmtTime(s.eta)));
+  } else {
+    hero.appendChild(el("span", "meta", t("strm_" + s.state) + (s.size > 0 ? " · " + fmtBytes(s.size) : "")));
+  }
+  card.appendChild(hero);
+  const tech = el("details", "dl-tech");
+  if (!simpleMode) tech.open = true;
+  tech.appendChild(el("summary", "", t("tech_details")));
+  const stats = el("div", "stats");
+  stats.appendChild(stat(t("strm_ram_buf"), "64 MB"));
+  stats.appendChild(stat(t("conns"), s.active + " / " + s.conns));
+  if (s.inst_bytes > 0) stats.appendChild(stat(t("strm_installed"), fmtBytes(s.inst_bytes)));
+  if (s.retries > 0) stats.appendChild(stat(t("strm_retries"), String(s.retries)));
+  tech.appendChild(stats);
+  card.appendChild(tech);
+  if (s.state === "failed" && s.error) errBox(card, s.error);
+  const acts = el("div", "actions");
+  if (s.state === "probing" || s.state === "streaming") {
+    acts.appendChild(actionBtn(t("cancel"), function () { act(function () { return api("POST", "/api/stream/cancel"); }); }, "danger"));
+  }
+  if (s.state === "failed" || s.state === "cancelled") {
+    acts.appendChild(actionBtn(t("strm_retry"), function () { act(function () { return api("POST", "/api/stream/retry"); }); }, "primary"));
+    if (s.can_fallback) acts.appendChild(actionBtn(t("strm_fallback"), function () { act(function () { return api("POST", "/api/stream/fallback"); }); }));
+  }
+  card.appendChild(acts);
+  box.appendChild(card);
+}
+
 function renderDownloads() {
   const list = $("dl-list"); if (!list) return;
   list.innerHTML = "";
@@ -3627,7 +3729,7 @@ function renderDownloads() {
       live.appendChild(progressBar("running", pct));
     }
   }
-  if (!items.length) { if (!(state && state.torbox && state.torbox.length)) list.appendChild(el("p", "empty", t("no_downloads"))); return; }
+  if (!items.length) { if (!(state && state.torbox && state.torbox.length) && !(state && state.stream)) list.appendChild(el("p", "empty", t("no_downloads"))); return; }
   items.forEach(function (d) {
     const box = el("div", "dl");
     const title = el("div", "name", d.name || d.host);

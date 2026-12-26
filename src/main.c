@@ -10,6 +10,7 @@
 #include "platform.h"
 #include "saved.h"
 #include "settings.h"
+#include "stream.h"
 #include "torbox.h"
 #include "ui_text.h"
 #include "update.h"
@@ -127,7 +128,7 @@ static void path_changed(const char *from, const char *to)
 /* An update waits while the console works */
 static int console_busy(void)
 {
-    return dl_is_active() || fs_job_running() || pkg_is_active() || catch_is_active() || tb_is_active();
+    return dl_is_active() || fs_job_running() || pkg_is_active() || stream_is_active() || catch_is_active() || tb_is_active();
 }
 
 static int busy_path(const char *path)
@@ -191,6 +192,7 @@ int main(void)
     if (!dl_init(STATE_DIR)) log_line("main: the download queue did not start");
     if (!pkg_init(STATE_DIR)) log_line("main: the package installer did not start");
     if (!tb_init(STATE_DIR)) log_line("main: TorBox did not start");
+    if (!stream_init(PSDM_STREAM_PORT)) log_line("main: direct streaming proxy did not start");
     log_step("starting the page");
     if (!web_init(PSDM_PORT, LOG_PATH)) log_line("main: the page did not start");
     upd_init(STATE_DIR, console_busy);
@@ -223,6 +225,7 @@ int main(void)
     log_line("main: shutting down");
     upd_stop();
     catch_stop();
+    stream_stop();
     tb_stop();
     dl_stop();
     fs_stop();

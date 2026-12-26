@@ -94,28 +94,33 @@ static void test_settings_pkg_auto_install_and_delete_survive_restart(void)
     check(settings_say("\"pkg_auto_delete\":true"), "pkg auto-delete defaults to on");
     check(settings_say("\"arc_auto_extract\":true"), "archive auto-extract defaults to on");
     check(settings_say("\"arc_auto_delete\":true"), "archive auto-delete defaults to on");
+    check(settings_say("\"pkg_stream_install\":true"), "pkg stream install defaults to on");
     /* act */
     settings_set_pkg_auto_install(0);
     settings_set_pkg_auto_delete(0);
     settings_set_arc_auto_extract(0);
     settings_set_arc_auto_delete(0);
+    settings_set_pkg_stream_install(0);
     settings_init(fresh);
     /* assert */
     check(settings_say("\"pkg_auto_install\":false"), "pkg auto-install turns off and survives a restart");
     check(settings_say("\"pkg_auto_delete\":false"), "pkg auto-delete turns off and survives a restart");
     check(settings_say("\"arc_auto_extract\":false"), "archive auto-extract turns off and survives a restart");
     check(settings_say("\"arc_auto_delete\":false"), "archive auto-delete turns off and survives a restart");
+    check(settings_say("\"pkg_stream_install\":false"), "pkg stream install turns off and survives a restart");
     /* act */
     settings_set_pkg_auto_install(1);
     settings_set_pkg_auto_delete(1);
     settings_set_arc_auto_extract(1);
     settings_set_arc_auto_delete(1);
+    settings_set_pkg_stream_install(1);
     settings_init(fresh);
     /* assert */
     check(settings_say("\"pkg_auto_install\":true"), "pkg auto-install turns back on and survives a restart");
     check(settings_say("\"pkg_auto_delete\":true"), "pkg auto-delete turns back on and survives a restart");
     check(settings_say("\"arc_auto_extract\":true"), "archive auto-extract turns back on and survives a restart");
     check(settings_say("\"arc_auto_delete\":true"), "archive auto-delete turns back on and survives a restart");
+    check(settings_say("\"pkg_stream_install\":true"), "pkg stream install turns back on and survives a restart");
 }
 
 int main(void)

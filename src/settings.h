@@ -52,6 +52,12 @@ void settings_set_arc_auto_extract(int on);
 /* Changes and saves whether archives are deleted automatically after successful extraction. */
 void settings_set_arc_auto_delete(int on);
 
+/* 1 when direct .pkg/.fpkg links stream straight into the PS5 installer (1x disk space). */
+int settings_pkg_stream_install(void);
+
+/* Changes and saves whether direct .pkg/.fpkg links use streaming install. */
+void settings_set_pkg_stream_install(int on);
+
 /* 1 when the page should ask for support: after `downloads` finished downloads, and not before the date last set. now in seconds. */
 int settings_support_due(int downloads, long long now);
 

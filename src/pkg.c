@@ -65,6 +65,7 @@ typedef struct {
 } progress_t;
 
 static pthread_mutex_t g_lock = PTHREAD_MUTEX_INITIALIZER;
+static pthread_mutex_t g_inst_lock = PTHREAD_MUTEX_INITIALIZER;
 static job_t g_jobs[MAX_JOBS];   /* oldest first */
 static int g_n;
 static found_t g_found[MAX_FOUND];
@@ -465,7 +466,8 @@ static int install_once(const job_t *j, uint64_t authid, char *content_id, size_
     memset(&info, 0, sizeof(info));
     memset(&playgo, 0, sizeof(playgo));
     /* The installer sees the payload's /data as /user/data */
-    snprintf(uri, sizeof(uri), "%s%s", strncmp(j->path, "/data/", 6) ? "" : "/user", j->path);
+    if (!strncmp(j->path, "http://", 7) || !strncmp(j->path, "https://", 8)) snprintf(uri, sizeof(uri), "%s", j->path);
+    else snprintf(uri, sizeof(uri), "%s%s", strncmp(j->path, "/data/", 6) ? "" : "/user", j->path);
     snprintf(name, sizeof(name), "%s", j->info.name[0] ? j->info.name : strrchr(j->path, '/') + 1);
     meta.uri = uri;
     meta.ex_uri = meta.scenario = meta.content_id = meta.icon = "";
@@ -495,6 +497,14 @@ static int installer_submit(const job_t *j, char *content_id, size_t n)
     return err;
 }
 
+static int installer_submit_locked(const job_t *j, char *content_id, size_t n)
+{
+    pthread_mutex_lock(&g_inst_lock);
+    int err = installer_submit(j, content_id, n);
+    pthread_mutex_unlock(&g_inst_lock);
+    return err;
+}
+
 static int installer_poll(const char *content_id, progress_t *p)
 {
     static inst_status_t s;
@@ -511,6 +521,14 @@ static int installer_poll(const char *content_id, progress_t *p)
     return 0;
 }
 
+static int installer_poll_locked(const char *content_id, progress_t *p)
+{
+    pthread_mutex_lock(&g_inst_lock);
+    int err = installer_poll(content_id, p);
+    pthread_mutex_unlock(&g_inst_lock);
+    return err;
+}
+
 #else
 
 /* On a PC: a stand-in that takes every package and finishes it in a few polls */
@@ -519,8 +537,16 @@ static int g_polls;
 static int installer_submit(const job_t *j, char *content_id, size_t n)
 {
     g_polls = 0;
-    snprintf(content_id, n, "%s", j->info.content_id);
+    snprintf(content_id, n, "%s", j->info.content_id[0] ? j->info.content_id : "TEST00000_STREAM");
     return 0;
+}
+
+static int installer_submit_locked(const job_t *j, char *content_id, size_t n)
+{
+    pthread_mutex_lock(&g_inst_lock);
+    int err = installer_submit(j, content_id, n);
+    pthread_mutex_unlock(&g_inst_lock);
+    return err;
 }
 
 static int installer_poll(const char *content_id, progress_t *p)
@@ -532,6 +558,14 @@ static int installer_poll(const char *content_id, progress_t *p)
     p->got = g_polls < 4 ? g_polls : 4;
     snprintf(p->status, sizeof(p->status), "%s", g_polls < 4 ? "installing" : "completed");
     return 0;
+}
+
+static int installer_poll_locked(const char *content_id, progress_t *p)
+{
+    pthread_mutex_lock(&g_inst_lock);
+    int err = installer_poll(content_id, p);
+    pthread_mutex_unlock(&g_inst_lock);
+    return err;
 }
 
 #endif
@@ -702,7 +736,7 @@ static void submit(const job_t *copy)
     struct stat st;
     /* Another installation may have taken the room since this one was queued */
     int gone = stat(copy->path, &st) != 0, full = !gone && !room_for(copy->info.size, err, sizeof(err));
-    int code = gone || full ? 0 : installer_submit(copy, cid, sizeof(cid));
+    int code = gone || full ? 0 : installer_submit_locked(copy, cid, sizeof(cid));
     if (full) log_line("pkg: %s: %s", file_name(copy), err);
     pthread_mutex_lock(&g_lock);
     job_t *j = find_locked(copy->id);
@@ -724,7 +758,7 @@ static void follow(const job_t *copy)
     progress_t p;
     char del_path[FS_PATH_MAX] = "";
     int del_id = 0;
-    int err = installer_poll(copy->info.content_id, &p);
+    int err = installer_poll_locked(copy->info.content_id, &p);
     if (!err && strcmp(said, p.status)) {
         snprintf(said, sizeof(said), "%s", p.status);
         log_line("pkg: status %s, %lld of %lld bytes, error 0x%08x", p.status, p.got, p.total, p.error);
@@ -936,6 +970,47 @@ static int moved_path(char *path, const char *from, const char *to)
     if (strlen(now) >= FS_PATH_MAX) return 0;
     memcpy(path, now, strlen(now) + 1);
     return 1;
+}
+
+int pkg_install_url(const char *uri, const char *name, long long size, char *content_id, size_t cidn, char *err, size_t errn)
+{
+    if (!uri || (strncmp(uri, "http://", 7) && strncmp(uri, "https://", 8))) {
+        snprintf(err, errn, "invalid package URI");
+        return 0;
+    }
+    if (size > 0 && !room_for(size, err, errn)) {
+        log_line("pkg: stream %s: %s", name ? name : uri, err);
+        return 0;
+    }
+    job_t *j = calloc(1, sizeof(*j));
+    if (!j) {
+        snprintf(err, errn, "out of memory");
+        return 0;
+    }
+    snprintf(j->path, sizeof(j->path), "%s", uri);
+    snprintf(j->info.name, sizeof(j->info.name), "%s", name ? name : "package.pkg");
+    j->info.size = size;
+    content_id[0] = 0;
+    int code = installer_submit_locked(j, content_id, cidn);
+    free(j);
+    if (code) {
+        snprintf(err, errn, "installer refused URI (0x%08x)", (unsigned)code);
+        return 0;
+    }
+    log_line("pkg: the PS5 accepted stream URI %s (%s)", uri, content_id);
+    return 1;
+}
+
+int pkg_poll_url(const char *content_id, char *status, size_t stn, long long *got, long long *total, unsigned *err_code)
+{
+    progress_t p;
+    int err = installer_poll_locked(content_id, &p);
+    if (err) return err;
+    if (status && stn) snprintf(status, stn, "%s", p.status);
+    if (got) *got = p.got;
+    if (total) *total = p.total;
+    if (err_code) *err_code = p.error;
+    return 0;
 }
 
 void pkg_path_changed(const char *from, const char *to)

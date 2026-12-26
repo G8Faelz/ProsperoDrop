@@ -38,6 +38,13 @@ int pkg_check(const char *path, jb_t *b, char *err, size_t errn);
 /* Queues a package for the PS5's own installer. delete_after=1 removes the file after completion. Returns 0 with err set. */
 int pkg_install(const char *path, int delete_after, char *err, size_t errn);
 
+/* Submits an HTTP package URI (or pkg.json manifest) straight to sceAppInstUtilInstallByPackage.
+ * Checks 1x free space before submitting. Returns 1 with content_id set, or 0 with err set. */
+int pkg_install_url(const char *uri, const char *name, long long size, char *content_id, size_t cidn, char *err, size_t errn);
+
+/* Polls an active URL installation by content_id. Returns 0 on success, non-zero on error. */
+int pkg_poll_url(const char *content_id, char *status, size_t stn, long long *got, long long *total, unsigned *err_code);
+
 /* Called after a package file is deleted on completion (same callback as fs_set_changed). */
 void pkg_set_changed(void (*fn)(const char *from, const char *to));
 

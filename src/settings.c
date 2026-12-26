@@ -25,6 +25,7 @@ static int g_pkg_auto_delete;         /* 1 when installed PKGs default to auto-d
 static int g_pkg_auto_install;        /* 1 when finished PKG downloads auto-install after a countdown */
 static int g_arc_auto_extract;        /* 1 when finished archive downloads auto-extract after a countdown */
 static int g_arc_auto_delete;         /* 1 when extracted archives default to auto-delete */
+static int g_pkg_stream_install;      /* 1 when direct .pkg/.fpkg links stream straight to the PS5 installer */
 static long long g_support_after;     /* seconds: the support balloon waits until then */
 
 /* secret: the file, with the key; otherwise /api/state, which only says whether there is one */
@@ -41,15 +42,16 @@ static void body_locked(jb_t *b, int secret)
         jb_str(b, g_key);
     }
     if (secret) {
-        jb_printf(b, ",\"torbox_default\":%s,\"pkg_auto_delete\":%s,\"pkg_auto_install\":%s,\"arc_auto_extract\":%s,\"arc_auto_delete\":%s,\"support_after\":%lld",
+        jb_printf(b, ",\"torbox_default\":%s,\"pkg_auto_delete\":%s,\"pkg_auto_install\":%s,\"arc_auto_extract\":%s,\"arc_auto_delete\":%s,\"pkg_stream_install\":%s,\"support_after\":%lld",
                   (g_key[0] && g_tb_default) ? "true" : "false", g_pkg_auto_delete ? "true" : "false",
                   g_pkg_auto_install ? "true" : "false", g_arc_auto_extract ? "true" : "false",
-                  g_arc_auto_delete ? "true" : "false", g_support_after);
+                  g_arc_auto_delete ? "true" : "false", g_pkg_stream_install ? "true" : "false", g_support_after);
     } else {
-        jb_printf(b, ",\"torbox\":%s,\"torbox_default\":%s,\"pkg_auto_delete\":%s,\"pkg_auto_install\":%s,\"arc_auto_extract\":%s,\"arc_auto_delete\":%s",
+        jb_printf(b, ",\"torbox\":%s,\"torbox_default\":%s,\"pkg_auto_delete\":%s,\"pkg_auto_install\":%s,\"arc_auto_extract\":%s,\"arc_auto_delete\":%s,\"pkg_stream_install\":%s",
                   g_key[0] ? "true" : "false", (g_key[0] && g_tb_default) ? "true" : "false",
                   g_pkg_auto_delete ? "true" : "false", g_pkg_auto_install ? "true" : "false",
-                  g_arc_auto_extract ? "true" : "false", g_arc_auto_delete ? "true" : "false");
+                  g_arc_auto_extract ? "true" : "false", g_arc_auto_delete ? "true" : "false",
+                  g_pkg_stream_install ? "true" : "false");
     }
     jb_printf(b, "}");
 }
@@ -88,6 +90,7 @@ void settings_init(const char *state_dir)
     g_pkg_auto_install = 1;
     g_arc_auto_extract = 1;
     g_arc_auto_delete = 1;
+    g_pkg_stream_install = 1;
     g_support_after = 0;
     FILE *f = fopen(g_file, "rb");
     if (f) {
@@ -102,6 +105,7 @@ void settings_init(const char *state_dir)
         g_pkg_auto_install = json_bool(buf, "pkg_auto_install", 1);
         g_arc_auto_extract = json_bool(buf, "arc_auto_extract", 1);
         g_arc_auto_delete = json_bool(buf, "arc_auto_delete", 1);
+        g_pkg_stream_install = json_bool(buf, "pkg_stream_install", 1);
         g_support_after = json_num(buf, "support_after", 0);
         for (p = json_get(buf, "favorites"); p && g_nfav < FAV_MAX && (p = json_next(p, &item)) != NULL;)
             if (json_str_at(item, g_fav[g_nfav], FS_PATH_MAX)) g_nfav++;
@@ -252,6 +256,24 @@ void settings_set_arc_auto_delete(int on)
     int saved = g_arc_auto_delete;
     pthread_mutex_unlock(&g_lock);
     log_line("settings: archive auto-delete %s", saved ? "on" : "off");
+}
+
+int settings_pkg_stream_install(void)
+{
+    pthread_mutex_lock(&g_lock);
+    int on = g_pkg_stream_install;
+    pthread_mutex_unlock(&g_lock);
+    return on;
+}
+
+void settings_set_pkg_stream_install(int on)
+{
+    pthread_mutex_lock(&g_lock);
+    g_pkg_stream_install = on ? 1 : 0;
+    save_locked();
+    int saved = g_pkg_stream_install;
+    pthread_mutex_unlock(&g_lock);
+    log_line("settings: PKG stream install %s", saved ? "on" : "off");
 }
 
 int settings_support_due(int downloads, long long now)

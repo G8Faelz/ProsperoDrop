@@ -13,6 +13,7 @@
 #include "pkg.h"
 #include "platform.h"
 #include "settings.h"
+#include "stream.h"
 #include "torbox.h"
 #include "ui_text.h"
 #include "util.h"
@@ -211,6 +212,8 @@ static void send_state(int fd, const char *head)
     tb_auth_json(&b);
     jb_printf(&b, ",");
     upd_json(&b);
+    jb_printf(&b, ",");
+    stream_json(&b);
     jb_printf(&b, ",\"pkg_active\":%s,\"support\":%s}", pkg_is_active() ? "true" : "false",
               settings_support_due(history_done_count(), (long long)time(NULL)) ? "true" : "false");
     respond_json(fd, 200, &b);
@@ -719,18 +722,36 @@ static void handle(int fd)
         api_torbox(fd, method, target + 11, body);
     } else if (!strncmp(target, "/api/fs/", 8)) {
         api_fs(fd, method, target + 8, query, body);
+    } else if (!strcmp(target, "/api/stream") && !strcmp(method, "POST")) {
+        static char surl[HTTP_URL_MAX];
+        char sdir[FS_PATH_MAX], sname[256] = "", serr[192] = "";
+        int ok = json_str(body, "url", surl, sizeof(surl)) && json_str(body, "dir", sdir, sizeof(sdir));
+        json_str(body, "name", sname, sizeof(sname));
+        respond_result(fd, ok && stream_start(surl, sdir, sname, 0, (int)json_num(body, "connections", 0), serr, sizeof(serr)),
+                       serr[0] ? serr : "url and dir are required");
+    } else if (!strcmp(target, "/api/stream/cancel") && !strcmp(method, "POST")) {
+        char serr[192] = "";
+        respond_result(fd, stream_cancel(serr, sizeof(serr)), serr);
+    } else if (!strcmp(target, "/api/stream/retry") && !strcmp(method, "POST")) {
+        char serr[192] = "";
+        respond_result(fd, stream_retry(serr, sizeof(serr)), serr);
+    } else if (!strcmp(target, "/api/stream/fallback") && !strcmp(method, "POST")) {
+        char serr[192] = "";
+        respond_result(fd, stream_fallback_disk(serr, sizeof(serr)), serr);
     } else if (!strcmp(target, "/api/settings") && !strcmp(method, "POST")) {
         int has_limit = json_get(body, "limit") != NULL;
         int has_del = json_get(body, "pkg_auto_delete") != NULL;
         int has_inst = json_get(body, "pkg_auto_install") != NULL;
         int has_aex = json_get(body, "arc_auto_extract") != NULL;
         int has_adel = json_get(body, "arc_auto_delete") != NULL;
+        int has_strm = json_get(body, "pkg_stream_install") != NULL;
         if (has_limit) settings_set_limit(json_num(body, "limit", 0));
         if (has_del) settings_set_pkg_auto_delete(json_bool(body, "pkg_auto_delete", 0));
         if (has_inst) settings_set_pkg_auto_install(json_bool(body, "pkg_auto_install", 0));
         if (has_aex) settings_set_arc_auto_extract(json_bool(body, "arc_auto_extract", 0));
         if (has_adel) settings_set_arc_auto_delete(json_bool(body, "arc_auto_delete", 0));
-        respond_result(fd, has_limit || has_del || has_inst || has_aex || has_adel, "setting is required");
+        if (has_strm) settings_set_pkg_stream_install(json_bool(body, "pkg_stream_install", 0));
+        respond_result(fd, has_limit || has_del || has_inst || has_aex || has_adel || has_strm, "setting is required");
     } else if (!strcmp(target, "/api/support") && !strcmp(method, "POST")) {
         char action[16] = "";
         json_str(body, "action", action, sizeof(action));
