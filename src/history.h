@@ -9,6 +9,11 @@ void history_init(const char *state_dir);
 /* Records a finished (done = 1) or cancelled download. A known id is ignored. */
 void history_add(int id, const char *name, const char *path, long long size, int done);
 
+/* Records a finished/installed/cancelled item with its elapsed duration in seconds.
+ * Pass id <= 0 to auto-assign a unique id (used by direct streaming installs). */
+void history_add_timed(int id, const char *name, const char *path, long long size, int done,
+                       long long elapsed_sec, int installed);
+
 /* A file or folder was moved to `to`, or deleted when to is NULL: the records inside it follow. */
 void history_path_changed(const char *from, const char *to);
 

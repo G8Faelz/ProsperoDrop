@@ -1,6 +1,7 @@
 #include "stream.h"
 #include "dl.h"
 #include "fs.h"
+#include "history.h"
 #include "http.h"
 #include "log.h"
 #include "pkg.h"
@@ -118,7 +119,8 @@ static struct {
     long long last_step_down_ms;
     int active_workers;
     int alloc_buf_mb;
-    double speed, avg;
+    double speed, avg, eta_speed, eta_s;
+    long long elapsed_s;
     long long spd_t, spd_bytes;
     slot_t slots[RING_SLOTS];
     int ring_n;
@@ -1287,11 +1289,23 @@ static void *coord_thread(void *arg)
             if (dt >= 900) {
                 double inst = (double)(prog - g_st.spd_bytes) * 1000.0 / (double)dt;
                 g_st.speed = g_st.speed > 0 ? g_st.speed * 0.6 + inst * 0.4 : inst;
+                g_st.eta_speed = g_st.eta_speed > 0 ? g_st.eta_speed * 0.90 + inst * 0.10 : inst;
                 g_st.spd_bytes = prog;
                 g_st.spd_t = now;
             }
             long long elapsed = now - g_st.started_ms;
             if (elapsed > 0) g_st.avg = (double)prog * 1000.0 / (double)elapsed;
+            if (dt >= 900) {
+                long long done_b = g_st.inst_bytes > 0 ? g_st.inst_bytes : g_st.sent_bytes;
+                double ref = g_st.avg > 1 && g_st.eta_speed > 1 ? g_st.avg * 0.65 + g_st.eta_speed * 0.35
+                           : (g_st.eta_speed > 1 ? g_st.eta_speed : g_st.avg);
+                if (g_st.size > 0 && ref > 1 && done_b < g_st.size) {
+                    double raw_eta = (double)(g_st.size - done_b) / ref;
+                    g_st.eta_s = g_st.eta_s > 0 ? g_st.eta_s * 0.80 + raw_eta * 0.20 : raw_eta;
+                } else {
+                    g_st.eta_s = -1;
+                }
+            }
             int step_from = 0, step_to = 0;
             double step_spd = 0;
             if (g_st.auto_conns && cur_state == ST_STREAMING && now >= g_st.auto_next_ms) {
@@ -1368,12 +1382,17 @@ static void *coord_thread(void *arg)
             int playable = !strcasecmp(status, "playable") && total > 0 && got >= total;
             if (playable && !g_st.playable_ms) g_st.playable_ms = now_ms();
             if (done || (playable && now_ms() - g_st.playable_ms >= PLAYABLE_MS)) {
+                long long el_s = g_st.started_ms > 0 ? (now_ms() - g_st.started_ms) / 1000 : 0;
+                long long fsize = g_st.size > 0 ? g_st.size : got;
                 g_st.state = ST_DONE;
-                g_st.inst_bytes = g_st.size > 0 ? g_st.size : got;
+                g_st.inst_bytes = fsize;
+                g_st.elapsed_s = el_s;
+                g_st.eta_s = -1;
                 g_st.speed = 0;
                 pthread_cond_broadcast(&g_cond);
                 pthread_mutex_unlock(&g_lock);
-                log_line("stream %d: done (%s)", stream_id, name);
+                history_add_timed(0, name, "", fsize, 1, el_s, 1);
+                log_line("stream %d: done (%s, %lld s)", stream_id, name, el_s);
                 notify_ps5(ui_text(UI_PKG_DONE), name);
                 break;
             }
@@ -1536,7 +1555,9 @@ int stream_start(const char *url, const char *fallback_dir, const char *name, lo
     g_st.failover_in_progress = 0;
     g_st.net_fail_streak = 0;
     g_st.failed_cdns[0] = 0;
-    g_st.speed = g_st.avg = 0;
+    g_st.speed = g_st.avg = g_st.eta_speed = 0;
+    g_st.eta_s = -1;
+    g_st.elapsed_s = 0;
     g_st.active_workers = 0;
     g_st.coord_started = thread_start(&g_st.coord_th, coord_thread, (void *)(intptr_t)id, "stream_co");
     int ok = g_st.coord_started;
@@ -1646,15 +1667,14 @@ void stream_json(jb_t *b)
         pthread_mutex_unlock(&g_lock);
         return;
     }
-    long long eta = -1;
-    long long done_b = g_st.inst_bytes > 0 ? g_st.inst_bytes : g_st.sent_bytes;
-    if (g_st.state == ST_STREAMING && g_st.size > 0 && g_st.speed > 0 && done_b < g_st.size)
-        eta = (long long)((double)(g_st.size - done_b) / g_st.speed);
+    long long eta = (g_st.state == ST_STREAMING && g_st.eta_s > 0) ? (long long)(g_st.eta_s + 0.5) : -1;
+    long long elapsed_s = g_st.elapsed_s;
+    if (g_st.state == ST_STREAMING && g_st.started_ms > 0) elapsed_s = (now_ms() - g_st.started_ms) / 1000;
     jb_printf(b, "\"stream\":{\"id\":%d,\"name\":", g_st.id);
     jb_str(b, g_st.name);
     int buf_mb = g_st.alloc_buf_mb > 0 ? g_st.alloc_buf_mb : g_st.ring_n * (RING_CHUNK / (1024 * 1024));
-    jb_printf(b, ",\"state\":\"%s\",\"size\":%lld,\"net_bytes\":%lld,\"sent_bytes\":%lld,\"inst_bytes\":%lld,\"speed\":%.0f,\"avg\":%.0f,\"eta\":%lld,\"conns\":%d,\"auto_conns\":%s,\"active\":%d,\"refused\":%d,\"buf_mb\":%d,\"retries\":%lld,\"can_fallback\":%s,\"error\":",
-              k_state[g_st.state], g_st.size, g_st.net_bytes, g_st.sent_bytes, g_st.inst_bytes, g_st.speed, g_st.avg, eta,
+    jb_printf(b, ",\"state\":\"%s\",\"size\":%lld,\"net_bytes\":%lld,\"sent_bytes\":%lld,\"inst_bytes\":%lld,\"speed\":%.0f,\"avg\":%.0f,\"eta\":%lld,\"elapsed\":%lld,\"conns\":%d,\"auto_conns\":%s,\"active\":%d,\"refused\":%d,\"buf_mb\":%d,\"retries\":%lld,\"can_fallback\":%s,\"error\":",
+              k_state[g_st.state], g_st.size, g_st.net_bytes, g_st.sent_bytes, g_st.inst_bytes, g_st.speed, g_st.avg, eta, elapsed_s,
               g_st.target_workers, g_st.auto_conns ? "true" : "false", g_st.active_workers, g_st.refused_429,
               buf_mb, g_st.retries, g_st.can_fallback ? "true" : "false");
     jb_str(b, g_st.error);

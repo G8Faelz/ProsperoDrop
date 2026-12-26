@@ -303,7 +303,8 @@ static void record(const dl_t *d, int done)
     char path[FS_PATH_MAX + 300], host[256];
     host_of(d->url, host, sizeof(host));
     part_path(d, path, sizeof(path), "");
-    history_add(d->id, d->name[0] ? d->name : host, path, d->size, done);
+    long long elapsed_s = (done && d->avg > 1.0 && d->done > 0) ? (long long)((double)d->done / d->avg) : 0;
+    history_add_timed(d->id, d->name[0] ? d->name : host, path, d->size, done, elapsed_s, 0);
 }
 
 /* ---------------------------------------------------------------- saved state */
@@ -2466,7 +2467,8 @@ void dl_state_json(jb_t *b)
         dl_t *d = &g_dl[i];
         if (!d->used) continue;
         host_of(d->url, host, sizeof(host));
-        long long eta = d->speed > 1 && d->size > 0 ? (long long)((double)(d->size - d->done) / d->speed) : -1;
+        double ref = d->avg > 1 && d->speed > 1 ? d->avg * 0.65 + d->speed * 0.35 : (d->speed > 1 ? d->speed : d->avg);
+        long long eta = ref > 1 && d->size > 0 && d->done < d->size ? (long long)((double)(d->size - d->done) / ref) : -1;
         jb_printf(b, "%s{\"id\":%d,\"name\":", first ? "" : ",", d->id);
         jb_str(b, d->name);
         jb_printf(b, ",\"host\":");

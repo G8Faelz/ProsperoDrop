@@ -13,14 +13,14 @@
 #define PATH_LEN  (FS_PATH_MAX + 300)
 #define FILE_MAX  (1024 * 1024)
 
-enum { H_DONE, H_DELETED, H_CANCELLED };
-static const char *const k_state[] = { "done", "deleted", "cancelled" };
+enum { H_DONE, H_DELETED, H_CANCELLED, H_INSTALLED };
+static const char *const k_state[] = { "done", "deleted", "cancelled", "installed" };
 
 typedef struct {
     int id, state;
     char name[256];
     char path[PATH_LEN];
-    long long size, time;
+    long long size, time, elapsed;
 } hist_t;
 
 static pthread_mutex_t g_lock = PTHREAD_MUTEX_INITIALIZER;
@@ -47,7 +47,7 @@ static void write_records(jb_t *b, int live)
         jb_str(b, h->name);
         jb_printf(b, ",\"path\":");
         jb_str(b, h->path);
-        jb_printf(b, ",\"size\":%lld,\"time\":%lld,\"state\":\"%s\"}", h->size, h->time, state);
+        jb_printf(b, ",\"size\":%lld,\"time\":%lld,\"elapsed\":%lld,\"state\":\"%s\"}", h->size, h->time, h->elapsed, state);
     }
     jb_printf(b, "]}\n");
 }
@@ -84,8 +84,9 @@ void history_init(const char *state_dir)
             json_str(item, "path", h->path, sizeof(h->path));
             h->size = json_num(item, "size", -1);
             h->time = json_num(item, "time", 0);
+            h->elapsed = json_num(item, "elapsed", 0);
             json_str(item, "state", st, sizeof(st));
-            for (int k = 0; k < 3; k++)
+            for (int k = 0; k < 4; k++)
                 if (!strcmp(st, k_state[k])) h->state = k;
         }
     }
@@ -95,16 +96,26 @@ void history_init(const char *state_dir)
     pthread_mutex_unlock(&g_lock);
 }
 
-void history_add(int id, const char *name, const char *path, long long size, int done)
+void history_add_timed(int id, const char *name, const char *path, long long size, int done,
+                       long long elapsed_sec, int installed)
 {
     int known = 0;
     pthread_mutex_lock(&g_lock);
-    for (int i = 0; i < g_n; i++)
-        if (g_hist[i].id == id) known = 1;
+    if (id <= 0) {
+        int next_id = 100000;
+        for (int i = 0; i < g_n; i++)
+            if (g_hist[i].id >= next_id) next_id = g_hist[i].id + 1;
+        id = next_id;
+    } else {
+        for (int i = 0; i < g_n; i++)
+            if (g_hist[i].id == id) known = 1;
+    }
     if (!known) {
         /* A new file where an old one was: the old one is gone */
-        for (int i = 0; done && i < g_n; i++)
-            if (g_hist[i].state == H_DONE && !strcmp(g_hist[i].path, path)) g_hist[i].state = H_DELETED;
+        if (done && !installed && path && path[0]) {
+            for (int i = 0; i < g_n; i++)
+                if (g_hist[i].state == H_DONE && !strcmp(g_hist[i].path, path)) g_hist[i].state = H_DELETED;
+        }
         if (g_n == MAX_HIST) {
             g_n--;
             memmove(g_hist, g_hist + 1, sizeof(g_hist[0]) * (size_t)g_n);
@@ -112,14 +123,20 @@ void history_add(int id, const char *name, const char *path, long long size, int
         hist_t *h = &g_hist[g_n++];
         memset(h, 0, sizeof(*h));
         h->id = id;
-        h->state = done ? H_DONE : H_CANCELLED;
-        snprintf(h->name, sizeof(h->name), "%s", name);
-        snprintf(h->path, sizeof(h->path), "%s", path);
+        h->state = installed ? H_INSTALLED : (done ? H_DONE : H_CANCELLED);
+        snprintf(h->name, sizeof(h->name), "%s", name ? name : "");
+        snprintf(h->path, sizeof(h->path), "%s", path ? path : "");
         h->size = size;
         h->time = (long long)time(NULL);
+        h->elapsed = elapsed_sec > 0 ? elapsed_sec : 0;
         save_locked();
     }
     pthread_mutex_unlock(&g_lock);
+}
+
+void history_add(int id, const char *name, const char *path, long long size, int done)
+{
+    history_add_timed(id, name, path, size, done, 0, 0);
 }
 
 void history_path_changed(const char *from, const char *to)
