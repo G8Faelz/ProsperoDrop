@@ -1,16 +1,16 @@
 #ifndef VERSION_H
 #define VERSION_H
 
-#define PSDM_NAME    "PS5 Download Manager"
+#define PSDM_NAME    "ProsperoDrop"
 /* Test builds pass their own label and number (make -f tools/mk/ps5.mk VERSION=... BUILD_NUM=...) */
 #ifndef PSDM_VERSION
 #define PSDM_VERSION "2.1.4"
 #endif
 #ifndef PSDM_BUILD
-#define PSDM_BUILD   82
+#define PSDM_BUILD   83
 #endif
 
-/* Not 8095 (Dump Forge), 8105 (OmniPad), 8090 (HearBridge) nor 8120 (BlueBird) */
-#define PSDM_PORT    8130
+/* Isolated from PS5 Download Manager (8130), Dump Forge (8095), OmniPad (8105), HearBridge (8090) and BlueBird (8120) */
+#define PSDM_PORT    8135
 
 #endif /* VERSION_H */

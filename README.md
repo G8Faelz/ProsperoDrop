@@ -1,103 +1,110 @@
-# PS5 Download Manager
+# ProsperoDrop
 
-A payload for jailbroken PS5 consoles. Paste a link on a web page served by the console, and the PS5 downloads the file straight to the folder you choose, using several connections at once to go faster. It extracts archives and installs PKGs on the console too, and a small file manager on the same page moves, copies, renames and deletes files.
+A fast, multi-connection download manager, TorBox client, archive extractor, file manager, and PKG installer for jailbroken PlayStation 5 consoles — built and tested for **PS5 firmware 14.00–14.42**.
 
-Download: [latest release](https://github.com/jpemendonca/PS5-Download-Manager/releases/latest). Tutorial em português: [imagem passo a passo](docs/images/tutorial-pt.png).
+Download: [latest release](https://github.com/G8Faelz/ProsperoDrop/releases/latest).
 
-If PS5 Download Manager helps you, you can support it on [Ko-fi](https://ko-fi.com/jpemendonca), or with Pix on [LivePix](https://livepix.gg/jpemendonca) from Brazil. The Support button on the page shows both, with a QR code to scan from the TV. After your second finished download, a small balloon at the top of the page asks for support now and then; close it and it waits a week.
+> **GPL-3.0 Fork Notice:** ProsperoDrop is a modified fork of [PS5 Download Manager](https://github.com/jpemendonca/PS5-Download-Manager) (`v2.1.1`) by **jpemendonca**, modified and maintained by **G8Faelz** (2026) under the **GNU General Public License v3.0 or later** ([`LICENSE`](LICENSE)). Please report ProsperoDrop issues on this repository — not on the upstream project.
+
+---
+
+## What's new over upstream `v2.1.1` (included in `v2.1.4`)
+
+- **PS5 Firmware 14.00–14.42 support:** rebuilt with updated `ps5-payload-sdk` (`crt1.o` through `14.42`), audited and running live on PS5 `14.42`.
+- **Upgraded TorBox integration:**
+  - Quick account linking via **`tor.box/link`** device code (in addition to manual API key entry).
+  - Optional **default TorBox routing** for pasted links.
+  - Optional **password field** for password-protected hoster links.
+  - Hoster mirror normalization (`1Fichier`, `VikingFile`, `PixelDrain`) and a one-click **direct-download fallback** for unsupported hosters.
+  - Reliable two-stage handoff: waits until TorBox reports a ready cached download link before starting the PS5 download, showing Stage 1 (TorBox) and Stage 2 (PS5) progress clearly.
+- **Automated PKG installation flow:**
+  - Prompts to install finished `.pkg` downloads immediately.
+  - Optional **3-second auto-install countdown** (hands-free download → install → clean-up when paired with auto-delete).
+  - Automatically switches to the **Install PKG** tab to show installation progress.
+  - Faster completion confirmation (`5 s` playable check instead of `30 s`).
+  - Quick settings gear menu next to the Theme selector with persistent **Auto-install PKG after download (3s)** and **Auto-delete PKG after installation** toggles.
+  - Post-install modal offering to delete the `.pkg` file when auto-delete is disabled.
+- **Dynamic TV experience & fresh identity:**
+  - Auto-scrolls the TV browser directly to active **Downloads** or **Extractions** when jobs start from phone, PC, or TV.
+  - New **Prospero** default theme (midnight obsidian, electric cyan/cobalt, rounded glass download cards, luminous progress bars) plus all classic themes.
+  - Custom app icon (`512x512`) and isolated Media tab tile (`PDRP00001`), web port **`8135`**, and state directory **`/data/prosperodrop`** (can live alongside the original app).
+  - Self-updates point to `G8Faelz/ProsperoDrop` releases with SHA-256 verification.
+  - Privacy-first **Diagnostics** button: copies scrubbed diagnostics and log locally to your clipboard (never auto-sends to any external server) with a link/QR to open an issue on GitHub.
+
+---
 
 ## How to use it
 
-1. Send `PS5-Download-Manager.elf` to the PS5 with your payload loader and start it. A notification shows the address of the page.
-2. Open the page from the tile in the Media tab (if PS5 Download Manager is not running, the tile says how to start it and opens the page by itself once it is), or go to `http://<PS5_IP>:8130` on a phone or PC on the same network. On the TV, the page shows a QR code and the address to open it on your phone, where you can paste the link instead of typing it with the controller. Both screens show the progress.
-3. On the phone or PC, paste a link, pick a folder, press Download.
-4. In the Files tab, or in the download history, extract the file if it is an archive, and move it where it belongs.
-5. If it is a PKG, press Install.
+1. Download `ProsperoDrop.elf` from the [latest release](https://github.com/G8Faelz/ProsperoDrop/releases/latest).
+2. Send `ProsperoDrop.elf` to your PS5 with your payload loader and launch it. A notification shows the address (`http://<PS5_IP>:8135`).
+3. Open **ProsperoDrop** from the Media tab tile, or open `http://<PS5_IP>:8135` on your phone or PC. On the TV, scan the QR code to paste links easily.
+4. Paste a link (direct URL, supported hoster, or magnet link with TorBox), pick a destination folder, and press **Download**.
+5. Optional: open the gear icon (**Settings**) beside the Theme selector to turn on **Auto-install PKG after download (3s)** and **Auto-delete PKG after installation**.
+6. Manage files, extract archives, and install PKGs straight from the dashboard.
 
-![Step by step](docs/images/tutorial-en.png)
+---
 
-## What it does
+## Features
 
-Downloads:
+- **Downloads:** up to 64 parallel connections (32 default; TorBox capped cleanly), pause/resume across restarts, queue, retry, speed limit, favourite folders, saved links, and download history. Keeps the console awake while working.
+- **Archives:** extracts `zip`, `rar` (RAR5 and non-solid RAR4), `7z`, `tar`, `tar.gz`, and `tar.xz`, including passwords and split parts.
+- **PKGs:** scans `/data` and external drives, shows game icons and installation order (base game → update → DLC), checks console free space, installs via `sceAppInstUtilInstallByPackage`, and optionally auto-deletes the `.pkg` after confirmation.
+- **File Manager:** browse, create folders, rename, copy, move, and delete inside `/data`, `/mnt/usb0`–`/mnt/usb7`, `/mnt/ext0`, and `/mnt/ext1`. Manual deletes always ask first.
+- **TorBox:** connect with `tor.box/link` or API key to accelerate magnet and supported hoster links. Your key stays on the console and is sent only to `api.torbox.app`.
+- **7 Languages:** English, Portuguese, Spanish, French, German, Russian, and Japanese (follows console language with a manual selector).
+- **Themes:** **Prospero** (default), Horizonte, Electric, Cartucho, Sky, Akira, Arcade, Neko, and Turbo.
 
-- Up to 64 connections per file, 32 by default. If the server takes fewer, the download goes on with the ones it accepts.
-- Pause, resume (also after a restart of the payload), retry, and a new link for a download whose link expired. If the server no longer supports resume or the file has changed, the partial file is kept. Check the drive and retry with a link to the original file. Cancelling deletes what was downloaded.
-- A queue: more links can be added while one downloads.
-- Saves to the console or straight to an external drive, with favourite folders and a speed limit.
-- A history of finished and cancelled downloads, where each file can be extracted, moved or deleted.
-- A Saved tab for links to download later, each with a description. Save one there or with "Save for later" beside Download; the list stays on the console.
-- Asks the console to stay awake while it works.
-
-Archives:
-
-- Extracts zip, rar, 7z, tar, tar.gz and tar.xz on the console, also with a password or split in parts.
-- Extracts into a new subfolder or straight into the folder you pick. It checks first that everything fits and never replaces a file.
-- An Extractions section on the Downloads tab: the extraction running now, with its speed, and the history of extractions, with the PKGs that came out of each archive.
-- Solid archives in the old RAR4 format are not supported.
-
-PKGs:
-
-- Installs PKGs from the Files tab, the histories, or the Install PKG tab, which finds the ones on the console and the drives. Before installing, it shows the packages by game, with the game's picture, each package's type and the order they install in, warns when an update or DLC has no base game on the console or in the list, and shows how much space the console will have left; a package that does not fit is not installed. The PKG can be deleted there once the game is installed.
-- A queue that puts the game first, then its update, then its DLC. It shows the progress, and the reason when the PS5 refuses one.
-- Shows the game's picture on the packages, and on game and app folders in the Files tab (such as `/data/homebrew`).
-- Says "installed" only when the PS5 says so. You can optionally enable a 3-second auto-install countdown after a PKG download finishes, and the PKG file is only deleted when you confirm it or enable the optional "Auto-delete PKG after installation" setting in quick settings or the install prompt.
-
-Files:
-
-- Browse, create folders, rename, copy, move and delete on `/data`, USB drives (`/mnt/usb0` to `/mnt/usb7`), `/mnt/ext0` and `/mnt/ext1`.
-- Deleting always asks first, and cannot be undone.
-
-A Help tab answers the common questions: rest mode (don't: the console freezes the download and can crash on waking), playing while it downloads, extracts or installs, and external drives.
-
-The page and notifications are in English, Portuguese, Spanish, French, German, Russian and Japanese. They follow the console's language, and the page has a selector at the top.
-
-Horizonte is the default theme. Its astronaut rides the progress bar as your download advances. Choose **Electric** for a simple navy and cyan layout with the app icon and a plain progress bar. The **Theme** menu also offers Cartucho, Sky, Akira, Arcade, Neko and Turbo. Each browser remembers its own choice. Progress animations follow your device's reduced motion preference.
-
-## Which links work
-
-- Direct HTTP and HTTPS links to a file.
-- Page links of Pixeldrain, MediaFire, Google Drive, Dropbox and GitHub.
-- Pages of other sites, with a captcha for example: the page opens by itself in the PS5's browser. Pass the check and press the site's download button on the TV. For 2 minutes the payload looks for the file's link and starts the download by itself. It does not work with every site. The other way is to do it on a phone or PC and paste the direct link.
-
-To find that link, the payload reads the memory of the PS5's browser. It does so only after you give it a link that opens a page, only for those 2 minutes, changes nothing there and keeps nothing but the link. It asks the hosts of the likely links whether they are the file.
-
-- Magnet links and supported hoster links, if you have a [TorBox](https://torbox.app) account. Open the TorBox box under the link box and link your account with a `tor.box/link` device code or save your API key once, then paste magnet links like any other link. TorBox downloads the file on its servers, waits until the cached link is ready, and the PS5 then downloads the files from TorBox with the connections you picked. With several files, the page asks which ones you want. Other links can go through TorBox by ticking "Use TorBox" (or enabling default TorBox routing), with an optional password field for protected links and a direct-download fallback for unsupported hosters. The key stays on the console and is sent only to TorBox.
-
-Torrent files, torrents without TorBox, and Mega do not work.
+---
 
 ## Good to know
 
-- **HTTPS certificates are not checked.** The PS5 gives a payload no certificate store. Downloads over HTTPS are encrypted, but the payload cannot tell whether the server is the real one.
-- **Anyone on your network can open the page.** It has no password. Use it on a network you trust.
-- The log is behind the Log button at the bottom of the page, and on the console at `/data/ps5dm/ps5dm.txt`. Send it along when you report a problem. It holds the hosts and paths of your links, without their query strings.
-- **Updates.** From this version on, a balloon at the top of the page says when a new version is out. Press Update and PS5 Download Manager downloads it from GitHub into `/data/ps5dm/update/` and restarts, once nothing is downloading, extracting or installing. The updated file stays there: even if you start an older copy after a reboot (from a USB drive, Payload Manager, ProsperoMgr or any loader, online or offline), it automatically hands over to the newer version. The file is checked against the SHA-256 GitHub publishes before it runs, and it is started through your loader's elfldr (port 9021); if your loader has none, the new file waits in `/data/ps5dm/update/` and you send it yourself. It asks GitHub for the latest version when it starts and every 6 hours, and sends nothing else.
-- **Sending a report.** Something not working? Press "Send report" at the bottom of the page, say what happened if you want, and press Send. Nothing leaves your console unless you do. A report holds the log, the version and build, the console firmware, the state of your downloads, file jobs and TorBox list (links without their query strings, never your TorBox key) and your message. It goes to a small API run by the maintainer on Cloudflare and is deleted after 90 days. Your IP address is not stored: only a salted hash of it, kept for up to two days, to limit how often one address can send. You get a 4-character code: quote it on GitHub or Reddit so the report can be found.
+- **No authentication on your LAN:** anyone on the same local network can open port `8135`. Use only on a trusted network.
+- **Self-update:** checks `https://api.github.com/repos/G8Faelz/ProsperoDrop/releases/latest` at startup and every 6 hours, verifies SHA-256 against the GitHub release digest, saves to `/data/prosperodrop/update/ProsperoDrop.elf`, and hands over via `elfldr` (port `9021`).
+- **Diagnostics:** clicking **Diagnostics** in the footer copies scrubbed diagnostics and logs locally without uploading anything. Query strings and TorBox keys are stripped.
+- **Log file:** stored at `/data/prosperodrop/prosperodrop.txt` and viewable under the Log tab.
+
+---
+
+## Support
+
+If ProsperoDrop saves you time and you'd like to support ongoing updates:
+
+- **Pix (Brazil):** [livepix.gg/g8faelz](https://livepix.gg/g8faelz)
+- **International (Card / PayPal):** [ko-fi.com/g8faelz](https://ko-fi.com/g8faelz)
+
+Please also consider supporting the original creator of *PS5 Download Manager*, **jpemendonca**.
+
+---
 
 ## Building
 
-Get the extraction libraries once with `bash tools/get-deps.sh`. Then, in WSL or Linux, with the [PS5 payload SDK](https://github.com/ps5-payload-dev/sdk) in `/opt/ps5-payload-sdk`:
+Fetch the extraction libraries once with `bash tools/get-deps.sh`. In Linux/WSL with [ps5-payload-sdk](https://github.com/ps5-payload-dev/sdk) in `/opt/ps5-payload-sdk`:
 
 ```bash
 make test
-```
-
-```bash
 export PS5_PAYLOAD_SDK=/opt/ps5-payload-sdk && make
 ```
 
-To work on the page without a PS5, run the mock server and open `http://localhost:8130`, or `http://127.0.0.1:8130` for what the TV shows. Its API is fake: downloads move by themselves and the files live in memory.
+To preview the web dashboard on a PC without a PS5:
 
 ```bash
 python tools/mock_server.py
 ```
 
+Then open `http://localhost:8135` (or `http://127.0.0.1:8135` for the TV layout).
+
+---
+
 ## Credits
 
-- [ProsperoMgr](https://github.com/notmaj0r/ProsperoMgr) by notmaj0r: the reference for how a PS5 file manager behaves, for updating the payload from GitHub, and for showing game pictures and reviewing packages by game before installing. No code was copied from it.
-- [OmniPad CE](https://github.com/jpemendonca/OmniPad-CE) and BlueBird, sibling projects: the payload's shell (log, notifications, page server, Media tab tile and build) comes from them.
-- The [PS5 payload SDK](https://github.com/ps5-payload-dev/sdk), which builds the payload.
-- [libarchive](https://github.com/libarchive/libarchive), [mbedTLS](https://github.com/Mbed-TLS/mbedtls), [zlib](https://github.com/madler/zlib), [XZ Utils](https://github.com/tukaani-project/xz) and [zstd](https://github.com/facebook/zstd) for extraction, and Mozilla's root certificates for HTTPS.
+- [**PS5 Download Manager**](https://github.com/jpemendonca/PS5-Download-Manager) by **jpemendonca** — the original project this fork is built upon.
+- [**ProsperoMgr**](https://github.com/notmaj0r/ProsperoMgr) by notmaj0r — reference for file management, GitHub updates, and package review UX.
+- [**OmniPad CE**](https://github.com/jpemendonca/OmniPad-CE) and **BlueBird** — original payload shell, logging, notifications, and tile setup.
+- [**ps5-payload-sdk**](https://github.com/ps5-payload-dev/sdk) — PS5 firmware `14.00`–`14.42` toolchain support.
+- [libarchive](https://github.com/libarchive/libarchive), [mbedTLS](https://github.com/Mbed-TLS/mbedtls), [zlib](https://github.com/madler/zlib), [XZ Utils](https://github.com/tukaani-project/xz), [zstd](https://github.com/facebook/zstd), and Mozilla root certificates.
 
-## Licence
+---
 
-GPL-3.0. See `LICENSE`. Third-party parts are listed in `docs/THIRD_PARTY.md`.
+## License
+
+Licensed under the **GNU General Public License v3.0 or later** ([`LICENSE`](LICENSE)). Third-party notices are listed in [`docs/THIRD_PARTY.md`](docs/THIRD_PARTY.md).

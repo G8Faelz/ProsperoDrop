@@ -11,7 +11,7 @@
  * plus an icon. Registered with sceAppInstUtil, as ps5-web-file-manager (owendswang)
  * does after ftpsrv and websrv. */
 
-#define LAUNCHER_TITLE_ID "PSDM00001"
+#define LAUNCHER_TITLE_ID "PDRP00001"
 #define LAUNCHER_DIR      "/user/app/" LAUNCHER_TITLE_ID
 
 #ifdef __PROSPERO__
@@ -24,7 +24,7 @@ int sceAppInstUtilAppInstallAll(void *);
 /* 1 when path holds exactly data */
 static int same_content(const char *path, const void *data, size_t len)
 {
-    static char old[256 * 1024];
+    static char old[512 * 1024];
     FILE *f = fopen(path, "rb");
     if (!f) return 0;
     size_t n = fread(old, 1, sizeof(old), f);
@@ -81,8 +81,8 @@ int launcher_install(int port)
         "  \"deeplinkUri\": \"http://127.0.0.1:%d/start\",\n"
         "  \"localizedParameters\": {\n"
         "    \"defaultLanguage\": \"en-US\",\n"
-        "    \"en-US\": { \"titleName\": \"PS5 Download Manager\" },\n"
-        "    \"pt-BR\": { \"titleName\": \"PS5 Download Manager\" }\n"
+        "    \"en-US\": { \"titleName\": \"ProsperoDrop\" },\n"
+        "    \"pt-BR\": { \"titleName\": \"ProsperoDrop\" }\n"
         "  }\n"
         "}\n", LAUNCHER_TITLE_ID, port);
 

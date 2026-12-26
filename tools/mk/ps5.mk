@@ -9,7 +9,7 @@ include tools/mk/deps.mk
 
 VERSION   := $(shell sed -E -n 's/.*define PSDM_VERSION[[:space:]]+"([^"]+)".*/\1/p' src/version.h | tr -d '\r')
 BUILD_NUM := $(shell sed -E -n 's/.*define PSDM_BUILD[[:space:]]+([0-9]+).*/\1/p' src/version.h | tr -d '\r')
-ELF       := dist/PS5-Download-Manager-$(VERSION)-b$(BUILD_NUM).elf
+ELF       := dist/ProsperoDrop-$(VERSION)-b$(BUILD_NUM).elf
 BUILD     := build/ps5
 GEN       := $(BUILD)/gen
 
@@ -28,8 +28,8 @@ all: $(ELF)
 $(ELF): $(OBJS) $(DEPS_O)
 	@mkdir -p dist
 	$(CC) $(LDFLAGS) -o $@ $^ $(LDLIBS)
-	@cp $@ dist/PS5-Download-Manager.elf
-	@echo "[+] Built $@ (and dist/PS5-Download-Manager.elf)"
+	@cp $@ dist/ProsperoDrop.elf
+	@echo "[+] Built $@ (and dist/ProsperoDrop.elf)"
 
 $(BUILD)/%.o: src/%.c $(HEADERS)
 	@mkdir -p $(dir $@)

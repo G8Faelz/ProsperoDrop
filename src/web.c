@@ -24,6 +24,7 @@
 #include "art_cartucho_png.h"
 #include "art_horizonte_jpg.h"
 #include "art_pilot_png.h"
+#include "art_prospero_jpg.h"
 #include "art_neko_jpg.h"
 #include "art_sky_jpg.h"
 #include "art_turbo_jpg.h"
@@ -84,7 +85,7 @@ static void send_manifest(int fd)
     uint32_t h = 2166136261u;
     for (size_t i = 0; i < HTML_START_LEN; i++) h = (h ^ (uint8_t)HTML_START[i]) * 16777619u;
     char m[200];
-    int n = snprintf(m, sizeof(m), "CACHE MANIFEST\n# PS5 Download Manager %s build %d start page %08x\n\nCACHE:\n/start\n\nNETWORK:\n*\n",
+    int n = snprintf(m, sizeof(m), "CACHE MANIFEST\n# ProsperoDrop %s build %d start page %08x\n\nCACHE:\n/start\n\nNETWORK:\n*\n",
                      PSDM_VERSION, PSDM_BUILD, (unsigned)h);
     respond_cacheable(fd, "text/cache-manifest", NULL, m, (size_t)n);
 }
@@ -104,6 +105,7 @@ static void send_art(int fd, const char *name)
         { "cartucho.png", ART_cartucho, ART_CARTUCHO_LEN },
         { "horizonte.jpg", ART_horizonte, ART_HORIZONTE_LEN },
         { "pilot.png", ART_pilot, ART_PILOT_LEN },
+        { "prospero.jpg", ART_prospero, ART_PROSPERO_LEN },
         { "neko.jpg", ART_neko, ART_NEKO_LEN },
         { "sky.jpg", ART_sky, ART_SKY_LEN },
         { "turbo.jpg", ART_turbo, ART_TURBO_LEN },
@@ -635,10 +637,10 @@ static void handle(int fd)
         respond_cacheable(fd, "text/html; charset=utf-8", NULL, HTML_START, HTML_START_LEN);
     } else if (!strncmp(target, "/art/", 5)) {
         send_art(fd, target + 5);
-    } else if (!strcmp(target, "/ps5dm.appcache")) {
+    } else if (!strcmp(target, "/prosperodrop.appcache")) {
         send_manifest(fd);
     } else if (!strcmp(target, "/ping")) {
-        respond(fd, 200, "text/plain", "Access-Control-Allow-Origin: *\r\n", "ps5dm-ok", 8);
+        respond(fd, 200, "text/plain", "Access-Control-Allow-Origin: *\r\n", "prosperodrop-ok", 15);
     } else if (!strcmp(target, "/ping.gif")) {
         /* The start page also asks with an image: the console's browser lets some kinds through that it blocks for XHR */
         static const unsigned char gif[] = {

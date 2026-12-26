@@ -20,8 +20,8 @@
 
 #include <mbedtls/sha256.h>
 
-#define RELEASE_API   "https://api.github.com/repos/jpemendonca/PS5-Download-Manager/releases/latest"
-#define ASSET_NAME    "PS5-Download-Manager.elf"
+#define RELEASE_API   "https://api.github.com/repos/G8Faelz/ProsperoDrop/releases/latest"
+#define ASSET_NAME    "ProsperoDrop.elf"
 #define VERSION_FILE  "version.txt"
 #define ELFLDR_PORT   9021
 #define ANSWER_MAX    (512 * 1024)
@@ -29,7 +29,7 @@
 #define ELF_MAX       (64 * 1024 * 1024)
 #define FIRST_CHECK_S 10
 #define CHECK_EVERY_S (6 * 3600)
-#define MARK_PREFIX   "ps5dm-version:"
+#define MARK_PREFIX   "prosperodrop-version:"
 
 /* In the binary so that a later update can tell this copy's version from its file */
 static const char MARK[] = MARK_PREFIX PSDM_VERSION;
@@ -164,7 +164,7 @@ static int copy_version(const char *path, char *out, size_t outn)
     int has_sig = 0, has_name = 0, eof = have < CHUNK;
     if (have >= 4 && !memcmp(buf, "\x7f" "ELF", 4)) {
         for (;;) {
-            if (!has_sig && find(buf, have, "ps5dm-ok")) has_sig = 1;
+            if (!has_sig && find(buf, have, "prosperodrop-ok")) has_sig = 1;
             if (!has_name && find(buf, have, PSDM_NAME)) has_name = 1;
             if (!out[0]) {
                 /* The prefix is also in the binary on its own, for this search: the mark is the one with a version.
