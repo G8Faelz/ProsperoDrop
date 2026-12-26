@@ -39,6 +39,7 @@
 #include <strings.h>
 #include <sys/socket.h>
 #include <sys/stat.h>
+#include <sys/time.h>
 #include <time.h>
 #include <unistd.h>
 
@@ -61,6 +62,7 @@ static void write_all(int fd, const void *buf, size_t len)
     const char *p = buf;
     while (len > 0) {
         ssize_t w = write(fd, p, len);
+        if (w < 0 && errno == EINTR) continue;
         if (w <= 0) return;
         p += w;
         len -= (size_t)w;
@@ -590,6 +592,8 @@ static size_t read_request(int fd, char *head, char **body)
         if (r <= 0) break;
         n += (size_t)r;
         head[n] = 0;
+        /* Reject TLS ClientHello immediately when a browser upgrades the URL to https:// */
+        if ((unsigned char)head[0] == 0x16) return 0;
         if ((end = strstr(head, "\r\n\r\n")) != NULL) break;
     }
     if (!end) return 0;
@@ -765,7 +769,7 @@ static int open_listener(int quiet)
         bound = bind(fd, (struct sockaddr *)&sin, sizeof(sin)) == 0;
         if (!bound) usleep(250000);  /* a copy being replaced still holds the port */
     }
-    if (!bound || listen(fd, 16) != 0) {
+    if (!bound || listen(fd, 32) != 0) {
         if (!quiet) log_line("web: cannot listen on port %d (%s)", g_web.port, strerror(errno));
         close(fd);
         return -1;
@@ -795,6 +799,9 @@ static void *server(void *arg)
             if (g_web.fd >= 0) log_line("web: listening again on port %d", g_web.port);
             continue;
         }
+        struct timeval tv = { .tv_sec = 5, .tv_usec = 0 };
+        setsockopt(c, SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof(tv));
+        setsockopt(c, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
         handle(c);
         close(c);
     }

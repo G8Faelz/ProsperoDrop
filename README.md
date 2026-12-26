@@ -119,6 +119,8 @@ Tested and validated live on **PS5 Firmware `14.42`** using **TorBox** and the f
 - **Free disk space indicator:** live free/total space bar directly beneath **Save to**, plus low-space warnings in TorBox items and the TorBox Library before downloading.
 - **Upgraded auto-updater:** wider `OVER = 128` boundary overlap in `copy_version()`, fixed `test_update.c` mark write length, manual **Check for updates** button (`POST /api/update/check`), and release **changelog** preview inside the update confirmation modal.
 - **Embedded live log viewer & TV polish:** live filterable log viewer inside the **Help** tab alongside version/firmware diagnostics and manual update check; upgraded luminous DualSense focus rings + smooth `scrollIntoView` on TV; clean `src/platform.h` / `src/platform_ps5.c` abstraction layer ready for future **ProsperoDrop PS4**.
+- **Higher sustained TorBox speeds:** `4 MiB` write buffering for `<= 16` connections (4× fewer `pwrite()` calls on `/data`) and a zero-error steady floor of `8` connections for TorBox so short CDN dips don't drag down average speed.
+- **LAN reachability hardening:** smarter PS5 LAN IP detection (preferring active running LAN interfaces and avoiding stale/link-local `169.254.x.x` addresses), `5 s` socket send/receive timeouts so a stalled client can't hang the server, `EINTR`-safe writes, instant rejection of accidental `https://` handshakes, and a larger listen backlog (`32`).
 
 ### Included from `v2.1.2`–`v2.1.5`
 - **Faster TorBox downloads:** auto mode starts at **8 connections** and scales adaptively up to **16** (`torbox.app` & `tb-cdn.cx`), with automatic 1-second backoff on CDN refusals and a steady dip guard (`>= 4` conns).
@@ -145,6 +147,7 @@ Tested and validated live on **PS5 Firmware `14.42`** using **TorBox** and the f
 ## Good to know
 
 - **No authentication on your LAN:** anyone on the same local network can open port `8135`. Use only on a trusted network.
+- **Can't open the page on your phone or PC?** Make sure the address starts with **`http://`** (not `https://` — browsers sometimes auto-upgrade it), verify the port is **`:8135`** (not `:8130`), keep both devices on the same network/subnet (disable **Guest Wi-Fi / AP isolation** on your router), turn off any **VPN** on the phone/PC, and allow **Local Network** permission on iOS browsers.
 - **Self-update:** checks `https://api.github.com/repos/G8Faelz/ProsperoDrop/releases/latest` at startup and every 6 hours, matches `ProsperoDrop*.elf`, verifies SHA-256 against the GitHub release digest, saves to `/data/prosperodrop/update/ProsperoDrop.elf`, and hands over via `elfldr` (port `9021`).
 - **Diagnostics:** clicking **Diagnostics** in the footer copies scrubbed diagnostics and logs locally without uploading anything. Query strings and TorBox keys are stripped.
 - **Log file:** stored at `/data/prosperodrop/prosperodrop.txt` and viewable under the Log tab.

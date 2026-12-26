@@ -28,6 +28,7 @@
 /* Bytes gathered before each write: writing every small read capped a PS5 downloader near 8 MB/s,
  * 1 MiB writes reached 137 MB/s (ps5-patchdl issue 17, PS5 13.60, Oct) */
 #define BUF_SIZE      (1024 * 1024)
+#define BUF_SIZE_FAST (4 * 1024 * 1024)     /* 4 MiB writes for <= 16 conns: cuts /data nullfs pwrite overhead 4x */
 /* Where a file is written in order, each connection takes the next chunk and holds it in memory until
  * everything before it is on disk. A write past the end of an exFAT file first fills the gap with zeros:
  * the last of 32 segments made the drive zero most of the file while every connection waited
@@ -43,6 +44,7 @@
 #define AUTO_TB_START        8
 #define AUTO_TB_MAX          16
 #define AUTO_MIN_STEADY      4              /* never drop below 4 on a pure speed dip with 0 refusals/errors */
+#define AUTO_TB_MIN_STEADY   8              /* never drop TorBox below 8 on a pure speed dip with 0 refusals/errors */
 #define AUTO_DROP_COOLDOWN_MS 30000         /* 30 s recovery probe after a pure speed-dip drop */
 #define AUTO_EVAL_MS      20000             /* 20 s useful-speed evaluation interval */
 #define AUTO_SETTLE_MS    5000              /* warmup after changing worker count */
@@ -103,7 +105,7 @@ typedef struct {
 } worker_t;
 
 typedef struct {
-    int enabled, target, cap;
+    int enabled, target, cap, min_steady;
     int best_conns, probing, prev_conns;
     int drop_strikes, flat_probes, settling;
     double best_speed;
@@ -1277,7 +1279,7 @@ static void *worker_main(void *arg)
     worker_t *w = arg;
     dl_t *d = w->d;
     log_thread_name(w->name);
-    size_t size = d->in_order ? (size_t)d->chunk : BUF_SIZE;
+    size_t size = d->in_order ? (size_t)d->chunk : (d->conns <= 16 ? BUF_SIZE_FAST : BUF_SIZE);
     char *buf = d->window ? NULL : malloc(size);
     http_sess_t *sess = http_sess_new();
     if (!d->window && !buf) log_line("dl %d: connection %d has no memory for its buffer", d->id, w->idx + 1);
@@ -1574,6 +1576,7 @@ static void auto_init(auto_t *a, dl_t *d, long long now)
     int tb = is_torbox_host(d->url) || is_torbox_host(d->link) || is_torbox_host(d->final_url);
     a->enabled = 1;
     a->cap = tb ? AUTO_TB_MAX : DL_MAX_CONNS;
+    a->min_steady = tb ? AUTO_TB_MIN_STEADY : AUTO_MIN_STEADY;
     a->target = d->conns > 0 ? d->conns : (tb ? AUTO_TB_START : AUTO_START_CONNS);
     if (a->target > a->cap) a->target = a->cap;
     a->eval_ms = AUTO_EVAL_MS;
@@ -1765,7 +1768,7 @@ static int auto_tick(auto_t *a, dl_t *d, int alive, long long now, const char **
             }
         } else if (!disk_busy && useful < a->best_speed * ((double)AUTO_STEADY_DROP / 100.0)) {
             a->drop_strikes++;
-            if (a->drop_strikes >= AUTO_DROP_STRIKES && prev > AUTO_MIN_STEADY && alive >= prev) {
+            if (a->drop_strikes >= AUTO_DROP_STRIKES && prev > a->min_steady && alive >= prev) {
                 next = auto_step_down(prev);
                 a->best_speed = 0;
                 a->drop_strikes = 0;

@@ -7,6 +7,7 @@
 #include <netinet/in.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include <sys/socket.h>
 #include <time.h>
 #include <unistd.h>
@@ -23,18 +24,41 @@ void sleep_ms(int ms)
     if (ms > 0) usleep((useconds_t)ms * 1000);
 }
 
+static int ip_score(const struct ifaddrs *ifa, uint32_t host_ip)
+{
+    int score = 0;
+    if (ifa->ifa_flags & IFF_RUNNING) score += 100;
+    if ((host_ip >> 16) != 0xA9FE) score += 50;
+    if ((host_ip >> 16) == 0xC0A8 || (host_ip >> 24) == 10 || (host_ip >= 0xAC100000u && host_ip <= 0xAC1FFFFFu))
+        score += 20;
+    if (ifa->ifa_name && (!strncmp(ifa->ifa_name, "eth", 3) || !strncmp(ifa->ifa_name, "wlan", 4) ||
+                          !strncmp(ifa->ifa_name, "em", 2) || !strncmp(ifa->ifa_name, "re", 2)))
+        score += 10;
+    return score;
+}
+
 int local_ipv4(char *out, size_t n)
 {
     struct ifaddrs *list, *ifa;
-    int found = 0;
+    int best_score = -1;
+    struct in_addr best_addr;
+    memset(&best_addr, 0, sizeof(best_addr));
     if (getifaddrs(&list) != 0) return 0;
-    for (ifa = list; ifa && !found; ifa = ifa->ifa_next) {
+    for (ifa = list; ifa; ifa = ifa->ifa_next) {
         if (!ifa->ifa_addr || ifa->ifa_addr->sa_family != AF_INET) continue;
         if (!(ifa->ifa_flags & IFF_UP) || (ifa->ifa_flags & IFF_LOOPBACK)) continue;
-        found = inet_ntop(AF_INET, &((struct sockaddr_in *)ifa->ifa_addr)->sin_addr, out, (socklen_t)n) != NULL;
+        struct in_addr addr = ((struct sockaddr_in *)ifa->ifa_addr)->sin_addr;
+        uint32_t host_ip = ntohl(addr.s_addr);
+        if (host_ip == 0 || (host_ip >> 24) == 127) continue;
+        int score = ip_score(ifa, host_ip);
+        if (score > best_score) {
+            best_score = score;
+            best_addr = addr;
+        }
     }
     freeifaddrs(list);
-    return found;
+    if (best_score < 0) return 0;
+    return inet_ntop(AF_INET, &best_addr, out, (socklen_t)n) != NULL;
 }
 
 #define THREAD_STACK (512 * 1024)
