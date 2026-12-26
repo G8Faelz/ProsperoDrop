@@ -16,7 +16,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/G8Faelz/ProsperoDrop/releases/latest"><strong>Download Latest Release (<code>ProsperoDrop-PS5-v2.1.5.elf</code>)</strong></a> ·
+  <a href="https://github.com/G8Faelz/ProsperoDrop/releases/latest"><strong>Download Latest Release (<code>ProsperoDrop-PS5-v2.2.0.elf</code>)</strong></a> ·
   <a href="#step-by-step-installation--setup">Installation Guide</a> ·
   <a href="#tested-environment--jailbreak-stack-ps5-1442">Tested Environment</a> ·
   <a href="#support">Support</a>
@@ -30,7 +30,7 @@
 
 | Platform | Edition | Status | Release Asset |
 |---|---|---|---|
-| **PlayStation 5** | **ProsperoDrop PS5** | Available now (`14.00–14.42`, live-tested on `14.42` with TorBox) | `ProsperoDrop-PS5-v2.1.5.elf` |
+| **PlayStation 5** | **ProsperoDrop PS5** | Available now (`14.00–14.42`, live-tested on `14.42` with TorBox) | `ProsperoDrop-PS5-v2.2.0.elf` |
 | **PlayStation 4** | **ProsperoDrop PS4** | Planned / coming soon | Future release |
 
 ---
@@ -52,10 +52,10 @@ Compiled with updated [`ps5-payload-sdk`](https://github.com/ps5-payload-dev/sdk
 - *(For best speeds & zero hoster limits)* A **[TorBox](https://torbox.app)** account — **strongly recommended**.
 
 ### 2. Download & Launch
-1. Download **`ProsperoDrop-PS5-v2.1.5.elf`** from the [latest release](https://github.com/G8Faelz/ProsperoDrop/releases/latest).
+1. Download **`ProsperoDrop-PS5-v2.2.0.elf`** from the [latest release](https://github.com/G8Faelz/ProsperoDrop/releases/latest).
 2. Send it to your PS5 using your payload loader (or copy it to your USB/PLDMGR folder) and launch it.
-   - In **PLDMGR**, it displays cleanly as **`ProsperoDrop PS5`** with badge **`v2.1.5`**.
-3. Wait for the PS5 notification confirming: `ProsperoDrop PS5 2.1.5 running — http://<PS5_IP>:8135`.
+   - In **PLDMGR**, it displays cleanly as **`ProsperoDrop PS5`** with badge **`v2.2.0`**.
+3. Wait for the PS5 notification confirming: `ProsperoDrop PS5 2.2.0 running — http://<PS5_IP>:8135`.
 
 ### 3. Open the Dashboard
 - **On the PS5 TV:** open the **ProsperoDrop PS5** tile in the **Media** tab (`PDRP00001`).
@@ -106,17 +106,23 @@ Tested and validated live on **PS5 Firmware `14.42`** using **TorBox** and the f
 - **TorBox** `tor.box/link` device linking, default routing, password-protected hoster links, and automatic waiting for cached download links before transferring to the PS5.
 - Multi-connection **TorBox** CDN downloads (prior to the `v2.1.5` `8–16` boost): `1.9 GB` PKG at **`82.45 MB/s`**, `4.8 GB` PKG (`Project Songbird`) at **`85.30 MB/s`**, and `34.9 GB` PKG (`ASTRO BOT`) at **`89.97 MB/s`** average with **`0` refused connections**; also verified `76.8 GB` PKG (`RESIDENT EVIL requiem`).
 - Full hands-free flow on `v2.1.4`: `Project Songbird` auto-installed in `3.3 s` after download finished, confirmed completion `6 s` after `playable`, and auto-deleted cleanly `73 ms` later.
+- Live GitHub **self-update** confirmed on PS5 `14.42`: `v2.1.4` detected `v2.1.5`, downloaded from `release-assets.githubusercontent.com`, verified SHA-256, handed over via `elfldr` port `9021`, and stopped cleanly in `1.5 s`.
 
 ---
 
-## What's new in `v2.1.5` (and over upstream `v2.1.1`)
+## What's new in `v2.2.0` (and over upstream `v2.1.1`)
 
-### New in `v2.1.5`
-- **Faster TorBox downloads:** lifted the artificial 4-connection cap for TorBox (`torbox.app` & `tb-cdn.cx`). Auto mode now starts at **8 connections** and scales adaptively up to **16**, with automatic 1-second backoff if the CDN refuses extra connections. *(Real-world top speed depends on your network: Gigabit Ethernet caps around ~105–112 MB/s; Wi-Fi varies by signal/router.)*
-- **Fixed stuck post-install delete modal:** the manual `"Delete PKG?"` modal no longer pops up when auto-delete is already enabled (eliminating the race between `done` and `unlink`), and auto-dismisses after **3 seconds** in manual mode so it never stays stuck on the TV screen.
-- **Improved documentation:** added step-by-step international setup guide, strong TorBox recommendation, direct-link expectations, and explicit `14.00–14.42` SDK firmware coverage.
+### New in `v2.2.0`
+- **Single-link & multi-link batch mode:** switch between **Single link** and **Multiple links** right inside **New download**, paste one URL per line (optionally `link | password`), edit per-link passwords, or set a shared fallback password.
+- **100% automatic archive extraction & chaining:** opt-in **Auto-extract downloaded archives (3s)** and **Auto-delete archive after extraction** (both configurable in **Settings**) automatically extract `.rar`, `.7z`, `.zip`, and `tar` archives (including split parts once the final part completes), reuse passwords entered for the download, and chain newly extracted `.pkg` files straight into auto-install.
+- **TorBox Library ("My TorBox files"):** browse your existing completed TorBox web downloads and torrents directly inside ProsperoDrop PS5 with search, low-space warnings, multi-file selection, and one-click download to the PS5.
+- **Free disk space indicator:** live free/total space bar directly beneath **Save to**, plus low-space warnings in TorBox items and the TorBox Library before downloading.
+- **Upgraded auto-updater:** wider `OVER = 128` boundary overlap in `copy_version()`, fixed `test_update.c` mark write length, manual **Check for updates** button (`POST /api/update/check`), and release **changelog** preview inside the update confirmation modal.
+- **Embedded live log viewer & TV polish:** live filterable log viewer inside the **Help** tab alongside version/firmware diagnostics and manual update check; upgraded luminous DualSense focus rings + smooth `scrollIntoView` on TV; clean `src/platform.h` / `src/platform_ps5.c` abstraction layer ready for future **ProsperoDrop PS4**.
 
-### Included from `v2.1.2`–`v2.1.4`
+### Included from `v2.1.2`–`v2.1.5`
+- **Faster TorBox downloads:** auto mode starts at **8 connections** and scales adaptively up to **16** (`torbox.app` & `tb-cdn.cx`), with automatic 1-second backoff on CDN refusals and a steady dip guard (`>= 4` conns).
+- **Fixed stuck post-install delete modal:** suppressed when auto-delete is ON and auto-dismissed after **3 seconds** when OFF.
 - **PS5 Firmware 14.00–14.42 support** via updated `ps5-payload-sdk`.
 - **Versioned release filenames (`ProsperoDrop-PS5-v<version>.elf`)** so `PLDMGR` displays **`ProsperoDrop PS5`** cleanly with its version badge.
 - **TorBox upgrades:** `tor.box/link` device code (`ProsperoDrop PS5 is connected`), default TorBox routing, link passwords, mirror normalization (`1Fichier`, `VikingFile`, `PixelDrain`), direct-download fallback, and two-stage cache-ready handoff.
