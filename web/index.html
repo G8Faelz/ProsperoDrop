@@ -41,12 +41,19 @@ body {
 @media (min-width: 1400px) { body { font-size: 19px; } }
 .tv { font-size: 20px; }
 
-/* Luminous PS5 focus ring: easy to spot from the couch */
-.btn:focus, nav button:focus, input:focus, select:focus, textarea:focus, .path button:focus, .fav button:focus, .by-hand:focus, footer button:focus,
-summary:focus, .gear-btn:focus, .support-btn:focus, .lang-sel:focus, .x:focus, .mode-seg button:focus, .check input:focus, .item:focus, .scroll-more:focus, a.btn:focus {
+/* Focus ring: luminous on TV (DualSense), clean :focus-visible on desktop/mobile */
+body.tv .btn:focus, body.tv nav button:focus, body.tv input:focus, body.tv select:focus, body.tv textarea:focus, body.tv .path button:focus, body.tv .fav button:focus, body.tv .by-hand:focus, body.tv footer button:focus,
+body.tv summary:focus, body.tv .gear-btn:focus, body.tv .tb-dot-btn:focus, body.tv .support-btn:focus, body.tv .lang-sel:focus, body.tv .x:focus, body.tv .mode-seg button:focus, body.tv .check input:focus, body.tv .item:focus, body.tv .scroll-more:focus, body.tv a.btn:focus, body.tv .chip-btn:focus, body.tv .link-chip:focus, body.tv .pass-close:focus, body.tv .dl-summary-edit:focus,
+body:not(.tv) .btn:focus-visible, body:not(.tv) nav button:focus-visible, body:not(.tv) .path button:focus-visible, body:not(.tv) .fav button:focus-visible, body:not(.tv) .by-hand:focus-visible, body:not(.tv) footer button:focus-visible,
+body:not(.tv) summary:focus-visible, body:not(.tv) .gear-btn:focus-visible, body:not(.tv) .tb-dot-btn:focus-visible, body:not(.tv) .support-btn:focus-visible, body:not(.tv) .lang-sel:focus-visible, body:not(.tv) .x:focus-visible, body:not(.tv) .mode-seg button:focus-visible, body:not(.tv) .check input:focus-visible, body:not(.tv) .item:focus-visible, body:not(.tv) .scroll-more:focus-visible, body:not(.tv) a.btn:focus-visible, body:not(.tv) .chip-btn:focus-visible, body:not(.tv) .link-chip:focus-visible, body:not(.tv) .pass-close:focus-visible, body:not(.tv) .dl-summary-edit:focus-visible {
   outline: 3px solid var(--focus-ring);
   outline-offset: 2px;
   box-shadow: 0 0 0 6px var(--focus-glow), 0 8px 24px rgba(0, 112, 243, .35);
+}
+body:not(.tv) input:focus, body:not(.tv) select:focus, body:not(.tv) textarea:focus {
+  outline: none;
+  border-color: var(--ps-cyan);
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, .22);
 }
 
 header {
@@ -145,7 +152,7 @@ h2 {
 
 .dl-grid {
   display: grid;
-  grid-template-columns: minmax(340px, 430px) minmax(0, 1fr);
+  grid-template-columns: minmax(360px, 440px) minmax(0, 1fr);
   gap: 20px;
   align-items: start;
 }
@@ -262,34 +269,103 @@ select option { background: #0f172a; color: #f1f5ff; }
 .help-log { max-height: 360px; overflow: auto; margin: 0; font-size: .78em; line-height: 1.45; }
 
 /* Plug & Play Download UX */
-.url-row { display: flex; gap: 8px; align-items: stretch; }
-.url-row textarea { flex: 1; min-width: 0; }
-.url-row .paste-btn { flex: none; padding: 0 16px; border-radius: 12px; }
+.field-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.field-head label { margin: 0; }
+.chip-btn {
+  display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 11px;
+  border-radius: 999px; border: 1px solid var(--line); background: rgba(255, 255, 255, .06);
+  color: var(--ps-cyan); font: inherit; font-size: .78em; font-weight: 600; cursor: pointer; white-space: nowrap;
+  transition: background .16s, border-color .16s, color .16s;
+}
+.chip-btn:hover { background: rgba(56, 189, 248, .14); border-color: var(--line-bright); color: #e0f2fe; }
+.chip-btn svg { width: 13px; height: 13px; flex: none; }
+#url {
+  width: 100%; min-height: 70px; max-height: 180px; padding: 11px 13px;
+  line-height: 1.45; font-size: .92em; overflow-y: auto;
+}
 .link-preview {
   display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
-  margin-top: 8px; padding: 8px 12px; border-radius: 12px; font-size: .84em;
+  margin-top: 8px; padding: 9px 12px; border-radius: 12px; font-size: .83em; line-height: 1.35;
   background: rgba(56, 189, 248, .12); border: 1px solid rgba(56, 189, 248, .3); color: #bae6fd;
 }
 .link-preview.warn { background: rgba(251, 191, 36, .12); border-color: rgba(251, 191, 36, .35); color: #fde68a; }
 .link-preview.ok { background: rgba(52, 211, 153, .12); border-color: rgba(52, 211, 153, .35); color: #a7f3d0; }
 .link-chip-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 8px; }
+.link-chip-row:empty { display: none; }
 .link-chip {
-  border: 1px solid var(--line); background: rgba(255, 255, 255, .04); color: var(--ink-dim);
-  font: inherit; font-size: .8em; font-weight: 600; padding: 4px 10px; border-radius: 999px; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 5px;
+  border: 1px solid var(--line); background: rgba(255, 255, 255, .045); color: var(--ink-dim);
+  font: inherit; font-size: .79em; font-weight: 600; padding: 5px 11px; border-radius: 999px; cursor: pointer;
+  transition: color .16s, border-color .16s, background .16s;
 }
-.link-chip:hover { color: var(--ink); border-color: var(--line-bright); }
+.link-chip:hover { color: var(--ink); border-color: var(--line-bright); background: rgba(56, 189, 248, .1); }
+.link-chip svg { width: 13px; height: 13px; flex: none; opacity: .85; }
+.pass-box {
+  margin-top: 10px; padding: 10px 12px 11px; border-radius: 12px;
+  background: rgba(5, 9, 20, .58); border: 1px solid var(--line-bright);
+}
+.pass-box-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.pass-box-head label { margin: 0; font-size: .8em; color: var(--ink-dim); }
+.pass-close {
+  display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; flex: none;
+  border-radius: 50%; border: 1px solid var(--line); background: rgba(255, 255, 255, .06);
+  color: var(--ink-dim); font: inherit; font-size: 1.05em; line-height: 1; cursor: pointer; padding: 0;
+  transition: color .15s, background .15s, border-color .15s;
+}
+.pass-close:hover { color: #fff; background: rgba(248, 113, 113, .18); border-color: rgba(248, 113, 113, .45); }
+.pass-box input[type=text] { padding: 9px 12px; font-size: .9em; }
 .start-big { width: 100%; padding: 13px 20px; font-size: 1em; margin-top: 12px; }
 .dl-summary {
-  display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
-  margin-top: 10px; padding: 8px 12px; border-radius: 12px; font-size: .82em; color: var(--ink-dim);
-  background: rgba(5, 9, 20, .48); border: 1px solid var(--line);
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  margin-top: 10px; padding: 9px 10px; border-radius: 12px;
+  background: rgba(5, 9, 20, .5); border: 1px solid var(--line);
 }
-.dl-summary button {
-  border: 0; background: none; color: var(--ps-cyan); font: inherit; font-weight: 600; cursor: pointer; padding: 2px 4px;
+.dl-summary-pills { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; flex: 1; align-items: center; }
+.sum-pill {
+  display: inline-flex; align-items: center; gap: 4px; max-width: 100%;
+  padding: 3px 9px; border-radius: 999px; font-size: .75em; font-weight: 600; line-height: 1.3;
+  background: rgba(255, 255, 255, .055); border: 1px solid rgba(148, 163, 184, .18); color: var(--ink-dim);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-#adv-box { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 10px; }
-#adv-box > summary { cursor: pointer; font-weight: 600; font-size: .86em; color: var(--ink-dim); user-select: none; }
-#adv-box[open] > summary { color: var(--ink); margin-bottom: 10px; }
+.sum-pill.tb { color: #6ee7b7; background: rgba(52, 211, 153, .12); border-color: rgba(52, 211, 153, .32); }
+.sum-pill.pw { color: #fde68a; background: rgba(251, 191, 36, .12); border-color: rgba(251, 191, 36, .3); }
+.sum-pill.warn { color: #fde68a; background: rgba(251, 191, 36, .12); border-color: rgba(251, 191, 36, .32); }
+.sum-pill.bad { color: #fca5a5; background: rgba(248, 113, 113, .14); border-color: rgba(248, 113, 113, .35); }
+.dl-summary-edit {
+  flex: none; border: 1px solid rgba(56, 189, 248, .35); background: rgba(56, 189, 248, .1);
+  color: var(--ps-cyan); font: inherit; font-size: .76em; font-weight: 700;
+  padding: 4px 11px; border-radius: 999px; cursor: pointer; white-space: nowrap;
+  transition: background .16s, border-color .16s;
+}
+.dl-summary-edit:hover { background: rgba(56, 189, 248, .2); border-color: var(--line-bright); }
+#adv-box { margin-top: 12px; }
+#adv-box > summary, #tb-card > summary {
+  list-style: none; display: flex; align-items: center; gap: 8px;
+  cursor: pointer; font-weight: 600; user-select: none;
+}
+#adv-box > summary::-webkit-details-marker, #tb-card > summary::-webkit-details-marker { display: none; }
+#adv-box > summary {
+  padding: 9px 12px; border-radius: 11px; font-size: .85em; color: var(--ink-dim);
+  background: rgba(255, 255, 255, .04); border: 1px solid var(--line);
+  transition: color .16s, background .16s, border-color .16s;
+}
+#adv-box > summary:hover { color: var(--ink); background: rgba(255, 255, 255, .07); border-color: var(--line-bright); }
+#adv-box[open] > summary { color: var(--ink); background: rgba(56, 189, 248, .09); border-color: rgba(56, 189, 248, .32); }
+.chev { width: 15px; height: 15px; flex: none; opacity: .75; transition: transform .18s ease; }
+details[open] > summary .chev { transform: rotate(90deg); opacity: 1; }
+.adv-body {
+  margin-top: 10px; padding: 14px; border-radius: 12px;
+  background: rgba(5, 9, 20, .38); border: 1px solid var(--line);
+}
+.adv-body .mode-seg { display: grid; grid-template-columns: 1fr 1fr; width: 100%; margin-bottom: 12px; }
+.adv-body .mode-seg button { text-align: center; padding: 7px 10px; }
+.adv-body .folder-row { display: flex; gap: 8px; align-items: stretch; }
+.adv-body .folder-row .folder { flex: 1; min-width: 0; padding: 9px 12px; }
+.adv-body .folder-row .btn { flex: none; border-radius: 12px; padding: 0 14px; }
+.adv-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+.adv-grid-2 label { margin: 0 0 6px; font-size: .8em; }
+.adv-grid-2 select { padding: 9px 10px; font-size: .88em; }
+@media (max-width: 380px) { .adv-grid-2 { grid-template-columns: 1fr; } }
 .tb-quick {
   background: linear-gradient(135deg, rgba(0, 112, 243, .22), rgba(56, 189, 248, .12)), var(--surface);
   border-color: rgba(56, 189, 248, .42);
@@ -649,6 +725,29 @@ header, .bar-actions { background: var(--bg-deep); }
 }
 .gear-btn:hover, .gear-btn:focus-visible { color: var(--ink); border-color: var(--line-bright); background: rgba(56, 189, 248, .14); }
 .gear-btn svg { width: 15px; height: 15px; display: block; flex: none; }
+.tb-dot-btn {
+  position: relative; display: inline-flex; align-items: center; justify-content: center;
+  width: 30px; height: 30px; padding: 0; flex: none; border-radius: 999px;
+  border: 1px solid var(--line); background: rgba(255, 255, 255, .06);
+  color: var(--ink-mute); cursor: pointer;
+  transition: color .18s, border-color .18s, background .18s;
+}
+.tb-dot-btn svg { width: 14px; height: 14px; display: block; }
+.tb-dot-btn .tb-dot {
+  position: absolute; top: -2px; right: -2px; width: 9px; height: 9px; border-radius: 50%;
+  background: var(--ink-mute); border: 2px solid var(--bg-deep);
+}
+.tb-dot-btn.ok { color: #34d399; border-color: rgba(52, 211, 153, .45); background: rgba(52, 211, 153, .12); }
+.tb-dot-btn.ok .tb-dot { background: #34d399; box-shadow: 0 0 8px #34d399; }
+.tb-dot-btn.warn { color: #fbbf24; border-color: rgba(251, 191, 36, .48); background: rgba(251, 191, 36, .12); }
+.tb-dot-btn.warn .tb-dot { background: #fbbf24; box-shadow: 0 0 8px #fbbf24; animation: hz-blink 1.4s ease-in-out infinite; }
+.tb-dot-btn.bad { color: #f87171; border-color: rgba(248, 113, 113, .5); background: rgba(248, 113, 113, .14); }
+.tb-dot-btn.bad .tb-dot { background: #f87171; box-shadow: 0 0 8px #f87171; }
+.tb-dot-btn:hover { border-color: var(--line-bright); background: rgba(255, 255, 255, .12); }
+#tb-card-sum .tb-sum-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--ink-mute); }
+#tb-card-sum.ok .tb-sum-dot { background: #34d399; box-shadow: 0 0 7px #34d399; }
+#tb-card-sum.warn .tb-sum-dot { background: #fbbf24; }
+#tb-card-sum.bad .tb-sum-dot { background: #f87171; }
 #theme {
   font: inherit; font-weight: 700; padding: 2px 4px; color: var(--ps-cyan);
   background: transparent; border: 0; border-radius: 999px; min-width: 0; width: auto; cursor: pointer;
@@ -1114,6 +1213,10 @@ main #page-fs { max-width: none; min-height: 70vh; padding-bottom: 24px; }
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
             <span data-t="quick_settings"></span>
           </button>
+          <button id="tb-status-btn" class="tb-dot-btn off" type="button" aria-label="TorBox">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8z"/></svg>
+            <i class="tb-dot" aria-hidden="true"></i>
+          </button>
         </div>
       </div>
     </div>
@@ -1179,54 +1282,68 @@ main #page-fs { max-width: none; min-height: 70vh; padding-bottom: 24px; }
         <div class="card" id="new-card">
           <h2 data-t="new_download"></h2>
           <div id="single-box">
-            <label for="url" data-t="link"></label>
-            <div class="url-row">
-              <textarea id="url" rows="1" spellcheck="false" autocomplete="off"></textarea>
-              <button type="button" class="btn paste-btn" id="paste-btn" data-t="paste_btn"></button>
+            <div class="field-head">
+              <label for="url" data-t="link"></label>
+              <button type="button" class="chip-btn" id="paste-btn">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg>
+                <span data-t="paste_btn"></span>
+              </button>
             </div>
+            <textarea id="url" rows="2" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off"></textarea>
             <div class="link-preview" id="link-preview" hidden></div>
             <div class="link-chip-row" id="simple-chips">
-              <button type="button" class="link-chip" id="chip-pass" data-t="has_pass"></button>
+              <button type="button" class="link-chip" id="chip-pass" aria-expanded="false" aria-controls="pass-box">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                <span data-t="has_pass"></span>
+              </button>
             </div>
+          </div>
+          <div class="pass-box" id="pass-box" hidden>
+            <div class="pass-box-head">
+              <label for="tb-pass" id="tb-pass-lbl" data-t="tb_pass_ph"></label>
+              <button type="button" class="pass-close" id="pass-close" aria-label="Close">×</button>
+            </div>
+            <input type="text" id="tb-pass" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
           </div>
           <button class="btn primary start-big" id="start" data-t="download"></button>
           <div class="dl-summary" id="dl-summary">
-            <span id="dl-summary-text"></span>
-            <button type="button" id="dl-summary-edit" data-t="change"></button>
+            <div class="dl-summary-pills" id="dl-summary-pills"></div>
+            <button type="button" class="dl-summary-edit" id="dl-summary-edit" data-t="change"></button>
           </div>
           <p class="msg" id="add-msg" hidden></p>
           <details id="adv-box">
-            <summary data-t="adv_options"></summary>
-            <div class="mode-seg" role="tablist">
-              <button type="button" id="mode-single" class="sel" data-t="mode_single"></button>
-              <button type="button" id="mode-multi" data-t="mode_multi"></button>
-            </div>
-            <div id="multi-box" hidden>
-              <label for="multi-paste" data-t="link"></label>
-              <textarea id="multi-paste" rows="3" spellcheck="false" autocomplete="off"></textarea>
-              <div class="row" style="margin-top:8px">
-                <button type="button" class="btn small" id="multi-load" data-t="multi_load"></button>
-                <button type="button" class="btn small" id="multi-add-row" data-t="multi_add_row"></button>
+            <summary><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg><span data-t="adv_options"></span></summary>
+            <div class="adv-body">
+              <div class="mode-seg" role="tablist">
+                <button type="button" id="mode-single" class="sel" data-t="mode_single"></button>
+                <button type="button" id="mode-multi" data-t="mode_multi"></button>
               </div>
-              <div class="multi-rows" id="multi-rows"></div>
-            </div>
-            <label class="check" id="use-tb-row" hidden><input type="checkbox" id="use-tb"><span data-t="tb_use"></span></label>
-            <input type="text" id="tb-pass" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" style="margin-top:8px" hidden>
-            <label data-t="folder"></label>
-            <div class="row"><div class="folder grow" id="dl-folder"></div><button class="btn" id="pick-folder" data-t="choose"></button></div>
-            <div class="dl-space" id="dl-space" hidden></div>
-            <div class="favs" id="dl-favs"></div>
-            <div class="row" style="margin-top:6px;align-items:flex-start">
-              <div class="grow">
-                <label for="conns" data-t="connections"></label>
-                <select id="conns"><option value="0" selected data-t="conns_auto"></option><option value="1">1</option><option value="2">2</option><option value="4">4</option><option value="8">8</option><option value="16">16</option><option value="32">32</option><option value="64">64</option></select>
+              <div id="multi-box" hidden>
+                <label for="multi-paste" data-t="link"></label>
+                <textarea id="multi-paste" rows="3" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off"></textarea>
+                <div class="row" style="margin-top:8px">
+                  <button type="button" class="btn small" id="multi-load" data-t="multi_load"></button>
+                  <button type="button" class="btn small" id="multi-add-row" data-t="multi_add_row"></button>
+                </div>
+                <div class="multi-rows" id="multi-rows"></div>
               </div>
-              <div class="grow">
-                <label for="limit" data-t="limit"></label>
-                <select id="limit"></select>
+              <label class="check" id="use-tb-row" style="margin-top:4px" hidden><input type="checkbox" id="use-tb"><span data-t="tb_use"></span></label>
+              <label data-t="folder"></label>
+              <div class="folder-row"><div class="folder" id="dl-folder"></div><button type="button" class="btn" id="pick-folder" data-t="choose"></button></div>
+              <div class="dl-space" id="dl-space" hidden></div>
+              <div class="favs" id="dl-favs"></div>
+              <div class="adv-grid-2">
+                <div>
+                  <label for="conns" data-t="connections"></label>
+                  <select id="conns"><option value="0" selected data-t="conns_auto_short"></option><option value="1">1</option><option value="2">2</option><option value="4">4</option><option value="8">8</option><option value="16">16</option><option value="32">32</option><option value="64">64</option></select>
+                </div>
+                <div>
+                  <label for="limit" data-t="limit"></label>
+                  <select id="limit"></select>
+                </div>
               </div>
+              <div class="row" style="margin-top:12px"><button type="button" class="btn small grow" id="save-later" data-t="save_later"></button></div>
             </div>
-            <div class="row" style="margin-top:12px"><button class="btn small grow" id="save-later" data-t="save_later"></button></div>
           </details>
         </div>
         <div class="card tb-quick" id="tb-quick" hidden>
@@ -1235,7 +1352,7 @@ main #page-fs { max-width: none; min-height: 70vh; padding-bottom: 24px; }
           <button type="button" class="btn primary small" id="tb-quick-btn" data-t="tb_quick_btn"></button>
         </div>
         <details class="card" id="tb-card">
-          <summary id="tb-card-sum">TorBox</summary>
+          <summary id="tb-card-sum"><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg><i class="tb-sum-dot" aria-hidden="true"></i><span id="tb-card-lbl">TorBox</span></summary>
           <div id="tb-key"></div>
         </details>
       </div>
@@ -1503,6 +1620,7 @@ const I18N = {
     tb_quick_title: "Speed up downloads with TorBox", tb_quick_text: "Skip captchas, wait timers, and speed caps — download directly at full speed.", tb_quick_btn: "Connect TorBox",
     step_tb: "TorBox", step_dl: "Downloading", step_inst: "Install", step_done: "Ready", tech_details: "Technical details",
     ui_simple_mode: "Simple mode (Plug & Play)", ui_simple_hint: "Keeps the download screen clean and hides technical details under Advanced options.", tb_connected_short: "TorBox connected",
+    conns_auto_short: "Auto (best)", tb_dot_ok: "TorBox connected · open library", tb_dot_warn: "TorBox waiting / retrying", tb_dot_bad: "TorBox error · check status", tb_dot_off: "TorBox not connected · click to connect",
     lang_name: "English",
   },
   pt: {
@@ -1625,6 +1743,7 @@ const I18N = {
     tb_quick_title: "Acelere seus downloads com TorBox", tb_quick_text: "Sem captchas, espera ou limite de velocidade — baixe direto na velocidade máxima.", tb_quick_btn: "Conectar TorBox",
     step_tb: "TorBox", step_dl: "Baixando", step_inst: "Instalar", step_done: "Pronto", tech_details: "Detalhes técnicos",
     ui_simple_mode: "Modo Simples (Plug & Play)", ui_simple_hint: "Deixa a tela de download limpa e guarda opções técnicas em Opções avançadas.", tb_connected_short: "TorBox conectado",
+    conns_auto_short: "Auto (rec.)", tb_dot_ok: "TorBox conectado · abrir biblioteca", tb_dot_warn: "TorBox aguardando / tentando", tb_dot_bad: "Erro no TorBox · ver status", tb_dot_off: "TorBox desconectado · clique para conectar",
     lang_name: "Português",
   },
   es: {
@@ -1747,6 +1866,7 @@ const I18N = {
     tb_quick_title: "Acelera tus descargas con TorBox", tb_quick_text: "Sin captchas, esperas ni límites de velocidad — descarga al máximo.", tb_quick_btn: "Conectar TorBox",
     step_tb: "TorBox", step_dl: "Descargando", step_inst: "Instalar", step_done: "Listo", tech_details: "Detalles técnicos",
     ui_simple_mode: "Modo simple (Plug & Play)", ui_simple_hint: "Mantiene limpia la pantalla de descargas y oculta opciones técnicas.", tb_connected_short: "TorBox conectado",
+    conns_auto_short: "Auto (rec.)", tb_dot_ok: "TorBox conectado · abrir biblioteca", tb_dot_warn: "TorBox esperando / reintentando", tb_dot_bad: "Error de TorBox · ver estado", tb_dot_off: "TorBox sin conectar · clic para conectar",
     lang_name: "Español",
   },
   fr: {
@@ -1869,6 +1989,7 @@ const I18N = {
     tb_quick_title: "Accélérez vos téléchargements avec TorBox", tb_quick_text: "Sans captchas, attente ni limite — téléchargez à pleine vitesse.", tb_quick_btn: "Connecter TorBox",
     step_tb: "TorBox", step_dl: "Téléchargement", step_inst: "Installer", step_done: "Prêt", tech_details: "Détails techniques",
     ui_simple_mode: "Mode simple (Plug & Play)", ui_simple_hint: "Garde l'écran de téléchargement épuré et range les options techniques.", tb_connected_short: "TorBox connecté",
+    conns_auto_short: "Auto (rec.)", tb_dot_ok: "TorBox connecté · ouvrir la bibliothèque", tb_dot_warn: "TorBox en attente / nouvelle tentative", tb_dot_bad: "Erreur TorBox · voir le statut", tb_dot_off: "TorBox déconnecté · cliquer pour connecter",
     lang_name: "Français",
   },
   de: {
@@ -1991,6 +2112,7 @@ const I18N = {
     tb_quick_title: "Downloads mit TorBox beschleunigen", tb_quick_text: "Ohne Captchas, Wartezeit oder Drosselung — direkt mit vollem Tempo.", tb_quick_btn: "TorBox verbinden",
     step_tb: "TorBox", step_dl: "Lädt", step_inst: "Installieren", step_done: "Fertig", tech_details: "Technische Details",
     ui_simple_mode: "Einfacher Modus (Plug & Play)", ui_simple_hint: "Hält den Download-Bildschirm übersichtlich und verbirgt technische Details.", tb_connected_short: "TorBox verbunden",
+    conns_auto_short: "Auto (empf.)", tb_dot_ok: "TorBox verbunden · Bibliothek öffnen", tb_dot_warn: "TorBox wartet / versucht erneut", tb_dot_bad: "TorBox-Fehler · Status prüfen", tb_dot_off: "TorBox nicht verbunden · verbinden",
     lang_name: "Deutsch",
   },
   ru: {
@@ -2113,6 +2235,7 @@ const I18N = {
     tb_quick_title: "Ускорьте загрузки с TorBox", tb_quick_text: "Без капчи, ожидания и лимитов скорости — качайте на максимуме.", tb_quick_btn: "Подключить TorBox",
     step_tb: "TorBox", step_dl: "Загрузка", step_inst: "Установка", step_done: "Готово", tech_details: "Технические детали",
     ui_simple_mode: "Простой режим (Plug & Play)", ui_simple_hint: "Убирает лишние настройки в «Доп. параметры».", tb_connected_short: "TorBox подключён",
+    conns_auto_short: "Авто (рек.)", tb_dot_ok: "TorBox подключён · открыть библиотеку", tb_dot_warn: "TorBox ожидание / повтор", tb_dot_bad: "Ошибка TorBox · проверить статус", tb_dot_off: "TorBox не подключён · подключить",
     lang_name: "Русский",
   },
   ja: {
@@ -2235,6 +2358,7 @@ const I18N = {
     tb_quick_title: "TorBox でダウンロードを高速化", tb_quick_text: "キャプチャ・待ち時間・速度制限なし。最高速度で直接ダウンロード。", tb_quick_btn: "TorBox を接続",
     step_tb: "TorBox", step_dl: "ダウンロード中", step_inst: "インストール", step_done: "完了", tech_details: "技術詳細",
     ui_simple_mode: "シンプルモード (Plug & Play)", ui_simple_hint: "ダウンロード画面をすっきり保ち、詳細設定を折りたたみます。", tb_connected_short: "TorBox 接続済み",
+    conns_auto_short: "自動 (推奨)", tb_dot_ok: "TorBox 接続済み · ライブラリを開く", tb_dot_warn: "TorBox 待機中 / 再試行中", tb_dot_bad: "TorBox エラー · 状態を確認", tb_dot_off: "TorBox 未接続 · クリックして接続",
     lang_name: "日本語",
   },
 };
@@ -2281,14 +2405,16 @@ function applyLang() {
   if ($("tb-pass")) {
     const ph = linkMode === "multi" ? t("tb_pass_default_ph") : t("tb_pass_ph");
     $("tb-pass").placeholder = ph; $("tb-pass").setAttribute("aria-label", ph);
+    if ($("tb-pass-lbl")) $("tb-pass-lbl").textContent = ph;
   }
+  if ($("pass-close")) $("pass-close").setAttribute("aria-label", t("support_close"));
   if ($("multi-paste")) { $("multi-paste").placeholder = t("multi_paste_ph"); $("multi-paste").setAttribute("aria-label", t("multi_paste_ph")); }
   if ($("help-log-filter")) { $("help-log-filter").placeholder = t("help_log_filter"); $("help-log-filter").setAttribute("aria-label", t("help_log_filter")); }
   if ($("help-log-toggle")) $("help-log-toggle").textContent = t(helpLogOpen ? "help_log_hide" : "help_log_show");
   if ($("quick-settings")) { $("quick-settings").title = t("quick_settings"); $("quick-settings").setAttribute("aria-label", t("quick_settings")); }
   renderDownloads(); renderHistory(); renderExtractions(); renderFaq(); renderFs(); renderPkg(); renderCatch(); renderSaved(); settingsShown = ""; renderSettings();
-  renderDlSpace(); renderDlSummary(); renderLinkPreview(); renderHelpDiag();
-  tbKeyShown = tbListShown = ""; renderTorbox();
+  renderDlSpace(); renderPassBox(); renderDlSummary(); renderLinkPreview(); renderHelpDiag();
+  tbKeyShown = tbListShown = ""; renderTorbox(); renderTorboxStatus();
 }
 
 function fmtBytes(n) {
@@ -3152,19 +3278,39 @@ function setSimpleMode(on) {
   if ($("adv-box")) $("adv-box").open = !simpleMode;
   renderDownloads(); renderDlSummary();
 }
+let passBoxOpen = false;
+function autoSizeUrl() {
+  const u = $("url"); if (!u) return;
+  u.style.height = "auto";
+  const next = Math.min(160, Math.max(70, u.scrollHeight));
+  u.style.height = next + "px";
+}
+function renderPassBox() {
+  const box = $("pass-box"), chip = $("chip-pass"), inp = $("tb-pass");
+  if (!box || !inp) return;
+  const hasVal = !!inp.value.trim();
+  const show = passBoxOpen || linkMode === "multi" || hasVal;
+  box.hidden = !show;
+  if (chip) {
+    chip.hidden = show && linkMode === "single";
+    chip.setAttribute("aria-expanded", show ? "true" : "false");
+  }
+  if ($("tb-pass-lbl")) $("tb-pass-lbl").textContent = linkMode === "multi" ? t("tb_pass_default_ph") : t("tb_pass_ph");
+}
 function renderDlSummary() {
-  const txt = $("dl-summary-text"); if (!txt) return;
-  const parts = [];
-  const d = driveOf(dlFolder);
-  const f = freeBytesFor(dlFolder);
-  parts.push(d ? d.name : placeText(dlFolder));
-  if (f >= 0) parts.push(t("space_free_short", { free: fmtBytes(f) }));
+  const box = $("dl-summary-pills"); if (!box) return;
+  box.innerHTML = "";
+  const d = driveOf(dlFolder), f = freeBytesFor(dlFolder), r = rootFor(dlFolder);
+  const usedPct = r && r.total > 0 && r.free >= 0 ? Math.min(100, Math.max(0, Math.round(((r.total - r.free) / r.total) * 100))) : 0;
+  const crit = r && r.free >= 0 && (usedPct >= 95 || r.free < 10 * 1073741824);
+  const low = r && r.free >= 0 && (usedPct >= 85 || r.free < 20 * 1073741824);
+  const dirLabel = (d ? d.name : placeText(dlFolder)) + (f >= 0 ? " · " + t("space_free_short", { free: fmtBytes(f) }) : "");
+  box.appendChild(el("span", "sum-pill" + (crit ? " bad" : low ? " warn" : ""), dirLabel));
   const s = state && state.settings;
-  if (s && s.torbox && !$("use-tb-row").hidden && $("use-tb").checked) parts.push("TorBox");
+  if (s && s.torbox && !$("use-tb-row").hidden && $("use-tb").checked) box.appendChild(el("span", "sum-pill tb", "⚡ TorBox"));
   const cv = parseInt($("conns").value, 10);
-  parts.push(cv ? cv + " " + t("conns").toLowerCase() : "Auto");
-  if ($("tb-pass") && $("tb-pass").value.trim()) parts.push(t("pass_set"));
-  txt.textContent = parts.join(" · ");
+  box.appendChild(el("span", "sum-pill", cv ? cv + " " + t("conns").toLowerCase() : "Auto"));
+  if ($("tb-pass") && $("tb-pass").value.trim()) box.appendChild(el("span", "sum-pill pw", "🔒 " + t("pass_set")));
 }
 function renderStepper(activeIdx) {
   const steps = [t("step_tb"), t("step_dl"), t("step_inst"), t("step_done")];
@@ -3223,14 +3369,22 @@ function renderLinkPreview() {
 if ($("adv-box")) $("adv-box").open = !simpleMode;
 $("dl-summary-edit").onclick = function () { $("adv-box").open = !$("adv-box").open; };
 $("chip-pass").onclick = function () {
-  $("adv-box").open = true;
-  if ($("tb-pass")) { $("tb-pass").hidden = false; $("tb-pass").focus(); }
+  passBoxOpen = true;
+  renderPassBox();
+  if ($("tb-pass")) $("tb-pass").focus();
+};
+$("pass-close").onclick = function () {
+  passBoxOpen = false;
+  if ($("tb-pass")) $("tb-pass").value = "";
+  renderPassBox();
+  renderDlSummary();
+  if ($("chip-pass") && !$("chip-pass").hidden) $("chip-pass").focus();
 };
 $("paste-btn").onclick = async function () {
   try {
     if (navigator.clipboard && navigator.clipboard.readText) {
       const text = await navigator.clipboard.readText();
-      if (text) { $("url").value = text.trim(); tbUseOverride = null; renderUseTb(); renderLinkPreview(); renderDlSummary(); return; }
+      if (text) { $("url").value = text.trim(); autoSizeUrl(); tbUseOverride = null; renderUseTb(); renderLinkPreview(); renderDlSummary(); return; }
     }
   } catch (e) { /* clipboard blocked on http:// */ }
   $("url").focus();
@@ -3276,6 +3430,7 @@ function setLinkMode(mode) {
     const ph = linkMode === "multi" ? t("tb_pass_default_ph") : t("tb_pass_ph");
     $("tb-pass").placeholder = ph; $("tb-pass").setAttribute("aria-label", ph);
   }
+  renderPassBox();
   if (linkMode === "multi" && !$("multi-rows").children.length) addMultiRow("", "");
   renderUseTb();
 }
@@ -3352,6 +3507,7 @@ $("start").onclick = async function () {
     failed.forEach(function (it) { addMultiRow(it.url, it.password); });
     if (!failed.length) {
       if ($("tb-pass")) $("tb-pass").value = "";
+      passBoxOpen = false; renderPassBox();
       addMsg(t("multi_added", { ok: ok }), false);
       setTimeout(function () { addMsg(""); }, 4000);
     } else {
@@ -3374,8 +3530,9 @@ $("start").onclick = async function () {
         catch (e) { failed.push(quickMulti[i]); }
       }
       if (!failed.length) {
-        $("url").value = "";
+        $("url").value = ""; autoSizeUrl();
         if ($("tb-pass")) $("tb-pass").value = "";
+        passBoxOpen = false; renderPassBox();
         addMsg(t("multi_added", { ok: ok }), false);
         setTimeout(function () { addMsg(""); }, 4000);
       } else {
@@ -3383,7 +3540,7 @@ $("start").onclick = async function () {
         setLinkMode("multi");
         $("multi-rows").innerHTML = "";
         failed.forEach(function (it) { addMultiRow(it.url, it.password); });
-        $("url").value = "";
+        $("url").value = ""; autoSizeUrl();
         addMsg(t("multi_partial", { ok: ok, fail: failed.length }), true);
       }
       tbUseOverride = null; renderUseTb(); renderLinkPreview(); renderDlSummary();
@@ -3398,8 +3555,9 @@ $("start").onclick = async function () {
   try {
     const pw = !magnet && $("tb-pass") ? $("tb-pass").value.trim() : "";
     await enqueueOneLink(url, pw, connsVal);
-    $("url").value = "";
+    $("url").value = ""; autoSizeUrl();
     if ($("tb-pass")) $("tb-pass").value = "";
+    passBoxOpen = false; renderPassBox();
     tbUseOverride = null; renderUseTb(); renderLinkPreview(); renderDlSummary();
     addMsg(t("added"), false);
     setTimeout(function () { addMsg(""); }, 3000);
@@ -3418,15 +3576,15 @@ function renderUseTb() {
   if (magnet) $("use-tb").checked = true;
   else if (isCurl) $("use-tb").checked = false;
   else $("use-tb").checked = tbUseOverride !== null ? tbUseOverride : !!(s && s.torbox_default);
-  if ($("tb-pass")) {
-    $("tb-pass").hidden = linkMode === "multi" ? false : !(!$("use-tb-row").hidden && $("use-tb").checked && !magnet);
-  }
   if ($("tb-lib-top")) $("tb-lib-top").hidden = !has;
   if ($("tb-quick")) $("tb-quick").hidden = has || TV;
-  if ($("tb-card-sum")) $("tb-card-sum").textContent = has ? "⚡ " + t("tb_connected_short") : "TorBox";
+  if ($("tb-card-lbl")) $("tb-card-lbl").textContent = has ? t("tb_connected_short") : "TorBox";
+  renderPassBox();
   renderDlSummary();
+  renderTorboxStatus();
 }
 $("url").addEventListener("input", function () {
+  autoSizeUrl();
   if (!$("url").value.trim()) tbUseOverride = null;
   renderUseTb();
   renderLinkPreview();
@@ -3533,7 +3691,36 @@ function renderDownloads() {
 /* ---------- TorBox ---------- */
 let tbKeyShown = "", tbListShown = "";
 const tbUnticked = {};
+function torboxStatusState() {
+  const s = state && state.settings, has = !!(s && s.torbox), auth = state && state.torbox_auth;
+  const jobs = (state && state.torbox) || [];
+  if (jobs.some(function (j) { return j.state === "failed"; }) || (auth && auth.state === "failed")) return "bad";
+  if ((auth && auth.state === "waiting") || jobs.some(function (j) { return j.state === "choose" || (j.state === "waiting" && j.error); })) return "warn";
+  return has ? "ok" : "off";
+}
+function renderTorboxStatus() {
+  const st = torboxStatusState(), label = t("tb_dot_" + st);
+  const btn = $("tb-status-btn");
+  if (btn) {
+    btn.className = "tb-dot-btn " + st;
+    btn.title = label;
+    btn.setAttribute("aria-label", label);
+  }
+  const sum = $("tb-card-sum");
+  if (sum) sum.className = st;
+}
+$("tb-status-btn").onclick = function () {
+  const has = !!(state && state.settings && state.settings.torbox);
+  const jobs = (state && state.torbox) || [];
+  const hasFailed = jobs.some(function (j) { return j.state === "failed"; });
+  if (has && !hasFailed) { openTorboxLibrary(); return; }
+  showTab("dl");
+  if (TV && !byHand) { byHand = true; renderPhone(); }
+  if (hasFailed) scrollToEl($("tb-list"));
+  else { $("tb-card").open = true; scrollToEl($("tb-card")); }
+};
 function renderTorbox() {
+  renderTorboxStatus();
   if (!state || !state.settings) return;
   const has = !!state.settings.torbox, def = !!state.settings.torbox_default, auth = state.torbox_auth || null;
   const nowKey = lang + "|" + has + "|" + def + "|" + (auth ? auth.state + "|" + auth.code + "|" + auth.error : "");
