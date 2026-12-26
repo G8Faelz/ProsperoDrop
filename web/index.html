@@ -1357,7 +1357,7 @@ main #page-fs { max-width: none; min-height: 70vh; padding-bottom: 24px; }
         </details>
       </div>
       <div class="dl-main">
-        <div class="card">
+        <div class="card" id="dl-card">
           <div class="tb-head-row">
             <h2 data-t="downloads"></h2>
             <button type="button" class="btn small" id="tb-lib-top" data-t="tb_lib_btn" hidden></button>
@@ -2838,7 +2838,7 @@ async function downloadSaved(x) {
     await api("POST", "/api/saved/" + x.id + "/done");
     savedMsg(t("saved_sent", { folder: placeText(to) }), false);
     setTimeout(function () { savedMsg(""); }, 4000);
-    savedShown = ""; loadSaved(); poll();
+    savedShown = ""; loadSaved(); await poll(); focusDownloads();
   } catch (e) { savedMsg(e.message, true); }
 }
 async function editSaved(x) {
@@ -3143,10 +3143,15 @@ function artCss(b) {
 let pageBuild = "", lastPkgActive = false, lastDlActive = false, lastExActive = false;
 function scrollToEl(node) {
   if (!node) return;
+  const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   setTimeout(function () {
-    try { node.scrollIntoView({ behavior: "smooth", block: "start" }); }
+    try { node.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" }); }
     catch (e) { node.scrollIntoView(true); }
   }, 80);
+}
+function focusDownloads() {
+  if (tab !== "dl") showTab("dl");
+  scrollToEl($("dl-card") || $("stream-box") || $("dl-grid"));
 }
 async function poll() {
   try {
@@ -3159,14 +3164,15 @@ async function poll() {
     if (!langFromUser && I18N[state.lang] && state.lang !== lang) { lang = state.lang; applyLang(); }
     $("ver").textContent = "v" + state.version;
     const pkgOn = !!(state && state.pkg_active);
-    const dlOn = !!((state.downloads || []).some(function (d) { return d.state === "running" || d.state === "queued"; })
+    const streamOn = !!(state.stream && (state.stream.state === "probing" || state.stream.state === "streaming"));
+    const dlOn = streamOn || !!((state.downloads || []).some(function (d) { return d.state === "running" || d.state === "queued"; })
       || (state.torbox || []).some(function (j) { return j.state === "adding" || j.state === "waiting" || j.state === "choose"; }));
     const exOn = !!(state.job && state.job.op === "extract" && state.job.state === "running");
     const dlEnded = lastDlActive && !dlOn, exEnded = lastExActive && !exOn;
     const autoInst = !!(state && state.settings && state.settings.pkg_auto_install);
     const arcAuto = !!(state && state.settings && state.settings.arc_auto_extract);
     if (pkgOn && !lastPkgActive && tab !== "pkg") { showTab("pkg"); window.scrollTo(0, 0); }
-    else if (TV && dlOn && !lastDlActive && !pkgOn) { if (tab !== "dl") showTab("dl"); scrollToEl($("dl-grid")); }
+    else if (TV && dlOn && !lastDlActive && !pkgOn) { focusDownloads(); }
     else if (TV && exOn && !lastExActive && !pkgOn && !dlOn) { if (tab !== "dl") showTab("dl"); scrollToEl($("ex-card")); }
     lastPkgActive = pkgOn;
     lastDlActive = dlOn;
@@ -3594,7 +3600,8 @@ $("start").onclick = async function () {
       addMsg(t("multi_partial", { ok: ok, fail: failed.length }), true);
     }
     $("start").disabled = false;
-    poll();
+    await poll();
+    if (ok > 0) focusDownloads();
     return;
   }
   const url = $("url").value.trim();
@@ -3625,7 +3632,8 @@ $("start").onclick = async function () {
       }
       tbUseOverride = null; renderUseTb(); renderLinkPreview(); renderDlSummary();
       $("start").disabled = false;
-      poll();
+      await poll();
+      if (ok > 0) focusDownloads();
       return;
     }
   }
@@ -3641,7 +3649,8 @@ $("start").onclick = async function () {
     tbUseOverride = null; renderUseTb(); renderLinkPreview(); renderDlSummary();
     addMsg(t("added"), false);
     setTimeout(function () { addMsg(""); }, 3000);
-    poll();
+    await poll();
+    focusDownloads();
   } catch (e) { addMsg(e.message, true); }
   $("start").disabled = false;
 };
@@ -4064,13 +4073,12 @@ async function openTorboxLibrary() {
               if (!body.files.length) { msg.className = "msg bad"; msg.textContent = t("tb_none"); msg.hidden = false; btn.disabled = false; return; }
             }
             const res = await api("POST", "/api/torbox/library/download", body);
-            if (isPkgStream && modalDone) {
-              modalDone(true);
-              poll();
-              return;
-            }
-            msg.className = "msg ok"; msg.textContent = t("tb_lib_added", { n: res.added || 1 }); msg.hidden = false;
-            poll();
+            if (modalDone) modalDone(true);
+            addMsg(t("tb_lib_added", { n: res.added || 1 }), false);
+            setTimeout(function () { addMsg(""); }, 4000);
+            await poll();
+            focusDownloads();
+            return;
           } catch (e) {
             msg.className = "msg bad"; msg.textContent = errText(e.message); msg.hidden = false;
           }
