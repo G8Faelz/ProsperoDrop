@@ -86,6 +86,11 @@ int tb_library_download(const char *kind, int item_id, const int *file_ids, int 
  * -1 with err set when TorBox did not give it, 0 for any other link. */
 int tb_file_link(const char *url, char *out, size_t n, char *err, size_t errn);
 
+/* Probes TorBox CDN speedtest regions (skipping failed_host's region and comma-separated skip_regions)
+ * and switches the user's TorBox cdn_selection to the fastest reachable region. Returns 1 with chosen_region set. */
+int tb_failover_cdn(const char *failed_host, const char *skip_regions, char *chosen_region, size_t rn,
+                    char *err, size_t errn);
+
 /* 1 when magnet is a magnet link TorBox can take. */
 int tb_magnet_ok(const char *magnet);
 

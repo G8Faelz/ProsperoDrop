@@ -465,8 +465,156 @@ int tb_file_link(const char *url, char *out, size_t n, char *err, size_t errn)
     free(path);
     free(ans);
     memset(key, 0, sizeof(key));
-    if (ok) log_line("torbox: a file link was given");
+    if (ok) {
+        char h[128] = "";
+        host_of(out, h, sizeof(h));
+        log_line("torbox: a file link was given (%s)", h[0] ? h : "cdn");
+    }
     return ok ? 1 : -1;
+}
+
+static int tb_region_from_host(const char *host, char *out, size_t n)
+{
+    out[0] = 0;
+    if (!host || !host[0]) return 0;
+    const char *m = strstr(host, ".tb-cdn.");
+    if (!m || m == host) return 0;
+    const char *s = m;
+    while (s > host && s[-1] != '.') s--;
+    size_t len = (size_t)(m - s);
+    if (len == 0 || len >= n) return 0;
+    for (size_t i = 0; i < len; i++) out[i] = (char)tolower((unsigned char)s[i]);
+    out[len] = 0;
+    return 1;
+}
+
+static int region_in_csv(const char *csv, const char *reg)
+{
+    if (!csv || !csv[0] || !reg || !reg[0]) return 0;
+    size_t rlen = strlen(reg);
+    for (const char *p = csv; *p;) {
+        size_t len = strcspn(p, ",");
+        if (len == rlen && !strncasecmp(p, reg, len)) return 1;
+        p += len + (p[len] == ',' ? 1 : 0);
+    }
+    return 0;
+}
+
+static int region_safe(const char *reg)
+{
+    size_t len = reg ? strlen(reg) : 0;
+    if (len == 0 || len >= 16) return 0;
+    for (size_t i = 0; i < len; i++) {
+        unsigned char c = (unsigned char)reg[i];
+        if (!isalnum(c) && c != '-' && c != '_') return 0;
+    }
+    return 1;
+}
+
+int tb_failover_cdn(const char *failed_host, const char *skip_regions, char *chosen_region, size_t rn,
+                    char *err, size_t errn)
+{
+    typedef struct {
+        char region[16];
+        char url[256];
+    } cand_t;
+    char key[SETTINGS_KEY_MAX], failed_reg[16] = "";
+    char *ans = malloc(SMALL_MAX);
+    unsigned char *probe_buf = malloc(65536);
+    cand_t *cands = calloc(6, sizeof(*cands));
+    int ok = 0;
+    chosen_region[0] = 0;
+    if (!ans || !probe_buf || !cands) {
+        free(ans);
+        free(probe_buf);
+        free(cands);
+        snprintf(err, errn, "out of memory");
+        return 0;
+    }
+    if (!settings_torbox_key(key, sizeof(key))) {
+        free(ans);
+        free(probe_buf);
+        free(cands);
+        snprintf(err, errn, "no TorBox key saved");
+        return 0;
+    }
+    tb_region_from_host(failed_host, failed_reg, sizeof(failed_reg));
+
+    int status = 0;
+    const char *data = NULL, *item = NULL;
+    if (!call("GET", "/speedtest", NULL, NULL, NULL, 0, ans, SMALL_MAX, &status, err, errn) ||
+        !tb_parse_answer(ans, status, &data, err, errn) || !data || *data != '[') {
+        if (!err[0]) snprintf(err, errn, "speedtest list unavailable");
+        goto done;
+    }
+
+    int nc = 0;
+    for (const char *p = data; nc < 6 && (p = json_next(p, &item)) != NULL;) {
+        char reg[16] = "", url[256] = "";
+        if (*item != '{') continue;
+        if (!json_str(item, "region", reg, sizeof(reg)) || !region_safe(reg)) continue;
+        if (failed_reg[0] && !strcasecmp(reg, failed_reg)) continue;
+        if (region_in_csv(skip_regions, reg)) continue;
+        if (!json_str(item, "url", url, sizeof(url)) || strncasecmp(url, "https://", 8) != 0) continue;
+        snprintf(cands[nc].region, sizeof(cands[nc].region), "%s", reg);
+        snprintf(cands[nc].url, sizeof(cands[nc].url), "%s", url);
+        nc++;
+    }
+
+    int best_idx = -1, probed = 0;
+    long long best_ms = 0;
+    for (int i = 0; i < nc && probed < 4; i++) {
+        http_info_t info;
+        long long t0 = now_ms();
+        http_conn_t *c = http_get(cands[i].url, 0, 65535, 1, NULL, NULL, &info, NULL, 0);
+        int got = 0;
+        if (c) {
+            while (got < 65536) {
+                int r = http_read(c, probe_buf + got, (size_t)(65536 - got));
+                if (r <= 0) break;
+                got += r;
+            }
+            http_close(c);
+        }
+        long long dt = now_ms() - t0;
+        probed++;
+        if (got >= 32768) {
+            log_line("torbox: CDN probe %s ok (%lld ms)", cands[i].region, dt);
+            if (best_idx < 0 || dt < best_ms) {
+                best_idx = i;
+                best_ms = dt;
+            }
+            if (best_ms <= 250 && probed >= 2) break;
+        } else {
+            log_line("torbox: CDN probe %s failed (%lld ms: %s)", cands[i].region, dt,
+                     info.error[0] ? info.error : "short read");
+        }
+    }
+    if (best_idx < 0) {
+        snprintf(err, errn, "no healthy TorBox CDN region responded");
+        goto done;
+    }
+
+    char body[64];
+    int blen = snprintf(body, sizeof(body), "{\"cdn_selection\":\"%s\"}", cands[best_idx].region);
+    if (blen > 0 && (size_t)blen < sizeof(body) &&
+        call("PUT", "/user/settings/editsettings", key, "application/json", body, (size_t)blen,
+             ans, SMALL_MAX, &status, err, errn) &&
+        tb_parse_answer(ans, status, &data, err, errn)) {
+        snprintf(chosen_region, rn, "%s", cands[best_idx].region);
+        log_line("torbox: CDN failover switched %s -> %s (%lld ms)",
+                 failed_reg[0] ? failed_reg : "auto", chosen_region, best_ms);
+        ok = 1;
+    } else if (!err[0]) {
+        snprintf(err, errn, "TorBox refused CDN switch");
+    }
+
+done:
+    memset(key, 0, sizeof(key));
+    free(ans);
+    free(probe_buf);
+    free(cands);
+    return ok;
 }
 
 /* ---------- the list ---------- */

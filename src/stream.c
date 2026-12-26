@@ -35,6 +35,8 @@
 #define MAX_CLIENTS     12
 #define MAX_TRIES       20
 #define TB_REFRESH_MS   (7LL * 60 * 1000)
+#define CDN_FAILOVER_COOLDOWN_MS 45000
+#define CDN_STALL_MS    25000
 #define PLAYABLE_MS     5000
 #define POLL_INST_MS    1000
 #define META_MAX_BYTES  (4 * 1024 * 1024)
@@ -103,6 +105,10 @@ static struct {
     long long playable_ms;
     long long rate_limit_until;
     long long last_refresh_ms;
+    long long last_failover_ms;
+    int failover_in_progress;
+    int net_fail_streak;
+    char failed_cdns[128];
     int auto_conns;
     int target_workers;
     int auto_cap;
@@ -269,6 +275,101 @@ static void note_rate_limit(int stream_id, int tries, int status)
     if (extended) log_line("stream %d: HTTP %d rate limit, backing off %lld ms (try %d)", stream_id, status, wait_ms, tries + 1);
 }
 
+static void host_from_url(const char *url, char *out, size_t n)
+{
+    out[0] = 0;
+    if (!url || !url[0]) return;
+    const char *s = strstr(url, "://");
+    s = s ? s + 3 : url;
+    size_t len = strcspn(s, ":/?#");
+    if (len >= n) len = n - 1;
+    memcpy(out, s, len);
+    out[len] = 0;
+}
+
+static void append_failed_cdn_locked(const char *host)
+{
+    const char *m = host ? strstr(host, ".tb-cdn.") : NULL;
+    if (!m || m == host) return;
+    const char *s = m;
+    while (s > host && s[-1] != '.') s--;
+    size_t len = (size_t)(m - s);
+    if (len == 0 || len >= 16) return;
+    for (const char *p = g_st.failed_cdns; *p;) {
+        size_t plen = strcspn(p, ",");
+        if (plen == len && !strncasecmp(p, s, len)) return;
+        p += plen + (p[plen] == ',' ? 1 : 0);
+    }
+    size_t cur = strlen(g_st.failed_cdns);
+    if (cur + len + 2 >= sizeof(g_st.failed_cdns)) return;
+    if (cur > 0) g_st.failed_cdns[cur++] = ',';
+    memcpy(g_st.failed_cdns + cur, s, len);
+    g_st.failed_cdns[cur + len] = 0;
+}
+
+static int try_cdn_failover(int stream_id, char *url, size_t n, int is_tb)
+{
+    if (!is_tb) return 0;
+    char fhost[128] = "", skip[128] = "", chosen[16] = "", ferr[192] = "";
+    pthread_mutex_lock(&g_lock);
+    if (g_st.id != stream_id || g_st.cancel || !g_running || g_st.state != ST_STREAMING) {
+        pthread_mutex_unlock(&g_lock);
+        return 0;
+    }
+    if (g_st.failover_in_progress) {
+        while (g_st.failover_in_progress && g_st.id == stream_id && !g_st.cancel && g_running && g_st.state == ST_STREAMING) {
+            pthread_mutex_unlock(&g_lock);
+            sleep_ms(250);
+            pthread_mutex_lock(&g_lock);
+        }
+        int ok = (g_st.id == stream_id && !g_st.cancel && g_st.state == ST_STREAMING && g_st.active_url[0] != 0);
+        if (ok && url && n > 0) snprintf(url, n, "%s", g_st.active_url);
+        pthread_mutex_unlock(&g_lock);
+        return ok;
+    }
+    long long now = now_ms();
+    if (g_st.last_failover_ms > 0 && now - g_st.last_failover_ms < CDN_FAILOVER_COOLDOWN_MS) {
+        pthread_mutex_unlock(&g_lock);
+        return 0;
+    }
+    g_st.failover_in_progress = 1;
+    g_st.last_failover_ms = now;
+    host_from_url(g_st.active_url, fhost, sizeof(fhost));
+    snprintf(skip, sizeof(skip), "%s", g_st.failed_cdns);
+    pthread_mutex_unlock(&g_lock);
+
+    int switched = tb_failover_cdn(fhost, skip, chosen, sizeof(chosen), ferr, sizeof(ferr));
+    int resolved = 0;
+    char *fresh = malloc(HTTP_URL_MAX);
+    if (switched && fresh) {
+        char rerr[192] = "";
+        resolved = resolve_upstream(stream_id, fresh, HTTP_URL_MAX, rerr, sizeof(rerr));
+        if (resolved && url && n > 0) snprintf(url, n, "%s", fresh);
+        if (!resolved) snprintf(ferr, sizeof(ferr), "%s", rerr[0] ? rerr : "requestdl failed after CDN switch");
+    } else if (switched && !fresh) {
+        snprintf(ferr, sizeof(ferr), "out of memory");
+    }
+    free(fresh);
+
+    pthread_mutex_lock(&g_lock);
+    if (g_st.id == stream_id) {
+        if (switched) {
+            append_failed_cdn_locked(fhost);
+            g_st.net_fail_streak = 0;
+        }
+        g_st.failover_in_progress = 0;
+    }
+    pthread_cond_broadcast(&g_cond);
+    pthread_mutex_unlock(&g_lock);
+
+    if (switched && resolved) {
+        log_line("stream %d: CDN failover (%s -> %s), continuing install", stream_id, fhost[0] ? fhost : "auto", chosen);
+    } else {
+        log_line("stream %d: CDN failover failed (%s)", stream_id, ferr[0] ? ferr : "unknown error");
+    }
+    return switched && resolved;
+}
+
 static void refresh_link_if_needed(int stream_id, char *url, size_t n, int is_tb, int tries, int status)
 {
     if (!is_tb) return;
@@ -426,9 +527,19 @@ static int fetch_batch_into_slots(http_sess_t *sess, int stream_id, int w_idx, l
             }
             snprintf(err, errn, "%s", info.error[0] ? info.error : "no answer");
             tries++;
+            int streak = 0;
             pthread_mutex_lock(&g_lock);
-            if (g_st.id == stream_id) g_st.retries++;
+            if (g_st.id == stream_id) {
+                g_st.retries++;
+                if (info.status == 0 || info.status == 502 || info.status == 504) streak = ++g_st.net_fail_streak;
+            }
             pthread_mutex_unlock(&g_lock);
+            if (is_tb && (info.status == 0 || info.status == 502 || info.status == 504) && (streak >= 2 || tries >= 2)) {
+                if (try_cdn_failover(stream_id, url, HTTP_URL_MAX, is_tb)) {
+                    tries = 0;
+                    continue;
+                }
+            }
             sleep_ms(tries * 1000 > 5000 ? 5000 : tries * 1000);
             continue;
         }
@@ -471,6 +582,7 @@ static int fetch_batch_into_slots(http_sess_t *sess, int stream_id, int w_idx, l
                     g_st.slots[slot_ids[k]].len = want_k;
                     g_st.slots[slot_ids[k]].state = SL_READY;
                     g_st.net_bytes += want_k;
+                    g_st.net_fail_streak = 0;
                 }
                 pthread_cond_broadcast(&g_cond);
                 pthread_mutex_unlock(&g_lock);
@@ -481,9 +593,19 @@ static int fetch_batch_into_slots(http_sess_t *sess, int stream_id, int w_idx, l
         http_close_reuse(c, !broken && done_k == n_batch);
         if (broken && done_k < n_batch) {
             tries++;
+            int streak = 0;
             pthread_mutex_lock(&g_lock);
-            if (g_st.id == stream_id) g_st.retries++;
+            if (g_st.id == stream_id) {
+                g_st.retries++;
+                streak = ++g_st.net_fail_streak;
+            }
             pthread_mutex_unlock(&g_lock);
+            if (is_tb && (streak >= 2 || tries >= 2)) {
+                if (try_cdn_failover(stream_id, url, HTTP_URL_MAX, is_tb)) {
+                    tries = 0;
+                    continue;
+                }
+            }
             sleep_ms(tries * 1000 > 5000 ? 5000 : tries * 1000);
         }
     }
@@ -1145,12 +1267,17 @@ static void *coord_thread(void *arg)
         pthread_mutex_unlock(&g_lock);
         log_line("stream %d: streaming %s (%lld bytes) via %s (target %d / pool %d)", stream_id, name, size, uri, log_tgt, workers_n);
 
+        long long last_net_b = 0, last_net_ms = now_ms();
         for (;;) {
             sleep_ms(POLL_INST_MS);
             pthread_mutex_lock(&g_lock);
             int cur_state = g_st.state;
             int cancel = g_st.cancel || !g_running || g_st.id != stream_id;
             long long now = now_ms();
+            if (g_st.net_bytes > last_net_b) {
+                last_net_b = g_st.net_bytes;
+                last_net_ms = now;
+            }
             long long prog = g_st.sent_bytes > 0 ? g_st.sent_bytes : g_st.net_bytes;
             if (prog < g_st.spd_bytes) {
                 g_st.spd_bytes = prog;
@@ -1187,13 +1314,20 @@ static void *coord_thread(void *arg)
             }
             int need_refresh = (cur_state == ST_STREAMING && !cancel && is_torbox_source(g_st.orig_url) &&
                                 g_st.last_refresh_ms > 0 && now - g_st.last_refresh_ms >= TB_REFRESH_MS);
+            int need_failover = (cur_state == ST_STREAMING && !cancel && is_torbox_source(g_st.orig_url) &&
+                                 last_net_b > 0 && now - last_net_ms >= CDN_STALL_MS &&
+                                 !g_st.failover_in_progress &&
+                                 (g_st.last_failover_ms == 0 || now - g_st.last_failover_ms >= CDN_FAILOVER_COOLDOWN_MS));
             if (need_refresh) g_st.last_refresh_ms = now;
             pthread_mutex_unlock(&g_lock);
             if (step_to > step_from) {
                 log_line("stream %d: auto conns %d -> %d (%.1f MB/s)", stream_id, step_from, step_to, step_spd);
             }
             if (cancel || cur_state != ST_STREAMING) break;
-            if (need_refresh) {
+            if (need_failover) {
+                try_cdn_failover(stream_id, NULL, 0, 1);
+                last_net_ms = now_ms();
+            } else if (need_refresh) {
                 char *fresh = malloc(HTTP_URL_MAX);
                 if (fresh) {
                     char rerr[192] = "";
@@ -1398,6 +1532,10 @@ int stream_start(const char *url, const char *fallback_dir, const char *name, lo
     g_st.playable_ms = 0;
     g_st.rate_limit_until = 0;
     g_st.last_refresh_ms = 0;
+    g_st.last_failover_ms = 0;
+    g_st.failover_in_progress = 0;
+    g_st.net_fail_streak = 0;
+    g_st.failed_cdns[0] = 0;
     g_st.speed = g_st.avg = 0;
     g_st.active_workers = 0;
     g_st.coord_started = thread_start(&g_st.coord_th, coord_thread, (void *)(intptr_t)id, "stream_co");
