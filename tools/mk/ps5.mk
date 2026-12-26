@@ -28,8 +28,8 @@ all: $(ELF)
 $(ELF): $(OBJS) $(DEPS_O)
 	@mkdir -p dist
 	$(CC) $(LDFLAGS) -o $@ $^ $(LDLIBS)
-	@cp $@ dist/ProsperoDrop.elf
-	@echo "[+] Built $@ (and dist/ProsperoDrop.elf)"
+	@cp $@ dist/ProsperoDrop$(VERSION).elf
+	@echo "[+] Built $@ (and dist/ProsperoDrop$(VERSION).elf)"
 
 $(BUILD)/%.o: src/%.c $(HEADERS)
 	@mkdir -p $(dir $@)

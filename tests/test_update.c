@@ -26,8 +26,8 @@ static void check(int ok, const char *what)
 static const char *k_release =
     "{\"tag_name\":\"v1.3.0\",\"name\":\"1.3.0\",\"body\":\"notes\",\"author\":{\"name\":\"x\"},\"assets\":["
     "{\"name\":\"notes.txt\",\"browser_download_url\":\"https://github.com/o/r/releases/download/v1.3.0/notes.txt\",\"digest\":\"sha256:00\"},"
-    "{\"name\":\"ProsperoDrop.elf\",\"size\":1381768,\"digest\":\"sha256:20EB94631A785F6D88048E96E4695C24887E9307FD4A6910333FF864613AC31B\","
-    "\"browser_download_url\":\"https://github.com/o/r/releases/download/v1.3.0/ProsperoDrop.elf\"}]}";
+    "{\"name\":\"ProsperoDrop1.3.0.elf\",\"size\":1381768,\"digest\":\"sha256:20EB94631A785F6D88048E96E4695C24887E9307FD4A6910333FF864613AC31B\","
+    "\"browser_download_url\":\"https://github.com/o/r/releases/download/v1.3.0/ProsperoDrop1.3.0.elf\"}]}";
 
 static void test_upd_version_cmp_numbers_compare_as_numbers(void)
 {
@@ -46,7 +46,7 @@ static void test_upd_parse_release_finds_the_payload_asset(void)
     int ok = upd_parse_release(k_release, tag, sizeof(tag), url, sizeof(url), sha, sizeof(sha), err, sizeof(err));
     /* assert */
     check(ok && !strcmp(tag, "v1.3.0"), "the tag is read");
-    check(ok && strstr(url, "/ProsperoDrop.elf") != NULL, "the ELF's link is taken, not another asset's");
+    check(ok && strstr(url, "/ProsperoDrop1.3.0.elf") != NULL, "the versioned ELF's link is taken, not another asset's");
     check(ok && !strcmp(sha, "20eb94631a785f6d88048e96e4695c24887e9307fd4a6910333ff864613ac31b"), "the SHA-256 is read in lower case");
 }
 

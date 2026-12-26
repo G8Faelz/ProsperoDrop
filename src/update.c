@@ -21,6 +21,8 @@
 #include <mbedtls/sha256.h>
 
 #define RELEASE_API   "https://api.github.com/repos/G8Faelz/ProsperoDrop/releases/latest"
+#define ASSET_PREFIX  "ProsperoDrop"
+#define ASSET_SUFFIX  ".elf"
 #define ASSET_NAME    "ProsperoDrop.elf"
 #define VERSION_FILE  "version.txt"
 #define ELFLDR_PORT   9021
@@ -62,6 +64,12 @@ int upd_version_cmp(const char *a, const char *b)
     return 0;
 }
 
+static int is_release_asset(const char *name)
+{
+    size_t n = strlen(name), pn = strlen(ASSET_PREFIX), sn = strlen(ASSET_SUFFIX);
+    return n >= pn + sn && !strncmp(name, ASSET_PREFIX, pn) && !strcmp(name + n - sn, ASSET_SUFFIX);
+}
+
 int upd_parse_release(const char *json, char *tag, size_t tn, char *url, size_t un, char *sha, size_t sn, char *err, size_t errn)
 {
     char name[128], digest[96];
@@ -71,10 +79,10 @@ int upd_parse_release(const char *json, char *tag, size_t tn, char *url, size_t 
         return 0;
     }
     for (p = json_get(json, "assets"); p && (p = json_next(p, &item)) != NULL;) {
-        if (!json_str(item, "name", name, sizeof(name)) || strcmp(name, ASSET_NAME) != 0) continue;
+        if (!json_str(item, "name", name, sizeof(name)) || !is_release_asset(name)) continue;
         if (!json_str(item, "browser_download_url", url, un) || strncmp(url, "https://", 8) != 0) break;
         if (!json_str(item, "digest", digest, sizeof(digest)) || strncmp(digest, "sha256:", 7) != 0 || strlen(digest + 7) != 64 || sn < 65) {
-            snprintf(err, errn, "the release gives no SHA-256 for %s", ASSET_NAME);
+            snprintf(err, errn, "the release gives no SHA-256 for %s", name);
             return 0;
         }
         for (int i = 0; i < 64; i++) sha[i] = (char)tolower((unsigned char)digest[7 + i]);
