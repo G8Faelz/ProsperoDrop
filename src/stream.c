@@ -33,7 +33,8 @@
 #define AUTO_MIN_W      2
 #define AUTO_STEP_MS    12000
 #define MAX_CLIENTS     12
-#define MAX_TRIES       10
+#define MAX_TRIES       20
+#define TB_REFRESH_MS   (7LL * 60 * 1000)
 #define PLAYABLE_MS     5000
 #define POLL_INST_MS    1000
 #define META_MAX_BYTES  (4 * 1024 * 1024)
@@ -206,7 +207,10 @@ static int resolve_upstream(int stream_id, char *out, size_t n, char *err, size_
         int r = tb_file_link(orig, out, n, err, errn);
         if (r == 1) {
             pthread_mutex_lock(&g_lock);
-            if (g_st.id == stream_id) snprintf(g_st.active_url, sizeof(g_st.active_url), "%s", out);
+            if (g_st.id == stream_id) {
+                snprintf(g_st.active_url, sizeof(g_st.active_url), "%s", out);
+                g_st.last_refresh_ms = now_ms();
+            }
             pthread_mutex_unlock(&g_lock);
             return 1;
         }
@@ -265,7 +269,7 @@ static void note_rate_limit(int stream_id, int tries, int status)
     if (extended) log_line("stream %d: HTTP %d rate limit, backing off %lld ms (try %d)", stream_id, status, wait_ms, tries + 1);
 }
 
-static void refresh_link_if_needed(int stream_id, char *url, size_t n, int is_tb, int tries)
+static void refresh_link_if_needed(int stream_id, char *url, size_t n, int is_tb, int tries, int status)
 {
     if (!is_tb) return;
     long long now = now_ms();
@@ -283,7 +287,11 @@ static void refresh_link_if_needed(int stream_id, char *url, size_t n, int is_tb
     if (!do_refresh) return;
     char fresh_err[192] = "";
     if (resolve_upstream(stream_id, url, n, fresh_err, sizeof(fresh_err))) {
-        log_line("stream %d: refreshed expired TorBox link (try %d)", stream_id, tries + 1);
+        log_line("stream %d: refreshed expired TorBox link (HTTP %d, try %d)", stream_id, status, tries + 1);
+    } else {
+        pthread_mutex_lock(&g_lock);
+        if (g_st.id == stream_id) g_st.last_refresh_ms = now_ms() - 8000;
+        pthread_mutex_unlock(&g_lock);
     }
 }
 
@@ -318,13 +326,13 @@ static int fetch_range_exact(int stream_id, long long start, long long end, unsi
                 note_rate_limit(stream_id, tries, info.status);
                 continue;
             }
-            if (info.status == 401 || info.status == 403 || info.status == 410) {
+            if (info.status == 401 || info.status == 403 || info.status == 410 || (is_tb && info.status == 404)) {
                 if (info.error[0]) snprintf(err, errn, "%s", info.error);
                 else snprintf(err, errn, "HTTP %d", info.status);
                 pthread_mutex_lock(&g_lock);
                 if (g_st.id == stream_id) g_st.retries++;
                 pthread_mutex_unlock(&g_lock);
-                refresh_link_if_needed(stream_id, url, HTTP_URL_MAX, is_tb, tries);
+                refresh_link_if_needed(stream_id, url, HTTP_URL_MAX, is_tb, tries, info.status);
                 sleep_ms(1000);
                 continue;
             }
@@ -405,12 +413,13 @@ static int fetch_batch_into_slots(http_sess_t *sess, int stream_id, int w_idx, l
                 tries++;
                 continue;
             }
-            if (info.status == 401 || info.status == 403 || info.status == 410) {
-                snprintf(err, errn, "%s", info.error[0] ? info.error : "HTTP 403");
+            if (info.status == 401 || info.status == 403 || info.status == 410 || (is_tb && info.status == 404)) {
+                if (info.error[0]) snprintf(err, errn, "%s", info.error);
+                else snprintf(err, errn, "HTTP %d", info.status);
                 pthread_mutex_lock(&g_lock);
                 if (g_st.id == stream_id) g_st.retries++;
                 pthread_mutex_unlock(&g_lock);
-                refresh_link_if_needed(stream_id, url, HTTP_URL_MAX, is_tb, tries);
+                refresh_link_if_needed(stream_id, url, HTTP_URL_MAX, is_tb, tries, info.status);
                 tries++;
                 sleep_ms(1000);
                 continue;
@@ -752,11 +761,14 @@ static void serve_client(client_t *cl)
 
     pthread_mutex_lock(&g_lock);
     int valid = (req_id == g_st.id && g_st.size > 0 && (g_st.state == ST_STREAMING || g_st.state == ST_PROBING));
+    int temp_failed = (req_id == g_st.id && g_st.size > 0 && g_st.state == ST_FAILED);
     long long total = g_st.size;
     pthread_mutex_unlock(&g_lock);
     if (!valid) {
-        const char *nf = "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n";
-        send_all(fd, nf, strlen(nf));
+        const char *resp = temp_failed
+            ? "HTTP/1.1 503 Service Unavailable\r\nRetry-After: 5\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+            : "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n";
+        send_all(fd, resp, strlen(resp));
         free(head);
         return;
     }
@@ -1173,11 +1185,29 @@ static void *coord_thread(void *arg)
                 g_st.auto_refused_mark = g_st.refused_429;
                 g_st.auto_next_ms = now + AUTO_STEP_MS;
             }
+            int need_refresh = (cur_state == ST_STREAMING && !cancel && is_torbox_source(g_st.orig_url) &&
+                                g_st.last_refresh_ms > 0 && now - g_st.last_refresh_ms >= TB_REFRESH_MS);
+            if (need_refresh) g_st.last_refresh_ms = now;
             pthread_mutex_unlock(&g_lock);
             if (step_to > step_from) {
                 log_line("stream %d: auto conns %d -> %d (%.1f MB/s)", stream_id, step_from, step_to, step_spd);
             }
             if (cancel || cur_state != ST_STREAMING) break;
+            if (need_refresh) {
+                char *fresh = malloc(HTTP_URL_MAX);
+                if (fresh) {
+                    char rerr[192] = "";
+                    if (resolve_upstream(stream_id, fresh, HTTP_URL_MAX, rerr, sizeof(rerr))) {
+                        log_line("stream %d: proactively refreshed TorBox link (7 min)", stream_id);
+                    } else {
+                        pthread_mutex_lock(&g_lock);
+                        if (g_st.id == stream_id) g_st.last_refresh_ms = now_ms() - TB_REFRESH_MS + 30000;
+                        pthread_mutex_unlock(&g_lock);
+                        log_line("stream %d: proactive TorBox refresh failed (%s), retrying in 30s", stream_id, rerr);
+                    }
+                    free(fresh);
+                }
+            }
 
             char status[24] = "";
             long long got = 0, total = 0;
