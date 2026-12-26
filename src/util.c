@@ -11,10 +11,6 @@
 #include <time.h>
 #include <unistd.h>
 
-#ifdef __PROSPERO__
-#include <ps5/kernel.h>
-#endif
-
 long long now_ms(void)
 {
     struct timespec ts;
@@ -25,16 +21,6 @@ long long now_ms(void)
 void sleep_ms(int ms)
 {
     if (ms > 0) usleep((useconds_t)ms * 1000);
-}
-
-void console_firmware(char *out, size_t n)
-{
-#ifdef __PROSPERO__
-    uint32_t fw = kernel_get_fw_version();
-    snprintf(out, n, "%x.%02x", (fw >> 24) & 0xFF, (fw >> 16) & 0xFF);
-#else
-    if (n) out[0] = 0;
-#endif
 }
 
 int local_ipv4(char *out, size_t n)

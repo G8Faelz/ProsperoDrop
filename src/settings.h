@@ -46,6 +46,12 @@ void settings_set_pkg_auto_delete(int on);
 /* Changes and saves whether finished PKG downloads auto-install after a countdown. */
 void settings_set_pkg_auto_install(int on);
 
+/* Changes and saves whether finished archive downloads auto-extract after a countdown. */
+void settings_set_arc_auto_extract(int on);
+
+/* Changes and saves whether archives are deleted automatically after successful extraction. */
+void settings_set_arc_auto_delete(int on);
+
 /* 1 when the page should ask for support: after `downloads` finished downloads, and not before the date last set. now in seconds. */
 int settings_support_due(int downloads, long long now);
 

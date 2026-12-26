@@ -11,6 +11,7 @@
 #include "json.h"
 #include "log.h"
 #include "pkg.h"
+#include "platform.h"
 #include "settings.h"
 #include "torbox.h"
 #include "ui_text.h"
@@ -187,11 +188,11 @@ static void send_state(int fd, const char *head)
         g_web.phone = now_ms();
     jb_t b;
     char ip[64] = "", address[96] = "", firmware[16];
-    console_firmware(firmware, sizeof(firmware));
+    platform_firmware(firmware, sizeof(firmware));
     if (local_ipv4(ip, sizeof(ip))) snprintf(address, sizeof(address), "http://%s:%d", ip, g_web.port);
     jb_init(&b);
-    jb_printf(&b, "{\"version\":\"%s\",\"build\":%d,\"firmware\":\"%s\",\"lang\":\"%s\",\"uptime\":%lld,\"roots_loaded\":%d,\"phone\":%s,\"address\":", PSDM_VERSION,
-              PSDM_BUILD, firmware, ui_lang_code(), (now_ms() - g_web.started) / 1000, http_roots_loaded(),
+    jb_printf(&b, "{\"version\":\"%s\",\"build\":%d,\"platform\":\"%s\",\"firmware\":\"%s\",\"lang\":\"%s\",\"uptime\":%lld,\"roots_loaded\":%d,\"phone\":%s,\"address\":",
+              PSDM_VERSION, PSDM_BUILD, platform_target(), firmware, ui_lang_code(), (now_ms() - g_web.started) / 1000, http_roots_loaded(),
               g_web.phone && now_ms() - g_web.phone < PHONE_MS ? "true" : "false");
     jb_str(&b, address);
     jb_printf(&b, ",");
@@ -525,6 +526,31 @@ static void api_torbox(int fd, const char *method, const char *rest, const char 
         int ok = json_get(body, "on") != NULL;
         if (ok) settings_set_torbox_default(json_bool(body, "on", 0));
         respond_result(fd, ok, "on is required");
+    } else if (!strcmp(rest, "/library") && !strcmp(method, "GET")) {
+        jb_t b;
+        jb_init(&b);
+        if (tb_library_json(&b, err, sizeof(err))) respond_json(fd, 200, &b);
+        else respond_result(fd, 0, err);
+        jb_free(&b);
+    } else if (!strcmp(rest, "/library/download") && !strcmp(method, "POST")) {
+        char kind[16] = "";
+        static int ids[TB_MAX_FILES];
+        int n = 0;
+        const char *item, *p = json_get(body, "files");
+        if (p && *p != '[') p = NULL;
+        while (p && n < TB_MAX_FILES && (p = json_next(p, &item)) != NULL) ids[n++] = atoi(item);
+        int ok = json_str(body, "kind", kind, sizeof(kind)) && json_str(body, "dir", dir, sizeof(dir));
+        int added = ok ? tb_library_download(kind, (int)json_num(body, "id", 0), n > 0 ? ids : NULL, n, dir,
+                                             (int)json_num(body, "connections", 0), err, sizeof(err)) : 0;
+        if (added > 0) {
+            jb_t b;
+            jb_init(&b);
+            jb_printf(&b, "{\"ok\":true,\"added\":%d}", added);
+            respond_json(fd, 200, &b);
+            jb_free(&b);
+        } else {
+            respond_result(fd, 0, err[0] ? err : "kind, id and dir are required");
+        }
     } else if (!strcmp(rest, "/pick") && !strcmp(method, "POST")) {
         static int ids[TB_MAX_FILES];
         int n = 0;
@@ -690,16 +716,23 @@ static void handle(int fd)
         int has_limit = json_get(body, "limit") != NULL;
         int has_del = json_get(body, "pkg_auto_delete") != NULL;
         int has_inst = json_get(body, "pkg_auto_install") != NULL;
+        int has_aex = json_get(body, "arc_auto_extract") != NULL;
+        int has_adel = json_get(body, "arc_auto_delete") != NULL;
         if (has_limit) settings_set_limit(json_num(body, "limit", 0));
         if (has_del) settings_set_pkg_auto_delete(json_bool(body, "pkg_auto_delete", 0));
         if (has_inst) settings_set_pkg_auto_install(json_bool(body, "pkg_auto_install", 0));
-        respond_result(fd, has_limit || has_del || has_inst, "setting is required");
+        if (has_aex) settings_set_arc_auto_extract(json_bool(body, "arc_auto_extract", 0));
+        if (has_adel) settings_set_arc_auto_delete(json_bool(body, "arc_auto_delete", 0));
+        respond_result(fd, has_limit || has_del || has_inst || has_aex || has_adel, "setting is required");
     } else if (!strcmp(target, "/api/support") && !strcmp(method, "POST")) {
         char action[16] = "";
         json_str(body, "action", action, sizeof(action));
         int ok = !strcmp(action, "closed") || !strcmp(action, "opened");
         if (ok) settings_support_answered(!strcmp(action, "opened"), (long long)time(NULL));
         respond_result(fd, ok, "action must be closed or opened");
+    } else if (!strcmp(target, "/api/update/check") && !strcmp(method, "POST")) {
+        char err[128] = "";
+        respond_result(fd, upd_check_now(err, sizeof(err)), err);
     } else if (!strcmp(target, "/api/update") && !strcmp(method, "POST")) {
         char err[128] = "";
         respond_result(fd, upd_start(err, sizeof(err)), err);

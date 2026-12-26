@@ -168,13 +168,14 @@ static void test_upd_handoff_to_sends_newer_staged_copy_to_loader(void)
     /* act & assert: empty update dir does nothing */
     check(upd_handoff_to(udir, port) == 0, "empty update dir does not hand over");
 
-    /* newer copy with embedded version mark straddling the 64 KB chunk boundary */
+    /* newer copy with embedded version mark straddling the 64 KB chunk boundary (within OVER = 128) */
     make_elf(elf, "prosperodrop-ok", "ProsperoDrop PS5");
     {
         FILE *bf = fopen(elf, "r+b");
         if (bf) {
-            fseek(bf, 65536 - 10, SEEK_SET);
-            fwrite("prosperodrop-version:9.0.0", 1, 19, bf);
+            const char *mark = "prosperodrop-version:9.0.0";
+            fseek(bf, 65536 - 75, SEEK_SET);
+            fwrite(mark, 1, strlen(mark) + 1, bf);
             fclose(bf);
         }
     }

@@ -27,6 +27,7 @@
 #define VERSION_FILE  "version.txt"
 #define ELFLDR_PORT   9021
 #define ANSWER_MAX    (512 * 1024)
+#define NOTES_MAX     2048
 #define ELF_MIN       (100 * 1024)
 #define ELF_MAX       (64 * 1024 * 1024)
 #define FIRST_CHECK_S 10
@@ -38,10 +39,10 @@ static const char MARK[] = MARK_PREFIX PSDM_VERSION;
 
 static pthread_mutex_t g_lock = PTHREAD_MUTEX_INITIALIZER;
 static pthread_t g_thread;
-static int g_started, g_stop, g_install_now;
+static int g_started, g_stop, g_install_now, g_check_now;
 static int (*g_busy)(void);
 static char g_dir[300];
-static char g_latest[64], g_url[HTTP_URL_MAX], g_sha[65], g_state[16] = "idle", g_error[192];
+static char g_latest[64], g_url[HTTP_URL_MAX], g_sha[65], g_notes[NOTES_MAX], g_state[16] = "idle", g_error[192];
 static long long g_loaded, g_total = -1;
 
 /* ---------------------------------------------------------------- versions and answers */
@@ -157,7 +158,7 @@ static const unsigned char *find(const unsigned char *h, size_t hn, const char *
  * to /ping and carries its name. Builds after 1.3.0 also carry MARK; out is "" for the ones before it. */
 static int copy_version(const char *path, char *out, size_t outn)
 {
-    enum { CHUNK = 65536, OVER = 64 };
+    enum { CHUNK = 65536, OVER = 128 };
     struct stat st;
     out[0] = 0;
     if (stat(path, &st) != 0 || !S_ISREG(st.st_mode) || st.st_size < ELF_MIN || st.st_size > ELF_MAX) return 0;
@@ -307,7 +308,9 @@ void upd_json(jb_t *b)
     jb_str(b, g_latest);
     jb_printf(b, ",\"available\":%s,\"state\":\"%s\",\"error\":", newer_locked() ? "true" : "false", g_state);
     jb_str(b, g_error);
-    jb_printf(b, ",\"loaded\":%lld,\"total\":%lld}", g_loaded, g_total);
+    jb_printf(b, ",\"loaded\":%lld,\"total\":%lld,\"notes\":", g_loaded, g_total);
+    jb_str(b, g_notes);
+    jb_printf(b, "}");
     pthread_mutex_unlock(&g_lock);
 }
 
@@ -315,7 +318,7 @@ void upd_json(jb_t *b)
 
 static void check(void)
 {
-    static char url[HTTP_URL_MAX];
+    static char url[HTTP_URL_MAX], notes[NOTES_MAX];
     char *answer = malloc(ANSWER_MAX), err[192] = "", tag[64], sha[65];
     int status = 0;
     if (!answer) return;
@@ -330,11 +333,13 @@ static void check(void)
         log_line("update: %s", err);
         set_state("idle", NULL);
     } else {
+        if (!json_str(answer, "body", notes, sizeof(notes))) notes[0] = 0;
         pthread_mutex_lock(&g_lock);
         int changed = strcmp(g_latest, skip_v(tag)) != 0;
         snprintf(g_latest, sizeof(g_latest), "%s", skip_v(tag));
         snprintf(g_url, sizeof(g_url), "%s", url);
         snprintf(g_sha, sizeof(g_sha), "%s", sha);
+        snprintf(g_notes, sizeof(g_notes), "%s", notes);
         int newer = newer_locked();
         snprintf(g_state, sizeof(g_state), "idle");
         g_error[0] = 0;
@@ -427,7 +432,7 @@ static void *loop(void *arg)
     while (!__atomic_load_n(&g_stop, __ATOMIC_RELAXED)) {
         sleep_ms(1000);
         long long now = now_ms();
-        if (now >= next_check) {
+        if (now >= next_check || __atomic_exchange_n(&g_check_now, 0, __ATOMIC_RELAXED)) {
             next_check = now + CHECK_EVERY_S * 1000LL;
             check();
         }
@@ -476,5 +481,26 @@ int upd_start(char *err, size_t errn)
         return 0;
     }
     __atomic_store_n(&g_install_now, 1, __ATOMIC_RELAXED);
+    return 1;
+}
+
+int upd_check_now(char *err, size_t errn)
+{
+    if (!g_started) {
+        snprintf(err, errn, "updates work on the PS5 only");
+        return 0;
+    }
+    pthread_mutex_lock(&g_lock);
+    int busy = !strcmp(g_state, "checking") || !strcmp(g_state, "downloading") || !strcmp(g_state, "launching");
+    if (!busy) {
+        snprintf(g_state, sizeof(g_state), "checking");
+        g_error[0] = 0;
+    }
+    pthread_mutex_unlock(&g_lock);
+    if (busy) {
+        snprintf(err, errn, "an update is already running");
+        return 0;
+    }
+    __atomic_store_n(&g_check_now, 1, __ATOMIC_RELAXED);
     return 1;
 }

@@ -7,6 +7,7 @@
 #include "launcher.h"
 #include "log.h"
 #include "pkg.h"
+#include "platform.h"
 #include "saved.h"
 #include "settings.h"
 #include "torbox.h"
@@ -26,12 +27,6 @@
 #include <time.h>
 #include <unistd.h>
 
-#ifdef __PROSPERO__
-#include <dlfcn.h>
-#include <ps5/kernel.h>
-#include <sys/sysctl.h>
-#endif
-
 #define GAP_MS    3000
 #define AWAKE_MS  25000
 
@@ -43,24 +38,6 @@ static void on_signal(int sig)
 {
     (void)sig;
     g_running = 0;
-}
-
-/* A process's name, as the PS5 kernel lays out kinfo_proc (the offsets BlueBird uses). Returns 1 if read. */
-static int process_name(pid_t pid, char *out, size_t n)
-{
-#ifdef __PROSPERO__
-    static unsigned char buf[4096];
-    int mib[4] = { CTL_KERN, KERN_PROC, KERN_PROC_PID, (int)pid };
-    size_t sz = sizeof(buf);
-    if (sysctl(mib, 4, buf, &sz, NULL, 0) != 0 || sz < 447 + 20) return 0;
-    snprintf(out, n, "%.19s", (const char *)buf + 447);
-    return out[0] != 0;
-#else
-    (void)pid;
-    (void)out;
-    (void)n;
-    return 0;
-#endif
 }
 
 /* A copy already running is asked to stop with the flag file. If it is still there after 10 s, it
@@ -77,7 +54,7 @@ static void replace_running_copy(void)
         pid_t old = r > 0 ? (pid_t)atoi((buf[r] = 0, buf)) : 0;
         if (old > 1 && old != getpid() && kill(old, 0) == 0) {
             char mine[24] = "", theirs[24] = "";
-            int named = process_name(getpid(), mine, sizeof(mine)) && process_name(old, theirs, sizeof(theirs));
+            int named = platform_process_name(getpid(), mine, sizeof(mine)) && platform_process_name(old, theirs, sizeof(theirs));
             log_line("main: pid %d from the last run is alive (\"%s\", we are \"%s\")", (int)old, theirs, mine);
             if (named && strcmp(mine, theirs) == 0) {
                 /* It saves its downloads before leaving: give it time */
@@ -111,7 +88,7 @@ static void replace_running_copy(void)
 static void set_paths(void)
 {
 #ifdef __PROSPERO__
-    snprintf(STATE_DIR, sizeof(STATE_DIR), "/data/prosperodrop");
+    snprintf(STATE_DIR, sizeof(STATE_DIR), "%s", platform_state_dir());
     mkdir("/data", 0755);
 #else
     const char *home = getenv("PS5DM_HOME");
@@ -136,42 +113,6 @@ static void trim_log(void)
         snprintf(old, sizeof(old), "%s.old", LOG_PATH);
         rename(LOG_PATH, old);
     }
-}
-
-/* The rights OmniPad and BlueBird run with: the tile is registered through sceAppInstUtil, and
- * USB drives are written to */
-static void log_system_and_elevate(void)
-{
-#ifdef __PROSPERO__
-    uint32_t fw = kernel_get_fw_version();
-    uint8_t caps[16];
-    memset(caps, 0xff, sizeof(caps));
-    int a = kernel_set_ucred_authid(-1, 0x4800000000010003ULL);
-    int c = kernel_set_ucred_caps(-1, caps);
-    log_line("main: firmware %x.%02x, pid %d, rights raised (authid %s, caps %s)", (fw >> 24) & 0xFF, (fw >> 16) & 0xFF,
-             (int)getpid(), a == 0 ? "ok" : "refused", c == 0 ? "ok" : "refused");
-#endif
-}
-
-/* While there is work, the console is told that it is in use: it would go to rest mode by itself in
- * the middle of a long download */
-static void keep_awake(void)
-{
-#ifdef __PROSPERO__
-    static int (*tick)(void), (*reset)(void);
-    static int looked, said;
-    if (!looked) {
-        looked = 1;
-        tick = (int (*)(void))dlsym(RTLD_DEFAULT, "sceSystemServicePowerTick");
-        reset = (int (*)(void))dlsym(RTLD_DEFAULT, "sceShellCoreUtilResetAutoPowerDownTimer");
-    }
-    int a = tick ? tick() : -1, b = reset ? reset() : -1;
-    if (!said) {
-        said = 1;
-        log_line("main: keeping the console awake (power tick %s 0x%08x, timer reset %s 0x%08x)", tick ? "found" : "missing",
-                 (unsigned)a, reset ? "found" : "missing", (unsigned)b);
-    }
-#endif
 }
 
 static void path_changed(const char *from, const char *to)
@@ -235,7 +176,7 @@ int main(void)
     log_step("replacing a running copy");
     replace_running_copy();
     log_step("raising rights");
-    log_system_and_elevate();
+    platform_elevate_rights();
     log_step("starting HTTP");
     if (!http_init()) log_line("main: the HTTP library did not start: downloads will fail");
     log_step("starting downloads");
@@ -274,7 +215,7 @@ int main(void)
         last = now;
         if (now - awake >= AWAKE_MS && console_busy()) {
             awake = now;
-            keep_awake();
+            platform_keep_awake();
         }
     }
 

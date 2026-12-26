@@ -74,6 +74,14 @@ int tb_is_active(void);
 /* "torbox":[...], for /api/state. */
 void tb_json(jb_t *b);
 
+/* Writes {"ok":true,"items":[...]} with the user's TorBox web downloads and torrents. Returns 0 with err set. */
+int tb_library_json(jb_t *b, char *err, size_t errn);
+
+/* Adds files from an existing TorBox web download or torrent (kind "webdl" or "torrent") to downloads.
+ * If nfiles <= 0, all files are queued. Returns how many files were added, or 0 with err set. */
+int tb_library_download(const char *kind, int item_id, const int *file_ids, int nfiles, const char *dir, int conns,
+                        char *err, size_t errn);
+
 /* For a link this module gave a download: asks TorBox for the file's link now. Returns 1 with out set,
  * -1 with err set when TorBox did not give it, 0 for any other link. */
 int tb_file_link(const char *url, char *out, size_t n, char *err, size_t errn);

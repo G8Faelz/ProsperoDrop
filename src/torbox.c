@@ -1152,3 +1152,133 @@ void tb_json(jb_t *b)
     jb_printf(b, "]");
     pthread_mutex_unlock(&g_lock);
 }
+
+#define LIB_MAX_ITEMS 64
+
+static int append_library_kind(jb_t *b, const char *kind, const char *path, const char *key,
+                               char *ans, tb_torrent_t *t, int *count, int *first, char *err, size_t errn)
+{
+    int status = 0;
+    const char *data = NULL, *item = NULL;
+    if (!call("GET", path, key, NULL, NULL, 0, ans, ANSWER_MAX, &status, err, errn)) return 0;
+    if (!tb_parse_answer(ans, status, &data, err, errn)) return 0;
+    if (!data || *data != '[') return 1;
+    for (const char *p = data; *count < LIB_MAX_ITEMS && (p = json_next(p, &item)) != NULL;) {
+        if (*item != '{' || !tb_parse_torrent(item, t) || t->id <= 0 || !t->name[0]) continue;
+        int ready = t->finished && t->present && t->nfile > 0;
+        jb_printf(b, "%s{\"id\":%d,\"kind\":\"%s\",\"name\":", *first ? "" : ",", t->id, kind);
+        jb_str(b, t->name);
+        jb_printf(b, ",\"state\":");
+        jb_str(b, t->state);
+        jb_printf(b, ",\"size\":%lld,\"progress\":%.3f,\"ready\":%s,\"files\":[",
+                  t->size, t->progress, ready ? "true" : "false");
+        for (int k = 0; k < t->nfile; k++) {
+            jb_printf(b, "%s{\"id\":%d,\"size\":%lld,\"name\":", k ? "," : "", t->file[k].id, t->file[k].size);
+            jb_str(b, t->file[k].name);
+            jb_printf(b, "}");
+        }
+        jb_printf(b, "]}");
+        *first = 0;
+        (*count)++;
+    }
+    return 1;
+}
+
+int tb_library_json(jb_t *b, char *err, size_t errn)
+{
+    char key[SETTINGS_KEY_MAX], err1[192] = "", err2[192] = "";
+    if (!settings_torbox_key(key, sizeof(key))) {
+        snprintf(err, errn, "TorBox needs your key: save it in the TorBox box");
+        return 0;
+    }
+    char *ans = malloc(ANSWER_MAX);
+    tb_torrent_t *t = calloc(1, sizeof(*t));
+    if (!ans || !t) {
+        free(ans);
+        free(t);
+        memset(key, 0, sizeof(key));
+        snprintf(err, errn, "out of memory");
+        return 0;
+    }
+    int count = 0, first = 1;
+    jb_printf(b, "{\"ok\":true,\"items\":[");
+    int ok1 = append_library_kind(b, "webdl", "/webdl/mylist?bypass_cache=true", key, ans, t, &count, &first, err1, sizeof(err1));
+    int ok2 = append_library_kind(b, "torrent", "/torrents/mylist?bypass_cache=true", key, ans, t, &count, &first, err2, sizeof(err2));
+    jb_printf(b, "]}");
+    free(ans);
+    free(t);
+    memset(key, 0, sizeof(key));
+    if (!ok1 && !ok2) {
+        snprintf(err, errn, "%s", err1[0] ? err1 : err2[0] ? err2 : "TorBox did not answer");
+        return 0;
+    }
+    if (b->failed) {
+        snprintf(err, errn, "out of memory");
+        return 0;
+    }
+    log_line("torbox: library listed %d item(s)", count);
+    return 1;
+}
+
+int tb_library_download(const char *kind, int item_id, const int *file_ids, int nfiles, const char *dir, int conns,
+                        char *err, size_t errn)
+{
+    char key[SETTINGS_KEY_MAX], resolved[FS_PATH_MAX], path[128];
+    struct stat st;
+    int web = kind && !strcmp(kind, "webdl") ? 1 : kind && !strcmp(kind, "torrent") ? 0 : -1;
+    if (web < 0 || item_id <= 0) {
+        snprintf(err, errn, "kind and id are required");
+        return 0;
+    }
+    if (!settings_torbox_key(key, sizeof(key))) {
+        snprintf(err, errn, "TorBox needs your key: save it in the TorBox box");
+        return 0;
+    }
+    if (!fs_resolve(dir, resolved, sizeof(resolved)) || stat(resolved, &st) != 0 || !S_ISDIR(st.st_mode)) {
+        memset(key, 0, sizeof(key));
+        snprintf(err, errn, "the folder is outside the allowed drives");
+        return 0;
+    }
+    char *ans = malloc(ANSWER_MAX);
+    tb_torrent_t *t = calloc(1, sizeof(*t));
+    int *pick_ids = malloc(sizeof(int) * TB_MAX_FILES);
+    if (!ans || !t || !pick_ids) {
+        free(ans);
+        free(t);
+        free(pick_ids);
+        memset(key, 0, sizeof(key));
+        snprintf(err, errn, "out of memory");
+        return 0;
+    }
+    int status = 0, added = 0;
+    const char *data = NULL, *obj = NULL;
+    snprintf(path, sizeof(path), "%s?id=%d&bypass_cache=true", web ? "/webdl/mylist" : "/torrents/mylist", item_id);
+    int ok = call("GET", path, key, NULL, NULL, 0, ans, ANSWER_MAX, &status, err, errn) &&
+             tb_parse_answer(ans, status, &data, err, errn);
+    if (ok) {
+        if (data && *data == '[') json_next(data, &obj);
+        else obj = data;
+        if (!obj || !tb_parse_torrent(obj, t)) {
+            snprintf(err, errn, "the torrent is no longer in the TorBox account");
+            ok = 0;
+        } else if (!(t->finished && t->present && t->nfile > 0)) {
+            snprintf(err, errn, "this item is not ready in TorBox yet");
+            ok = 0;
+        }
+    }
+    if (ok) {
+        int npick = 0;
+        if (nfiles > 0 && file_ids) {
+            for (int i = 0; i < nfiles && npick < TB_MAX_FILES; i++) pick_ids[npick++] = file_ids[i];
+        } else {
+            for (int i = 0; i < t->nfile && npick < TB_MAX_FILES; i++) pick_ids[npick++] = t->file[i].id;
+        }
+        added = add_files(0, web, resolved, conns, t->id, t->file, pick_ids, npick, err, errn);
+        if (!added && !err[0]) snprintf(err, errn, "no matching file was found");
+    }
+    free(ans);
+    free(t);
+    free(pick_ids);
+    memset(key, 0, sizeof(key));
+    return added;
+}

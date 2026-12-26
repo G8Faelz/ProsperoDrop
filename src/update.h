@@ -12,9 +12,12 @@ void upd_init(const char *state_dir, int (*busy)(void));
 /* Stops that thread. */
 void upd_stop(void);
 
-/* "update":{current,latest,available,state,error,loaded,total} for /api/state.
+/* "update":{current,latest,available,state,error,loaded,total,notes} for /api/state.
  * state: idle, checking, downloading, launching, manual (no loader to start it), error. */
 void upd_json(jb_t *b);
+
+/* Triggers an immediate GitHub release check. Returns 0 with err set when busy or off the PS5. */
+int upd_check_now(char *err, size_t errn);
 
 /* Downloads the newer release now and starts it. Returns 0 with err set when there is none, or
  * with err "busy" while the console works. */
