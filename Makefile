@@ -1,4 +1,4 @@
-# PS5 Download Manager
+# ProsperoDrop PS5
 #   make test   host tests (clang)
 #   make        the PS5 payload (needs PS5_PAYLOAD_SDK)
 

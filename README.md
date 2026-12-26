@@ -5,6 +5,7 @@
 <p align="center">
   <a href="https://github.com/G8Faelz/ProsperoDrop/releases/latest"><img src="https://img.shields.io/github/v/release/G8Faelz/ProsperoDrop?style=flat-square&color=0ea5e9&label=Release" alt="Latest Release"></a>
   <img src="https://img.shields.io/badge/PS5_Firmware-14.00--14.42-2563eb?style=flat-square" alt="PS5 Firmware 14.00-14.42">
+  <img src="https://img.shields.io/badge/PS4_Edition-Planned-64748b?style=flat-square" alt="PS4 Edition Planned">
   <img src="https://img.shields.io/badge/TorBox-Device_Link_%26_WebDL-818cf8?style=flat-square" alt="TorBox Support">
   <img src="https://img.shields.io/badge/Languages-7-38bdf8?style=flat-square" alt="7 Languages">
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0--or--later-34d399?style=flat-square" alt="GPL-3.0-or-later"></a>
@@ -22,6 +23,15 @@
 </p>
 
 > **GPL-3.0 Fork Notice:** ProsperoDrop PS5 is a modified fork of [PS5 Download Manager](https://github.com/jpemendonca/PS5-Download-Manager) (`v2.1.1`) by **jpemendonca**, modified and maintained by **G8Faelz** (2026) under the **GNU General Public License v3.0 or later** ([`LICENSE`](LICENSE)). Please report ProsperoDrop PS5 issues on this repository — not on the upstream project.
+
+---
+
+## Platforms & Roadmap
+
+| Platform | Edition | Status | Release Asset |
+|---|---|---|---|
+| **PlayStation 5** | **ProsperoDrop PS5** | Available now (`14.00–14.42`, tested live on `14.42` with TorBox) | `ProsperoDrop-PS5-v2.1.4.elf` |
+| **PlayStation 4** | **ProsperoDrop PS4** | Planned / coming soon | Future release |
 
 ---
 

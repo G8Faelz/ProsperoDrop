@@ -1,4 +1,4 @@
-# PS5 Download Manager: PS5 payload build (ps5-payload-sdk)
+# ProsperoDrop PS5: PS5 payload build (ps5-payload-sdk)
 
 include $(PS5_PAYLOAD_SDK)/toolchain/prospero.mk
 
