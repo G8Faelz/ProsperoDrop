@@ -330,7 +330,7 @@ static void save_queue_locked(void)
     int first = 1;
     for (int i = 0; i < MAX_DL; i++) {
         dl_t *d = &g_dl[i];
-        if (!d->used) continue;
+        if (!d->used || d->state == ST_DONE) continue;
         int st = d->state == ST_RUNNING ? ST_QUEUED : d->state;
         jb_printf(&b, "%s{\"id\":%d,\"url\":", first ? "" : ",", d->id);
         jb_str(&b, d->url);
@@ -456,11 +456,17 @@ static void load_queue(void)
         d->state = ST_QUEUED;
         for (int k = 0; k < 5; k++)
             if (!strcmp(st, k_state[k])) d->state = k == ST_RUNNING ? ST_QUEUED : k;
-        if (d->state != ST_DONE && d->name[0]) load_part(d);
+        if (d->id >= g_next_id) g_next_id = d->id + 1;
+        if (d->state == ST_DONE) {
+            /* Finished downloads live in history.json; drop stale queue.json entries so deleted history never returns. */
+            memset(d, 0, sizeof(*d));
+            d->fd = -1;
+            g_dirty = 1;
+            continue;
+        }
+        if (d->name[0]) load_part(d);
         d->fd = -1;
         d->used = 1;
-        if (d->state == ST_DONE) record(d, 1);  /* finished before there was a history */
-        if (d->id >= g_next_id) g_next_id = d->id + 1;
         n++;
     }
     free(s);
@@ -2437,6 +2443,17 @@ int dl_remove(int id)
     if (del) delete_files(dir, name);
     log_line("dl %d: removed from the list%s", id, del ? ", temporary files deleted" : "");
     return 1;
+}
+
+void dl_forget_done(int id)
+{
+    pthread_mutex_lock(&g_lock);
+    dl_t *d = find(id);
+    if (d && d->state == ST_DONE) {
+        d->used = 0;
+        g_dirty = 1;
+    }
+    pthread_mutex_unlock(&g_lock);
 }
 
 void dl_state_json(jb_t *b)

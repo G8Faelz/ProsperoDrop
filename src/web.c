@@ -687,7 +687,10 @@ static void handle(int fd)
         respond_json(fd, 200, &b);
         jb_free(&b);
     } else if (!strncmp(target, "/api/history/", 13) && !strcmp(method, "DELETE")) {
-        respond_result(fd, history_remove(atoi(target + 13)), "no such record");
+        int id = atoi(target + 13);
+        int ok = history_remove(id);
+        if (ok) dl_forget_done(id);
+        respond_result(fd, ok, "no such record");
     } else if (!strncmp(target, "/api/saved", 10) && (target[10] == 0 || target[10] == '/')) {
         api_saved(fd, method, target[10] ? target + 11 : "", body);
     } else if (!strcmp(target, "/api/extractions")) {

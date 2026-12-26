@@ -2432,7 +2432,7 @@ function fmtTime(s) {
 function fmtDate(t) { const d = new Date(t * 1000); return d.toLocaleDateString() + " " + d.toLocaleTimeString().slice(0, 5); }
 
 async function api(method, path, body) {
-  const opt = { method: method, headers: {} };
+  const opt = { method: method, cache: "no-store", headers: {} };
   if (body !== undefined) { opt.headers["Content-Type"] = "application/json"; opt.body = JSON.stringify(body); }
   const r = await fetch(path, opt);
   let data = null;
@@ -4041,7 +4041,9 @@ function renderHistory() {
         if (ok) startJob("/api/fs/delete", { paths: [h.path] });
       }, "danger"));
     }
-    a.appendChild(actionBtn(t("forget"), function () { act(function () { return api("DELETE", "/api/history/" + h.id); }); }));
+    a.appendChild(actionBtn(t("forget"), function () {
+      act(async function () { await api("DELETE", "/api/history/" + h.id); await loadHistory(); });
+    }));
     box.appendChild(a);
     list.appendChild(box);
   });
