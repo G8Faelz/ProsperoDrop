@@ -26,7 +26,7 @@
 #define RING_SLOTS      16
 #define RING_CHUNK      (4 * 1024 * 1024)
 #define MAX_WORKERS     8
-#define MAX_CLIENTS     6
+#define MAX_CLIENTS     12
 #define MAX_TRIES       6
 #define PLAYABLE_MS     5000
 #define POLL_INST_MS    1000
@@ -47,6 +47,7 @@ typedef struct {
 
 typedef struct {
     int used, fd, done;
+    long long want_base;
     pthread_t th;
     int started;
 } client_t;
@@ -75,7 +76,9 @@ static struct {
     long long size;
     long long read_cursor;      /* furthest sequential offset requested by PS5 installer */
     long long net_bytes;        /* bytes fetched from upstream into RAM ring */
+    long long sent_bytes;       /* bytes delivered to PS5 installer over loopback */
     long long inst_bytes;       /* bytes reported by sceAppInstUtil */
+    int req_logged;             /* count of Range requests logged for this stream */
     long long retries;
     long long started_ms;
     long long playable_ms;
@@ -227,35 +230,80 @@ static int fetch_range_exact(int stream_id, long long start, long long end, unsi
     return ok;
 }
 
+static long long diff_ll(long long a, long long b)
+{
+    return a >= b ? a - b : b - a;
+}
+
+static int is_wanted_locked(long long base)
+{
+    for (int i = 0; i < MAX_CLIENTS; i++) {
+        if (g_clients[i].used && g_clients[i].want_base == base) return 1;
+    }
+    return 0;
+}
+
+static int has_chunk_locked(long long base)
+{
+    for (int i = 0; i < RING_SLOTS; i++) {
+        if (g_st.slots[i].state != SL_FREE && g_st.slots[i].base == base) return 1;
+    }
+    return 0;
+}
+
 static long long next_chunk_base_locked(void)
 {
+    /* Priority 1: serve any chunk an active loopback client is blocked waiting for (fixes backward seeks) */
+    for (int i = 0; i < MAX_CLIENTS; i++) {
+        long long wb = g_clients[i].used ? g_clients[i].want_base : -1;
+        if (wb >= 0 && wb < g_st.size && !has_chunk_locked(wb)) return wb;
+    }
+    /* Priority 2: sequential prefetch window starting at read_cursor */
     long long aligned = (g_st.read_cursor / RING_CHUNK) * RING_CHUNK;
     for (int step = 0; step < RING_SLOTS; step++) {
         long long base = aligned + (long long)step * RING_CHUNK;
         if (base >= g_st.size) return -1;
-        int found = 0;
-        for (int i = 0; i < RING_SLOTS; i++) {
-            if (g_st.slots[i].state != SL_FREE && g_st.slots[i].base == base) {
-                found = 1;
-                break;
-            }
-        }
-        if (!found) return base;
+        if (!has_chunk_locked(base)) return base;
     }
     return -1;
 }
 
-static void evict_old_slots_locked(void)
+static int pick_slot_locked(long long target_base)
 {
+    for (int i = 0; i < RING_SLOTS; i++) {
+        if (g_st.slots[i].state == SL_FREE) return i;
+    }
     long long aligned = (g_st.read_cursor / RING_CHUNK) * RING_CHUNK;
+    int pick = -1;
+    long long best_old = 0;
     for (int i = 0; i < RING_SLOTS; i++) {
         slot_t *s = &g_st.slots[i];
-        if (s->state == SL_READY && s->refs == 0 && s->base >= 0 && s->base < aligned) {
-            s->state = SL_FREE;
-            s->base = -1;
-            s->len = 0;
+        if (s->state == SL_READY && s->refs == 0 && s->base >= 0 && s->base < aligned && !is_wanted_locked(s->base)) {
+            if (pick < 0 || s->base < best_old) {
+                pick = i;
+                best_old = s->base;
+            }
         }
     }
+    if (pick < 0) {
+        long long best_dist = -1;
+        for (int i = 0; i < RING_SLOTS; i++) {
+            slot_t *s = &g_st.slots[i];
+            if (s->state == SL_READY && s->refs == 0 && s->base >= 0 && !is_wanted_locked(s->base)) {
+                long long d = diff_ll(s->base, target_base);
+                if (d > best_dist) {
+                    pick = i;
+                    best_dist = d;
+                }
+            }
+        }
+    }
+    if (pick >= 0) {
+        g_st.slots[pick].state = SL_FREE;
+        g_st.slots[pick].base = -1;
+        g_st.slots[pick].len = 0;
+    }
+    return pick;
 }
 
 static void *worker_fn(void *arg)
@@ -266,16 +314,8 @@ static void *worker_fn(void *arg)
         long long base = -1, end = -1;
         pthread_mutex_lock(&g_lock);
         while (g_running && !g_st.cancel && g_st.id == stream_id && g_st.state == ST_STREAMING && g_st.has_ring) {
-            evict_old_slots_locked();
             base = next_chunk_base_locked();
-            if (base >= 0) {
-                for (int i = 0; i < RING_SLOTS; i++) {
-                    if (g_st.slots[i].state == SL_FREE) {
-                        slot_i = i;
-                        break;
-                    }
-                }
-            }
+            if (base >= 0) slot_i = pick_slot_locked(base);
             if (slot_i >= 0) break;
             struct timespec ts;
             clock_gettime(CLOCK_REALTIME, &ts);
@@ -366,8 +406,9 @@ static int parse_range_hdr(const char *hdr, size_t len, long long total, long lo
     return 1;
 }
 
-static void serve_client(int fd)
+static void serve_client(client_t *cl)
 {
+    int fd = cl->fd;
     char *head = malloc(8192);
     if (!head) return;
     size_t n = 0;
@@ -459,11 +500,15 @@ static void serve_client(int fd)
     }
     if (!send_all(fd, hdr, (size_t)hl) || is_head) return;
 
-    /* Small out-of-window metadata read (e.g. header/footer seeks) without thrashing the ring */
     pthread_mutex_lock(&g_lock);
     long long aligned = (g_st.read_cursor / RING_CHUNK) * RING_CHUNK;
     int out_of_win = (clen <= META_MAX_BYTES && (end < aligned || start >= aligned + (long long)RING_SLOTS * RING_CHUNK));
+    int log_req = (g_st.id == req_id && (g_st.req_logged < 16 || start < aligned));
+    int rn = log_req ? ++g_st.req_logged : 0;
     pthread_mutex_unlock(&g_lock);
+    if (log_req) {
+        log_line("stream %d: req #%d %s %lld-%lld (%lld B)", req_id, rn, is_head ? "HEAD" : "GET", start, end, clen);
+    }
     if (out_of_win && start > 0) {
         unsigned char *tmp = malloc((size_t)clen);
         char err[128] = "";
@@ -481,13 +526,9 @@ static void serve_client(int fd)
         int slot_i = -1;
         pthread_mutex_lock(&g_lock);
         if (g_st.id != req_id || g_st.cancel || !g_running || g_st.state != ST_STREAMING) {
+            cl->want_base = -1;
             pthread_mutex_unlock(&g_lock);
             break;
-        }
-        /* Advance sequential cursor so prefetch stays ahead */
-        if (cur >= g_st.read_cursor || cur < g_st.read_cursor - (long long)RING_SLOTS * RING_CHUNK) {
-            g_st.read_cursor = cur;
-            pthread_cond_broadcast(&g_cond);
         }
         while (g_running && !g_st.cancel && g_st.id == req_id && g_st.state == ST_STREAMING && g_st.has_ring) {
             for (int i = 0; i < RING_SLOTS; i++) {
@@ -498,8 +539,13 @@ static void serve_client(int fd)
             }
             if (slot_i >= 0) {
                 g_st.slots[slot_i].refs++;
+                cl->want_base = -1;
                 break;
             }
+            /* Cache miss: mark chunk as urgent and realign cursor on backward/jump seeks (PS5, 26 Dec) */
+            cl->want_base = cbase;
+            long long cur_aligned = (g_st.read_cursor / RING_CHUNK) * RING_CHUNK;
+            if (cur < cur_aligned || cur >= g_st.read_cursor) g_st.read_cursor = cur;
             pthread_cond_broadcast(&g_cond);
             struct timespec ts;
             clock_gettime(CLOCK_REALTIME, &ts);
@@ -511,6 +557,7 @@ static void serve_client(int fd)
             pthread_cond_timedwait(&g_cond, &g_lock, &ts);
         }
         if (slot_i < 0) {
+            cl->want_base = -1;
             pthread_mutex_unlock(&g_lock);
             break;
         }
@@ -524,9 +571,14 @@ static void serve_client(int fd)
 
         pthread_mutex_lock(&g_lock);
         if (g_st.id == req_id && g_st.has_ring) {
+            if (sent_ok) {
+                g_st.sent_bytes += send_n;
+                if (cur + send_n > g_st.read_cursor &&
+                    cur + send_n - g_st.read_cursor <= (long long)RING_SLOTS * RING_CHUNK) {
+                    g_st.read_cursor = cur + send_n;
+                }
+            }
             g_st.slots[slot_i].refs--;
-            if (cur + send_n > g_st.read_cursor) g_st.read_cursor = cur + send_n;
-            evict_old_slots_locked();
             pthread_cond_broadcast(&g_cond);
         }
         pthread_mutex_unlock(&g_lock);
@@ -539,7 +591,11 @@ static void serve_client(int fd)
 static void *client_thread(void *arg)
 {
     client_t *cl = arg;
-    serve_client(cl->fd);
+    serve_client(cl);
+    pthread_mutex_lock(&g_lock);
+    cl->want_base = -1;
+    pthread_cond_broadcast(&g_cond);
+    pthread_mutex_unlock(&g_lock);
     close(cl->fd);
     cl->fd = -1;
     __atomic_store_n(&cl->done, 1, __ATOMIC_RELEASE);
@@ -555,6 +611,7 @@ static void reap_clients(int wait_all)
             if (g_clients[i].fd >= 0) close(g_clients[i].fd);
             memset(&g_clients[i], 0, sizeof(g_clients[i]));
             g_clients[i].fd = -1;
+            g_clients[i].want_base = -1;
         }
     }
 }
@@ -588,6 +645,7 @@ static void *accept_loop(void *arg)
         g_clients[slot].used = 1;
         g_clients[slot].fd = c;
         g_clients[slot].done = 0;
+        g_clients[slot].want_base = -1;
         if (!thread_start(&g_clients[slot].th, client_thread, &g_clients[slot], "strm_cli")) {
             close(c);
             g_clients[slot].used = 0;
@@ -726,15 +784,20 @@ static void *coord_thread(void *arg)
             int cur_state = g_st.state;
             int cancel = g_st.cancel || !g_running || g_st.id != stream_id;
             long long now = now_ms();
+            long long prog = g_st.sent_bytes > 0 ? g_st.sent_bytes : g_st.net_bytes;
+            if (prog < g_st.spd_bytes) {
+                g_st.spd_bytes = prog;
+                g_st.spd_t = now;
+            }
             long long dt = now - g_st.spd_t;
             if (dt >= 900) {
-                double inst = (double)(g_st.net_bytes - g_st.spd_bytes) * 1000.0 / (double)dt;
+                double inst = (double)(prog - g_st.spd_bytes) * 1000.0 / (double)dt;
                 g_st.speed = g_st.speed > 0 ? g_st.speed * 0.6 + inst * 0.4 : inst;
-                g_st.spd_bytes = g_st.net_bytes;
+                g_st.spd_bytes = prog;
                 g_st.spd_t = now;
             }
             long long elapsed = now - g_st.started_ms;
-            if (elapsed > 0) g_st.avg = (double)g_st.net_bytes * 1000.0 / (double)elapsed;
+            if (elapsed > 0) g_st.avg = (double)prog * 1000.0 / (double)elapsed;
             pthread_mutex_unlock(&g_lock);
             if (cancel || cur_state != ST_STREAMING) break;
 
@@ -777,7 +840,10 @@ static void *coord_thread(void *arg)
     }
 
     pthread_mutex_lock(&g_lock);
-    if (g_st.id == stream_id && g_st.cancel) g_st.state = ST_CANCELLED;
+    if (g_st.id == stream_id && g_st.cancel) {
+        g_st.state = ST_CANCELLED;
+        g_st.can_fallback = g_st.orig_url[0] != 0;
+    }
     pthread_cond_broadcast(&g_cond);
     pthread_mutex_unlock(&g_lock);
 
@@ -801,7 +867,10 @@ int stream_init(int port)
     g_port = port;
     memset(&g_st, 0, sizeof(g_st));
     g_st.next_id = 1;
-    for (int i = 0; i < MAX_CLIENTS; i++) g_clients[i].fd = -1;
+    for (int i = 0; i < MAX_CLIENTS; i++) {
+        g_clients[i].fd = -1;
+        g_clients[i].want_base = -1;
+    }
 
     int fd = socket(AF_INET, SOCK_STREAM, 0);
     if (fd < 0) return 0;
@@ -903,7 +972,9 @@ int stream_start(const char *url, const char *fallback_dir, const char *name, lo
     g_st.size = known_size > 0 ? known_size : 0;
     g_st.read_cursor = 0;
     g_st.net_bytes = 0;
+    g_st.sent_bytes = 0;
     g_st.inst_bytes = 0;
+    g_st.req_logged = 0;
     g_st.retries = 0;
     g_st.playable_ms = 0;
     g_st.speed = g_st.avg = 0;
@@ -1016,12 +1087,13 @@ void stream_json(jb_t *b)
         return;
     }
     long long eta = -1;
-    if (g_st.state == ST_STREAMING && g_st.size > 0 && g_st.speed > 0 && g_st.net_bytes < g_st.size)
-        eta = (long long)((double)(g_st.size - g_st.net_bytes) / g_st.speed);
+    long long done_b = g_st.inst_bytes > 0 ? g_st.inst_bytes : g_st.sent_bytes;
+    if (g_st.state == ST_STREAMING && g_st.size > 0 && g_st.speed > 0 && done_b < g_st.size)
+        eta = (long long)((double)(g_st.size - done_b) / g_st.speed);
     jb_printf(b, "\"stream\":{\"id\":%d,\"name\":", g_st.id);
     jb_str(b, g_st.name);
-    jb_printf(b, ",\"state\":\"%s\",\"size\":%lld,\"net_bytes\":%lld,\"inst_bytes\":%lld,\"speed\":%.0f,\"avg\":%.0f,\"eta\":%lld,\"conns\":%d,\"active\":%d,\"retries\":%lld,\"can_fallback\":%s,\"error\":",
-              k_state[g_st.state], g_st.size, g_st.net_bytes, g_st.inst_bytes, g_st.speed, g_st.avg, eta,
+    jb_printf(b, ",\"state\":\"%s\",\"size\":%lld,\"net_bytes\":%lld,\"sent_bytes\":%lld,\"inst_bytes\":%lld,\"speed\":%.0f,\"avg\":%.0f,\"eta\":%lld,\"conns\":%d,\"active\":%d,\"retries\":%lld,\"can_fallback\":%s,\"error\":",
+              k_state[g_st.state], g_st.size, g_st.net_bytes, g_st.sent_bytes, g_st.inst_bytes, g_st.speed, g_st.avg, eta,
               g_st.workers_n, g_st.active_workers, g_st.retries, g_st.can_fallback ? "true" : "false");
     jb_str(b, g_st.error);
     jb_printf(b, "}");

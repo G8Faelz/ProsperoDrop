@@ -5,6 +5,7 @@
 #include "log.h"
 #include "settings.h"
 #include "stream.h"
+#include "ui_text.h"
 #include "util.h"
 
 #include <ctype.h>
@@ -39,6 +40,8 @@ typedef struct {
     int web;                     /* a site's link (TorBox's web downloads), not a magnet link */
     int need_password;           /* 1 when TorBox asked for a password for this web link */
     int finalizing, wait_cache;  /* 1 while waiting for TorBox's CDN link after 100% */
+    int notified_proc;           /* 1 once UI_TB_PROCESSING notification was shown */
+    char tb_state[32];
     char hash[64], name[256], dir[FS_PATH_MAX], link[MAGNET_MAX], orig_link[MAGNET_MAX], password[256], error[192];
     double progress;
     long long size, speed, next;
@@ -275,6 +278,8 @@ void tb_normalize_web_link(const char *in, char *out, size_t n)
         { "vik1ngf1le.online", "vikingfile.com" },
         { "vik1ngfile.online", "vikingfile.com" },
         { "vik1ngf1le.site",   "vikingfile.com" },
+        { "vik1ngfile.site",   "vikingfile.com" },
+        { "vik1ngf1le.us.to",  "vikingfile.com" },
         { "vikingfile.com",    "vikingfile.com" },
         { "alterupload.com",   "1fichier.com" },
         { "desfichiers.com",   "1fichier.com" },
@@ -685,6 +690,8 @@ static void step_follow(int id, const char *key)
 
     pthread_mutex_lock(&g_lock);
     j = find(id);
+    int one = 0;
+    char notify_name[256] = "";
     if (!j || j->state != J_WAITING) {
         pthread_mutex_unlock(&g_lock);
         return;
@@ -704,10 +711,13 @@ static void step_follow(int id, const char *key)
     } else if (got) {
         j->torrent_id = t.id;
         if (t.name[0]) snprintf(j->name, sizeof(j->name), "%s", t.name);
+        snprintf(j->tb_state, sizeof(j->tb_state), "%s", t.state);
         j->progress = t.progress;
         j->size = t.size;
         j->speed = t.speed;
         j->error[0] = 0;
+        int processing = !ready && (t.progress >= 0.999 || has_ci(t.state, "process") || has_ci(t.state, "upload") ||
+                                    has_ci(t.state, "check") || has_ci(t.state, "compress") || has_ci(t.state, "extract"));
         if (ready && probe_ok) {
             j->finalizing = 0;
             j->wait_cache = 0;
@@ -723,10 +733,19 @@ static void step_follow(int id, const char *key)
                 log_line("torbox %d: 100%% in TorBox, waiting for download link to become cached", id);
         } else if (ready) {
             fail_locked(j, probe_err[0] ? probe_err : "TorBox did not release the download link");
+        } else if (processing) {
+            j->finalizing = 1;
+            if (!j->notified_proc) {
+                j->notified_proc = 1;
+                snprintf(notify_name, sizeof(notify_name), "%s", j->name[0] ? j->name : "file");
+                log_line("torbox %d: processing on TorBox (%s)", id, t.state);
+            }
+        } else {
+            j->finalizing = 0;
         }
         if (!torrent_id) save_locked();
     }
-    int one = j->state == J_CHOOSE && j->nfile == 1;
+    one = j->state == J_CHOOSE && j->nfile == 1;
     if (one) {
         memcpy(files, j->file, sizeof(files));
         ids[0] = j->file[0].id;
@@ -735,6 +754,8 @@ static void step_follow(int id, const char *key)
         conns = j->conns;
     }
     pthread_mutex_unlock(&g_lock);
+
+    if (notify_name[0]) notify_ps5(ui_text(UI_TB_PROCESSING), notify_name);
 
     /* One file: no question */
     if (!one) return;
@@ -1146,9 +1167,11 @@ void tb_json(jb_t *b)
         if (!j->used) continue;
         jb_printf(b, "%s{\"id\":%d,\"name\":", first ? "" : ",", j->id);
         jb_str(b, j->name);
-        jb_printf(b, ",\"state\":\"%s\",\"progress\":%.3f,\"size\":%lld,\"speed\":%lld,\"finalizing\":%s,\"need_password\":%s,\"can_direct\":%s,\"error\":",
+        jb_printf(b, ",\"state\":\"%s\",\"progress\":%.3f,\"size\":%lld,\"speed\":%lld,\"finalizing\":%s,\"need_password\":%s,\"can_direct\":%s,\"tb_state\":",
                   k_state[j->state], j->progress, j->size, j->speed, j->finalizing ? "true" : "false",
                   j->need_password ? "true" : "false", (j->web && j->state == J_FAILED && j->orig_link[0]) ? "true" : "false");
+        jb_str(b, j->tb_state);
+        jb_printf(b, ",\"error\":");
         jb_str(b, j->error);
         jb_printf(b, ",\"files\":[");
         for (int k = 0; j->state == J_CHOOSE && k < j->nfile; k++) {

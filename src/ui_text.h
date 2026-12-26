@@ -19,6 +19,7 @@ typedef enum {
     UI_UPDATE_MANUAL,   /* %s version */
     UI_STOPPED,
     UI_CRASH,        /* %d signal */
+    UI_TB_PROCESSING, /* %s file name */
     UI_COUNT
 } ui_msg_t;
 

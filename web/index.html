@@ -1585,8 +1585,11 @@ const I18N = {
     tb_key: "TorBox API key", tb_save: "Save key", tb_saved: "TorBox key saved. Magnet links go through TorBox, and any other link when you tick Use TorBox.", tb_remove_key: "Remove key",
     tb_key_ok: "Key accepted.", tb_need_key: "A magnet link needs your TorBox key. Save it in the TorBox box.",
     tb_magnet: "Magnet link",
-    tb_st_adding: "Step 1/2 · Sending to TorBox", tb_st_waiting: "Step 1/2 · Caching in TorBox", tb_st_finalizing: "Step 1/2 · Finalizing in TorBox", tb_st_choose: "Choose", tb_st_failed: "Failed",
+    tb_st_adding: "Step 1/2 · Sending to TorBox", tb_st_waiting: "Step 1/2 · Caching in TorBox", tb_st_finalizing: "Step 1/2 · Processing on TorBox", tb_st_choose: "Choose", tb_st_failed: "Failed",
     tb_stage1_hint: "Step 1/2: caching on TorBox servers. The PS5 download will start automatically when ready.",
+    tb_stage1_stream_hint: "Step 1/2: caching on TorBox servers. Direct streaming install (1× space) starts automatically when ready.",
+    tb_proc_hint: "Step 1/2: TorBox finished downloading (100%) and is processing the file on its servers (large files can take several minutes). You can close this page or remove it here and install later from TorBox Library.",
+    tb_lib_install: "Install on PS5 (1×)", strm_sent: "Streamed",
     tb_finalizing_hint: "Step 1/2: waiting for TorBox to release the direct download link for the PS5…",
     tb_in: "TorBox has", tb_choose: "Which files do you want?", tb_take: "Download the ticked files", tb_none: "Tick at least one file.",
     tb_retrying: "TorBox did not answer. Trying again. ({error})", tb_remove: "Remove",
@@ -1712,8 +1715,11 @@ const I18N = {
     tb_key: "Chave da API do TorBox", tb_save: "Salvar chave", tb_saved: "Chave do TorBox salva. Links magnet passam pelo TorBox, e qualquer outro link quando você marca Usar TorBox.", tb_remove_key: "Remover chave",
     tb_key_ok: "Chave aceita.", tb_need_key: "Um link magnet precisa da sua chave do TorBox. Salve ela na caixa do TorBox.",
     tb_magnet: "Link magnet",
-    tb_st_adding: "Etapa 1/2 · Enviando ao TorBox", tb_st_waiting: "Etapa 1/2 · No TorBox", tb_st_finalizing: "Etapa 1/2 · Finalizando no TorBox", tb_st_choose: "Escolha", tb_st_failed: "Falhou",
+    tb_st_adding: "Etapa 1/2 · Enviando ao TorBox", tb_st_waiting: "Etapa 1/2 · No TorBox", tb_st_finalizing: "Etapa 1/2 · Processando no TorBox", tb_st_choose: "Escolha", tb_st_failed: "Falhou",
     tb_stage1_hint: "Etapa 1/2: baixando no servidor do TorBox. O download para o PS5 começa automaticamente quando terminar.",
+    tb_stage1_stream_hint: "Etapa 1/2: baixando no servidor do TorBox. A instalação direta por streaming (1× espaço) começa automaticamente quando ficar pronto.",
+    tb_proc_hint: "Etapa 1/2: o TorBox concluiu o download (100%) e está processando o arquivo no servidor (arquivos grandes podem levar alguns minutos). Você pode fechar esta página ou remover daqui e instalar depois pela Biblioteca TorBox.",
+    tb_lib_install: "Instalar no PS5 (1×)", strm_sent: "Enviado ao PS5",
     tb_finalizing_hint: "Etapa 1/2: aguardando o TorBox liberar o link direto para o PS5…",
     tb_in: "O TorBox tem", tb_choose: "Quais arquivos você quer?", tb_take: "Baixar os marcados", tb_none: "Marque pelo menos um arquivo.",
     tb_retrying: "O TorBox não respondeu. Tentando de novo. ({error})", tb_remove: "Remover",
@@ -1839,8 +1845,11 @@ const I18N = {
     tb_key: "Clave de API de TorBox", tb_save: "Guardar clave", tb_saved: "Clave de TorBox guardada. Los enlaces magnet pasan por TorBox, y cualquier otro enlace cuando marcas Usar TorBox.", tb_remove_key: "Quitar clave",
     tb_key_ok: "Clave aceptada.", tb_need_key: "Un enlace magnet necesita tu clave de TorBox. Guárdala en la caja de TorBox.",
     tb_magnet: "Enlace magnet",
-    tb_st_adding: "Paso 1/2 · Enviando a TorBox", tb_st_waiting: "Paso 1/2 · En TorBox", tb_st_finalizing: "Paso 1/2 · Finalizando en TorBox", tb_st_choose: "Elegir", tb_st_failed: "Falló",
+    tb_st_adding: "Paso 1/2 · Enviando a TorBox", tb_st_waiting: "Paso 1/2 · En TorBox", tb_st_finalizing: "Paso 1/2 · Procesando en TorBox", tb_st_choose: "Elegir", tb_st_failed: "Falló",
     tb_stage1_hint: "Paso 1/2: descargando en los servidores de TorBox. La descarga en la PS5 comenzará automáticamente cuando esté lista.",
+    tb_stage1_stream_hint: "Paso 1/2: descargando en los servidores de TorBox. La instalación directa por streaming (1× espacio) empezará automáticamente.",
+    tb_proc_hint: "Paso 1/2: TorBox terminó la descarga (100%) y está procesando el archivo (archivos grandes pueden tardar varios minutos). Puedes cerrar esta página o quitarlo aquí e instalarlo luego desde la Biblioteca TorBox.",
+    tb_lib_install: "Instalar en PS5 (1×)", strm_sent: "Transmitido",
     tb_finalizing_hint: "Paso 1/2: esperando a que TorBox libere el enlace directo para la PS5…",
     tb_in: "TorBox tiene", tb_choose: "¿Qué archivos quieres?", tb_take: "Descargar los marcados", tb_none: "Marca al menos un archivo.",
     tb_retrying: "TorBox no respondió. Reintentando. ({error})", tb_remove: "Quitar",
@@ -1966,8 +1975,11 @@ const I18N = {
     tb_key: "Clé d'API TorBox", tb_save: "Enregistrer la clé", tb_saved: "Clé TorBox enregistrée. Les liens magnet passent par TorBox, et tout autre lien quand vous cochez Utiliser TorBox.", tb_remove_key: "Retirer la clé",
     tb_key_ok: "Clé acceptée.", tb_need_key: "Un lien magnet a besoin de votre clé TorBox. Enregistrez-la dans l'encadré TorBox.",
     tb_magnet: "Lien magnet",
-    tb_st_adding: "Étape 1/2 · Envoi à TorBox", tb_st_waiting: "Étape 1/2 · Dans TorBox", tb_st_finalizing: "Étape 1/2 · Finalisation dans TorBox", tb_st_choose: "Choisir", tb_st_failed: "Échec",
+    tb_st_adding: "Étape 1/2 · Envoi à TorBox", tb_st_waiting: "Étape 1/2 · Dans TorBox", tb_st_finalizing: "Étape 1/2 · Traitement sur TorBox", tb_st_choose: "Choisir", tb_st_failed: "Échec",
     tb_stage1_hint: "Étape 1/2 : mise en cache sur les serveurs TorBox. Le téléchargement sur la PS5 démarrera automatiquement.",
+    tb_stage1_stream_hint: "Étape 1/2 : mise en cache sur les serveurs TorBox. L'installation directe en streaming (1× espace) démarrera automatiquement.",
+    tb_proc_hint: "Étape 1/2 : TorBox a terminé (100%) et traite le fichier sur ses serveurs (cela peut prendre plusieurs minutes). Vous pouvez fermer cette page ou le retirer ici et l'installer plus tard depuis la Bibliothèque TorBox.",
+    tb_lib_install: "Installer sur PS5 (1×)", strm_sent: "Transféré",
     tb_finalizing_hint: "Étape 1/2 : en attente du lien de téléchargement direct de TorBox pour la PS5…",
     tb_in: "TorBox a", tb_choose: "Quels fichiers voulez-vous ?", tb_take: "Télécharger les fichiers cochés", tb_none: "Cochez au moins un fichier.",
     tb_retrying: "TorBox n'a pas répondu. Nouvel essai. ({error})", tb_remove: "Retirer",
@@ -2093,8 +2105,11 @@ const I18N = {
     tb_key: "TorBox-API-Schlüssel", tb_save: "Schlüssel speichern", tb_saved: "TorBox-Schlüssel gespeichert. Magnet-Links gehen über TorBox, und jeder andere Link, wenn du TorBox verwenden ankreuzt.", tb_remove_key: "Schlüssel entfernen",
     tb_key_ok: "Schlüssel akzeptiert.", tb_need_key: "Ein Magnet-Link braucht deinen TorBox-Schlüssel. Speichere ihn im TorBox-Feld.",
     tb_magnet: "Magnet-Link",
-    tb_st_adding: "Schritt 1/2 · An TorBox senden", tb_st_waiting: "Schritt 1/2 · Bei TorBox", tb_st_finalizing: "Schritt 1/2 · Abschluss bei TorBox", tb_st_choose: "Wählen", tb_st_failed: "Fehlgeschlagen",
+    tb_st_adding: "Schritt 1/2 · An TorBox senden", tb_st_waiting: "Schritt 1/2 · Bei TorBox", tb_st_finalizing: "Schritt 1/2 · Verarbeitung bei TorBox", tb_st_choose: "Wählen", tb_st_failed: "Fehlgeschlagen",
     tb_stage1_hint: "Schritt 1/2: Wird auf den TorBox-Servern vorbereitet. Der PS5-Download startet danach automatisch.",
+    tb_stage1_stream_hint: "Schritt 1/2: Wird auf den TorBox-Servern vorbereitet. Die direkte Streaming-Installation (1× Speicher) startet danach automatisch.",
+    tb_proc_hint: "Schritt 1/2: TorBox hat den Download abgeschlossen (100%) und verarbeitet die Datei (große Dateien können mehrere Minuten dauern). Du kannst die Seite schließen und später aus der TorBox-Bibliothek installieren.",
+    tb_lib_install: "Auf PS5 installieren (1×)", strm_sent: "Gestreamt",
     tb_finalizing_hint: "Schritt 1/2: Warte darauf, dass TorBox den direkten Download-Link für die PS5 freigibt…",
     tb_in: "TorBox hat", tb_choose: "Welche Dateien möchtest du?", tb_take: "Markierte herunterladen", tb_none: "Markiere mindestens eine Datei.",
     tb_retrying: "TorBox hat nicht geantwortet. Neuer Versuch. ({error})", tb_remove: "Entfernen",
@@ -2220,8 +2235,11 @@ const I18N = {
     tb_key: "API-ключ TorBox", tb_save: "Сохранить ключ", tb_saved: "Ключ TorBox сохранён. Magnet-ссылки идут через TorBox, а любые другие, если отметить Через TorBox.", tb_remove_key: "Удалить ключ",
     tb_key_ok: "Ключ принят.", tb_need_key: "Для magnet-ссылки нужен ваш ключ TorBox. Сохраните его в блоке TorBox.",
     tb_magnet: "Magnet-ссылка",
-    tb_st_adding: "Шаг 1/2 · Отправка в TorBox", tb_st_waiting: "Шаг 1/2 · В TorBox", tb_st_finalizing: "Шаг 1/2 · Завершение в TorBox", tb_st_choose: "Выбор", tb_st_failed: "Ошибка",
+    tb_st_adding: "Шаг 1/2 · Отправка в TorBox", tb_st_waiting: "Шаг 1/2 · В TorBox", tb_st_finalizing: "Шаг 1/2 · Обработка в TorBox", tb_st_choose: "Выбор", tb_st_failed: "Ошибка",
     tb_stage1_hint: "Шаг 1/2: кэширование на серверах TorBox. Загрузка на PS5 начнётся автоматически, когда файл будет готов.",
+    tb_stage1_stream_hint: "Шаг 1/2: кэширование на серверах TorBox. Прямая потоковая установка (1× места) начнётся автоматически.",
+    tb_proc_hint: "Шаг 1/2: TorBox завершил загрузку (100%) и обрабатывает файл на серверах (крупные файлы могут обрабатываться несколько минут). Можно закрыть страницу и позже установить из библиотеки TorBox.",
+    tb_lib_install: "Установить на PS5 (1×)", strm_sent: "Передано",
     tb_finalizing_hint: "Шаг 1/2: ожидание прямой ссылки от TorBox для загрузки на PS5…",
     tb_in: "В TorBox", tb_choose: "Какие файлы вам нужны?", tb_take: "Скачать отмеченные", tb_none: "Отметьте хотя бы один файл.",
     tb_retrying: "TorBox не ответил. Пробую снова. ({error})", tb_remove: "Убрать",
@@ -2347,8 +2365,11 @@ const I18N = {
     tb_key: "TorBox API キー", tb_save: "キーを保存", tb_saved: "TorBox キーを保存しました。magnet リンクは TorBox を通り、ほかのリンクも「TorBox を使う」にチェックすれば TorBox を通ります。", tb_remove_key: "キーを削除",
     tb_key_ok: "キーが受け入れられました。", tb_need_key: "magnet リンクには TorBox キーが必要です。TorBox の欄に保存してください。",
     tb_magnet: "magnet リンク",
-    tb_st_adding: "手順 1/2 · TorBox に送信中", tb_st_waiting: "手順 1/2 · TorBox で準備中", tb_st_finalizing: "手順 1/2 · TorBox で完了処理中", tb_st_choose: "選択", tb_st_failed: "失敗",
+    tb_st_adding: "手順 1/2 · TorBox に送信中", tb_st_waiting: "手順 1/2 · TorBox で準備中", tb_st_finalizing: "手順 1/2 · TorBox で処理中", tb_st_choose: "選択", tb_st_failed: "失敗",
     tb_stage1_hint: "手順 1/2: TorBox サーバーにキャッシュしています。準備でき次第、PS5 へのダウンロードが自動で始まります。",
+    tb_stage1_stream_hint: "手順 1/2: TorBox サーバーにキャッシュしています。準備でき次第、ダイレクトストリーミングインストール (1×容量) が自動で始まります。",
+    tb_proc_hint: "手順 1/2: TorBox のダウンロードが完了 (100%) し、サーバー側で処理中です（大容量ファイルは数分かかることがあります）。ページを閉じても、後で TorBox ライブラリからインストールできます。",
+    tb_lib_install: "PS5 にインストール (1×)", strm_sent: "転送済み",
     tb_finalizing_hint: "手順 1/2: TorBox が PS5 向けの直接リンクを発行するのを待っています…",
     tb_in: "TorBox の進行", tb_choose: "どのファイルが必要ですか？", tb_take: "チェックしたものをダウンロード", tb_none: "ファイルを 1 つ以上チェックしてください。",
     tb_retrying: "TorBox が応答しませんでした。再試行中。（{error}）", tb_remove: "削除",
@@ -3676,7 +3697,7 @@ function renderStream() {
     sbar.appendChild(el("span", cls, (idx + 1) + ". " + lbl));
   });
   card.appendChild(sbar);
-  const doneBytes = s.inst_bytes > 0 ? s.inst_bytes : s.net_bytes;
+  const doneBytes = s.inst_bytes > 0 ? s.inst_bytes : (s.sent_bytes > 0 ? s.sent_bytes : s.net_bytes);
   const pct = s.size > 0 ? Math.min(100, doneBytes * 100 / s.size) : 0;
   card.appendChild(progressBar(bCls, s.state === "done" ? 100 : pct));
   const hero = el("div", "dl-hero-stats");
@@ -3694,6 +3715,7 @@ function renderStream() {
   const stats = el("div", "stats");
   stats.appendChild(stat(t("strm_ram_buf"), "64 MB"));
   stats.appendChild(stat(t("conns"), s.active + " / " + s.conns));
+  if (s.sent_bytes > 0) stats.appendChild(stat(t("strm_sent"), fmtBytes(s.sent_bytes)));
   if (s.inst_bytes > 0) stats.appendChild(stat(t("strm_installed"), fmtBytes(s.inst_bytes)));
   if (s.retries > 0) stats.appendChild(stat(t("strm_retries"), String(s.retries)));
   tech.appendChild(stats);
@@ -3897,32 +3919,42 @@ function renderTorbox() {
     const leftEl = $("tb-auth-left");
     if (leftEl) leftEl.textContent = t("tb_auth_wait", { left: fmtTime(auth.left) });
   }
-  const jobs = state.torbox || [], nowList = lang + JSON.stringify(jobs);
+  const strmPref = !!(state.settings && state.settings.pkg_stream_install);
+  const jobs = state.torbox || [], nowList = lang + "|" + strmPref + "|" + JSON.stringify(jobs);
   if (nowList === tbListShown) return;
   tbListShown = nowList;
   const list = $("tb-list"); list.innerHTML = "";
   const badge = { adding: "queued", waiting: "running", choose: "paused", failed: "failed" };
+  function tbStepper(isPkgStrm) {
+    if (!isPkgStrm) return renderStepper(0);
+    const bar = el("div", "stepper");
+    [t("step_tb"), t("strm_streaming"), t("strm_done")].forEach(function (lbl, idx) {
+      bar.appendChild(el("span", idx === 0 ? "step-pill active" : "step-pill", (idx + 1) + ". " + lbl));
+    });
+    return bar;
+  }
   jobs.forEach(function (j) {
     const box = el("div", "dl"), id = j.id;
+    const isPkgStream = strmPref && PKG.test(j.name || "");
     const title = el("div", "name", j.name || t("tb_magnet"));
     const stKey = j.state === "waiting" && j.finalizing ? "tb_st_finalizing" : "tb_st_" + j.state;
-    title.appendChild(el("span", "badge " + badge[j.state], t(stKey)));
+    title.appendChild(el("span", "badge " + (j.finalizing && j.state === "waiting" ? "paused" : badge[j.state]), t(stKey)));
     box.appendChild(title);
     if (j.state === "adding") {
-      box.appendChild(renderStepper(0));
-      box.appendChild(el("p", "hint", t("tb_stage1_hint")));
+      box.appendChild(tbStepper(isPkgStream));
+      box.appendChild(el("p", "hint", t(isPkgStream ? "tb_stage1_stream_hint" : "tb_stage1_hint")));
     }
     if (j.state === "waiting") {
-      box.appendChild(renderStepper(0));
+      box.appendChild(tbStepper(isPkgStream));
       const pct = Math.min(100, j.progress * 100);
-      box.appendChild(progressBar("running", pct));
+      box.appendChild(progressBar(j.finalizing ? "paused" : "running", pct));
       const stats = el("div", "stats");
       stats.appendChild(stat(t("tb_in"), pct.toFixed(1) + "%" + (j.size > 0 ? " · " + fmtBytes(j.size) : "")));
-      if (j.speed > 0) stats.appendChild(stat(t("speed"), fmtSpeed(j.speed)));
+      if (j.speed > 0 && !j.finalizing) stats.appendChild(stat(t("speed"), fmtSpeed(j.speed)));
       box.appendChild(stats);
       const tbFree = freeBytesFor(dlFolder);
       if (j.size > 0 && tbFree >= 0 && j.size > tbFree) box.appendChild(el("p", "msg bad", t("space_not_enough", { need: fmtBytes(j.size), free: fmtBytes(tbFree) })));
-      box.appendChild(el("p", "hint", t(j.finalizing ? "tb_finalizing_hint" : "tb_stage1_hint")));
+      box.appendChild(el("p", "hint", t(j.finalizing ? "tb_proc_hint" : (isPkgStream ? "tb_stage1_stream_hint" : "tb_stage1_hint"))));
       if (j.error) box.appendChild(el("p", "msg bad", t("tb_retrying", { error: errText(j.error) })));
     }
     if (j.state === "failed" && j.error) errBox(box, j.error);
@@ -3998,11 +4030,12 @@ async function openTorboxLibrary() {
           });
           card.appendChild(fbox);
         }
+        const isPkgStream = !!(state && state.settings && state.settings.pkg_stream_install && files.length <= 1 && PKG.test(it.name || ""));
         const acts = el("div", "actions");
         if (files.length > 1) {
           acts.appendChild(actionBtn(t("tb_choose"), function () { fbox.hidden = !fbox.hidden; }));
         }
-        acts.appendChild(actionBtn(t(files.length > 1 ? "tb_lib_dl_sel" : "tb_lib_dl"), async function () {
+        acts.appendChild(actionBtn(t(files.length > 1 ? "tb_lib_dl_sel" : isPkgStream ? "tb_lib_install" : "tb_lib_dl"), async function () {
           const btn = this; btn.disabled = true; msg.hidden = true;
           try {
             const body = { kind: it.kind, id: it.id, dir: dlFolder, connections: parseInt($("conns").value, 10) };
@@ -4011,6 +4044,11 @@ async function openTorboxLibrary() {
               if (!body.files.length) { msg.className = "msg bad"; msg.textContent = t("tb_none"); msg.hidden = false; btn.disabled = false; return; }
             }
             const res = await api("POST", "/api/torbox/library/download", body);
+            if (isPkgStream && modalDone) {
+              modalDone(true);
+              poll();
+              return;
+            }
             msg.className = "msg ok"; msg.textContent = t("tb_lib_added", { n: res.added || 1 }); msg.hidden = false;
             poll();
           } catch (e) {
