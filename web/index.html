@@ -2512,11 +2512,13 @@ function modal(opts) {
     }
     if (opts.node) body.appendChild(opts.node);
     const yesBase = opts.yes || t("ok");
+    const noBase = opts.no || t("back");
     let timer = null;
     function setYes(rem) { $("modal-yes").textContent = rem > 0 ? yesBase + " (" + rem + "s)" : yesBase; }
+    function setNo(rem) { $("modal-no").textContent = rem > 0 ? noBase + " (" + rem + "s)" : noBase; }
     setYes(0);
     $("modal-yes").className = "btn " + (opts.danger ? "danger" : "primary");
-    $("modal-no").textContent = opts.no || t("back");
+    setNo(0);
     $("modal-no").hidden = opts.no === null;
     $("modal").hidden = false;
     const dlg = $("modal").firstElementChild;
@@ -2537,6 +2539,14 @@ function modal(opts) {
         if (rem <= 0) { if (modalDone) modalDone(true); return; }
         setYes(rem);
         if (opts.onTick) opts.onTick(rem);
+      }, 1000);
+    } else if (opts.autoNo > 0 && opts.no !== null) {
+      let rem = opts.autoNo;
+      setNo(rem);
+      timer = setInterval(function () {
+        rem--;
+        if (rem <= 0) { if (modalDone) modalDone(false); return; }
+        setNo(rem);
       }, 1000);
     }
     setTimeout(function () {
@@ -3192,7 +3202,7 @@ async function loadPkg() {
     (pkgData.installs || []).forEach(function (p) { if (p.state === "done") knownPkgDone[p.id] = true; });
   } else {
     (pkgData.installs || []).forEach(function (p) {
-      if (p.state === "done" && !p.deleted && !knownPkgDone[p.id] && !freshDone) freshDone = p;
+      if (p.state === "done" && !p.deleted && !p.delete_after && !knownPkgDone[p.id] && !freshDone) freshDone = p;
       if (p.state === "done") knownPkgDone[p.id] = true;
     });
   }
@@ -3205,6 +3215,7 @@ async function loadPkg() {
       items: [freshDone.path],
       yes: t("pkg_delete"),
       no: t("later"),
+      autoNo: 3,
       danger: true
     }).then(function (ok) { if (ok) startJob("/api/fs/delete", { paths: [freshDone.path] }); });
   }

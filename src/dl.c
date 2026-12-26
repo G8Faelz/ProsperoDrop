@@ -39,11 +39,11 @@
 #define SPACE_MARGIN  (16LL * 1024 * 1024)
 #define PAGE_MSG      "the link opens a web page, not a file"
 #define DEFAULT_CONNS     32
-#define AUTO_START_CONNS     8
+#define AUTO_START_CONNS  8
 #define AUTO_TB_START        8
 #define AUTO_TB_MAX          16
-#define AUTO_MIN_STEADY      4                 /* never drop below 4 on a pure speed dip with 0 refusals/errors */
-#define AUTO_DROP_COOLDOWN_MS 30000            /* 30 s recovery probe after a pure speed-dip drop */
+#define AUTO_MIN_STEADY      4              /* never drop below 4 on a pure speed dip with 0 refusals/errors */
+#define AUTO_DROP_COOLDOWN_MS 30000         /* 30 s recovery probe after a pure speed-dip drop */
 #define AUTO_EVAL_MS      20000             /* 20 s useful-speed evaluation interval */
 #define AUTO_SETTLE_MS    5000              /* warmup after changing worker count */
 #define AUTO_COOLDOWN_MS     120000         /* base wait before probing higher again */
@@ -222,10 +222,13 @@ static int is_torbox_host(const char *url)
     char *colon = strchr(host, ':');
     if (colon) *colon = 0;
     size_t n = strlen(host);
-    const char *tb = "torbox.app";
-    size_t m = strlen(tb);
-    if (n == m && !strcasecmp(host, tb)) return 1;
-    return n > m && host[n - m - 1] == '.' && !strcasecmp(host + n - m, tb);
+    static const char *const k_tb[] = { "torbox.app", "tb-cdn.cx" };
+    for (size_t i = 0; i < sizeof(k_tb) / sizeof(k_tb[0]); i++) {
+        size_t m = strlen(k_tb[i]);
+        if (n == m && !strcasecmp(host, k_tb[i])) return 1;
+        if (n > m && host[n - m - 1] == '.' && !strcasecmp(host + n - m, k_tb[i])) return 1;
+    }
+    return 0;
 }
 
 static int auto_step_up(int cur)
@@ -1596,7 +1599,7 @@ static void auto_init(auto_t *a, dl_t *d, long long now)
     d->auto_cap = a->cap;
     auto_snapshot_locked(a, d, now);
     pthread_mutex_unlock(&g_lock);
-    if (tb) log_line("dl %d: auto connections starting at %d for TorBox (up to %d, every %d s)", d->id, a->target, a->cap, a->eval_ms / 1000);
+    if (tb) log_line("dl %d: auto connections for TorBox starting at %d (up to %d, every %d s)", d->id, a->target, a->cap, a->eval_ms / 1000);
     else log_line("dl %d: auto connections starting at %d (up to %d, every %d s)", d->id, a->target, a->cap, a->eval_ms / 1000);
 }
 
