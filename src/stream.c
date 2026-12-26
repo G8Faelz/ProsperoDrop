@@ -326,7 +326,7 @@ static int fetch_range_exact(int stream_id, long long start, long long end, unsi
                 note_rate_limit(stream_id, tries, info.status);
                 continue;
             }
-            if (info.status == 401 || info.status == 403 || info.status == 410 || (is_tb && info.status == 404)) {
+            if (info.status == 401 || info.status == 403 || info.status == 410 || (is_tb && (info.status == 400 || info.status == 404))) {
                 if (info.error[0]) snprintf(err, errn, "%s", info.error);
                 else snprintf(err, errn, "HTTP %d", info.status);
                 pthread_mutex_lock(&g_lock);
@@ -413,7 +413,7 @@ static int fetch_batch_into_slots(http_sess_t *sess, int stream_id, int w_idx, l
                 tries++;
                 continue;
             }
-            if (info.status == 401 || info.status == 403 || info.status == 410 || (is_tb && info.status == 404)) {
+            if (info.status == 401 || info.status == 403 || info.status == 410 || (is_tb && (info.status == 400 || info.status == 404))) {
                 if (info.error[0]) snprintf(err, errn, "%s", info.error);
                 else snprintf(err, errn, "HTTP %d", info.status);
                 pthread_mutex_lock(&g_lock);

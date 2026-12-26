@@ -1621,6 +1621,7 @@ const I18N = {
     preview_arc_auto: "Archive · Will download, extract, and install automatically", preview_arc_manual: "Archive · Will download and offer extraction",
     preview_multi: "{n} links detected — will queue all automatically", preview_multi_edit: "Edit passwords per link",
     preview_hoster_tb: "This hoster may limit speed or show captchas. Connect TorBox for max speed.",
+    preview_hoster_notb: "TorBox does not support this hoster — will download directly (or open the page on PS5 if it asks for a captcha).",
     tb_quick_title: "Speed up downloads with TorBox", tb_quick_text: "Skip captchas, wait timers, and speed caps — download directly at full speed.", tb_quick_btn: "Connect TorBox",
     step_tb: "TorBox", step_dl: "Downloading", step_inst: "Install", step_done: "Ready", tech_details: "Technical details",
     ui_simple_mode: "Simple mode (Plug & Play)", ui_simple_hint: "Keeps the download screen clean and hides technical details under Advanced options.", tb_connected_short: "TorBox connected",
@@ -1751,6 +1752,7 @@ const I18N = {
     preview_arc_auto: "Arquivo compactado · Vai baixar, extrair e instalar sozinho", preview_arc_manual: "Arquivo compactado · Vai baixar e oferecer extração",
     preview_multi: "{n} links detectados — todos serão enviados juntos", preview_multi_edit: "Editar senhas por link",
     preview_hoster_tb: "Este servidor pode limitar velocidade ou pedir captcha. Conecte o TorBox para velocidade máxima.",
+    preview_hoster_notb: "O TorBox não suporta este servidor — vai baixar direto (ou abra a página no PS5 se pedir captcha).",
     tb_quick_title: "Acelere seus downloads com TorBox", tb_quick_text: "Sem captchas, espera ou limite de velocidade — baixe direto na velocidade máxima.", tb_quick_btn: "Conectar TorBox",
     step_tb: "TorBox", step_dl: "Baixando", step_inst: "Instalar", step_done: "Pronto", tech_details: "Detalhes técnicos",
     ui_simple_mode: "Modo Simples (Plug & Play)", ui_simple_hint: "Deixa a tela de download limpa e guarda opções técnicas em Opções avançadas.", tb_connected_short: "TorBox conectado",
@@ -1881,6 +1883,7 @@ const I18N = {
     preview_arc_auto: "Comprimido · Se descargará, extraerá e instalará solo", preview_arc_manual: "Comprimido · Se descargará y ofrecerá extraer",
     preview_multi: "{n} enlaces detectados — se enviarán todos", preview_multi_edit: "Editar contraseñas por enlace",
     preview_hoster_tb: "Este servidor puede limitar la velocidad o pedir captcha. Conecta TorBox para máxima velocidad.",
+    preview_hoster_notb: "TorBox no soporta este servidor — se descargará directamente (o abre la página en PS5 si pide captcha).",
     tb_quick_title: "Acelera tus descargas con TorBox", tb_quick_text: "Sin captchas, esperas ni límites de velocidad — descarga al máximo.", tb_quick_btn: "Conectar TorBox",
     step_tb: "TorBox", step_dl: "Descargando", step_inst: "Instalar", step_done: "Listo", tech_details: "Detalles técnicos",
     ui_simple_mode: "Modo simple (Plug & Play)", ui_simple_hint: "Mantiene limpia la pantalla de descargas y oculta opciones técnicas.", tb_connected_short: "TorBox conectado",
@@ -2011,6 +2014,7 @@ const I18N = {
     preview_arc_auto: "Archive · Téléchargement, extraction et installation auto", preview_arc_manual: "Archive · Téléchargement puis extraction",
     preview_multi: "{n} liens détectés — ajout groupé automatique", preview_multi_edit: "Modifier les mots de passe",
     preview_hoster_tb: "Cet hébergeur peut limiter le débit ou afficher un captcha. Connectez TorBox.",
+    preview_hoster_notb: "TorBox ne prend pas en charge cet hébergeur — téléchargement direct (ou ouvrez la page sur PS5 si captcha).",
     tb_quick_title: "Accélérez vos téléchargements avec TorBox", tb_quick_text: "Sans captchas, attente ni limite — téléchargez à pleine vitesse.", tb_quick_btn: "Connecter TorBox",
     step_tb: "TorBox", step_dl: "Téléchargement", step_inst: "Installer", step_done: "Prêt", tech_details: "Détails techniques",
     ui_simple_mode: "Mode simple (Plug & Play)", ui_simple_hint: "Garde l'écran de téléchargement épuré et range les options techniques.", tb_connected_short: "TorBox connecté",
@@ -2141,6 +2145,7 @@ const I18N = {
     preview_arc_auto: "Archiv · Lädt, entpackt und installiert automatisch", preview_arc_manual: "Archiv · Lädt und bietet Entpacken an",
     preview_multi: "{n} Links erkannt — werden automatisch eingereiht", preview_multi_edit: "Passwörter pro Link",
     preview_hoster_tb: "Dieser Hoster kann drosseln oder Captchas zeigen. Verbinde TorBox für volles Tempo.",
+    preview_hoster_notb: "TorBox unterstützt diesen Hoster nicht — direkter Download (oder Seite auf PS5 öffnen bei Captcha).",
     tb_quick_title: "Downloads mit TorBox beschleunigen", tb_quick_text: "Ohne Captchas, Wartezeit oder Drosselung — direkt mit vollem Tempo.", tb_quick_btn: "TorBox verbinden",
     step_tb: "TorBox", step_dl: "Lädt", step_inst: "Installieren", step_done: "Fertig", tech_details: "Technische Details",
     ui_simple_mode: "Einfacher Modus (Plug & Play)", ui_simple_hint: "Hält den Download-Bildschirm übersichtlich und verbirgt technische Details.", tb_connected_short: "TorBox verbunden",
@@ -2271,6 +2276,7 @@ const I18N = {
     preview_arc_auto: "Архив · Скачается, распакуется и установится сам", preview_arc_manual: "Архив · Скачается с предложением распаковки",
     preview_multi: "Найдено ссылок: {n} — все добавятся автоматически", preview_multi_edit: "Пароли по ссылкам",
     preview_hoster_tb: "Этот хостинг может резать скорость или просить капчу. Подключите TorBox.",
+    preview_hoster_notb: "TorBox не поддерживает этот хостинг — загрузка напрямую (или откройте страницу на PS5 при капче).",
     tb_quick_title: "Ускорьте загрузки с TorBox", tb_quick_text: "Без капчи, ожидания и лимитов скорости — качайте на максимуме.", tb_quick_btn: "Подключить TorBox",
     step_tb: "TorBox", step_dl: "Загрузка", step_inst: "Установка", step_done: "Готово", tech_details: "Технические детали",
     ui_simple_mode: "Простой режим (Plug & Play)", ui_simple_hint: "Убирает лишние настройки в «Доп. параметры».", tb_connected_short: "TorBox подключён",
@@ -2401,6 +2407,7 @@ const I18N = {
     preview_arc_auto: "書庫 · ダウンロード・展開・インストールを自動実行", preview_arc_manual: "書庫 · ダウンロード後に展開可能",
     preview_multi: "{n} 件のリンクを検出 — すべて自動追加します", preview_multi_edit: "リンクごとにパスワード編集",
     preview_hoster_tb: "このサイトは速度制限やキャプチャが出ることがあります。TorBox 接続がおすすめです。",
+    preview_hoster_notb: "TorBox はこのサイト非対応です — 直接ダウンロードします（CAPTCHA がある場合は PS5 で開いてください）。",
     tb_quick_title: "TorBox でダウンロードを高速化", tb_quick_text: "キャプチャ・待ち時間・速度制限なし。最高速度で直接ダウンロード。", tb_quick_btn: "TorBox を接続",
     step_tb: "TorBox", step_dl: "ダウンロード中", step_inst: "インストール", step_done: "完了", tech_details: "技術詳細",
     ui_simple_mode: "シンプルモード (Plug & Play)", ui_simple_hint: "ダウンロード画面をすっきり保ち、詳細設定を折りたたみます。", tb_connected_short: "TorBox 接続済み",
@@ -3377,6 +3384,7 @@ function renderStepper(activeIdx) {
   });
   return bar;
 }
+const NO_TB_HOST = /:\/\/(?:www\.)?(?:filekeeper\.net|mocha\.my)(?:\/|$|\?)/i;
 function renderLinkPreview() {
   const box = $("link-preview"); if (!box) return;
   const raw = ($("url") ? $("url").value : "").trim();
@@ -3402,7 +3410,13 @@ function renderLinkPreview() {
   const clean = raw.split("?")[0].split("#")[0];
   const s = state && state.settings, hasTb = !!(s && s.torbox);
   const autoInst = !!(s && s.pkg_auto_install), autoArc = !!(s && s.arc_auto_extract);
-  if (!hasTb && /(1fichier\.com|vikingfile\.com|vik1ngf1le\.|rapidgator\.|turbobit\.|katfile\.|nitroflare\.)/i.test(raw)) {
+  if (hasTb && NO_TB_HOST.test(raw)) {
+    box.className = "link-preview warn";
+    box.appendChild(el("span", "", t("preview_hoster_notb")));
+    box.hidden = false;
+    return;
+  }
+  if (!hasTb && /(1fichier\.com|vikingfile\.com|vik1ngf1le\.|vik1ngfile\.|vikingf1le\.|gofile\.io|buzzheavier\.|akirabox\.|datanodes\.|rapidgator\.|turbobit\.|katfile\.|nitroflare\.)/i.test(raw)) {
     box.className = "link-preview warn";
     box.appendChild(el("span", "", t("preview_hoster_tb")));
     box.hidden = false;
@@ -3641,6 +3655,7 @@ function renderUseTb() {
   $("use-tb").disabled = magnet || isCurl;
   if (magnet) $("use-tb").checked = true;
   else if (isCurl) $("use-tb").checked = false;
+  else if (NO_TB_HOST.test(url)) $("use-tb").checked = tbUseOverride === true;
   else $("use-tb").checked = tbUseOverride !== null ? tbUseOverride : !!(s && s.torbox_default);
   if ($("tb-lib-top")) $("tb-lib-top").hidden = !has;
   if ($("tb-quick")) $("tb-quick").hidden = has || TV;

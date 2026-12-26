@@ -173,13 +173,23 @@ static const char *site_of(const char *host)
     return dot[1] + 1;
 }
 
+static int is_viking(const char *s)
+{
+    static const char *const viking[] = {
+        "vikingfile.com", "vik1ngf1le.online", "vik1ngfile.online",
+        "vik1ngfile.site", "vik1ngf1le.site", "vikingf1le.us.to", "vik1ngf1le.us.to"
+    };
+    for (size_t i = 0; i < sizeof(viking) / sizeof(viking[0]); i++) {
+        if (!strcmp(s, viking[i])) return 1;
+    }
+    return 0;
+}
+
 static int same_site(const char *a, const char *b)
 {
     /* Vikingfile sends its file pages to another name of its own (Dec 2026) */
-    static const char *const viking[] = { "vikingfile.com", "vik1ngf1le.online" };
     const char *x = site_of(a), *y = site_of(b);
-    if (!strcmp(x, y)) return 1;
-    return (!strcmp(x, viking[0]) && !strcmp(y, viking[1])) || (!strcmp(x, viking[1]) && !strcmp(y, viking[0]));
+    return !strcmp(x, y) || (is_viking(x) && is_viking(y));
 }
 
 /* The console's own network is never asked */
