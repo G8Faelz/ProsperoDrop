@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/images/banner.png" alt="ProsperoDrop" width="100%">
+  <img src="docs/images/banner.png" alt="ProsperoDrop PS5" width="100%">
 </p>
 
 <p align="center">
@@ -15,13 +15,13 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/G8Faelz/ProsperoDrop/releases/latest"><strong>Download Latest Release (<code>ProsperoDrop2.1.4.elf</code>)</strong></a> ·
+  <a href="https://github.com/G8Faelz/ProsperoDrop/releases/latest"><strong>Download Latest Release (<code>ProsperoDrop-PS5-v2.1.4.elf</code>)</strong></a> ·
   <a href="#tested-environment--jailbreak-stack-ps5-1442">Tested Environment</a> ·
   <a href="#how-to-use-it">How to Use</a> ·
   <a href="#support">Support</a>
 </p>
 
-> **GPL-3.0 Fork Notice:** ProsperoDrop is a modified fork of [PS5 Download Manager](https://github.com/jpemendonca/PS5-Download-Manager) (`v2.1.1`) by **jpemendonca**, modified and maintained by **G8Faelz** (2026) under the **GNU General Public License v3.0 or later** ([`LICENSE`](LICENSE)). Please report ProsperoDrop issues on this repository — not on the upstream project.
+> **GPL-3.0 Fork Notice:** ProsperoDrop PS5 is a modified fork of [PS5 Download Manager](https://github.com/jpemendonca/PS5-Download-Manager) (`v2.1.1`) by **jpemendonca**, modified and maintained by **G8Faelz** (2026) under the **GNU General Public License v3.0 or later** ([`LICENSE`](LICENSE)). Please report ProsperoDrop PS5 issues on this repository — not on the upstream project.
 
 ---
 
@@ -50,20 +50,18 @@ Tested and validated live on **PS5 Firmware `14.42`** using **TorBox** and the f
 ## What's new over upstream `v2.1.1` (included in `v2.1.4`)
 
 - **PS5 Firmware 14.00–14.42 support:** rebuilt with updated `ps5-payload-sdk` (`crt1.o` through `14.42`), audited and running live on PS5 `14.42`.
-- **Versioned release filenames:** every release ELF includes its version (`ProsperoDrop<version>.elf`, e.g., **`ProsperoDrop2.1.4.elf`**) so you can always tell at a glance which version you downloaded. Self-update supports versioned filenames automatically.
+- **Versioned release filenames:** every release ELF includes the platform and version (`ProsperoDrop-PS5-v<version>.elf`, e.g., **`ProsperoDrop-PS5-v2.1.4.elf`**) so you always know which version you have and Payload Manager (`PLDMGR`) displays **`ProsperoDrop PS5`** with a clean **`v2.1.4`** badge. Self-update supports versioned filenames automatically.
 - **Upgraded TorBox integration:**
   - Quick account linking via **`tor.box/link`** device code (in addition to manual API key entry).
   - Optional **default TorBox routing** for pasted links.
   - Optional **password field** for password-protected hoster links.
   - Hoster mirror normalization (`1Fichier`, `VikingFile`, `PixelDrain`) and a one-click **direct-download fallback** for unsupported hosters.
   - Reliable two-stage handoff: waits until TorBox reports a ready cached download link before starting the PS5 download, showing Stage 1 (TorBox) and Stage 2 (PS5) progress clearly.
-- **Automated PKG installation flow:**
-  - Prompts to install finished `.pkg` downloads immediately.
-  - Optional **3-second auto-install countdown** (hands-free download → install → clean-up when paired with auto-delete).
-  - Automatically switches to the **Install PKG** tab to show installation progress.
-  - Faster completion confirmation (`5 s` playable check instead of `30 s`).
-  - Quick settings gear menu next to the Theme selector with persistent **Auto-install PKG after download (3s)** and **Auto-delete PKG after installation** toggles.
-  - Post-install modal offering to delete the `.pkg` file when auto-delete is disabled.
+- **Automated PKG installation flow (ON by default):**
+  - **Auto-install PKG after download (3s)** and **Auto-delete PKG after installation** are **enabled out of the box** so you can paste a link and walk away (download → 3s countdown → install → clean-up).
+  - You can disable either option anytime from the **Settings** button in the header (or uncheck delete-after in the manual install prompt), and your preference is saved across restarts.
+  - Automatically switches to the **Install PKG** tab to show installation progress, with faster completion confirmation (`5 s` playable check instead of `30 s`).
+  - Post-install modal offers to delete the `.pkg` file whenever auto-delete is disabled.
 - **Dynamic TV experience & fresh identity:**
   - Auto-scrolls the TV browser directly to active **Downloads** or **Extractions** when jobs start from phone, PC, or TV.
   - New **Prospero** default theme (midnight obsidian, electric cyan/cobalt, rounded glass download cards, luminous progress bars) plus all classic themes.
@@ -75,11 +73,11 @@ Tested and validated live on **PS5 Firmware `14.42`** using **TorBox** and the f
 
 ## How to use it
 
-1. Download **`ProsperoDrop2.1.4.elf`** (format `ProsperoDrop<version>.elf`) from the [latest release](https://github.com/G8Faelz/ProsperoDrop/releases/latest).
+1. Download **`ProsperoDrop-PS5-v2.1.4.elf`** (format `ProsperoDrop-PS5-v<version>.elf`) from the [latest release](https://github.com/G8Faelz/ProsperoDrop/releases/latest).
 2. Send it to your PS5 with your payload loader and launch it. A notification shows the address (`http://<PS5_IP>:8135`).
-3. Open **ProsperoDrop** from the Media tab tile, or open `http://<PS5_IP>:8135` on your phone or PC. On the TV, scan the QR code to paste links easily.
+3. Open **ProsperoDrop PS5** from the Media tab tile, or open `http://<PS5_IP>:8135` on your phone or PC. On the TV, scan the QR code to paste links easily.
 4. Paste a link (direct URL, supported hoster, or magnet link with TorBox), pick a destination folder, and press **Download**.
-5. Optional: open the gear icon (**Settings**) beside the Theme selector to turn on **Auto-install PKG after download (3s)** and **Auto-delete PKG after installation**.
+5. By default, **Auto-install PKG after download (3s)** and **Auto-delete PKG after installation** are already **ON** (you can toggle them off anytime via **Settings** in the header).
 6. Manage files, extract archives, and install PKGs straight from the dashboard.
 
 ---
@@ -92,7 +90,7 @@ Tested and validated live on **PS5 Firmware `14.42`** using **TorBox** and the f
 - **File Manager:** browse, create folders, rename, copy, move, and delete inside `/data`, `/mnt/usb0`–`/mnt/usb7`, `/mnt/ext0`, and `/mnt/ext1`. Manual deletes always ask first.
 - **TorBox:** connect with `tor.box/link` or API key to accelerate magnet and supported hoster links. Your key stays on the console and is sent only to `api.torbox.app`.
 - **7 Languages:** English, Portuguese, Spanish, French, German, Russian, and Japanese (follows console language with a manual selector).
-- **Themes:** **Prospero** (default), Horizonte, Electric, Cartucho, Sky, Akira, Arcade, Neko, and Turbo.
+- **Themes:** **Prospero** (default), Cartucho, Sky, Akira, Arcade, Neko, and Turbo.
 
 ---
 
@@ -107,7 +105,7 @@ Tested and validated live on **PS5 Firmware `14.42`** using **TorBox** and the f
 
 ## Support
 
-If ProsperoDrop saves you time and you'd like to support ongoing updates:
+If ProsperoDrop PS5 saves you time and you'd like to support ongoing updates:
 
 - **Pix (Brazil):** [livepix.gg/g8faelz](https://livepix.gg/g8faelz)
 - **International (Card / PayPal):** [ko-fi.com/g8faelz](https://ko-fi.com/g8faelz)

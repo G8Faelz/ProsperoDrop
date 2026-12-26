@@ -81,8 +81,8 @@ int launcher_install(int port)
         "  \"deeplinkUri\": \"http://127.0.0.1:%d/start\",\n"
         "  \"localizedParameters\": {\n"
         "    \"defaultLanguage\": \"en-US\",\n"
-        "    \"en-US\": { \"titleName\": \"ProsperoDrop\" },\n"
-        "    \"pt-BR\": { \"titleName\": \"ProsperoDrop\" }\n"
+        "    \"en-US\": { \"titleName\": \"ProsperoDrop PS5\" },\n"
+        "    \"pt-BR\": { \"titleName\": \"ProsperoDrop PS5\" }\n"
         "  }\n"
         "}\n", LAUNCHER_TITLE_ID, port);
 

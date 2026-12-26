@@ -22,8 +22,6 @@
 #include "art_akira_jpg.h"
 #include "art_arcade_jpg.h"
 #include "art_cartucho_png.h"
-#include "art_horizonte_jpg.h"
-#include "art_pilot_png.h"
 #include "art_prospero_jpg.h"
 #include "art_neko_jpg.h"
 #include "art_sky_jpg.h"
@@ -85,7 +83,7 @@ static void send_manifest(int fd)
     uint32_t h = 2166136261u;
     for (size_t i = 0; i < HTML_START_LEN; i++) h = (h ^ (uint8_t)HTML_START[i]) * 16777619u;
     char m[200];
-    int n = snprintf(m, sizeof(m), "CACHE MANIFEST\n# ProsperoDrop %s build %d start page %08x\n\nCACHE:\n/start\n\nNETWORK:\n*\n",
+    int n = snprintf(m, sizeof(m), "CACHE MANIFEST\n# ProsperoDrop PS5 %s build %d start page %08x\n\nCACHE:\n/start\n\nNETWORK:\n*\n",
                      PSDM_VERSION, PSDM_BUILD, (unsigned)h);
     respond_cacheable(fd, "text/cache-manifest", NULL, m, (size_t)n);
 }
@@ -103,8 +101,6 @@ static void send_art(int fd, const char *name)
         { "akira.jpg", ART_akira, ART_AKIRA_LEN },
         { "arcade.jpg", ART_arcade, ART_ARCADE_LEN },
         { "cartucho.png", ART_cartucho, ART_CARTUCHO_LEN },
-        { "horizonte.jpg", ART_horizonte, ART_HORIZONTE_LEN },
-        { "pilot.png", ART_pilot, ART_PILOT_LEN },
         { "prospero.jpg", ART_prospero, ART_PROSPERO_LEN },
         { "neko.jpg", ART_neko, ART_NEKO_LEN },
         { "sky.jpg", ART_sky, ART_SKY_LEN },

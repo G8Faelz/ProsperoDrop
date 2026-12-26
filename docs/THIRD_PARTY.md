@@ -1,10 +1,10 @@
-# Third-party components
+# ProsperoDrop PS5 — Third-party components
 
-ProsperoDrop is **GPL-3.0-or-later**. The parts below come from elsewhere.
+ProsperoDrop PS5 is **GPL-3.0-or-later**. The parts below come from elsewhere.
 
 ## PS5 Download Manager (GPL-3.0-or-later)
 
-ProsperoDrop is a modified fork of [PS5 Download Manager](https://github.com/jpemendonca/PS5-Download-Manager) (`v2.1.1`) by **jpemendonca**, licensed under GPL-3.0-or-later. All core download, extraction, file manager, PKG installer, and dashboard architecture originates from that project. Modifications in ProsperoDrop (by G8Faelz, 2026) include PS5 firmware 14.00–14.42 SDK support, TorBox enhancements, automated PKG install/delete workflows, TV auto-focus, the Prospero default theme, custom icon/tile identity (`PDRP00001`), port `8135`, GitHub self-update pointing to `G8Faelz/ProsperoDrop`, and local-only diagnostics copy for GitHub Issues.
+ProsperoDrop PS5 is a modified fork of [PS5 Download Manager](https://github.com/jpemendonca/PS5-Download-Manager) (`v2.1.1`) by **jpemendonca**, licensed under GPL-3.0-or-later. All core download, extraction, file manager, PKG installer, and dashboard architecture originates from that project. Modifications in ProsperoDrop PS5 (by G8Faelz, 2026) include PS5 firmware 14.00–14.42 SDK support, TorBox enhancements, automated PKG install/delete workflows, TV auto-focus, the Prospero default theme, custom icon/tile identity (`PDRP00001`), port `8135`, GitHub self-update pointing to `G8Faelz/ProsperoDrop`, and local-only diagnostics copy for GitHub Issues.
 
 ## BlueBird (GPL-3.0-or-later)
 

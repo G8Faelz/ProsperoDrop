@@ -80,8 +80,8 @@ void settings_init(const char *state_dir)
     g_limit = 0;
     g_key[0] = 0;
     g_tb_default = 0;
-    g_pkg_auto_delete = 0;
-    g_pkg_auto_install = 0;
+    g_pkg_auto_delete = 1;
+    g_pkg_auto_install = 1;
     g_support_after = 0;
     FILE *f = fopen(g_file, "rb");
     if (f) {
@@ -92,8 +92,8 @@ void settings_init(const char *state_dir)
         if (g_limit < 0) g_limit = 0;
         json_str(buf, "torbox_key", g_key, sizeof(g_key));
         g_tb_default = g_key[0] && json_bool(buf, "torbox_default", 0);
-        g_pkg_auto_delete = json_bool(buf, "pkg_auto_delete", 0);
-        g_pkg_auto_install = json_bool(buf, "pkg_auto_install", 0);
+        g_pkg_auto_delete = json_bool(buf, "pkg_auto_delete", 1);
+        g_pkg_auto_install = json_bool(buf, "pkg_auto_install", 1);
         g_support_after = json_num(buf, "support_after", 0);
         for (p = json_get(buf, "favorites"); p && g_nfav < FAV_MAX && (p = json_next(p, &item)) != NULL;)
             if (json_str_at(item, g_fav[g_nfav], FS_PATH_MAX)) g_nfav++;
