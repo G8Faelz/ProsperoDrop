@@ -23,14 +23,15 @@
 #include <time.h>
 #include <unistd.h>
 
-#define RING_SLOTS      32
+#define RING_SLOTS      64
 #define MIN_RING_SLOTS  16
 #define RING_CHUNK      (4 * 1024 * 1024)
-#define BATCH_CHUNKS_MAX 8
+#define BATCH_CHUNKS_MAX 16
 #define MAX_WORKERS     8
+#define AUTO_MAX_W      6
 #define AUTO_START_W    4
 #define AUTO_MIN_W      2
-#define AUTO_STEP_MS    8000
+#define AUTO_STEP_MS    12000
 #define MAX_CLIENTS     12
 #define MAX_TRIES       10
 #define PLAYABLE_MS     5000
@@ -107,7 +108,9 @@ static struct {
     int refused_429;
     long long auto_next_ms;
     long long auto_refused_mark;
+    long long last_step_down_ms;
     int active_workers;
+    int alloc_buf_mb;
     double speed, avg;
     long long spd_t, spd_bytes;
     slot_t slots[RING_SLOTS];
@@ -170,7 +173,15 @@ static int alloc_ring_locked(void)
         free_ring_locked();
         return 0;
     }
+    if (got < RING_SLOTS && got > MIN_RING_SLOTS + 2) {
+        for (int i = 0; i < 2; i++) {
+            got--;
+            free(g_st.slots[got].buf);
+            g_st.slots[got].buf = NULL;
+        }
+    }
     g_st.ring_n = got;
+    g_st.alloc_buf_mb = got * (RING_CHUNK / (1024 * 1024));
     g_st.has_ring = 1;
     return 1;
 }
@@ -208,39 +219,50 @@ static int resolve_upstream(int stream_id, char *out, size_t n, char *err, size_
     return 1;
 }
 
-static void wait_rate_limit(int stream_id)
+static void wait_rate_limit(int stream_id, int w_idx)
 {
+    int waited = 0;
     for (;;) {
         pthread_mutex_lock(&g_lock);
         long long until = g_st.rate_limit_until;
-        int stop = g_st.id != stream_id || g_st.cancel || !g_running;
+        int stop = g_st.id != stream_id || g_st.cancel || !g_running ||
+                   (g_st.state != ST_STREAMING && g_st.state != ST_PROBING);
         pthread_mutex_unlock(&g_lock);
-        if (stop || until <= now_ms()) return;
+        if (stop || until <= now_ms()) {
+            if (!stop && waited && w_idx > 0) sleep_ms((w_idx % 6) * 150);
+            return;
+        }
+        waited = 1;
         sleep_ms(250);
     }
 }
 
 static void note_rate_limit(int stream_id, int tries, int status)
 {
-    long long wait_ms = tries <= 0 ? 3000 : tries == 1 ? 6000 : tries == 2 ? 10000 : (long long)tries * 5000;
+    long long wait_ms = tries <= 0 ? 4000 : tries == 1 ? 8000 : tries == 2 ? 15000 : (long long)tries * 6000;
     if (wait_ms > 30000) wait_ms = 30000;
-    long long target = now_ms() + wait_ms;
-    int stepped = 0;
+    long long now = now_ms();
+    long long target = now + wait_ms;
+    int stepped = 0, extended = 0;
     pthread_mutex_lock(&g_lock);
     if (g_st.id == stream_id) {
-        if (target > g_st.rate_limit_until) g_st.rate_limit_until = target;
+        if (target > g_st.rate_limit_until) {
+            g_st.rate_limit_until = target;
+            extended = 1;
+        }
         g_st.retries++;
         g_st.refused_429++;
-        if (g_st.auto_conns && g_st.target_workers > AUTO_MIN_W) {
+        if (g_st.auto_conns && g_st.target_workers > AUTO_MIN_W && now - g_st.last_step_down_ms >= 3000) {
             int next_w = g_st.target_workers >= 6 ? g_st.target_workers - 2 : AUTO_MIN_W;
             g_st.target_workers = next_w;
             if (next_w < g_st.auto_cap) g_st.auto_cap = next_w;
+            g_st.last_step_down_ms = now;
             stepped = next_w;
         }
     }
     pthread_mutex_unlock(&g_lock);
     if (stepped) log_line("stream %d: auto conns stepped down to %d after HTTP %d", stream_id, stepped, status);
-    log_line("stream %d: HTTP %d rate limit, backing off %lld ms (try %d)", stream_id, status, wait_ms, tries + 1);
+    if (extended) log_line("stream %d: HTTP %d rate limit, backing off %lld ms (try %d)", stream_id, status, wait_ms, tries + 1);
 }
 
 static void refresh_link_if_needed(int stream_id, char *url, size_t n, int is_tb, int tries)
@@ -280,7 +302,7 @@ static int fetch_range_exact(int stream_id, long long start, long long end, unsi
 
     int ok = 0;
     for (int tries = 0; tries < MAX_TRIES && !ok; tries++) {
-        wait_rate_limit(stream_id);
+        wait_rate_limit(stream_id, 0);
         pthread_mutex_lock(&g_lock);
         int stop = g_st.id != stream_id || g_st.cancel || !g_running;
         if (!stop) snprintf(url, HTTP_URL_MAX, "%s", g_st.active_url);
@@ -290,27 +312,27 @@ static int fetch_range_exact(int stream_id, long long start, long long end, unsi
         http_info_t info;
         http_conn_t *c = http_get(url, start, end, 1, NULL, NULL, &info, NULL, 0);
         if (!c) {
+            if (info.status == 429 || info.status == 503) {
+                if (info.error[0]) snprintf(err, errn, "%s", info.error);
+                else snprintf(err, errn, "HTTP %d", info.status);
+                note_rate_limit(stream_id, tries, info.status);
+                continue;
+            }
+            if (info.status == 401 || info.status == 403 || info.status == 410) {
+                if (info.error[0]) snprintf(err, errn, "%s", info.error);
+                else snprintf(err, errn, "HTTP %d", info.status);
+                pthread_mutex_lock(&g_lock);
+                if (g_st.id == stream_id) g_st.retries++;
+                pthread_mutex_unlock(&g_lock);
+                refresh_link_if_needed(stream_id, url, HTTP_URL_MAX, is_tb, tries);
+                sleep_ms(1000);
+                continue;
+            }
             snprintf(err, errn, "%s", info.error[0] ? info.error : "no answer");
             pthread_mutex_lock(&g_lock);
             if (g_st.id == stream_id) g_st.retries++;
             pthread_mutex_unlock(&g_lock);
             sleep_ms((tries + 1) * 800 > 5000 ? 5000 : (tries + 1) * 800);
-            continue;
-        }
-        if (info.status == 429 || info.status == 503) {
-            snprintf(err, errn, "HTTP %d", info.status);
-            http_close_reuse(c, 0);
-            note_rate_limit(stream_id, tries, info.status);
-            continue;
-        }
-        if (info.status == 401 || info.status == 403 || info.status == 410) {
-            snprintf(err, errn, "HTTP %d", info.status);
-            http_close_reuse(c, 0);
-            pthread_mutex_lock(&g_lock);
-            if (g_st.id == stream_id) g_st.retries++;
-            pthread_mutex_unlock(&g_lock);
-            refresh_link_if_needed(stream_id, url, HTTP_URL_MAX, is_tb, tries);
-            sleep_ms(1000);
             continue;
         }
         if (info.status != 206 && !(info.status == 200 && start == 0)) {
@@ -348,8 +370,8 @@ static int fetch_range_exact(int stream_id, long long start, long long end, unsi
     return ok;
 }
 
-static int fetch_batch_into_slots(int stream_id, long long base, int *slot_ids, unsigned char **bufs, int n_batch,
-                                  long long file_size, char *err, size_t errn)
+static int fetch_batch_into_slots(http_sess_t *sess, int stream_id, int w_idx, long long base, int *slot_ids,
+                                  unsigned char **bufs, int n_batch, long long file_size, char *err, size_t errn)
 {
     char *url = malloc(HTTP_URL_MAX);
     if (!url) {
@@ -366,7 +388,7 @@ static int fetch_batch_into_slots(int stream_id, long long base, int *slot_ids, 
 
     int done_k = 0, tries = 0;
     while (done_k < n_batch && tries < MAX_TRIES) {
-        wait_rate_limit(stream_id);
+        wait_rate_limit(stream_id, w_idx);
         pthread_mutex_lock(&g_lock);
         int stop = g_st.id != stream_id || g_st.cancel || !g_running || g_st.state != ST_STREAMING;
         if (!stop) snprintf(url, HTTP_URL_MAX, "%s", g_st.active_url);
@@ -375,32 +397,30 @@ static int fetch_batch_into_slots(int stream_id, long long base, int *slot_ids, 
 
         long long start_off = base + (long long)done_k * RING_CHUNK;
         http_info_t info;
-        http_conn_t *c = http_get(url, start_off, batch_end, 1, NULL, NULL, &info, NULL, 0);
+        http_conn_t *c = http_get_reuse(sess, url, start_off, batch_end, 1, NULL, NULL, &info, NULL, 0);
         if (!c) {
+            if (info.status == 429 || info.status == 503) {
+                snprintf(err, errn, "%s", info.error[0] ? info.error : "HTTP 429");
+                note_rate_limit(stream_id, tries, info.status);
+                tries++;
+                continue;
+            }
+            if (info.status == 401 || info.status == 403 || info.status == 410) {
+                snprintf(err, errn, "%s", info.error[0] ? info.error : "HTTP 403");
+                pthread_mutex_lock(&g_lock);
+                if (g_st.id == stream_id) g_st.retries++;
+                pthread_mutex_unlock(&g_lock);
+                refresh_link_if_needed(stream_id, url, HTTP_URL_MAX, is_tb, tries);
+                tries++;
+                sleep_ms(1000);
+                continue;
+            }
             snprintf(err, errn, "%s", info.error[0] ? info.error : "no answer");
             tries++;
             pthread_mutex_lock(&g_lock);
             if (g_st.id == stream_id) g_st.retries++;
             pthread_mutex_unlock(&g_lock);
             sleep_ms(tries * 1000 > 5000 ? 5000 : tries * 1000);
-            continue;
-        }
-        if (info.status == 429 || info.status == 503) {
-            snprintf(err, errn, "HTTP %d", info.status);
-            http_close_reuse(c, 0);
-            note_rate_limit(stream_id, tries, info.status);
-            tries++;
-            continue;
-        }
-        if (info.status == 401 || info.status == 403 || info.status == 410) {
-            snprintf(err, errn, "HTTP %d", info.status);
-            http_close_reuse(c, 0);
-            pthread_mutex_lock(&g_lock);
-            if (g_st.id == stream_id) g_st.retries++;
-            pthread_mutex_unlock(&g_lock);
-            refresh_link_if_needed(stream_id, url, HTTP_URL_MAX, is_tb, tries);
-            tries++;
-            sleep_ms(1000);
             continue;
         }
         if (info.status != 206 && !(info.status == 200 && start_off == 0)) {
@@ -566,6 +586,7 @@ static void *worker_fn(void *arg)
     int stream_id = wa->stream_id, w_idx = wa->idx;
     int slot_ids[BATCH_CHUNKS_MAX];
     unsigned char *bufs[BATCH_CHUNKS_MAX];
+    http_sess_t *sess = http_sess_new();
     for (;;) {
         int n_batch = 0, max_b = BATCH_CHUNKS_MAX;
         long long base = -1, file_size = 0;
@@ -601,8 +622,11 @@ static void *worker_fn(void *arg)
             break;
         }
         file_size = g_st.size;
-        max_b = g_st.target_workers <= 4 ? BATCH_CHUNKS_MAX : 4;
-        /* Batch consecutive chunks (16-32 MiB) into one Keep-Alive GET to slash HTTP requests against CDNs */
+        int share = g_st.ring_n / (g_st.target_workers > 0 ? g_st.target_workers : 1);
+        if (share < 4) share = 4;
+        if (share > BATCH_CHUNKS_MAX) share = BATCH_CHUNKS_MAX;
+        max_b = share;
+        /* Batch consecutive chunks (up to 64 MiB) into one Keep-Alive GET to slash HTTP requests against CDNs */
         while (n_batch < max_b) {
             long long next_b = base + (long long)n_batch * RING_CHUNK;
             if (next_b >= file_size || has_chunk_locked(next_b)) break;
@@ -620,7 +644,7 @@ static void *worker_fn(void *arg)
         pthread_mutex_unlock(&g_lock);
 
         char err[192] = "";
-        int done_k = fetch_batch_into_slots(stream_id, base, slot_ids, bufs, n_batch, file_size, err, sizeof(err));
+        int done_k = fetch_batch_into_slots(sess, stream_id, w_idx, base, slot_ids, bufs, n_batch, file_size, err, sizeof(err));
 
         pthread_mutex_lock(&g_lock);
         if (g_st.id == stream_id) {
@@ -645,6 +669,7 @@ static void *worker_fn(void *arg)
         }
         pthread_mutex_unlock(&g_lock);
     }
+    http_sess_free(sess);
     return NULL;
 }
 
@@ -1100,9 +1125,13 @@ static void *coord_thread(void *arg)
         pthread_mutex_unlock(&g_lock);
     } else {
         pthread_mutex_lock(&g_lock);
-        if (g_st.id == stream_id) snprintf(g_st.content_id, sizeof(g_st.content_id), "%s", cid);
+        if (g_st.id == stream_id) {
+            snprintf(g_st.content_id, sizeof(g_st.content_id), "%s", cid);
+            g_st.auto_next_ms = now_ms() + AUTO_STEP_MS;
+        }
+        int log_tgt = g_st.target_workers;
         pthread_mutex_unlock(&g_lock);
-        log_line("stream %d: streaming %s (%lld bytes) via %s with %d workers", stream_id, name, size, uri, workers_n);
+        log_line("stream %d: streaming %s (%lld bytes) via %s (target %d / pool %d)", stream_id, name, size, uri, log_tgt, workers_n);
 
         for (;;) {
             sleep_ms(POLL_INST_MS);
@@ -1131,8 +1160,9 @@ static void *coord_thread(void *arg)
                 for (int i = 0; i < g_st.ring_n; i++) {
                     if (g_st.slots[i].state == SL_READY) ready_n++;
                 }
-                if (g_st.refused_429 == g_st.auto_refused_mark && g_st.target_workers < g_st.auto_cap &&
-                    ready_n < g_st.ring_n - 6) {
+                if (g_st.sent_bytes >= 128LL * 1024 * 1024 &&
+                    g_st.refused_429 == g_st.auto_refused_mark && g_st.target_workers < g_st.auto_cap &&
+                    ready_n < g_st.ring_n - 12) {
                     step_from = g_st.target_workers;
                     g_st.target_workers += 2;
                     if (g_st.target_workers > g_st.auto_cap) g_st.target_workers = g_st.auto_cap;
@@ -1201,6 +1231,7 @@ static void *coord_thread(void *arg)
             g_worker_started[i] = 0;
         }
     }
+    http_log_pools();
     pthread_mutex_lock(&g_lock);
     free_ring_locked();
     g_st.speed = 0;
@@ -1314,10 +1345,12 @@ int stream_start(const char *url, const char *fallback_dir, const char *name, lo
     g_st.auto_conns = is_auto;
     g_st.workers_n = pool_n;
     g_st.target_workers = is_auto ? AUTO_START_W : pool_n;
-    g_st.auto_cap = MAX_WORKERS;
+    g_st.auto_cap = AUTO_MAX_W;
     g_st.refused_429 = 0;
     g_st.auto_refused_mark = 0;
     g_st.auto_next_ms = 0;
+    g_st.last_step_down_ms = 0;
+    g_st.alloc_buf_mb = 0;
     snprintf(g_st.orig_url, sizeof(g_st.orig_url), "%s", url);
     g_st.active_url[0] = 0;
     snprintf(g_st.dir, sizeof(g_st.dir), "%s", (fallback_dir && fallback_dir[0]) ? fallback_dir : "/data");
@@ -1451,10 +1484,11 @@ void stream_json(jb_t *b)
         eta = (long long)((double)(g_st.size - done_b) / g_st.speed);
     jb_printf(b, "\"stream\":{\"id\":%d,\"name\":", g_st.id);
     jb_str(b, g_st.name);
+    int buf_mb = g_st.alloc_buf_mb > 0 ? g_st.alloc_buf_mb : g_st.ring_n * (RING_CHUNK / (1024 * 1024));
     jb_printf(b, ",\"state\":\"%s\",\"size\":%lld,\"net_bytes\":%lld,\"sent_bytes\":%lld,\"inst_bytes\":%lld,\"speed\":%.0f,\"avg\":%.0f,\"eta\":%lld,\"conns\":%d,\"auto_conns\":%s,\"active\":%d,\"refused\":%d,\"buf_mb\":%d,\"retries\":%lld,\"can_fallback\":%s,\"error\":",
               k_state[g_st.state], g_st.size, g_st.net_bytes, g_st.sent_bytes, g_st.inst_bytes, g_st.speed, g_st.avg, eta,
               g_st.target_workers, g_st.auto_conns ? "true" : "false", g_st.active_workers, g_st.refused_429,
-              g_st.ring_n * (RING_CHUNK / (1024 * 1024)), g_st.retries, g_st.can_fallback ? "true" : "false");
+              buf_mb, g_st.retries, g_st.can_fallback ? "true" : "false");
     jb_str(b, g_st.error);
     jb_printf(b, "}");
     pthread_mutex_unlock(&g_lock);

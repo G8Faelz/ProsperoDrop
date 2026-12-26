@@ -3714,7 +3714,7 @@ function renderStream() {
   tech.ontoggle = function () { streamTechOpen = tech.open; };
   tech.appendChild(el("summary", "", t("tech_details")));
   const stats = el("div", "stats");
-  stats.appendChild(stat(t("strm_ram_buf"), (s.buf_mb || 64) + " MB"));
+  stats.appendChild(stat(t("strm_ram_buf"), s.buf_mb > 0 ? s.buf_mb + " MB" : "—"));
   let sc = s.auto_conns ? t("conns_auto_val", { active: s.active, asked: s.conns }) : t("conns_val", { active: s.active, asked: s.conns });
   if (s.refused > 0) sc += " · " + t("conns_refused", { n: s.refused });
   stats.appendChild(stat(t("conns"), sc));
