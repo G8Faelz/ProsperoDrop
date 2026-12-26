@@ -25,12 +25,15 @@
 
 #define RING_SLOTS      16
 #define RING_CHUNK      (4 * 1024 * 1024)
-#define MAX_WORKERS     8
+#define BATCH_CHUNKS    8
+#define MAX_WORKERS     2
 #define MAX_CLIENTS     12
-#define MAX_TRIES       6
+#define MAX_TRIES       10
 #define PLAYABLE_MS     5000
 #define POLL_INST_MS    1000
 #define META_MAX_BYTES  (4 * 1024 * 1024)
+#define META_CACHE_N    4
+#define META_CACHE_MAX  (256 * 1024)
 
 enum { ST_NONE, ST_PROBING, ST_STREAMING, ST_DONE, ST_FAILED, ST_CANCELLED };
 static const char *const k_state[] = { "none", "probing", "streaming", "done", "failed", "cancelled" };
@@ -44,6 +47,11 @@ typedef struct {
     long long len;      /* valid bytes in slot (<= RING_CHUNK) */
     int refs;           /* client threads currently reading this slot */
 } slot_t;
+
+typedef struct {
+    long long start, end;
+    unsigned char *buf;
+} meta_entry_t;
 
 typedef struct {
     int used, fd, done;
@@ -82,10 +90,14 @@ static struct {
     long long retries;
     long long started_ms;
     long long playable_ms;
+    long long rate_limit_until;
+    long long last_refresh_ms;
     int active_workers;
     double speed, avg;
     long long spd_t, spd_bytes;
     slot_t slots[RING_SLOTS];
+    meta_entry_t meta[META_CACHE_N];
+    int meta_next;
     int has_ring;
     pthread_t coord_th;
     int coord_started;
@@ -113,6 +125,13 @@ static void free_ring_locked(void)
         g_st.slots[i].len = 0;
         g_st.slots[i].refs = 0;
     }
+    for (int i = 0; i < META_CACHE_N; i++) {
+        free(g_st.meta[i].buf);
+        g_st.meta[i].buf = NULL;
+        g_st.meta[i].start = -1;
+        g_st.meta[i].end = -1;
+    }
+    g_st.meta_next = 0;
     g_st.has_ring = 0;
 }
 
@@ -167,6 +186,54 @@ static int resolve_upstream(int stream_id, char *out, size_t n, char *err, size_
     return 1;
 }
 
+static void wait_rate_limit(int stream_id)
+{
+    for (;;) {
+        pthread_mutex_lock(&g_lock);
+        long long until = g_st.rate_limit_until;
+        int stop = g_st.id != stream_id || g_st.cancel || !g_running;
+        pthread_mutex_unlock(&g_lock);
+        if (stop || until <= now_ms()) return;
+        sleep_ms(250);
+    }
+}
+
+static void note_rate_limit(int stream_id, int tries, int status)
+{
+    long long wait_ms = tries <= 0 ? 3000 : tries == 1 ? 6000 : tries == 2 ? 10000 : (long long)tries * 5000;
+    if (wait_ms > 30000) wait_ms = 30000;
+    long long target = now_ms() + wait_ms;
+    pthread_mutex_lock(&g_lock);
+    if (g_st.id == stream_id) {
+        if (target > g_st.rate_limit_until) g_st.rate_limit_until = target;
+        g_st.retries++;
+    }
+    pthread_mutex_unlock(&g_lock);
+    log_line("stream %d: HTTP %d rate limit, backing off %lld ms (try %d)", stream_id, status, wait_ms, tries + 1);
+}
+
+static void refresh_link_if_needed(int stream_id, char *url, size_t n, int is_tb, int tries)
+{
+    if (!is_tb) return;
+    long long now = now_ms();
+    int do_refresh = 0;
+    pthread_mutex_lock(&g_lock);
+    if (g_st.id == stream_id) {
+        if (now - g_st.last_refresh_ms >= 10000) {
+            g_st.last_refresh_ms = now;
+            do_refresh = 1;
+        } else {
+            snprintf(url, n, "%s", g_st.active_url);
+        }
+    }
+    pthread_mutex_unlock(&g_lock);
+    if (!do_refresh) return;
+    char fresh_err[192] = "";
+    if (resolve_upstream(stream_id, url, n, fresh_err, sizeof(fresh_err))) {
+        log_line("stream %d: refreshed expired TorBox link (try %d)", stream_id, tries + 1);
+    }
+}
+
 static int fetch_range_exact(int stream_id, long long start, long long end, unsigned char *dst, char *err, size_t errn)
 {
     long long want = end - start + 1;
@@ -182,31 +249,46 @@ static int fetch_range_exact(int stream_id, long long start, long long end, unsi
 
     int ok = 0;
     for (int tries = 0; tries < MAX_TRIES && !ok; tries++) {
+        wait_rate_limit(stream_id);
         pthread_mutex_lock(&g_lock);
         int stop = g_st.id != stream_id || g_st.cancel || !g_running;
+        if (!stop) snprintf(url, HTTP_URL_MAX, "%s", g_st.active_url);
         pthread_mutex_unlock(&g_lock);
         if (stop) break;
-
-        if (tries > 0) {
-            pthread_mutex_lock(&g_lock);
-            if (g_st.id == stream_id) g_st.retries++;
-            pthread_mutex_unlock(&g_lock);
-            char fresh_err[192] = "";
-            if (is_tb && resolve_upstream(stream_id, url, HTTP_URL_MAX, fresh_err, sizeof(fresh_err))) {
-                log_line("stream %d: refreshed TorBox link for retry %d", stream_id, tries);
-            }
-            sleep_ms(tries * 400);
-        }
 
         http_info_t info;
         http_conn_t *c = http_get(url, start, end, 1, NULL, NULL, &info, NULL, 0);
         if (!c) {
             snprintf(err, errn, "%s", info.error[0] ? info.error : "no answer");
+            pthread_mutex_lock(&g_lock);
+            if (g_st.id == stream_id) g_st.retries++;
+            pthread_mutex_unlock(&g_lock);
+            sleep_ms((tries + 1) * 800 > 5000 ? 5000 : (tries + 1) * 800);
+            continue;
+        }
+        if (info.status == 429 || info.status == 503) {
+            snprintf(err, errn, "HTTP %d", info.status);
+            http_close_reuse(c, 0);
+            note_rate_limit(stream_id, tries, info.status);
+            continue;
+        }
+        if (info.status == 401 || info.status == 403 || info.status == 410) {
+            snprintf(err, errn, "HTTP %d", info.status);
+            http_close_reuse(c, 0);
+            pthread_mutex_lock(&g_lock);
+            if (g_st.id == stream_id) g_st.retries++;
+            pthread_mutex_unlock(&g_lock);
+            refresh_link_if_needed(stream_id, url, HTTP_URL_MAX, is_tb, tries);
+            sleep_ms(1000);
             continue;
         }
         if (info.status != 206 && !(info.status == 200 && start == 0)) {
             snprintf(err, errn, "HTTP %d", info.status);
-            http_close(c);
+            http_close_reuse(c, 0);
+            pthread_mutex_lock(&g_lock);
+            if (g_st.id == stream_id) g_st.retries++;
+            pthread_mutex_unlock(&g_lock);
+            sleep_ms(1000);
             continue;
         }
         long long got = 0;
@@ -219,15 +301,134 @@ static int fetch_range_exact(int stream_id, long long start, long long end, unsi
             if (n <= 0) break;
             got += n;
         }
-        http_close(c);
-        if (got == want) {
+        int full = (got == want);
+        http_close_reuse(c, full);
+        if (full) {
             ok = 1;
         } else {
             snprintf(err, errn, "short read (%lld/%lld)", got, want);
+            pthread_mutex_lock(&g_lock);
+            if (g_st.id == stream_id) g_st.retries++;
+            pthread_mutex_unlock(&g_lock);
+            sleep_ms(800);
         }
     }
     free(url);
     return ok;
+}
+
+static int fetch_batch_into_slots(int stream_id, long long base, int *slot_ids, unsigned char **bufs, int n_batch,
+                                  long long file_size, char *err, size_t errn)
+{
+    char *url = malloc(HTTP_URL_MAX);
+    if (!url) {
+        snprintf(err, errn, "out of memory");
+        return 0;
+    }
+    pthread_mutex_lock(&g_lock);
+    int is_tb = is_torbox_source(g_st.orig_url);
+    snprintf(url, HTTP_URL_MAX, "%s", g_st.active_url);
+    pthread_mutex_unlock(&g_lock);
+
+    long long batch_end = base + (long long)n_batch * RING_CHUNK - 1;
+    if (batch_end >= file_size) batch_end = file_size - 1;
+
+    int done_k = 0, tries = 0;
+    while (done_k < n_batch && tries < MAX_TRIES) {
+        wait_rate_limit(stream_id);
+        pthread_mutex_lock(&g_lock);
+        int stop = g_st.id != stream_id || g_st.cancel || !g_running || g_st.state != ST_STREAMING;
+        if (!stop) snprintf(url, HTTP_URL_MAX, "%s", g_st.active_url);
+        pthread_mutex_unlock(&g_lock);
+        if (stop) break;
+
+        long long start_off = base + (long long)done_k * RING_CHUNK;
+        http_info_t info;
+        http_conn_t *c = http_get(url, start_off, batch_end, 1, NULL, NULL, &info, NULL, 0);
+        if (!c) {
+            snprintf(err, errn, "%s", info.error[0] ? info.error : "no answer");
+            tries++;
+            pthread_mutex_lock(&g_lock);
+            if (g_st.id == stream_id) g_st.retries++;
+            pthread_mutex_unlock(&g_lock);
+            sleep_ms(tries * 1000 > 5000 ? 5000 : tries * 1000);
+            continue;
+        }
+        if (info.status == 429 || info.status == 503) {
+            snprintf(err, errn, "HTTP %d", info.status);
+            http_close_reuse(c, 0);
+            note_rate_limit(stream_id, tries, info.status);
+            tries++;
+            continue;
+        }
+        if (info.status == 401 || info.status == 403 || info.status == 410) {
+            snprintf(err, errn, "HTTP %d", info.status);
+            http_close_reuse(c, 0);
+            pthread_mutex_lock(&g_lock);
+            if (g_st.id == stream_id) g_st.retries++;
+            pthread_mutex_unlock(&g_lock);
+            refresh_link_if_needed(stream_id, url, HTTP_URL_MAX, is_tb, tries);
+            tries++;
+            sleep_ms(1000);
+            continue;
+        }
+        if (info.status != 206 && !(info.status == 200 && start_off == 0)) {
+            snprintf(err, errn, "HTTP %d", info.status);
+            http_close_reuse(c, 0);
+            tries++;
+            pthread_mutex_lock(&g_lock);
+            if (g_st.id == stream_id) g_st.retries++;
+            pthread_mutex_unlock(&g_lock);
+            sleep_ms(1000);
+            continue;
+        }
+
+        int broken = 0;
+        for (int k = done_k; k < n_batch && !broken; k++) {
+            long long cbase = base + (long long)k * RING_CHUNK;
+            long long want_k = batch_end - cbase + 1;
+            if (want_k > RING_CHUNK) want_k = RING_CHUNK;
+            long long got = 0;
+            while (got < want_k) {
+                pthread_mutex_lock(&g_lock);
+                int stop2 = g_st.id != stream_id || g_st.cancel || !g_running || g_st.state != ST_STREAMING;
+                pthread_mutex_unlock(&g_lock);
+                if (stop2) {
+                    broken = 1;
+                    break;
+                }
+                int n = http_read(c, (char *)bufs[k] + got, (size_t)(want_k - got));
+                if (n <= 0) {
+                    broken = 1;
+                    snprintf(err, errn, "short read (%lld/%lld)", got, want_k);
+                    break;
+                }
+                got += n;
+            }
+            if (!broken) {
+                pthread_mutex_lock(&g_lock);
+                if (g_st.id == stream_id && g_st.has_ring && g_st.slots[slot_ids[k]].base == cbase) {
+                    g_st.slots[slot_ids[k]].len = want_k;
+                    g_st.slots[slot_ids[k]].state = SL_READY;
+                    g_st.net_bytes += want_k;
+                }
+                pthread_cond_broadcast(&g_cond);
+                pthread_mutex_unlock(&g_lock);
+                done_k = k + 1;
+                tries = 0;
+            }
+        }
+        http_close_reuse(c, !broken && done_k == n_batch);
+        if (broken && done_k < n_batch) {
+            tries++;
+            pthread_mutex_lock(&g_lock);
+            if (g_st.id == stream_id) g_st.retries++;
+            pthread_mutex_unlock(&g_lock);
+            sleep_ms(tries * 1000 > 5000 ? 5000 : tries * 1000);
+        }
+    }
+    free(url);
+    return done_k;
 }
 
 static long long diff_ll(long long a, long long b)
@@ -306,17 +507,38 @@ static int pick_slot_locked(long long target_base)
     return pick;
 }
 
+static int has_urgent_outside_locked(long long start_b, long long end_b)
+{
+    for (int i = 0; i < MAX_CLIENTS; i++) {
+        long long wb = g_clients[i].used ? g_clients[i].want_base : -1;
+        if (wb >= 0 && wb < g_st.size && !has_chunk_locked(wb) && (wb < start_b || wb >= end_b)) return 1;
+    }
+    return 0;
+}
+
 static void *worker_fn(void *arg)
 {
     int stream_id = (int)(intptr_t)arg;
+    int slot_ids[BATCH_CHUNKS];
+    unsigned char *bufs[BATCH_CHUNKS];
     for (;;) {
-        int slot_i = -1;
-        long long base = -1, end = -1;
+        int n_batch = 0;
+        long long base = -1, file_size = 0;
         pthread_mutex_lock(&g_lock);
         while (g_running && !g_st.cancel && g_st.id == stream_id && g_st.state == ST_STREAMING && g_st.has_ring) {
             base = next_chunk_base_locked();
-            if (base >= 0) slot_i = pick_slot_locked(base);
-            if (slot_i >= 0) break;
+            if (base >= 0) {
+                int s0 = pick_slot_locked(base);
+                if (s0 >= 0) {
+                    slot_ids[0] = s0;
+                    bufs[0] = g_st.slots[s0].buf;
+                    g_st.slots[s0].state = SL_FETCHING;
+                    g_st.slots[s0].base = base;
+                    g_st.slots[s0].len = 0;
+                    n_batch = 1;
+                    break;
+                }
+            }
             struct timespec ts;
             clock_gettime(CLOCK_REALTIME, &ts);
             ts.tv_nsec += 250000000L;
@@ -326,39 +548,48 @@ static void *worker_fn(void *arg)
             }
             pthread_cond_timedwait(&g_cond, &g_lock, &ts);
         }
-        if (!g_running || g_st.cancel || g_st.id != stream_id || g_st.state != ST_STREAMING || !g_st.has_ring || slot_i < 0) {
+        if (!g_running || g_st.cancel || g_st.id != stream_id || g_st.state != ST_STREAMING || !g_st.has_ring || n_batch == 0) {
             pthread_mutex_unlock(&g_lock);
             break;
         }
-        end = base + RING_CHUNK - 1;
-        if (end >= g_st.size) end = g_st.size - 1;
-        g_st.slots[slot_i].state = SL_FETCHING;
-        g_st.slots[slot_i].base = base;
-        g_st.slots[slot_i].len = 0;
-        unsigned char *dst = g_st.slots[slot_i].buf;
+        file_size = g_st.size;
+        /* Batch up to BATCH_CHUNKS (32 MiB) into one Keep-Alive GET to slash HTTP requests against CDNs */
+        while (n_batch < BATCH_CHUNKS) {
+            long long next_b = base + (long long)n_batch * RING_CHUNK;
+            if (next_b >= file_size || has_chunk_locked(next_b)) break;
+            if (has_urgent_outside_locked(base, base + (long long)BATCH_CHUNKS * RING_CHUNK)) break;
+            int si = pick_slot_locked(next_b);
+            if (si < 0) break;
+            slot_ids[n_batch] = si;
+            bufs[n_batch] = g_st.slots[si].buf;
+            g_st.slots[si].state = SL_FETCHING;
+            g_st.slots[si].base = next_b;
+            g_st.slots[si].len = 0;
+            n_batch++;
+        }
         g_st.active_workers++;
         pthread_mutex_unlock(&g_lock);
 
         char err[192] = "";
-        int ok = fetch_range_exact(stream_id, base, end, dst, err, sizeof(err));
+        int done_k = fetch_batch_into_slots(stream_id, base, slot_ids, bufs, n_batch, file_size, err, sizeof(err));
 
         pthread_mutex_lock(&g_lock);
         if (g_st.id == stream_id) {
             g_st.active_workers--;
-            if (ok && g_st.has_ring && g_st.slots[slot_i].base == base) {
-                long long got = end - base + 1;
-                g_st.slots[slot_i].len = got;
-                g_st.slots[slot_i].state = SL_READY;
-                g_st.net_bytes += got;
-            } else if (g_st.has_ring && g_st.slots[slot_i].base == base) {
-                g_st.slots[slot_i].state = SL_FREE;
-                g_st.slots[slot_i].base = -1;
-                g_st.slots[slot_i].len = 0;
+            if (done_k < n_batch && g_st.has_ring) {
+                for (int k = done_k; k < n_batch; k++) {
+                    long long cbase = base + (long long)k * RING_CHUNK;
+                    if (g_st.slots[slot_ids[k]].base == cbase && g_st.slots[slot_ids[k]].state == SL_FETCHING) {
+                        g_st.slots[slot_ids[k]].state = SL_FREE;
+                        g_st.slots[slot_ids[k]].base = -1;
+                        g_st.slots[slot_ids[k]].len = 0;
+                    }
+                }
                 if (!g_st.cancel && g_st.state == ST_STREAMING) {
                     snprintf(g_st.error, sizeof(g_st.error), "stream fetch failed: %s", err[0] ? err : "connection dropped");
                     g_st.state = ST_FAILED;
                     g_st.can_fallback = 1;
-                    log_line("stream %d: failed at offset %lld: %s", stream_id, base, err);
+                    log_line("stream %d: failed at offset %lld: %s", stream_id, base + (long long)done_k * RING_CHUNK, err);
                 }
             }
             pthread_cond_broadcast(&g_cond);
@@ -510,10 +741,41 @@ static void serve_client(client_t *cl)
         log_line("stream %d: req #%d %s %lld-%lld (%lld B)", req_id, rn, is_head ? "HEAD" : "GET", start, end, clen);
     }
     if (out_of_win && start > 0) {
+        if (clen <= META_CACHE_MAX) {
+            unsigned char *hit = NULL;
+            pthread_mutex_lock(&g_lock);
+            if (g_st.id == req_id) {
+                for (int i = 0; i < META_CACHE_N; i++) {
+                    if (g_st.meta[i].buf && g_st.meta[i].start == start && g_st.meta[i].end == end) {
+                        hit = malloc((size_t)clen);
+                        if (hit) memcpy(hit, g_st.meta[i].buf, (size_t)clen);
+                        break;
+                    }
+                }
+            }
+            pthread_mutex_unlock(&g_lock);
+            if (hit) {
+                send_all(fd, hit, (size_t)clen);
+                free(hit);
+                return;
+            }
+        }
         unsigned char *tmp = malloc((size_t)clen);
         char err[128] = "";
         if (tmp && fetch_range_exact(req_id, start, end, tmp, err, sizeof(err))) {
             send_all(fd, tmp, (size_t)clen);
+            if (clen <= META_CACHE_MAX) {
+                pthread_mutex_lock(&g_lock);
+                if (g_st.id == req_id && g_st.has_ring) {
+                    int idx = g_st.meta_next++ % META_CACHE_N;
+                    free(g_st.meta[idx].buf);
+                    g_st.meta[idx].buf = tmp;
+                    g_st.meta[idx].start = start;
+                    g_st.meta[idx].end = end;
+                    tmp = NULL;
+                }
+                pthread_mutex_unlock(&g_lock);
+            }
         }
         free(tmp);
         return;
@@ -977,6 +1239,8 @@ int stream_start(const char *url, const char *fallback_dir, const char *name, lo
     g_st.req_logged = 0;
     g_st.retries = 0;
     g_st.playable_ms = 0;
+    g_st.rate_limit_until = 0;
+    g_st.last_refresh_ms = 0;
     g_st.speed = g_st.avg = 0;
     g_st.active_workers = 0;
     g_st.coord_started = thread_start(&g_st.coord_th, coord_thread, (void *)(intptr_t)id, "stream_co");

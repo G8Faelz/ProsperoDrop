@@ -3675,7 +3675,7 @@ function progressBar(status, pct) {
   return bar;
 }
 
-let streamShown = "";
+let streamShown = "", streamTechOpen = null;
 function renderStream() {
   const box = $("stream-box"); if (!box) return;
   const s = state && state.stream;
@@ -3710,7 +3710,8 @@ function renderStream() {
   }
   card.appendChild(hero);
   const tech = el("details", "dl-tech");
-  if (!simpleMode) tech.open = true;
+  tech.open = streamTechOpen !== null ? streamTechOpen : !simpleMode;
+  tech.ontoggle = function () { streamTechOpen = tech.open; };
   tech.appendChild(el("summary", "", t("tech_details")));
   const stats = el("div", "stats");
   stats.appendChild(stat(t("strm_ram_buf"), "64 MB"));
@@ -3733,6 +3734,7 @@ function renderStream() {
   box.appendChild(card);
 }
 
+const dlTechOpen = {};
 function renderDownloads() {
   const list = $("dl-list"); if (!list) return;
   list.innerHTML = "";
@@ -3772,7 +3774,8 @@ function renderDownloads() {
     }
     box.appendChild(hero);
     const tech = el("details", "dl-tech");
-    if (!simpleMode) tech.open = true;
+    tech.open = dlTechOpen[d.id] !== undefined ? dlTechOpen[d.id] : !simpleMode;
+    tech.ontoggle = function () { dlTechOpen[d.id] = tech.open; };
     tech.appendChild(el("summary", "", t("tech_details")));
     const stats = el("div", "stats");
     if (d.avg > 0) stats.appendChild(stat(t("average"), fmtSpeed(d.avg)));
