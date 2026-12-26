@@ -274,6 +274,9 @@ void tb_normalize_web_link(const char *in, char *out, size_t n)
         { "vik1ngf1le.online", "vikingfile.com" },
         { "vik1ngfile.online", "vikingfile.com" },
         { "vik1ngf1le.site",   "vikingfile.com" },
+        { "vik1ngfile.site",   "vikingfile.com" },
+        { "vikingf1le.us.to",  "vikingfile.com" },
+        { "vik1ngf1le.us.to",  "vikingfile.com" },
         { "vikingfile.com",    "vikingfile.com" },
         { "alterupload.com",   "1fichier.com" },
         { "desfichiers.com",   "1fichier.com" },
@@ -288,6 +291,9 @@ void tb_normalize_web_link(const char *in, char *out, size_t n)
         { "megadl.fr",         "1fichier.com" },
         { "1fichier.com",      "1fichier.com" },
         { "pixeldrain.net",    "pixeldrain.com" },
+        { "pixeldrain.dev",    "pixeldrain.com" },
+        { "bzzhr.to",          "buzzheavier.com" },
+        { "bzzhr.co",          "buzzheavier.com" },
     };
     const char *s = !strncasecmp(in, "https://", 8) ? in + 8 : !strncasecmp(in, "http://", 7) ? in + 7 : NULL;
     if (!s) {
