@@ -6,6 +6,7 @@
 #include "log.h"
 #include "pkg.h"
 #include "torbox.h"
+#include "realdebrid.h"
 #include "ui_text.h"
 #include "util.h"
 
@@ -200,6 +201,11 @@ static int is_torbox_source(const char *url)
     return strstr(url, "/requestdl?") != NULL;
 }
 
+static int is_rd_source(const char *url)
+{
+    return strstr(url, "/psdm_unrestrict?") != NULL;
+}
+
 static int resolve_upstream(int stream_id, char *out, size_t n, char *err, size_t errn)
 {
     char orig[HTTP_URL_MAX];
@@ -213,6 +219,19 @@ static int resolve_upstream(int stream_id, char *out, size_t n, char *err, size_
 
     if (is_torbox_source(orig)) {
         int r = tb_file_link(orig, out, n, err, errn);
+        if (r == 1) {
+            pthread_mutex_lock(&g_lock);
+            if (g_st.id == stream_id) {
+                snprintf(g_st.active_url, sizeof(g_st.active_url), "%s", out);
+                g_st.last_refresh_ms = now_ms();
+            }
+            pthread_mutex_unlock(&g_lock);
+            return 1;
+        }
+        return 0;
+    }
+    if (is_rd_source(orig)) {
+        int r = rd_file_link(orig, out, n, err, errn);
         if (r == 1) {
             pthread_mutex_lock(&g_lock);
             if (g_st.id == stream_id) {
@@ -409,6 +428,7 @@ static int fetch_range_exact(int stream_id, long long start, long long end, unsi
     pthread_mutex_lock(&g_lock);
     snprintf(url, HTTP_URL_MAX, "%s", g_st.active_url);
     int is_tb = is_torbox_source(g_st.orig_url);
+    int is_debrid = is_tb || is_rd_source(g_st.orig_url);
     pthread_mutex_unlock(&g_lock);
 
     int ok = 0;
@@ -429,13 +449,13 @@ static int fetch_range_exact(int stream_id, long long start, long long end, unsi
                 note_rate_limit(stream_id, tries, info.status);
                 continue;
             }
-            if (info.status == 401 || info.status == 403 || info.status == 410 || (is_tb && (info.status == 400 || info.status == 404))) {
+            if (info.status == 401 || info.status == 403 || info.status == 410 || (is_debrid && (info.status == 400 || info.status == 404))) {
                 if (info.error[0]) snprintf(err, errn, "%s", info.error);
                 else snprintf(err, errn, "HTTP %d", info.status);
                 pthread_mutex_lock(&g_lock);
                 if (g_st.id == stream_id) g_st.retries++;
                 pthread_mutex_unlock(&g_lock);
-                refresh_link_if_needed(stream_id, url, HTTP_URL_MAX, is_tb, tries, info.status);
+                refresh_link_if_needed(stream_id, url, HTTP_URL_MAX, is_debrid, tries, info.status);
                 sleep_ms(1000);
                 continue;
             }
@@ -491,6 +511,7 @@ static int fetch_batch_into_slots(http_sess_t *sess, int stream_id, int w_idx, l
     }
     pthread_mutex_lock(&g_lock);
     int is_tb = is_torbox_source(g_st.orig_url);
+    int is_debrid = is_tb || is_rd_source(g_st.orig_url);
     snprintf(url, HTTP_URL_MAX, "%s", g_st.active_url);
     pthread_mutex_unlock(&g_lock);
 
@@ -516,13 +537,13 @@ static int fetch_batch_into_slots(http_sess_t *sess, int stream_id, int w_idx, l
                 tries++;
                 continue;
             }
-            if (info.status == 401 || info.status == 403 || info.status == 410 || (is_tb && (info.status == 400 || info.status == 404))) {
+            if (info.status == 401 || info.status == 403 || info.status == 410 || (is_debrid && (info.status == 400 || info.status == 404))) {
                 if (info.error[0]) snprintf(err, errn, "%s", info.error);
                 else snprintf(err, errn, "HTTP %d", info.status);
                 pthread_mutex_lock(&g_lock);
                 if (g_st.id == stream_id) g_st.retries++;
                 pthread_mutex_unlock(&g_lock);
-                refresh_link_if_needed(stream_id, url, HTTP_URL_MAX, is_tb, tries, info.status);
+                refresh_link_if_needed(stream_id, url, HTTP_URL_MAX, is_debrid, tries, info.status);
                 tries++;
                 sleep_ms(1000);
                 continue;

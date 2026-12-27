@@ -6,6 +6,7 @@
 #include "resolve.h"
 #include "settings.h"
 #include "torbox.h"
+#include "realdebrid.h"
 #include "ui_text.h"
 #include "util.h"
 
@@ -224,7 +225,7 @@ static int is_torbox_host(const char *url)
     char *colon = strchr(host, ':');
     if (colon) *colon = 0;
     size_t n = strlen(host);
-    static const char *const k_tb[] = { "torbox.app", "tb-cdn.cx" };
+    static const char *const k_tb[] = { "torbox.app", "tb-cdn.cx", "real-debrid.com" };
     for (size_t i = 0; i < sizeof(k_tb) / sizeof(k_tb[0]); i++) {
         size_t m = strlen(k_tb[i]);
         if (n == m && !strcasecmp(host, k_tb[i])) return 1;
@@ -1491,7 +1492,13 @@ static int probe(const char *url, int insecure, const http_opts_t *opts, char *l
         snprintf(info->error, sizeof(info->error), "%s", err);
         return 0;
     }
-    if (!tb && !resolve_link(url, insecure, opts, link, HTTP_URL_MAX)) snprintf(link, HTTP_URL_MAX, "%s", url);
+    int rd = !tb ? rd_file_link(url, link, HTTP_URL_MAX, err, sizeof(err)) : 0;
+    if (rd < 0) {
+        memset(info, 0, sizeof(*info));
+        snprintf(info->error, sizeof(info->error), "%s", err);
+        return 0;
+    }
+    if (!tb && !rd && !resolve_link(url, insecure, opts, link, HTTP_URL_MAX)) snprintf(link, HTTP_URL_MAX, "%s", url);
     http_conn_t *c = http_get(link, 0, 0, insecure, opts, url, info, final_url, HTTP_URL_MAX);
     if (!c) return 0;
     if (!info->typed && info->status == 200) {

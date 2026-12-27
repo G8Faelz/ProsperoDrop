@@ -21,6 +21,16 @@ static int g_nfav;
 static long long g_limit;
 static char g_key[SETTINGS_KEY_MAX];  /* the TorBox key: saved, never sent to the page */
 static int g_tb_default;              /* 1 when pasted links go through TorBox by default */
+static int g_tb_licensed;             /* 1 when the saved TorBox account has a valid plan */
+static char g_rd_token[SETTINGS_RD_TOKEN_MAX];   /* Real-Debrid access/private token: never sent to the page */
+static char g_rd_refresh[SETTINGS_RD_TOKEN_MAX]; /* Real-Debrid OAuth refresh token: never sent to the page */
+static char g_rd_cid[128];                       /* Real-Debrid OAuth client_id */
+static char g_rd_csec[128];                      /* Real-Debrid OAuth client_secret: never sent to the page */
+static long long g_rd_expires;                   /* epoch seconds when g_rd_token expires (0 = private token) */
+static int g_rd_default;                         /* 1 when pasted links go through Real-Debrid by default */
+static int g_rd_licensed;                        /* 1 when Real-Debrid account is Premium */
+static int g_rd_days;                            /* remaining Premium days */
+static char g_rd_user[64];                       /* Real-Debrid username (display only) */
 static int g_pkg_auto_delete;         /* 1 when installed PKGs default to auto-delete */
 static int g_pkg_auto_install;        /* 1 when finished PKG downloads auto-install after a countdown */
 static int g_arc_auto_extract;        /* 1 when finished archive downloads auto-extract after a countdown */
@@ -41,14 +51,41 @@ static void body_locked(jb_t *b, int secret)
         jb_printf(b, ",\"torbox_key\":");
         jb_str(b, g_key);
     }
+    if (secret && g_rd_token[0]) {
+        jb_printf(b, ",\"rd_token\":");
+        jb_str(b, g_rd_token);
+        if (g_rd_refresh[0]) {
+            jb_printf(b, ",\"rd_refresh\":");
+            jb_str(b, g_rd_refresh);
+        }
+        if (g_rd_cid[0]) {
+            jb_printf(b, ",\"rd_client_id\":");
+            jb_str(b, g_rd_cid);
+        }
+        if (g_rd_csec[0]) {
+            jb_printf(b, ",\"rd_client_secret\":");
+            jb_str(b, g_rd_csec);
+        }
+        if (g_rd_expires > 0) jb_printf(b, ",\"rd_expires_at\":%lld", g_rd_expires);
+    }
     if (secret) {
-        jb_printf(b, ",\"torbox_default\":%s,\"pkg_auto_delete\":%s,\"pkg_auto_install\":%s,\"arc_auto_extract\":%s,\"arc_auto_delete\":%s,\"pkg_stream_install\":%s,\"support_after\":%lld",
-                  (g_key[0] && g_tb_default) ? "true" : "false", g_pkg_auto_delete ? "true" : "false",
+        jb_printf(b, ",\"torbox_default\":%s,\"rd_default\":%s,\"pkg_auto_delete\":%s,\"pkg_auto_install\":%s,\"arc_auto_extract\":%s,\"arc_auto_delete\":%s,\"pkg_stream_install\":%s,\"support_after\":%lld",
+                  (g_key[0] && g_tb_default) ? "true" : "false",
+                  (g_rd_token[0] && g_rd_default) ? "true" : "false",
+                  g_pkg_auto_delete ? "true" : "false",
                   g_pkg_auto_install ? "true" : "false", g_arc_auto_extract ? "true" : "false",
                   g_arc_auto_delete ? "true" : "false", g_pkg_stream_install ? "true" : "false", g_support_after);
     } else {
-        jb_printf(b, ",\"torbox\":%s,\"torbox_default\":%s,\"pkg_auto_delete\":%s,\"pkg_auto_install\":%s,\"arc_auto_extract\":%s,\"arc_auto_delete\":%s,\"pkg_stream_install\":%s",
-                  g_key[0] ? "true" : "false", (g_key[0] && g_tb_default) ? "true" : "false",
+        jb_printf(b, ",\"torbox\":%s,\"torbox_default\":%s,\"torbox_licensed\":%s,\"realdebrid\":%s,\"realdebrid_default\":%s,\"realdebrid_licensed\":%s,\"realdebrid_days\":%d,\"realdebrid_user\":",
+                  g_key[0] ? "true" : "false",
+                  (g_key[0] && g_tb_default) ? "true" : "false",
+                  (g_key[0] && g_tb_licensed) ? "true" : "false",
+                  g_rd_token[0] ? "true" : "false",
+                  (g_rd_token[0] && g_rd_default) ? "true" : "false",
+                  (g_rd_token[0] && g_rd_licensed) ? "true" : "false",
+                  g_rd_token[0] ? g_rd_days : 0);
+        jb_str(b, g_rd_token[0] ? g_rd_user : "");
+        jb_printf(b, ",\"pkg_auto_delete\":%s,\"pkg_auto_install\":%s,\"arc_auto_extract\":%s,\"arc_auto_delete\":%s,\"pkg_stream_install\":%s",
                   g_pkg_auto_delete ? "true" : "false", g_pkg_auto_install ? "true" : "false",
                   g_arc_auto_extract ? "true" : "false", g_arc_auto_delete ? "true" : "false",
                   g_pkg_stream_install ? "true" : "false");
@@ -78,7 +115,7 @@ static void drop_locked(int i)
 
 void settings_init(const char *state_dir)
 {
-    static char buf[FAV_MAX * FS_PATH_MAX + 256];
+    static char buf[FAV_MAX * FS_PATH_MAX + 4096];
     const char *p, *item;
     pthread_mutex_lock(&g_lock);
     snprintf(g_file, sizeof(g_file), "%s/settings.json", state_dir);
@@ -86,6 +123,16 @@ void settings_init(const char *state_dir)
     g_limit = 0;
     g_key[0] = 0;
     g_tb_default = 0;
+    g_tb_licensed = 0;
+    g_rd_token[0] = 0;
+    g_rd_refresh[0] = 0;
+    g_rd_cid[0] = 0;
+    g_rd_csec[0] = 0;
+    g_rd_expires = 0;
+    g_rd_default = 0;
+    g_rd_licensed = 0;
+    g_rd_days = 0;
+    g_rd_user[0] = 0;
     g_pkg_auto_delete = 1;
     g_pkg_auto_install = 1;
     g_arc_auto_extract = 1;
@@ -101,6 +148,13 @@ void settings_init(const char *state_dir)
         if (g_limit < 0) g_limit = 0;
         json_str(buf, "torbox_key", g_key, sizeof(g_key));
         g_tb_default = g_key[0] && json_bool(buf, "torbox_default", 0);
+        g_tb_licensed = g_key[0] ? 1 : 0;
+        json_str(buf, "rd_token", g_rd_token, sizeof(g_rd_token));
+        json_str(buf, "rd_refresh", g_rd_refresh, sizeof(g_rd_refresh));
+        json_str(buf, "rd_client_id", g_rd_cid, sizeof(g_rd_cid));
+        json_str(buf, "rd_client_secret", g_rd_csec, sizeof(g_rd_csec));
+        g_rd_expires = json_num(buf, "rd_expires_at", 0);
+        g_rd_default = g_rd_token[0] && json_bool(buf, "rd_default", 0);
         g_pkg_auto_delete = json_bool(buf, "pkg_auto_delete", 1);
         g_pkg_auto_install = json_bool(buf, "pkg_auto_install", 1);
         g_arc_auto_extract = json_bool(buf, "arc_auto_extract", 1);
@@ -111,7 +165,8 @@ void settings_init(const char *state_dir)
             if (json_str_at(item, g_fav[g_nfav], FS_PATH_MAX)) g_nfav++;
     }
     pthread_mutex_unlock(&g_lock);
-    log_line("settings: limit %lld bytes/s, %d favourite folder(s), TorBox key %s", g_limit, g_nfav, g_key[0] ? "saved" : "none");
+    log_line("settings: limit %lld bytes/s, %d favourite folder(s), TorBox key %s, Real-Debrid %s",
+             g_limit, g_nfav, g_key[0] ? "saved" : "none", g_rd_token[0] ? "saved" : "none");
 }
 
 long long settings_limit(void)
@@ -186,10 +241,115 @@ void settings_set_torbox_key(const char *key)
 {
     pthread_mutex_lock(&g_lock);
     snprintf(g_key, sizeof(g_key), "%s", key);
-    if (!key[0]) g_tb_default = 0;
+    if (!key[0]) {
+        g_tb_default = 0;
+        g_tb_licensed = 0;
+    }
     save_locked();
     pthread_mutex_unlock(&g_lock);
     log_line("settings: TorBox key %s", key[0] ? "saved" : "removed");
+}
+
+void settings_set_torbox_licensed(int licensed)
+{
+    pthread_mutex_lock(&g_lock);
+    g_tb_licensed = (g_key[0] && licensed) ? 1 : 0;
+    pthread_mutex_unlock(&g_lock);
+}
+
+int settings_torbox_licensed(void)
+{
+    pthread_mutex_lock(&g_lock);
+    int ok = g_key[0] && g_tb_licensed;
+    pthread_mutex_unlock(&g_lock);
+    return ok;
+}
+
+int settings_rd_token(char *out, size_t n)
+{
+    pthread_mutex_lock(&g_lock);
+    snprintf(out, n, "%s", g_rd_token);
+    pthread_mutex_unlock(&g_lock);
+    return out[0] != 0;
+}
+
+int settings_rd_oauth(char *refresh, size_t rn, char *cid, size_t cn, char *csec, size_t sn, long long *expires_at)
+{
+    pthread_mutex_lock(&g_lock);
+    if (refresh && rn) snprintf(refresh, rn, "%s", g_rd_refresh);
+    if (cid && cn) snprintf(cid, cn, "%s", g_rd_cid);
+    if (csec && sn) snprintf(csec, sn, "%s", g_rd_csec);
+    if (expires_at) *expires_at = g_rd_expires;
+    int ok = g_rd_refresh[0] && g_rd_cid[0] && g_rd_csec[0];
+    pthread_mutex_unlock(&g_lock);
+    return ok;
+}
+
+void settings_set_rd_token(const char *token)
+{
+    pthread_mutex_lock(&g_lock);
+    snprintf(g_rd_token, sizeof(g_rd_token), "%s", token);
+    memset(g_rd_refresh, 0, sizeof(g_rd_refresh));
+    memset(g_rd_cid, 0, sizeof(g_rd_cid));
+    memset(g_rd_csec, 0, sizeof(g_rd_csec));
+    g_rd_expires = 0;
+    if (!token[0]) {
+        g_rd_default = 0;
+        g_rd_licensed = 0;
+        g_rd_days = 0;
+        g_rd_user[0] = 0;
+    }
+    save_locked();
+    pthread_mutex_unlock(&g_lock);
+    log_line("settings: Real-Debrid token %s", token[0] ? "saved" : "removed");
+}
+
+void settings_set_rd_oauth(const char *token, const char *refresh, const char *cid, const char *csec, long long expires_at)
+{
+    pthread_mutex_lock(&g_lock);
+    snprintf(g_rd_token, sizeof(g_rd_token), "%s", token ? token : "");
+    if (refresh && refresh[0]) snprintf(g_rd_refresh, sizeof(g_rd_refresh), "%s", refresh);
+    if (cid && cid[0]) snprintf(g_rd_cid, sizeof(g_rd_cid), "%s", cid);
+    if (csec && csec[0]) snprintf(g_rd_csec, sizeof(g_rd_csec), "%s", csec);
+    g_rd_expires = expires_at > 0 ? expires_at : 0;
+    save_locked();
+    pthread_mutex_unlock(&g_lock);
+    log_line("settings: Real-Debrid OAuth credentials saved");
+}
+
+int settings_rd_default(void)
+{
+    pthread_mutex_lock(&g_lock);
+    int on = g_rd_token[0] && g_rd_default;
+    pthread_mutex_unlock(&g_lock);
+    return on;
+}
+
+void settings_set_rd_default(int on)
+{
+    pthread_mutex_lock(&g_lock);
+    g_rd_default = (on && g_rd_token[0]) ? 1 : 0;
+    save_locked();
+    int saved = g_rd_default;
+    pthread_mutex_unlock(&g_lock);
+    log_line("settings: Real-Debrid default %s", saved ? "on" : "off");
+}
+
+void settings_set_rd_license(int licensed, int days, const char *user)
+{
+    pthread_mutex_lock(&g_lock);
+    g_rd_licensed = (g_rd_token[0] && licensed) ? 1 : 0;
+    g_rd_days = (g_rd_token[0] && days > 0) ? days : 0;
+    snprintf(g_rd_user, sizeof(g_rd_user), "%s", (g_rd_token[0] && user) ? user : "");
+    pthread_mutex_unlock(&g_lock);
+}
+
+int settings_rd_licensed(void)
+{
+    pthread_mutex_lock(&g_lock);
+    int ok = g_rd_token[0] && g_rd_licensed;
+    pthread_mutex_unlock(&g_lock);
+    return ok;
 }
 
 int settings_torbox_default(void)

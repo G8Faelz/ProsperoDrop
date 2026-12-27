@@ -6,6 +6,7 @@
 #include <stddef.h>
 
 #define SETTINGS_KEY_MAX 128
+#define SETTINGS_RD_TOKEN_MAX 512
 
 /* Loads state_dir/settings.json. */
 void settings_init(const char *state_dir);
@@ -36,6 +37,36 @@ int settings_torbox_default(void);
 
 /* Changes and saves whether pasted links use TorBox by default. */
 void settings_set_torbox_default(int on);
+
+/* Updates whether the saved TorBox account has an active paid subscription/plan. */
+void settings_set_torbox_licensed(int licensed);
+
+/* 1 when a TorBox key is saved and has an active paid subscription/plan. */
+int settings_torbox_licensed(void);
+
+/* Copies the Real-Debrid token ("" for none). Returns 1 when there is one. */
+int settings_rd_token(char *out, size_t n);
+
+/* Copies saved Real-Debrid OAuth refresh credentials. Returns 1 when OAuth refresh is available. */
+int settings_rd_oauth(char *refresh, size_t rn, char *cid, size_t cn, char *csec, size_t sn, long long *expires_at);
+
+/* Saves a Real-Debrid private API token (clears OAuth fields); "" disconnects and clears defaults. */
+void settings_set_rd_token(const char *token);
+
+/* Saves Real-Debrid OAuth access/refresh credentials. */
+void settings_set_rd_oauth(const char *token, const char *refresh, const char *cid, const char *csec, long long expires_at);
+
+/* 1 when pasted links use Real-Debrid by default. */
+int settings_rd_default(void);
+
+/* Changes and saves whether pasted links use Real-Debrid by default. */
+void settings_set_rd_default(int on);
+
+/* Updates whether the saved Real-Debrid account is Premium (licensed), days left, and username. */
+void settings_set_rd_license(int licensed, int days, const char *user);
+
+/* 1 when a Real-Debrid token is saved and the account is Premium. */
+int settings_rd_licensed(void);
 
 /* 1 when PKG files should default to auto-delete after installation completes. */
 int settings_pkg_auto_delete(void);

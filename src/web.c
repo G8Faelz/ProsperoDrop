@@ -15,6 +15,7 @@
 #include "settings.h"
 #include "stream.h"
 #include "torbox.h"
+#include "realdebrid.h"
 #include "ui_text.h"
 #include "util.h"
 #include "version.h"
@@ -210,6 +211,10 @@ static void send_state(int fd, const char *head)
     tb_json(&b);
     jb_printf(&b, ",");
     tb_auth_json(&b);
+    jb_printf(&b, ",");
+    rd_json(&b);
+    jb_printf(&b, ",");
+    rd_auth_json(&b);
     jb_printf(&b, ",");
     upd_json(&b);
     jb_printf(&b, ",");
@@ -636,6 +641,96 @@ static void api_torbox(int fd, const char *method, const char *rest, const char 
     }
 }
 
+static void api_realdebrid(int fd, const char *method, const char *rest, const char *body)
+{
+    static char link[4096];
+    char err[192] = "", dir[FS_PATH_MAX], key[SETTINGS_RD_TOKEN_MAX] = "";
+    if (!rest[0] && !strcmp(method, "POST")) {
+        char pw[256] = "";
+        int ok = (json_str(body, "link", link, sizeof(link)) || json_str(body, "magnet", link, sizeof(link))) &&
+                 json_str(body, "dir", dir, sizeof(dir));
+        json_str(body, "password", pw, sizeof(pw));
+        respond_result(fd, ok && rd_add(link, dir, (int)json_num(body, "connections", 0), pw, err, sizeof(err)),
+                       err[0] ? err : "link and dir are required");
+        memset(link, 0, sizeof(link));
+        memset(pw, 0, sizeof(pw));
+    } else if (!strcmp(rest, "/torrent") && !strcmp(method, "POST")) {
+        char name[256] = "upload.torrent";
+        unsigned char *raw = NULL;
+        size_t raw_len = 0;
+        int ok = json_str(body, "dir", dir, sizeof(dir)) && b64_decode_json_str(body, "data", &raw, &raw_len);
+        json_str(body, "name", name, sizeof(name));
+        int id = ok ? rd_add_torrent_file(name, raw, raw_len, dir, (int)json_num(body, "connections", 0), err, sizeof(err)) : 0;
+        free(raw);
+        respond_result(fd, id > 0, err[0] ? err : "name, data and dir are required");
+    } else if (!strcmp(rest, "/key") && !strcmp(method, "POST")) {
+        int ok = json_str(body, "key", key, sizeof(key));
+        if (ok && !key[0]) {
+            settings_set_rd_token("");
+        } else if (ok && (ok = rd_check_key(key, err, sizeof(err))) != 0) {
+            settings_set_rd_token(key);
+            settings_set_rd_default(1);
+            rd_check_key(key, err, sizeof(err));
+            rd_auth_cancel();
+        }
+        respond_result(fd, ok, err[0] ? err : "key is required");
+        memset(key, 0, sizeof(key));
+    } else if (!strcmp(rest, "/auth/start") && !strcmp(method, "POST")) {
+        respond_result(fd, rd_auth_start(err, sizeof(err)), err);
+    } else if (!strcmp(rest, "/auth/cancel") && !strcmp(method, "POST")) {
+        rd_auth_cancel();
+        respond_result(fd, 1, NULL);
+    } else if (!strcmp(rest, "/default") && !strcmp(method, "POST")) {
+        int ok = json_get(body, "on") != NULL;
+        if (ok) settings_set_rd_default(json_bool(body, "on", 0));
+        respond_result(fd, ok, "on is required");
+    } else if (!strcmp(rest, "/library") && !strcmp(method, "GET")) {
+        jb_t b;
+        jb_init(&b);
+        if (rd_library_json(&b, err, sizeof(err))) respond_json(fd, 200, &b);
+        else respond_result(fd, 0, err);
+        jb_free(&b);
+    } else if (!strcmp(rest, "/library/download") && !strcmp(method, "POST")) {
+        char kind[16] = "", item_id[64] = "";
+        int ok = json_str(body, "kind", kind, sizeof(kind)) && json_str(body, "id", item_id, sizeof(item_id)) &&
+                 json_str(body, "dir", dir, sizeof(dir));
+        int added = ok ? rd_library_download(kind, item_id, dir, (int)json_num(body, "connections", 0), err, sizeof(err)) : 0;
+        if (added > 0) {
+            jb_t b;
+            jb_init(&b);
+            jb_printf(&b, "{\"ok\":true,\"added\":%d}", added);
+            respond_json(fd, 200, &b);
+            jb_free(&b);
+        } else {
+            respond_result(fd, 0, err[0] ? err : "kind, id and dir are required");
+        }
+    } else if (!strcmp(rest, "/pick") && !strcmp(method, "POST")) {
+        static int ids[RD_MAX_FILES];
+        int n = 0;
+        const char *item;
+        const char *p = json_get(body, "files");
+        if (p && *p != '[') p = NULL;
+        while (p && n < RD_MAX_FILES && (p = json_next(p, &item)) != NULL) ids[n++] = atoi(item);
+        respond_result(fd, rd_pick((int)json_num(body, "id", 0), ids, n, err, sizeof(err)), err);
+    } else if (rest[0] == '/' && !strcmp(method, "POST")) {
+        char *end = NULL, pw[256] = "";
+        int id = (int)strtol(rest + 1, &end, 10);
+        if (id > 0 && end && !strcmp(end, "/password")) {
+            int ok = json_str(body, "password", pw, sizeof(pw)) && rd_retry_password(id, pw, err, sizeof(err));
+            memset(pw, 0, sizeof(pw));
+            respond_result(fd, ok, err[0] ? err : "password is required");
+        } else if (id > 0 && end && !strcmp(end, "/direct")) {
+            respond_result(fd, rd_fallback_direct(id, err, sizeof(err)), err);
+        } else {
+            respond(fd, 404, "text/plain", NULL, "not found", 9);
+        }
+    } else if (rest[0] == '/' && !strcmp(method, "DELETE")) {
+        respond_result(fd, rd_remove(atoi(rest + 1)), "no such link");
+    } else {
+        respond(fd, 404, "text/plain", NULL, "not found", 9);
+    }
+}
+
 /* Reads the request: head, then a body of Content-Length bytes. Returns the head length or 0. */
 static size_t read_request(int fd, char *head, char **body)
 {
@@ -773,6 +868,8 @@ static void handle(int fd)
         api_catch(fd, target + 10, body);
     } else if (!strncmp(target, "/api/torbox", 11) && (target[11] == 0 || target[11] == '/')) {
         api_torbox(fd, method, target + 11, body);
+    } else if (!strncmp(target, "/api/realdebrid", 15) && (target[15] == 0 || target[15] == '/')) {
+        api_realdebrid(fd, method, target + 15, body);
     } else if (!strncmp(target, "/api/fs/", 8)) {
         api_fs(fd, method, target + 8, query, body);
     } else if (!strcmp(target, "/api/stream") && !strcmp(method, "POST")) {

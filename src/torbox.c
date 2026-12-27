@@ -385,6 +385,13 @@ int tb_check_key(const char *key, char *err, size_t errn)
     }
     int ok = call("GET", "/user/me", key, NULL, NULL, 0, out, SMALL_MAX, &status, err, errn) &&
              tb_parse_answer(out, status, &data, err, errn);
+    if (ok && data && *data == '{') {
+        int sub = json_bool(data, "is_subscribed", 0);
+        int plan = (int)json_num(data, "plan", 0);
+        int licensed = (sub || plan > 0) ? 1 : 0;
+        settings_set_torbox_licensed(licensed);
+        log_line("torbox: plan=%d is_subscribed=%d licensed=%d", plan, sub, licensed);
+    }
     if (!ok && (status == 401 || status == 403)) snprintf(err, errn, "TorBox did not accept this key");
     free(out);
     log_line("torbox: key %s (HTTP %d)", ok ? "accepted" : "not accepted", status);
@@ -970,8 +977,10 @@ static void step_auth(void)
     free(ans);
 
     if (ok) {
+        char kerr[192] = "";
         settings_set_torbox_key(token);
         settings_set_torbox_default(1);
+        tb_check_key(token, kerr, sizeof(kerr));
         memset(token, 0, sizeof(token));
     }
     pthread_mutex_lock(&g_lock);
@@ -1000,8 +1009,17 @@ static void step_auth(void)
 static void *worker(void *arg)
 {
     char key[SETTINGS_KEY_MAX];
+    int license_checked = 0;
     (void)arg;
     while (g_running) {
+        if (!license_checked) {
+            if (settings_torbox_key(key, sizeof(key))) {
+                char kerr[192] = "";
+                tb_check_key(key, kerr, sizeof(kerr));
+                memset(key, 0, sizeof(key));
+            }
+            license_checked = 1;
+        }
         int id = 0, state = 0, do_auth = 0;
         long long now = now_ms();
         pthread_mutex_lock(&g_lock);

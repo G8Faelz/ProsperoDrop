@@ -342,6 +342,21 @@ select {
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .sum-pill.tb { color: #6ee7b7; background: rgba(52, 211, 153, .12); border-color: rgba(52, 211, 153, .32); }
+.sum-pill.rd { color: #7dd3fc; background: rgba(56, 189, 248, .12); border-color: rgba(56, 189, 248, .34); }
+.debrid-pick { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+@media (max-width: 520px) { .debrid-pick { grid-template-columns: 1fr; } }
+.dp-card {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 5px; text-align: left;
+  padding: 16px; border-radius: 14px; cursor: pointer; font: inherit; color: var(--ink);
+  background: rgba(15, 23, 42, .85); border: 1px solid var(--line);
+  transition: border-color .16s, background .16s, transform .12s;
+}
+.dp-card:hover, .dp-card:focus { border-color: var(--ps-cyan); background: rgba(56, 189, 248, .12); transform: translateY(-1px); }
+.dp-card.rec { border-color: rgba(52, 211, 153, .5); background: rgba(52, 211, 153, .08); }
+.dp-card b { font-size: 1.04em; color: #fff; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.dp-card small { color: var(--ink-dim); font-size: .82em; line-height: 1.35; }
+.dp-rec { font-size: .68em; font-weight: 700; text-transform: uppercase; padding: 2px 7px; border-radius: 999px; color: #6ee7b7; background: rgba(52, 211, 153, .16); border: 1px solid rgba(52, 211, 153, .4); }
+.tb-head-btns { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
 .sum-pill.pw { color: #fde68a; background: rgba(251, 191, 36, .12); border-color: rgba(251, 191, 36, .3); }
 .sum-pill.warn { color: #fde68a; background: rgba(251, 191, 36, .12); border-color: rgba(251, 191, 36, .32); }
 .sum-pill.bad { color: #fca5a5; background: rgba(248, 113, 113, .14); border-color: rgba(248, 113, 113, .35); }
@@ -349,11 +364,11 @@ select {
 .sum-pill.warn .sum-free, .sum-pill.bad .sum-free { color: inherit; }
 .dl-space:not(.warn):not(.bad) .dl-space-top span { color: var(--ps-cyan); font-weight: 600; }
 #adv-box { margin-top: 12px; }
-#adv-box > summary, #tb-card > summary {
+#adv-box > summary, #tb-card > summary, #rd-card > summary {
   list-style: none; display: flex; align-items: center; gap: 8px;
   cursor: pointer; font-weight: 600; user-select: none;
 }
-#adv-box > summary::-webkit-details-marker, #tb-card > summary::-webkit-details-marker { display: none; }
+#adv-box > summary::-webkit-details-marker, #tb-card > summary::-webkit-details-marker, #rd-card > summary::-webkit-details-marker { display: none; }
 #adv-box > summary {
   padding: 9px 12px; border-radius: 11px; font-size: .85em; color: var(--ink-dim);
   background: rgba(255, 255, 255, .04); border: 1px solid var(--line);
@@ -449,8 +464,8 @@ body.has-job .upd-toast { transform: translate(-50%, 60px); }
 .dl:first-child { border-top: 0; padding-top: 0; }
 .dl:last-child { padding-bottom: 0; }
 #tb-list .dl:last-child { padding-bottom: 18px; }
-#tb-card summary { cursor: pointer; font-weight: 600; color: var(--ink); }
-#tb-card[open] summary { margin-bottom: 12px; }
+#tb-card summary, #rd-card summary { cursor: pointer; font-weight: 600; color: var(--ink); }
+#tb-card[open] summary, #rd-card[open] summary { margin-bottom: 12px; }
 .tb-auth { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; margin-top: 6px; }
 .tb-code {
   font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: 2em; font-weight: 700;
@@ -769,10 +784,10 @@ header, .bar-actions { background: var(--bg-deep); backdrop-filter: none; -webki
 .tb-dot-btn.bad { color: #f87171; border-color: rgba(248, 113, 113, .5); background: rgba(248, 113, 113, .14); }
 .tb-dot-btn.bad .tb-dot { background: #f87171; box-shadow: 0 0 8px #f87171; }
 .tb-dot-btn:hover { border-color: var(--line-bright); background: rgba(255, 255, 255, .12); }
-#tb-card-sum .tb-sum-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--ink-mute); }
-#tb-card-sum.ok .tb-sum-dot { background: #34d399; box-shadow: 0 0 7px #34d399; }
-#tb-card-sum.warn .tb-sum-dot { background: #fbbf24; }
-#tb-card-sum.bad .tb-sum-dot { background: #f87171; }
+#tb-card-sum .tb-sum-dot, #rd-card-sum .tb-sum-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--ink-mute); }
+#tb-card-sum.ok .tb-sum-dot, #rd-card-sum.ok .tb-sum-dot { background: #34d399; box-shadow: 0 0 7px #34d399; }
+#tb-card-sum.warn .tb-sum-dot, #rd-card-sum.warn .tb-sum-dot { background: #fbbf24; }
+#tb-card-sum.bad .tb-sum-dot, #rd-card-sum.bad .tb-sum-dot { background: #f87171; }
 #theme {
   -webkit-appearance: none; appearance: none;
   font: inherit; font-weight: 700; padding: 2px 20px 2px 4px; color: var(--ps-cyan);
@@ -1408,6 +1423,7 @@ main #page-fs { max-width: none; min-height: 70vh; padding-bottom: 24px; }
                 <div class="multi-rows" id="multi-rows"></div>
               </div>
               <label class="check" id="use-tb-row" style="margin-top:4px" hidden><input type="checkbox" id="use-tb"><span data-t="tb_use"></span></label>
+              <label class="check" id="use-rd-row" style="margin-top:4px" hidden><input type="checkbox" id="use-rd"><span data-t="rd_use"></span></label>
               <label data-t="folder"></label>
               <div class="folder-row"><div class="folder" id="dl-folder"></div><button type="button" class="btn" id="pick-folder" data-t="choose"></button></div>
               <div class="dl-space" id="dl-space" hidden></div>
@@ -1435,16 +1451,24 @@ main #page-fs { max-width: none; min-height: 70vh; padding-bottom: 24px; }
           <summary id="tb-card-sum"><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg><i class="tb-sum-dot" aria-hidden="true"></i><span id="tb-card-lbl">TorBox</span></summary>
           <div id="tb-key"></div>
         </details>
+        <details class="card" id="rd-card">
+          <summary id="rd-card-sum"><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg><i class="tb-sum-dot" aria-hidden="true"></i><span id="rd-card-lbl">Real-Debrid</span></summary>
+          <div id="rd-key"></div>
+        </details>
       </div>
       <div class="dl-main">
         <div class="card" id="dl-card">
           <div class="tb-head-row">
             <h2 data-t="downloads"></h2>
-            <button type="button" class="btn small" id="tb-lib-top" data-t="tb_lib_btn" hidden></button>
+            <div class="tb-head-btns">
+              <button type="button" class="btn small" id="tb-lib-top" data-t="tb_lib_btn" hidden></button>
+              <button type="button" class="btn small" id="rd-lib-top" data-t="rd_lib_btn" hidden></button>
+            </div>
           </div>
           <p class="rest-hint" id="rest-hint" data-t="rest_hint" hidden></p>
           <div id="stream-box"></div>
           <div id="tb-list"></div>
+          <div id="rd-list"></div>
           <div id="dl-list"></div>
         </div>
         <div class="card" id="ex-card" hidden>
@@ -1696,6 +1720,8 @@ const I18N = {
     arc_auto_extract: "Auto-extract downloaded archives (3s)", arc_auto_extract_hint: "Automatically extracts .rar, .7z, .zip and tar archives (including split parts) 3 seconds after the last part finishes.", arc_auto_delete: "Auto-delete archive after extraction", arc_auto_delete_hint: "Permanently deletes all archive parts once extraction finishes cleanly. There is no recycle bin.", arc_ready_t: "Archive ready to extract", arc_auto_text: "\"{name}\" is ready. Extracting automatically in {s}s…", arc_auto_del_note: "The archive parts will be deleted automatically after extraction.", ex_pkg_ready_t: "Extracted PKG ready", ex_pkg_auto_text: "{n} package(s) extracted from \"{name}\". Installing automatically in {s}s…", ex_pkg_manual_text: "{n} package(s) extracted from \"{name}\". Install now?",
     space_free_short: "{free} free", space_low: "Low disk space on this drive.", space_not_enough: "May not fit: needs {need}, {free} free.",
     tb_lib_btn: "TorBox Library", tb_lib_title: "My TorBox files", tb_lib_loading: "Loading your TorBox files…", tb_lib_empty: "No files found in your TorBox account.", tb_lib_filter: "Filter by name…", tb_lib_web: "Web", tb_lib_torrent: "Torrent", tb_lib_ready: "Ready", tb_lib_caching: "Caching", tb_lib_dl: "Download to PS5", tb_lib_dl_sel: "Download selected", tb_lib_added: "{n} file(s) sent to Downloads.", tb_lib_files: "{n} file(s)",
+    rd_use: "Use Real-Debrid for this link", rd_saved: "Real-Debrid is connected.", rd_saved_prem: "Real-Debrid Premium connected ({user} · {days} days left).", rd_saved_free: "Real-Debrid connected ({user}), but Premium is inactive or expired.", rd_default: "Use Real-Debrid by default", rd_remove_key: "Disconnect", rd_connect: "Connect with code", rd_hint: "Connect your Real-Debrid account for instant hoster links (280+ sites), magnet links, .torrent uploads, and direct 1× PKG streaming.", rd_auth_hint: "Open {url} on your phone or PC and enter this code (or scan the QR code):", rd_auth_open: "Authorize on Real-Debrid", rd_auth_wait: "Waiting for approval… {left}", rd_auth_done: "Real-Debrid connected.", rd_auth_or: "Or paste your private API token manually:", rd_token_open: "Open Real-Debrid API token", rd_key: "Private API token", rd_save: "Save token", rd_key_ok: "Real-Debrid token saved.", rd_need_key: "Connect TorBox or Real-Debrid first to download magnet links.", rd_connected_short: "Real-Debrid ✓", rd_lib_btn: "Real-Debrid Library", rd_lib_title: "My Real-Debrid files", rd_lib_loading: "Loading your Real-Debrid files…", rd_lib_empty: "No files found in your Real-Debrid account.", rd_lib_dl: "Download to PS5", rd_lib_install: "Install on PS5", rd_lib_added: "{n} file(s) sent to Downloads.", rd_st_adding: "Sending to Real-Debrid", rd_st_waiting: "In Real-Debrid", rd_st_choose: "Choose files", rd_st_failed: "Failed", rd_st_finalizing: "Processing on Real-Debrid", rd_magnet: "Magnet link", rd_no_prem_badge: "No Premium",
+    debrid_pick_t: "Choose Debrid service", debrid_pick_desc: "Both TorBox and Real-Debrid are active with valid licenses. Where would you like to download from?", debrid_tb_sub: "Best for VikingFile, PixelDrain, Buzzheavier & CDN failover.", debrid_rd_sub: "Instant unrestrict for 280+ hosters (1Fichier, Rapidgator, Mega, MediaFire) & fast CDN.", debrid_rec: "Recommended", debrid_direct: "Download direct (no debrid)", debrid_lib_t: "Choose library",
     help_diag_title: "Updates & Live Log", help_diag_info: "Version v{version} (build {build}) · {platform} {fw}", help_log_show: "Show live log", help_log_hide: "Hide live log", help_log_filter: "Filter log lines…", help_log_auto: "Auto-update", help_log_copy: "Copy log",
     paste_btn: "Paste", link_ph: "Paste game link (.pkg, .rar, .zip, magnet…)", has_pass: "Password?", pass_set: "Password set", adv_options: "Advanced options", change: "Change",
     preview_pkg_auto: "PKG · Will download, install, and clean up automatically", preview_pkg_manual: "PKG · Ready to install after download",
@@ -1828,6 +1854,8 @@ const I18N = {
     arc_auto_extract: "Extrair arquivos compactados automaticamente (3s)", arc_auto_extract_hint: "Extrai automaticamente .rar, .7z, .zip e tar (incluindo partes divididas) 3 segundos após a última parte terminar.", arc_auto_delete: "Excluir arquivo compactado após extração", arc_auto_delete_hint: "Apaga permanentemente todas as partes do arquivo compactado quando a extração terminar sem erros. Não há lixeira.", arc_ready_t: "Arquivo pronto para extrair", arc_auto_text: "\"{name}\" está pronto. Extraindo automaticamente em {s}s…", arc_auto_del_note: "As partes do arquivo compactado serão excluídas automaticamente após a extração.", ex_pkg_ready_t: "PKG extraído pronto", ex_pkg_auto_text: "{n} pacote(s) extraído(s) de \"{name}\". Instalando automaticamente em {s}s…", ex_pkg_manual_text: "{n} pacote(s) extraído(s) de \"{name}\". Instalar agora?",
     space_free_short: "{free} livres", space_low: "Pouco espaço livre neste disco.", space_not_enough: "Pode não caber: precisa de {need}, {free} livres.",
     tb_lib_btn: "Biblioteca TorBox", tb_lib_title: "Meus arquivos no TorBox", tb_lib_loading: "Carregando seus arquivos no TorBox…", tb_lib_empty: "Nenhum arquivo encontrado na sua conta do TorBox.", tb_lib_filter: "Filtrar por nome…", tb_lib_web: "Web", tb_lib_torrent: "Torrent", tb_lib_ready: "Pronto", tb_lib_caching: "Em cache", tb_lib_dl: "Baixar para o PS5", tb_lib_dl_sel: "Baixar selecionados", tb_lib_added: "{n} arquivo(s) enviado(s) para Downloads.", tb_lib_files: "{n} arquivo(s)",
+    rd_use: "Usar Real-Debrid neste link", rd_saved: "Real-Debrid conectado.", rd_saved_prem: "Real-Debrid Premium conectado ({user} · {days} dias restantes).", rd_saved_free: "Real-Debrid conectado ({user}), mas o Premium está inativo ou expirado.", rd_default: "Usar Real-Debrid por padrão", rd_remove_key: "Desconectar", rd_connect: "Conectar com código", rd_hint: "Conecte sua conta Real-Debrid para liberar links instantâneos (280+ servidores), magnet links, arquivos .torrent e streaming direto 1× de PKG.", rd_auth_hint: "Abra {url} no celular ou PC e digite este código (ou escaneie o QR code):", rd_auth_open: "Autorizar no Real-Debrid", rd_auth_wait: "Aguardando aprovação… {left}", rd_auth_done: "Real-Debrid conectado.", rd_auth_or: "Ou cole seu token privado da API manualmente:", rd_token_open: "Abrir token da API Real-Debrid", rd_key: "Token privado da API", rd_save: "Salvar token", rd_key_ok: "Token do Real-Debrid salvo.", rd_need_key: "Conecte o TorBox ou o Real-Debrid primeiro para baixar links magnet.", rd_connected_short: "Real-Debrid ✓", rd_lib_btn: "Biblioteca Real-Debrid", rd_lib_title: "Meus arquivos no Real-Debrid", rd_lib_loading: "Carregando seus arquivos no Real-Debrid…", rd_lib_empty: "Nenhum arquivo encontrado na sua conta do Real-Debrid.", rd_lib_dl: "Baixar para o PS5", rd_lib_install: "Instalar no PS5", rd_lib_added: "{n} arquivo(s) enviado(s) para Downloads.", rd_st_adding: "Enviando para Real-Debrid", rd_st_waiting: "No Real-Debrid", rd_st_choose: "Escolher arquivos", rd_st_failed: "Falhou", rd_st_finalizing: "Processando no Real-Debrid", rd_magnet: "Link magnet", rd_no_prem_badge: "Sem Premium",
+    debrid_pick_t: "Escolher serviço Debrid", debrid_pick_desc: "TorBox e Real-Debrid estão ativos com licença válida. Por qual deseja baixar?", debrid_tb_sub: "Melhor para VikingFile, PixelDrain, Buzzheavier e troca automática de CDN.", debrid_rd_sub: "Liberação instantânea em 280+ servidores (1Fichier, Rapidgator, Mega, MediaFire) e CDN rápida.", debrid_rec: "Recomendado", debrid_direct: "Baixar direto (sem debrid)", debrid_lib_t: "Escolher biblioteca",
     help_diag_title: "Atualizações e Log ao vivo", help_diag_info: "Versão v{version} (build {build}) · {platform} {fw}", help_log_show: "Mostrar log ao vivo", help_log_hide: "Ocultar log ao vivo", help_log_filter: "Filtrar linhas do log…", help_log_auto: "Atualizar sozinho", help_log_copy: "Copiar log",
     paste_btn: "Colar", link_ph: "Cole o link do jogo (.pkg, .rar, .zip, magnet…)", has_pass: "Tem senha?", pass_set: "Senha definida", adv_options: "Opções avançadas", change: "Alterar",
     preview_pkg_auto: "PKG · Vai baixar, instalar e limpar sozinho", preview_pkg_manual: "PKG · Pronto para instalar após baixar",
@@ -1960,6 +1988,8 @@ const I18N = {
     arc_auto_extract: "Extraer archivos comprimidos automáticamente (3s)", arc_auto_extract_hint: "Extrae automáticamente archivos .rar, .7z, .zip y tar (incluidas partes divididas) 3 segundos después de terminar la última parte.", arc_auto_delete: "Eliminar archivo comprimido tras extraer", arc_auto_delete_hint: "Elimina permanentemente todas las partes del archivo al terminar la extracción correctamente. No hay papelera.", arc_ready_t: "Archivo listo para extraer", arc_auto_text: "\"{name}\" está listo. Extrayendo automáticamente en {s}s…", arc_auto_del_note: "Las partes del archivo se eliminarán automáticamente tras la extracción.", ex_pkg_ready_t: "PKG extraído listo", ex_pkg_auto_text: "{n} paquete(s) extraído(s) de \"{name}\". Instalando automáticamente en {s}s…", ex_pkg_manual_text: "{n} paquete(s) extraído(s) de \"{name}\". ¿Instalar ahora?",
     space_free_short: "{free} libres", space_low: "Poco espacio libre en este disco.", space_not_enough: "Puede no caber: necesita {need}, {free} libres.",
     tb_lib_btn: "Biblioteca TorBox", tb_lib_title: "Mis archivos en TorBox", tb_lib_loading: "Cargando tus archivos de TorBox…", tb_lib_empty: "No se encontraron archivos en tu cuenta de TorBox.", tb_lib_filter: "Filtrar por nombre…", tb_lib_web: "Web", tb_lib_torrent: "Torrent", tb_lib_ready: "Listo", tb_lib_caching: "En caché", tb_lib_dl: "Descargar a la PS5", tb_lib_dl_sel: "Descargar seleccionados", tb_lib_added: "{n} archivo(s) enviado(s) a Descargas.", tb_lib_files: "{n} archivo(s)",
+    rd_use: "Usar Real-Debrid para este enlace", rd_saved: "Real-Debrid conectado.", rd_saved_prem: "Real-Debrid Premium conectado ({user} · {days} días restantes).", rd_saved_free: "Real-Debrid conectado ({user}), pero Premium está inactivo o vencido.", rd_default: "Usar Real-Debrid por defecto", rd_remove_key: "Desconectar", rd_connect: "Conectar con código", rd_hint: "Conecta tu cuenta Real-Debrid para enlaces instantáneos (280+ sitios), magnet, .torrent y streaming directo 1× de PKG.", rd_auth_hint: "Abre {url} en tu móvil o PC e introduce este código (o escanea el QR):", rd_auth_open: "Autorizar en Real-Debrid", rd_auth_wait: "Esperando aprobación… {left}", rd_auth_done: "Real-Debrid conectado.", rd_auth_or: "O pega tu token privado de API manualmente:", rd_token_open: "Abrir token de API Real-Debrid", rd_key: "Token privado de API", rd_save: "Guardar token", rd_key_ok: "Token de Real-Debrid guardado.", rd_need_key: "Conecta TorBox o Real-Debrid primero para descargar enlaces magnet.", rd_connected_short: "Real-Debrid ✓", rd_lib_btn: "Biblioteca Real-Debrid", rd_lib_title: "Mis archivos en Real-Debrid", rd_lib_loading: "Cargando tus archivos de Real-Debrid…", rd_lib_empty: "No se encontraron archivos en tu cuenta de Real-Debrid.", rd_lib_dl: "Descargar a la PS5", rd_lib_install: "Instalar en PS5", rd_lib_added: "{n} archivo(s) enviado(s) a Descargas.", rd_st_adding: "Enviando a Real-Debrid", rd_st_waiting: "En Real-Debrid", rd_st_choose: "Elegir archivos", rd_st_failed: "Falló", rd_st_finalizing: "Procesando en Real-Debrid", rd_magnet: "Enlace magnet", rd_no_prem_badge: "Sin Premium",
+    debrid_pick_t: "Elegir servicio Debrid", debrid_pick_desc: "TorBox y Real-Debrid están activos con licencia válida. ¿Desde cuál quieres descargar?", debrid_tb_sub: "Mejor para VikingFile, PixelDrain, Buzzheavier y cambio automático de CDN.", debrid_rd_sub: "Desbloqueo instantáneo en 280+ servidores (1Fichier, Rapidgator, Mega, MediaFire).", debrid_rec: "Recomendado", debrid_direct: "Descargar directo (sin debrid)", debrid_lib_t: "Elegir biblioteca",
     help_diag_title: "Actualizaciones y registro en vivo", help_diag_info: "Versión v{version} (build {build}) · {platform} {fw}", help_log_show: "Mostrar registro en vivo", help_log_hide: "Ocultar registro en vivo", help_log_filter: "Filtrar líneas…", help_log_auto: "Auto-actualizar", help_log_copy: "Copiar registro",
     paste_btn: "Pegar", link_ph: "Pega el enlace del juego (.pkg, .rar, .zip, magnet…)", has_pass: "¿Tiene contraseña?", pass_set: "Contraseña lista", adv_options: "Opciones avanzadas", change: "Cambiar",
     preview_pkg_auto: "PKG · Se descargará, instalará y limpiará solo", preview_pkg_manual: "PKG · Listo para instalar tras descargar",
@@ -2092,6 +2122,8 @@ const I18N = {
     arc_auto_extract: "Extraire automatiquement les archives (3s)", arc_auto_extract_hint: "Extrait automatiquement les archives .rar, .7z, .zip et tar (parties incluses) 3 secondes après la fin de la dernière partie.", arc_auto_delete: "Supprimer l'archive après extraction", arc_auto_delete_hint: "Supprime définitivement toutes les parties de l'archive après une extraction réussie. Il n'y a pas de corbeille.", arc_ready_t: "Archive prête à extraire", arc_auto_text: "« {name} » est prêt. Extraction automatique dans {s}s…", arc_auto_del_note: "Les parties de l'archive seront supprimées automatiquement après extraction.", ex_pkg_ready_t: "PKG extrait prêt", ex_pkg_auto_text: "{n} paquet(s) extrait(s) de « {name} ». Installation automatique dans {s}s…", ex_pkg_manual_text: "{n} paquet(s) extrait(s) de « {name} ». Installer maintenant ?",
     space_free_short: "{free} libres", space_low: "Espace faible sur ce disque.", space_not_enough: "Risque de manquer d'espace : {need} requis, {free} libres.",
     tb_lib_btn: "Bibliothèque TorBox", tb_lib_title: "Mes fichiers TorBox", tb_lib_loading: "Chargement de vos fichiers TorBox…", tb_lib_empty: "Aucun fichier trouvé dans votre compte TorBox.", tb_lib_filter: "Filtrer par nom…", tb_lib_web: "Web", tb_lib_torrent: "Torrent", tb_lib_ready: "Prêt", tb_lib_caching: "En cache", tb_lib_dl: "Télécharger sur la PS5", tb_lib_dl_sel: "Télécharger la sélection", tb_lib_added: "{n} fichier(s) envoyé(s) vers Téléchargements.", tb_lib_files: "{n} fichier(s)",
+    rd_use: "Utiliser Real-Debrid pour ce lien", rd_saved: "Real-Debrid connecté.", rd_saved_prem: "Real-Debrid Premium connecté ({user} · {days} jours restants).", rd_saved_free: "Real-Debrid connecté ({user}), mais Premium est inactif ou expiré.", rd_default: "Utiliser Real-Debrid par défaut", rd_remove_key: "Déconnecter", rd_connect: "Connecter avec un code", rd_hint: "Connectez votre compte Real-Debrid pour des liens instantanés (280+ sites), magnet, .torrent et streaming direct 1× de PKG.", rd_auth_hint: "Ouvrez {url} sur votre téléphone ou PC et saisissez ce code (ou scannez le QR) :", rd_auth_open: "Autoriser sur Real-Debrid", rd_auth_wait: "En attente d'approbation… {left}", rd_auth_done: "Real-Debrid connecté.", rd_auth_or: "Ou collez votre jeton d'API privé manuellement :", rd_token_open: "Ouvrir le jeton API Real-Debrid", rd_key: "Jeton API privé", rd_save: "Enregistrer", rd_key_ok: "Jeton Real-Debrid enregistré.", rd_need_key: "Connectez d'abord TorBox ou Real-Debrid pour les liens magnet.", rd_connected_short: "Real-Debrid ✓", rd_lib_btn: "Bibliothèque Real-Debrid", rd_lib_title: "Mes fichiers Real-Debrid", rd_lib_loading: "Chargement de vos fichiers Real-Debrid…", rd_lib_empty: "Aucun fichier trouvé dans votre compte Real-Debrid.", rd_lib_dl: "Télécharger sur la PS5", rd_lib_install: "Installer sur PS5", rd_lib_added: "{n} fichier(s) envoyé(s) vers Téléchargements.", rd_st_adding: "Envoi vers Real-Debrid", rd_st_waiting: "Dans Real-Debrid", rd_st_choose: "Choisir les fichiers", rd_st_failed: "Échec", rd_st_finalizing: "Traitement sur Real-Debrid", rd_magnet: "Lien magnet", rd_no_prem_badge: "Sans Premium",
+    debrid_pick_t: "Choisir le service Debrid", debrid_pick_desc: "TorBox et Real-Debrid sont tous deux actifs avec une licence valide. Lequel utiliser ?", debrid_tb_sub: "Idéal pour VikingFile, PixelDrain, Buzzheavier et bascule CDN.", debrid_rd_sub: "Débridage instantané sur 280+ hébergeurs (1Fichier, Rapidgator, Mega, MediaFire).", debrid_rec: "Recommandé", debrid_direct: "Télécharger en direct (sans debrid)", debrid_lib_t: "Choisir la bibliothèque",
     help_diag_title: "Mises à jour et journal en direct", help_diag_info: "Version v{version} (build {build}) · {platform} {fw}", help_log_show: "Afficher le journal en direct", help_log_hide: "Masquer le journal en direct", help_log_filter: "Filtrer les lignes…", help_log_auto: "Mise à jour auto", help_log_copy: "Copier le journal",
     paste_btn: "Coller", link_ph: "Collez le lien du jeu (.pkg, .rar, .zip, magnet…)", has_pass: "Mot de passe ?", pass_set: "Mot de passe défini", adv_options: "Options avancées", change: "Modifier",
     preview_pkg_auto: "PKG · Téléchargement, installation et nettoyage auto", preview_pkg_manual: "PKG · Prêt à installer après téléchargement",
@@ -2224,6 +2256,8 @@ const I18N = {
     arc_auto_extract: "Geladene Archive automatisch entpacken (3s)", arc_auto_extract_hint: "Entpackt .rar-, .7z-, .zip- und tar-Archive (inkl. geteilter Teile) automatisch 3 Sekunden nach dem letzten Teil.", arc_auto_delete: "Archiv nach dem Entpacken löschen", arc_auto_delete_hint: "Löscht alle Archivteile endgültig, sobald das Entpacken erfolgreich abgeschlossen ist. Es gibt keinen Papierkorb.", arc_ready_t: "Archiv bereit zum Entpacken", arc_auto_text: "„{name}“ ist fertig. Automatisches Entpacken in {s}s…", arc_auto_del_note: "Die Archivteile werden nach dem Entpacken automatisch gelöscht.", ex_pkg_ready_t: "Entpacktes PKG bereit", ex_pkg_auto_text: "{n} Paket(e) aus „{name}“ entpackt. Automatische Installation in {s}s…", ex_pkg_manual_text: "{n} Paket(e) aus „{name}“ entpackt. Jetzt installieren?",
     space_free_short: "{free} frei", space_low: "Wenig freier Speicher auf diesem Laufwerk.", space_not_enough: "Reicht evtl. nicht: {need} benötigt, {free} frei.",
     tb_lib_btn: "TorBox-Bibliothek", tb_lib_title: "Meine TorBox-Dateien", tb_lib_loading: "Lade deine TorBox-Dateien…", tb_lib_empty: "Keine Dateien in deinem TorBox-Konto gefunden.", tb_lib_filter: "Nach Name filtern…", tb_lib_web: "Web", tb_lib_torrent: "Torrent", tb_lib_ready: "Bereit", tb_lib_caching: "Wird geladen", tb_lib_dl: "Auf PS5 laden", tb_lib_dl_sel: "Auswahl laden", tb_lib_added: "{n} Datei(en) an Downloads gesendet.", tb_lib_files: "{n} Datei(en)",
+    rd_use: "Real-Debrid für diesen Link nutzen", rd_saved: "Real-Debrid verbunden.", rd_saved_prem: "Real-Debrid Premium verbunden ({user} · {days} Tage übrig).", rd_saved_free: "Real-Debrid verbunden ({user}), aber Premium ist inaktiv oder abgelaufen.", rd_default: "Real-Debrid standardmäßig nutzen", rd_remove_key: "Trennen", rd_connect: "Mit Code verbinden", rd_hint: "Verbinde dein Real-Debrid-Konto für Sofortlinks (280+ Hoster), Magnet-Links, .torrent-Uploads und direktes 1× PKG-Streaming.", rd_auth_hint: "Öffne {url} am Handy oder PC und gib diesen Code ein (oder scanne den QR-Code):", rd_auth_open: "Bei Real-Debrid autorisieren", rd_auth_wait: "Warte auf Bestätigung… {left}", rd_auth_done: "Real-Debrid verbunden.", rd_auth_or: "Oder füge deinen privaten API-Token manuell ein:", rd_token_open: "Real-Debrid-API-Token öffnen", rd_key: "Privater API-Token", rd_save: "Speichern", rd_key_ok: "Real-Debrid-Token gespeichert.", rd_need_key: "Verbinde zuerst TorBox oder Real-Debrid für Magnet-Links.", rd_connected_short: "Real-Debrid ✓", rd_lib_btn: "Real-Debrid-Bibliothek", rd_lib_title: "Meine Real-Debrid-Dateien", rd_lib_loading: "Lade deine Real-Debrid-Dateien…", rd_lib_empty: "Keine Dateien in deinem Real-Debrid-Konto gefunden.", rd_lib_dl: "Auf PS5 laden", rd_lib_install: "Auf PS5 installieren", rd_lib_added: "{n} Datei(en) an Downloads gesendet.", rd_st_adding: "Sende an Real-Debrid", rd_st_waiting: "In Real-Debrid", rd_st_choose: "Dateien wählen", rd_st_failed: "Fehlgeschlagen", rd_st_finalizing: "Verarbeitung bei Real-Debrid", rd_magnet: "Magnet-Link", rd_no_prem_badge: "Kein Premium",
+    debrid_pick_t: "Debrid-Dienst wählen", debrid_pick_desc: "TorBox und Real-Debrid sind beide mit gültiger Lizenz aktiv. Worüber möchtest du laden?", debrid_tb_sub: "Ideal für VikingFile, PixelDrain, Buzzheavier und CDN-Failover.", debrid_rd_sub: "Sofort-Unrestrict für 280+ Hoster (1Fichier, Rapidgator, Mega, MediaFire).", debrid_rec: "Empfohlen", debrid_direct: "Direkt laden (ohne Debrid)", debrid_lib_t: "Bibliothek wählen",
     help_diag_title: "Updates & Live-Log", help_diag_info: "Version v{version} (Build {build}) · {platform} {fw}", help_log_show: "Live-Log anzeigen", help_log_hide: "Live-Log ausblenden", help_log_filter: "Zeilen filtern…", help_log_auto: "Auto-Aktualisierung", help_log_copy: "Log kopieren",
     paste_btn: "Einfügen", link_ph: "Spiel-Link einfügen (.pkg, .rar, .zip, magnet…)", has_pass: "Passwort?", pass_set: "Passwort gesetzt", adv_options: "Erweiterte Optionen", change: "Ändern",
     preview_pkg_auto: "PKG · Lädt, installiert und bereinigt automatisch", preview_pkg_manual: "PKG · Nach Download bereit zur Installation",
@@ -2356,6 +2390,8 @@ const I18N = {
     arc_auto_extract: "Автораспаковка архивов (3 с)", arc_auto_extract_hint: "Автоматически распаковывает архивы .rar, .7z, .zip и tar (включая многотомные) через 3 секунды после загрузки последней части.", arc_auto_delete: "Удалять архив после распаковки", arc_auto_delete_hint: "Навсегда удаляет все части архива после успешной распаковки. Корзины нет.", arc_ready_t: "Архив готов к распаковке", arc_auto_text: "«{name}» готов. Автоматическая распаковка через {s} с…", arc_auto_del_note: "Части архива будут автоматически удалены после распаковки.", ex_pkg_ready_t: "Распакованный PKG готов", ex_pkg_auto_text: "Извлечено пакетов из «{name}»: {n}. Автоустановка через {s} с…", ex_pkg_manual_text: "Извлечено пакетов из «{name}»: {n}. Установить сейчас?",
     space_free_short: "свободно {free}", space_low: "Мало свободного места на этом диске.", space_not_enough: "Может не хватить: нужно {need}, свободно {free}.",
     tb_lib_btn: "Библиотека TorBox", tb_lib_title: "Мои файлы в TorBox", tb_lib_loading: "Загрузка файлов из TorBox…", tb_lib_empty: "В вашем аккаунте TorBox файлы не найдены.", tb_lib_filter: "Фильтр по имени…", tb_lib_web: "Веб", tb_lib_torrent: "Торрент", tb_lib_ready: "Готово", tb_lib_caching: "Кэширование", tb_lib_dl: "Скачать на PS5", tb_lib_dl_sel: "Скачать выбранные", tb_lib_added: "Отправлено файлов в загрузки: {n}.", tb_lib_files: "файлов: {n}",
+    rd_use: "Использовать Real-Debrid для этой ссылки", rd_saved: "Real-Debrid подключён.", rd_saved_prem: "Real-Debrid Premium подключён ({user} · осталось {days} дн.).", rd_saved_free: "Real-Debrid подключён ({user}), но Premium не активен или истёк.", rd_default: "Использовать Real-Debrid по умолчанию", rd_remove_key: "Отключить", rd_connect: "Подключить по коду", rd_hint: "Подключите Real-Debrid для мгновенных ссылок (280+ сайтов), magnet, .torrent и прямого стриминга PKG (1× места).", rd_auth_hint: "Откройте {url} на телефоне или ПК и введите код (или отсканируйте QR):", rd_auth_open: "Авторизовать в Real-Debrid", rd_auth_wait: "Ожидание подтверждения… {left}", rd_auth_done: "Real-Debrid подключён.", rd_auth_or: "Или вставьте приватный API-токен вручную:", rd_token_open: "Открыть API-токен Real-Debrid", rd_key: "Приватный API-токен", rd_save: "Сохранить", rd_key_ok: "Токен Real-Debrid сохранён.", rd_need_key: "Сначала подключите TorBox или Real-Debrid для magnet-ссылок.", rd_connected_short: "Real-Debrid ✓", rd_lib_btn: "Библиотека Real-Debrid", rd_lib_title: "Мои файлы в Real-Debrid", rd_lib_loading: "Загрузка файлов из Real-Debrid…", rd_lib_empty: "В вашем аккаунте Real-Debrid файлы не найдены.", rd_lib_dl: "Скачать на PS5", rd_lib_install: "Установить на PS5", rd_lib_added: "Отправлено файлов в загрузки: {n}.", rd_st_adding: "Отправка в Real-Debrid", rd_st_waiting: "В Real-Debrid", rd_st_choose: "Выбрать файлы", rd_st_failed: "Ошибка", rd_st_finalizing: "Обработка в Real-Debrid", rd_magnet: "Magnet-ссылка", rd_no_prem_badge: "Нет Premium",
+    debrid_pick_t: "Выберите сервис Debrid", debrid_pick_desc: "TorBox и Real-Debrid активны с действующей лицензией. Через какой сервис скачать?", debrid_tb_sub: "Лучше для VikingFile, PixelDrain, Buzzheavier и автопереключения CDN.", debrid_rd_sub: "Мгновенная разблокировка 280+ хостингов (1Fichier, Rapidgator, Mega, MediaFire).", debrid_rec: "Рекомендуем", debrid_direct: "Скачать напрямую (без debrid)", debrid_lib_t: "Выберите библиотеку",
     help_diag_title: "Обновления и живой журнал", help_diag_info: "Версия v{version} (сборка {build}) · {platform} {fw}", help_log_show: "Показать журнал", help_log_hide: "Скрыть журнал", help_log_filter: "Фильтр строк…", help_log_auto: "Автообновление", help_log_copy: "Копировать журнал",
     paste_btn: "Вставить", link_ph: "Вставьте ссылку на игру (.pkg, .rar, .zip, magnet…)", has_pass: "Есть пароль?", pass_set: "Пароль задан", adv_options: "Доп. параметры", change: "Изменить",
     preview_pkg_auto: "PKG · Скачается, установится и очистится сам", preview_pkg_manual: "PKG · Можно установить после загрузки",
@@ -2488,6 +2524,8 @@ const I18N = {
     arc_auto_extract: "ダウンロード後に書庫を自動展開 (3秒)", arc_auto_extract_hint: "最後のパート完了から3秒後に .rar / .7z / .zip / tar（分割書庫を含む）を自動で展開します。", arc_auto_delete: "展開後に書庫を自動削除", arc_auto_delete_hint: "展開が正常に完了したあと、すべての書庫パートを完全に削除します。ごみ箱はありません。", arc_ready_t: "書庫の展開準備完了", arc_auto_text: "「{name}」の準備ができました。{s}秒後に自動展開します…", arc_auto_del_note: "展開完了後、書庫パートは自動的に削除されます。", ex_pkg_ready_t: "展開された PKG の準備完了", ex_pkg_auto_text: "「{name}」から {n} 個のパッケージを展開しました。{s}秒後に自動インストールします…", ex_pkg_manual_text: "「{name}」から {n} 個のパッケージを展開しました。今すぐインストールしますか？",
     space_free_short: "空き {free}", space_low: "このドライブの空き容量が少なくなっています。", space_not_enough: "容量不足の可能性: 必要 {need}、空き {free}。",
     tb_lib_btn: "TorBox ライブラリ", tb_lib_title: "TorBox のファイル", tb_lib_loading: "TorBox のファイルを読み込み中…", tb_lib_empty: "TorBox アカウントにファイルが見つかりません。", tb_lib_filter: "名前で絞り込み…", tb_lib_web: "Web", tb_lib_torrent: "Torrent", tb_lib_ready: "準備完了", tb_lib_caching: "キャッシュ中", tb_lib_dl: "PS5 にダウンロード", tb_lib_dl_sel: "選択項目をダウンロード", tb_lib_added: "{n} 件のファイルをダウンロードに追加しました。", tb_lib_files: "{n} 個のファイル",
+    rd_use: "このリンクで Real-Debrid を使用", rd_saved: "Real-Debrid 接続済み。", rd_saved_prem: "Real-Debrid Premium 接続済み（{user}・残り {days} 日）。", rd_saved_free: "Real-Debrid 接続済み（{user}）ですが、Premium が無効または期限切れです。", rd_default: "デフォルトで Real-Debrid を使用", rd_remove_key: "切断", rd_connect: "コードで接続", rd_hint: "Real-Debrid を接続すると、280+ サイトの即時リンク変換、magnet、.torrent、PKG ダイレクトストリーミング(1×容量)が使えます。", rd_auth_hint: "スマホか PC で {url} を開き、このコードを入力してください（QR も可）:", rd_auth_open: "Real-Debrid で承認", rd_auth_wait: "承認を待っています… {left}", rd_auth_done: "Real-Debrid に接続しました。", rd_auth_or: "またはプライベート API トークンを手動入力:", rd_token_open: "Real-Debrid API トークンを開く", rd_key: "プライベート API トークン", rd_save: "保存", rd_key_ok: "Real-Debrid トークンを保存しました。", rd_need_key: "magnet リンクには先に TorBox または Real-Debrid を接続してください。", rd_connected_short: "Real-Debrid ✓", rd_lib_btn: "Real-Debrid ライブラリ", rd_lib_title: "Real-Debrid のファイル", rd_lib_loading: "Real-Debrid のファイルを読み込み中…", rd_lib_empty: "Real-Debrid アカウントにファイルが見つかりません。", rd_lib_dl: "PS5 にダウンロード", rd_lib_install: "PS5 にインストール", rd_lib_added: "{n} 件のファイルをダウンロードに追加しました。", rd_st_adding: "Real-Debrid に送信中", rd_st_waiting: "Real-Debrid 内", rd_st_choose: "ファイルを選択", rd_st_failed: "失敗", rd_st_finalizing: "Real-Debrid で処理中", rd_magnet: "Magnet リンク", rd_no_prem_badge: "Premium なし",
+    debrid_pick_t: "Debrid サービスを選択", debrid_pick_desc: "TorBox と Real-Debrid の両方が有効なライセンスで接続されています。どちらを使いますか？", debrid_tb_sub: "VikingFile・PixelDrain・Buzzheavier や CDN フェイルオーバーに最適。", debrid_rd_sub: "280+ ホスト（1Fichier・Rapidgator・Mega・MediaFire）を即時変換。", debrid_rec: "おすすめ", debrid_direct: "直接ダウンロード（debrid なし）", debrid_lib_t: "ライブラリを選択",
     help_diag_title: "更新とライブログ", help_diag_info: "バージョン v{version} (build {build}) · {platform} {fw}", help_log_show: "ライブログを表示", help_log_hide: "ライブログを隠す", help_log_filter: "行を絞り込み…", help_log_auto: "自動更新", help_log_copy: "ログをコピー",
     paste_btn: "貼り付け", link_ph: "ゲームリンクを貼り付け (.pkg, .rar, .zip, magnet…)", has_pass: "パスワードあり?", pass_set: "パスワード設定済み", adv_options: "詳細オプション", change: "変更",
     preview_pkg_auto: "PKG · ダウンロード・インストール・削除を自動実行", preview_pkg_manual: "PKG · ダウンロード後にインストール可能",
@@ -2558,7 +2596,7 @@ function applyLang() {
   if ($("quick-settings")) { $("quick-settings").title = t("quick_settings"); $("quick-settings").setAttribute("aria-label", t("quick_settings")); }
   renderDownloads(); renderHistory(); renderExtractions(); renderFaq(); renderFs(); renderPkg(); renderCatch(); renderSaved(); settingsShown = ""; renderSettings();
   renderDlSpace(); renderPassBox(); renderDlSummary(); renderLinkPreview(); renderHelpDiag();
-  tbKeyShown = tbListShown = ""; renderTorbox(); renderTorboxStatus();
+  tbKeyShown = tbListShown = ""; rdKeyShown = rdListShown = ""; renderTorbox(); renderRealDebrid(); renderTorboxStatus();
 }
 
 function fmtBytes(n) {
@@ -2930,14 +2968,20 @@ $("saved-add").onclick = async function () {
  * for something else by now. Picking here leaves that one as it is. */
 async function downloadSaved(x) {
   const magnet = /^magnet:/i.test(x.url);
-  if (magnet && state && state.settings && !state.settings.torbox) { savedMsg(t("tb_need_key"), true); return; }
+  const di = debridInfo();
+  if (magnet && !di.anyConn) { savedMsg(t("rd_need_key"), true); return; }
   let name = x.note.trim().split("\n")[0] || hostOfLink(x.url);
   if (name.length > 60) name = name.slice(0, 57) + "…";
   const to = await pickFolder(dlFolder, { title: t("saved_pick_t", { name: name }), dest: { label: t("dl_dest") }, yes: t("download") });
   if (!to) return;
+  let prov = "direct";
+  if (magnet || di.tbDef || di.rdDef) {
+    prov = await chooseDebridProvider(x.url, false, magnet);
+    if (!prov) return;
+  }
   try {
-    if (magnet || (state && state.settings && state.settings.torbox && state.settings.torbox_default))
-      await api("POST", "/api/torbox", { link: x.url, dir: to, connections: parseInt($("conns").value, 10) });
+    if (prov === "tb") await api("POST", "/api/torbox", { link: x.url, dir: to, connections: parseInt($("conns").value, 10) });
+    else if (prov === "rd") await api("POST", "/api/realdebrid", { link: x.url, dir: to, connections: parseInt($("conns").value, 10) });
     else await api("POST", "/api/downloads", { url: x.url, dir: to, connections: parseInt($("conns").value, 10) });
     await api("POST", "/api/saved/" + x.id + "/done");
     savedMsg(t("saved_sent", { folder: placeText(to) }), false);
@@ -3214,6 +3258,13 @@ $("quick-settings").onclick = function () {
     tbRow.appendChild(tbChk); tbRow.appendChild(el("span", "", t("tb_default")));
     wrap.appendChild(tbRow);
   }
+  if (s.realdebrid) {
+    const rdRow = el("label", "check"), rdChk = el("input");
+    rdChk.type = "checkbox"; rdChk.checked = !!s.realdebrid_default;
+    rdChk.onchange = function () { act(function () { return api("POST", "/api/realdebrid/default", { on: rdChk.checked }); }); };
+    rdRow.appendChild(rdChk); rdRow.appendChild(el("span", "", t("rd_default")));
+    wrap.appendChild(rdRow);
+  }
   const simpRow = el("label", "check"), simpChk = el("input");
   simpChk.type = "checkbox"; simpChk.checked = simpleMode;
   simpChk.onchange = function () { setSimpleMode(simpChk.checked); };
@@ -3284,7 +3335,7 @@ async function poll() {
     lastStreamActive = streamOn;
     if (!roots.length || dlEnded || exEnded || streamEnded || Date.now() - rootsLoadedAt > 15000) loadRoots().then(renderDlSpace);
     renderPhone();
-    renderStream(); renderDownloads(); renderJob(); renderExNow(); renderRestHint(); renderSettings(); renderCatch(); renderTorbox(); renderUseTb(); renderUpdate(); renderSupportAsk(); renderHelpDiag();
+    renderStream(); renderDownloads(); renderJob(); renderExNow(); renderRestHint(); renderSettings(); renderCatch(); renderTorbox(); renderRealDebrid(); renderUseTb(); renderUpdate(); renderSupportAsk(); renderHelpDiag();
     if (tab === "dl" || dlEnded || streamEnded || autoInst || arcAuto) loadHistory();
     if (tab === "dl" || exEnded || autoInst || arcAuto) loadExtractions();
     if (tab === "pkg") loadPkg();
@@ -3487,7 +3538,11 @@ function renderDlSummary() {
   }
   box.appendChild(dirPill);
   const s = state && state.settings;
-  if (s && s.torbox && !$("use-tb-row").hidden && $("use-tb").checked) box.appendChild(el("span", "sum-pill tb", "⚡ TorBox"));
+  const tbOn = !!(s && s.torbox && !$("use-tb-row").hidden && $("use-tb").checked);
+  const rdOn = !!(s && s.realdebrid && $("use-rd-row") && !$("use-rd-row").hidden && $("use-rd").checked);
+  if (tbOn && rdOn) box.appendChild(el("span", "sum-pill tb", "⚡ TorBox / 💎 RD"));
+  else if (tbOn) box.appendChild(el("span", "sum-pill tb", "⚡ TorBox"));
+  else if (rdOn) box.appendChild(el("span", "sum-pill rd", "💎 Real-Debrid"));
   const cv = parseInt($("conns").value, 10);
   box.appendChild(el("span", "sum-pill", cv ? cv + " " + t("conns").toLowerCase() : "Auto"));
   if ($("tb-pass") && $("tb-pass").value.trim()) box.appendChild(el("span", "sum-pill pw", "🔒 " + t("pass_set")));
@@ -3502,6 +3557,68 @@ function renderStepper(activeIdx) {
   return bar;
 }
 const NO_TB_HOST = /:\/\/(?:www\.)?(?:filekeeper\.net|mocha\.my)(?:\/|$|\?)/i;
+const TB_ONLY_HOST = /(vikingfile\.com|vik1ngf1le\.|vik1ngfile\.|vikingf1le\.|pixeldrain\.|buzzheavier\.|bzzhr\.)/i;
+const RD_STRONG_HOST = /(1fichier\.com|rapidgator\.|mega\.nz|mega\.co\.nz|mediafire\.com|ddownload\.com|katfile\.|nitroflare\.com|turbobit\.|send\.cm)/i;
+function debridInfo() {
+  const s = state && state.settings;
+  const hasTb = !!(s && s.torbox), tbLic = !!(hasTb && s.torbox_licensed), tbDef = !!(hasTb && s.torbox_default);
+  const hasRd = !!(s && s.realdebrid), rdLic = !!(hasRd && s.realdebrid_licensed), rdDef = !!(hasRd && s.realdebrid_default);
+  return {
+    hasTb: hasTb, tbLic: tbLic, tbDef: tbDef,
+    hasRd: hasRd, rdLic: rdLic, rdDef: rdDef,
+    anyConn: hasTb || hasRd,
+    bothLicensed: tbLic && rdLic
+  };
+}
+async function pickDebridModal(sampleUrl, isTorrentFile, allowDirect) {
+  let choice = null;
+  const wrap = el("div");
+  wrap.appendChild(el("p", "hint", t("debrid_pick_desc")));
+  const rec = !isTorrentFile && sampleUrl ? (TB_ONLY_HOST.test(sampleUrl) ? "tb" : RD_STRONG_HOST.test(sampleUrl) ? "rd" : "") : "";
+  const grid = el("div", "debrid-pick");
+  function mkCard(key, icon, title, sub) {
+    const b = el("button", "dp-card" + (rec === key ? " rec" : "")); b.type = "button";
+    const head = el("b", "", icon + " " + title);
+    if (rec === key) head.appendChild(el("span", "dp-rec", t("debrid_rec")));
+    b.appendChild(head);
+    b.appendChild(el("small", "", sub));
+    b.onclick = function () { choice = key; if (modalDone) modalDone(true); };
+    return b;
+  }
+  grid.appendChild(mkCard("tb", "⚡", "TorBox", t("debrid_tb_sub")));
+  grid.appendChild(mkCard("rd", "💎", "Real-Debrid", t("debrid_rd_sub")));
+  wrap.appendChild(grid);
+  if (allowDirect) {
+    const acts = el("div", "actions");
+    acts.style.marginTop = "12px";
+    acts.appendChild(actionBtn(t("debrid_direct"), function () { choice = "direct"; if (modalDone) modalDone(true); }));
+    wrap.appendChild(acts);
+  }
+  await modal({ title: t("debrid_pick_t"), node: wrap, yes: null, no: t("cancel") });
+  return choice;
+}
+async function chooseDebridProvider(url, isTorrentFile, mustDebrid) {
+  const di = debridInfo();
+  if (di.bothLicensed) {
+    const wantTb = isTorrentFile || mustDebrid || (!$("use-tb-row").hidden && $("use-tb").checked);
+    const wantRd = isTorrentFile || mustDebrid || ($("use-rd-row") && !$("use-rd-row").hidden && $("use-rd").checked);
+    if (wantTb || wantRd) return await pickDebridModal(url, isTorrentFile, !isTorrentFile && !mustDebrid);
+    return "direct";
+  }
+  if (isTorrentFile || mustDebrid) {
+    if (di.tbLic) return "tb";
+    if (di.rdLic) return "rd";
+    if (di.hasTb) return "tb";
+    if (di.hasRd) return "rd";
+    return null;
+  }
+  const wantTb = !$("use-tb-row").hidden && $("use-tb").checked;
+  const wantRd = $("use-rd-row") && !$("use-rd-row").hidden && $("use-rd").checked;
+  if (wantRd && di.hasRd && !wantTb) return "rd";
+  if (wantTb && di.hasTb && !wantRd) return "tb";
+  if (wantRd && wantTb) return di.rdLic && !di.tbLic ? "rd" : "tb";
+  return "direct";
+}
 function renderLinkPreview() {
   const box = $("link-preview"); if (!box) return;
   const raw = ($("url") ? $("url").value : "").trim();
@@ -3575,19 +3692,22 @@ function bytesToBase64(u8) {
 async function uploadTorrentFile(file) {
   if (!file) return;
   if (!dlFolder) { addMsg(t("need_folder"), true); return; }
-  if (!state || !state.settings || !state.settings.torbox) {
-    addMsg(t("tb_need_key"), true);
+  const di = debridInfo();
+  if (!di.anyConn) {
+    addMsg(t("rd_need_key"), true);
     if ($("tb-card")) { $("tb-card").open = true; scrollToEl($("tb-card")); }
     return;
   }
   if (!(file.size > 20 && file.size <= 1536 * 1024)) { addMsg(t("tb_torrent_bad"), true); return; }
+  const prov = await chooseDebridProvider("", true, true);
+  if (!prov) return;
   try {
     const ab = await file.arrayBuffer();
     const u8 = new Uint8Array(ab);
     if (u8[0] !== 0x64) { addMsg(t("tb_torrent_bad"), true); return; }
     addMsg(t("tb_torrent_sending", { name: file.name || "upload.torrent" }), false);
     if ($("chip-torrent")) $("chip-torrent").disabled = true;
-    await api("POST", "/api/torbox/torrent", {
+    await api("POST", prov === "rd" ? "/api/realdebrid/torrent" : "/api/torbox/torrent", {
       name: file.name || "upload.torrent",
       dir: dlFolder,
       connections: parseInt($("conns").value, 10),
@@ -3721,14 +3841,30 @@ $("multi-load").onclick = function () {
   items.forEach(function (it) { addMultiRow(it.url, it.password); });
   $("multi-paste").value = "";
 };
-async function enqueueOneLink(url, pw, connsVal) {
-  const magnet = /^magnet:/i.test(url), viaTb = magnet || (!$("use-tb-row").hidden && $("use-tb").checked);
-  if (magnet && state && state.settings && !state.settings.torbox) throw new Error(t("tb_need_key"));
+async function enqueueOneLink(url, pw, connsVal, provOverride) {
+  const magnet = /^magnet:/i.test(url), di = debridInfo();
+  if (magnet && !di.anyConn) throw new Error(t("rd_need_key"));
   if (pw) rememberPassword(url, pw);
-  if (viaTb) {
+  let prov = provOverride || null;
+  if (!prov) {
+    if (magnet) prov = di.tbLic ? "tb" : di.rdLic ? "rd" : di.hasTb ? "tb" : "rd";
+    else {
+      const wantTb = !$("use-tb-row").hidden && $("use-tb").checked;
+      const wantRd = $("use-rd-row") && !$("use-rd-row").hidden && $("use-rd").checked;
+      if (wantRd && !wantTb) prov = "rd";
+      else if (wantTb && !wantRd) prov = "tb";
+      else if (wantRd && wantTb) prov = di.rdLic && !di.tbLic ? "rd" : "tb";
+      else prov = "direct";
+    }
+  }
+  if (prov === "tb") {
     const tbBody = { link: url, dir: dlFolder, connections: connsVal };
     if (!magnet && pw) tbBody.password = pw;
     await api("POST", "/api/torbox", tbBody);
+  } else if (prov === "rd") {
+    const rdBody = { link: url, dir: dlFolder, connections: connsVal };
+    if (!magnet && pw) rdBody.password = pw;
+    await api("POST", "/api/realdebrid", rdBody);
   } else {
     const parsed = readLink(url);
     const hasHdrs = !!(parsed.cookie || parsed.auth || parsed.referer || parsed.agent);
@@ -3756,10 +3892,13 @@ $("start").onclick = async function () {
     });
     pasted.forEach(function (it) { if (it.url) items.push({ url: it.url, password: it.password || sharedPw }); });
     if (!items.length) { addMsg(t("multi_empty"), true); return; }
+    const hasMag = items.some(function (it) { return /^magnet:/i.test(it.url); });
+    const prov = await chooseDebridProvider(items[0].url, false, hasMag);
+    if (!prov) return;
     $("start").disabled = true;
     let ok = 0; const failed = [];
     for (let i = 0; i < items.length; i++) {
-      try { await enqueueOneLink(items[i].url, items[i].password, connsVal); ok++; }
+      try { await enqueueOneLink(items[i].url, items[i].password, connsVal, prov); ok++; }
       catch (e) { failed.push(items[i]); }
     }
     $("multi-paste").value = "";
@@ -3783,11 +3922,14 @@ $("start").onclick = async function () {
   if (!/^curl(\.exe)?\s/i.test(url)) {
     const quickMulti = parseMultiLines(url);
     if (quickMulti.length > 1) {
+      const hasMag = quickMulti.some(function (it) { return /^magnet:/i.test(it.url); });
+      const prov = await chooseDebridProvider(quickMulti[0].url, false, hasMag);
+      if (!prov) return;
       const sharedPw = $("tb-pass") ? $("tb-pass").value.trim() : "";
       $("start").disabled = true;
       let ok = 0; const failed = [];
       for (let i = 0; i < quickMulti.length; i++) {
-        try { await enqueueOneLink(quickMulti[i].url, quickMulti[i].password || sharedPw, connsVal); ok++; }
+        try { await enqueueOneLink(quickMulti[i].url, quickMulti[i].password || sharedPw, connsVal, prov); ok++; }
         catch (e) { failed.push(quickMulti[i]); }
       }
       if (!failed.length) {
@@ -3804,23 +3946,28 @@ $("start").onclick = async function () {
         $("url").value = ""; autoSizeUrl();
         addMsg(t("multi_partial", { ok: ok, fail: failed.length }), true);
       }
-      tbUseOverride = null; renderUseTb(); renderLinkPreview(); renderDlSummary();
+      tbUseOverride = null; rdUseOverride = null; renderUseTb(); renderLinkPreview(); renderDlSummary();
       $("start").disabled = false;
       await poll();
       if (ok > 0) focusDownloads();
       return;
     }
   }
-  const magnet = /^magnet:/i.test(url);
-  if (magnet && state && state.settings && !state.settings.torbox) { addMsg(t("tb_need_key"), true); $("tb-card").open = true; return; }
+  const magnet = /^magnet:/i.test(url), isCurl = /^curl(\.exe)?\s/i.test(url);
+  if (magnet && !debridInfo().anyConn) { addMsg(t("rd_need_key"), true); $("tb-card").open = true; return; }
+  let prov = "direct";
+  if (!isCurl) {
+    prov = await chooseDebridProvider(url, false, magnet);
+    if (!prov) return;
+  }
   $("start").disabled = true;
   try {
     const pw = !magnet && $("tb-pass") ? $("tb-pass").value.trim() : "";
-    await enqueueOneLink(url, pw, connsVal);
+    await enqueueOneLink(url, pw, connsVal, prov);
     $("url").value = ""; autoSizeUrl();
     if ($("tb-pass")) $("tb-pass").value = "";
     passBoxOpen = false; renderPassBox();
-    tbUseOverride = null; renderUseTb(); renderLinkPreview(); renderDlSummary();
+    tbUseOverride = null; rdUseOverride = null; renderUseTb(); renderLinkPreview(); renderDlSummary();
     addMsg(t("added"), false);
     setTimeout(function () { addMsg(""); }, 3000);
     await poll();
@@ -3828,21 +3975,31 @@ $("start").onclick = async function () {
   } catch (e) { addMsg(e.message, true); }
   $("start").disabled = false;
 };
-/* A magnet link only goes through TorBox; other links follow the user's override or TorBox default */
-let tbUseOverride = null;
+/* A magnet link routes via active Debrid; other links follow user overrides or defaults */
+let tbUseOverride = null, rdUseOverride = null;
 $("use-tb").onchange = function () { tbUseOverride = $("use-tb").checked; renderUseTb(); };
+if ($("use-rd")) $("use-rd").onchange = function () { rdUseOverride = $("use-rd").checked; renderUseTb(); };
 function renderUseTb() {
-  const s = state && state.settings, has = !!(s && s.torbox), url = $("url").value.trim();
+  const s = state && state.settings, has = !!(s && s.torbox), hasRd = !!(s && s.realdebrid), url = $("url").value.trim();
   const magnet = linkMode === "single" && /^magnet:/i.test(url), isCurl = linkMode === "single" && /^curl(\.exe)?\s/i.test(url);
   $("use-tb-row").hidden = !has;
   $("use-tb").disabled = magnet || isCurl;
-  if (magnet) $("use-tb").checked = true;
+  if (magnet) $("use-tb").checked = has;
   else if (isCurl) $("use-tb").checked = false;
   else if (NO_TB_HOST.test(url)) $("use-tb").checked = tbUseOverride === true;
   else $("use-tb").checked = tbUseOverride !== null ? tbUseOverride : !!(s && s.torbox_default);
+  if ($("use-rd-row")) {
+    $("use-rd-row").hidden = !hasRd;
+    $("use-rd").disabled = magnet || isCurl;
+    if (magnet) $("use-rd").checked = hasRd;
+    else if (isCurl) $("use-rd").checked = false;
+    else $("use-rd").checked = rdUseOverride !== null ? rdUseOverride : !!(s && s.realdebrid_default);
+  }
   if ($("tb-lib-top")) $("tb-lib-top").hidden = !has;
-  if ($("tb-quick")) $("tb-quick").hidden = has || TV;
+  if ($("rd-lib-top")) $("rd-lib-top").hidden = !hasRd;
+  if ($("tb-quick")) $("tb-quick").hidden = (has || hasRd) || TV;
   if ($("tb-card-lbl")) $("tb-card-lbl").textContent = has ? t("tb_connected_short") : "TorBox";
+  if ($("rd-card-lbl")) $("rd-card-lbl").textContent = hasRd ? t("rd_connected_short") : "Real-Debrid";
   renderPassBox();
   renderDlSummary();
   renderTorboxStatus();
@@ -4114,27 +4271,61 @@ function torboxStatusState() {
   const jobs = (state && state.torbox) || [];
   if (jobs.some(function (j) { return j.state === "failed"; }) || (auth && auth.state === "failed")) return "bad";
   if ((auth && auth.state === "waiting") || jobs.some(function (j) { return j.state === "choose" || (j.state === "waiting" && j.error); })) return "warn";
-  return has ? "ok" : "off";
+  return has ? (s.torbox_licensed === false ? "warn" : "ok") : "off";
+}
+function rdStatusState() {
+  const s = state && state.settings, has = !!(s && s.realdebrid), auth = state && state.rd_auth;
+  const jobs = (state && state.realdebrid) || [];
+  if (jobs.some(function (j) { return j.state === "failed"; }) || (auth && auth.state === "failed")) return "bad";
+  if ((auth && auth.state === "waiting") || jobs.some(function (j) { return j.state === "choose" || (j.state === "waiting" && j.error); })) return "warn";
+  return has ? (s.realdebrid_licensed ? "ok" : "warn") : "off";
 }
 function renderTorboxStatus() {
-  const st = torboxStatusState(), label = t("tb_dot_" + st);
+  const tbSt = torboxStatusState(), rdSt = rdStatusState();
+  const rank = { bad: 3, warn: 2, ok: 1, off: 0 };
+  const combined = rank[rdSt] > rank[tbSt] ? rdSt : tbSt;
   const btn = $("tb-status-btn");
   if (btn) {
-    btn.className = "tb-dot-btn " + st;
-    btn.title = label;
-    btn.setAttribute("aria-label", label);
+    btn.className = "tb-dot-btn " + combined;
+    btn.title = combined === "off" ? "Debrid" : t("tb_dot_" + combined);
+    btn.setAttribute("aria-label", btn.title);
   }
   const sum = $("tb-card-sum");
-  if (sum) sum.className = st;
+  if (sum) sum.className = tbSt;
+  const rsum = $("rd-card-sum");
+  if (rsum) rsum.className = rdSt;
+}
+async function openDebridLibraryMenu() {
+  const wrap = el("div"), grid = el("div", "debrid-pick");
+  let pick = null;
+  function mk(key, icon, title, sub) {
+    const b = el("button", "dp-card"); b.type = "button";
+    b.appendChild(el("b", "", icon + " " + title));
+    b.appendChild(el("small", "", sub));
+    b.onclick = function () { pick = key; if (modalDone) modalDone(true); };
+    return b;
+  }
+  grid.appendChild(mk("tb", "⚡", t("tb_lib_btn"), t("debrid_tb_sub")));
+  grid.appendChild(mk("rd", "💎", t("rd_lib_btn"), t("debrid_rd_sub")));
+  wrap.appendChild(grid);
+  await modal({ title: t("debrid_lib_t"), node: wrap, yes: null, no: t("support_close") });
+  if (pick === "tb") openTorboxLibrary();
+  else if (pick === "rd") openRdLibrary();
 }
 $("tb-status-btn").onclick = function () {
-  const has = !!(state && state.settings && state.settings.torbox);
-  const jobs = (state && state.torbox) || [];
-  const hasFailed = jobs.some(function (j) { return j.state === "failed"; });
-  if (has && !hasFailed) { openTorboxLibrary(); return; }
+  const s = state && state.settings;
+  const hasTb = !!(s && s.torbox), hasRd = !!(s && s.realdebrid);
+  const tbJobs = (state && state.torbox) || [], rdJobs = (state && state.realdebrid) || [];
+  const hasFailed = tbJobs.some(function (j) { return j.state === "failed"; }) || rdJobs.some(function (j) { return j.state === "failed"; });
+  if ((hasTb || hasRd) && !hasFailed) {
+    if (hasTb && hasRd) openDebridLibraryMenu();
+    else if (hasTb) openTorboxLibrary();
+    else openRdLibrary();
+    return;
+  }
   showTab("dl");
   if (TV && !byHand) { byHand = true; renderPhone(); }
-  if (hasFailed) scrollToEl($("tb-list"));
+  if (hasFailed) scrollToEl($("dl-card"));
   else { $("tb-card").open = true; scrollToEl($("tb-card")); }
 };
 function renderTorbox() {
@@ -4365,6 +4556,219 @@ async function openTorboxLibrary() {
   rf.onclick = load;
   load();
   await modal({ title: t("tb_lib_title"), node: wrap, yes: t("support_close"), no: null, wide: true });
+}
+
+/* ---------- Real-Debrid ---------- */
+let rdKeyShown = "", rdListShown = "";
+const rdUnticked = {};
+function renderRealDebrid() {
+  renderTorboxStatus();
+  if (!state || !state.settings) return;
+  const s = state.settings;
+  const has = !!s.realdebrid, def = !!s.realdebrid_default, lic = !!s.realdebrid_licensed;
+  const days = s.realdebrid_days || 0, user = s.realdebrid_user || "";
+  const auth = state.rd_auth || null;
+  const nowKey = lang + "|" + has + "|" + def + "|" + lic + "|" + days + "|" + user + "|" + (auth ? auth.state + "|" + auth.code + "|" + auth.error : "");
+  if (nowKey !== rdKeyShown) {
+    rdKeyShown = nowKey;
+    const box = $("rd-key"); if (!box) return;
+    box.innerHTML = "";
+    if (has) {
+      if (auth && auth.state === "done") box.appendChild(el("p", "msg ok", t("rd_auth_done")));
+      else if (lic) box.appendChild(el("p", "msg ok", user ? t("rd_saved_prem", { user: user, days: days }) : t("rd_saved")));
+      else box.appendChild(el("p", "msg bad", t("rd_saved_free", { user: user || "—" })));
+      const row = el("label", "check"), chk = el("input");
+      chk.type = "checkbox"; chk.checked = def;
+      chk.onchange = function () { act(function () { return api("POST", "/api/realdebrid/default", { on: chk.checked }); }); };
+      row.appendChild(chk); row.appendChild(el("span", "", t("rd_default")));
+      box.appendChild(row);
+      const a = el("div", "actions");
+      a.appendChild(actionBtn(t("rd_lib_btn"), openRdLibrary, "primary"));
+      a.appendChild(actionBtn(t("rd_remove_key"), function () { act(function () { return api("POST", "/api/realdebrid/key", { key: "" }); }); }));
+      box.appendChild(a);
+    } else if (auth && auth.state === "waiting") {
+      const wrap = el("div", "tb-auth");
+      const friendly = (auth.friendly || "https://real-debrid.com/device").replace(/^https?:\/\//, "");
+      wrap.appendChild(el("p", "hint", t("rd_auth_hint", { url: friendly })));
+      wrap.appendChild(el("div", "tb-code", auth.code));
+      const qr = el("div", "tb-qr");
+      qr.innerHTML = qrSvg(auth.url || auth.friendly || "https://real-debrid.com/device") || qrSvg(auth.friendly || "https://real-debrid.com/device");
+      wrap.appendChild(qr);
+      const left = el("p", "hint", t("rd_auth_wait", { left: fmtTime(auth.left) })); left.id = "rd-auth-left";
+      wrap.appendChild(left);
+      const a = el("div", "actions");
+      if (!TV && /^https:\/\//i.test(auth.url || "")) {
+        const link = el("a", "btn primary small", t("rd_auth_open"));
+        link.href = auth.url; link.target = "_blank"; link.rel = "noopener";
+        a.appendChild(link);
+      }
+      a.appendChild(actionBtn(t("cancel"), function () { act(function () { return api("POST", "/api/realdebrid/auth/cancel"); }); }));
+      wrap.appendChild(a);
+      box.appendChild(wrap);
+    } else {
+      box.appendChild(el("p", "hint", t("rd_hint")));
+      const msg = el("p", "msg"); msg.hidden = true;
+      const startRow = el("div", "actions");
+      startRow.appendChild(actionBtn(t("rd_connect"), async function () {
+        this.disabled = true; msg.hidden = true;
+        try { await api("POST", "/api/realdebrid/auth/start"); }
+        catch (e) { msg.className = "msg bad"; msg.textContent = errText(e.message); msg.hidden = false; }
+        this.disabled = false; poll();
+      }, "primary"));
+      box.appendChild(startRow);
+      if (auth && auth.state === "failed" && auth.error) errBox(box, auth.error);
+      const manual = el("div", "tb-or");
+      manual.appendChild(el("p", "hint", t("rd_auth_or")));
+      if (!TV) {
+        const settingsLink = el("div", "actions");
+        const sa = el("a", "btn small", t("rd_token_open"));
+        sa.href = "https://real-debrid.com/apitoken"; sa.target = "_blank"; sa.rel = "noopener";
+        settingsLink.appendChild(sa); manual.appendChild(settingsLink);
+      }
+      const input = el("input"); input.type = "password"; input.autocomplete = "off"; input.placeholder = t("rd_key"); input.setAttribute("aria-label", t("rd_key"));
+      manual.appendChild(input);
+      const a = el("div", "actions");
+      a.appendChild(actionBtn(t("rd_save"), async function () {
+        const key = input.value.trim(); if (!key) return;
+        this.disabled = true;
+        try { await api("POST", "/api/realdebrid/key", { key: key }); msg.className = "msg ok"; msg.textContent = t("rd_key_ok"); }
+        catch (e) { msg.className = "msg bad"; msg.textContent = errText(e.message); }
+        msg.hidden = false; this.disabled = false; poll();
+      }));
+      manual.appendChild(a);
+      box.appendChild(manual);
+      box.appendChild(msg);
+    }
+  } else if (auth && auth.state === "waiting") {
+    const leftEl = $("rd-auth-left");
+    if (leftEl) leftEl.textContent = t("rd_auth_wait", { left: fmtTime(auth.left) });
+  }
+  const strmPref = !!(state.settings && state.settings.pkg_stream_install);
+  const jobs = state.realdebrid || [], nowList = lang + "|" + strmPref + "|" + JSON.stringify(jobs);
+  if (nowList === rdListShown) return;
+  rdListShown = nowList;
+  const list = $("rd-list"); if (!list) return;
+  list.innerHTML = "";
+  const badge = { adding: "queued", waiting: "running", choose: "paused", failed: "failed" };
+  jobs.forEach(function (j) {
+    const box = el("div", "dl"), id = j.id;
+    const isPkgStream = strmPref && PKG.test(j.name || "");
+    const title = el("div", "name", j.name || t("rd_magnet"));
+    const stKey = j.state === "waiting" && j.finalizing ? "rd_st_finalizing" : "rd_st_" + j.state;
+    title.appendChild(el("span", "badge " + (j.finalizing && j.state === "waiting" ? "paused" : badge[j.state]), t(stKey)));
+    box.appendChild(title);
+    if (j.state === "adding" || j.state === "waiting") {
+      const bar = el("div", "stepper");
+      const labels = isPkgStream ? ["Real-Debrid", t("strm_streaming"), t("strm_done")] : ["Real-Debrid", t("step_dl"), t("step_inst"), t("step_done")];
+      labels.forEach(function (lbl, idx) {
+        bar.appendChild(el("span", idx === 0 ? "step-pill active" : "step-pill", (idx + 1) + ". " + lbl));
+      });
+      box.appendChild(bar);
+    }
+    if (j.state === "waiting") {
+      const pct = Math.min(100, (j.progress || 0) * 100);
+      const b = el("div", "bar running"), fill = document.createElement("div");
+      fill.style.width = pct.toFixed(1) + "%"; b.appendChild(fill); box.appendChild(b);
+      const stats = el("div", "stats");
+      stats.appendChild(stat(t("tb_in"), pct.toFixed(1) + "%" + (j.size > 0 ? " · " + fmtBytes(j.size) : "")));
+      if (j.speed > 0) stats.appendChild(stat(t("speed"), fmtSpeed(j.speed)));
+      box.appendChild(stats);
+    }
+    if (j.error) errBox(box, j.error);
+    if (j.state === "choose") {
+      (j.files || []).forEach(function (f) {
+        const k = id + ":" + f.id, row = el("label", "check"), c = el("input");
+        c.type = "checkbox"; c.checked = !rdUnticked[k];
+        c.onchange = function () { rdUnticked[k] = !c.checked; };
+        row.appendChild(c); row.appendChild(el("span", "", f.name + (f.size > 0 ? " · " + fmtBytes(f.size) : "")));
+        box.appendChild(row);
+      });
+    }
+    const a = el("div", "actions");
+    if (j.state === "choose") {
+      a.appendChild(actionBtn(t("tb_choose"), function () {
+        const ids = (j.files || []).filter(function (f) { return !rdUnticked[id + ":" + f.id]; }).map(function (f) { return f.id; });
+        if (!ids.length) { addMsg(t("tb_none"), true); return; }
+        act(function () { return api("POST", "/api/realdebrid/pick", { id: id, files: ids }); });
+      }, "primary"));
+    }
+    if (j.state === "failed" && j.need_password) {
+      a.appendChild(actionBtn(t("tb_pass_retry"), async function () {
+        const pw = await promptModal(t("tb_pass_retry"), t("tb_pass_ph"), "");
+        if (pw !== null && pw.length) act(function () { return api("POST", "/api/realdebrid/" + id + "/password", { password: pw }); });
+      }, "primary"));
+    }
+    if (j.state === "failed" && j.can_direct) {
+      a.appendChild(actionBtn(t("tb_direct_btn"), function () {
+        act(function () { return api("POST", "/api/realdebrid/" + id + "/direct"); });
+      }, j.need_password ? "" : "primary"));
+    }
+    a.appendChild(actionBtn(t("tb_remove"), function () { act(function () { return api("DELETE", "/api/realdebrid/" + id); }); }));
+    box.appendChild(a);
+    list.appendChild(box);
+  });
+}
+if ($("rd-lib-top")) $("rd-lib-top").onclick = openRdLibrary;
+async function openRdLibrary() {
+  const wrap = el("div"), bar = el("div", "tb-lib-bar"), q = el("input"), rf = el("button", "btn small", t("refresh"));
+  q.type = "text"; q.placeholder = t("tb_lib_filter"); q.setAttribute("aria-label", t("tb_lib_filter"));
+  rf.type = "button";
+  bar.appendChild(q); bar.appendChild(rf);
+  const dest = placeNode("dest", dlFolder, t("dl_dest"));
+  const freeNow = freeBytesFor(dlFolder);
+  if (freeNow >= 0) dest.appendChild(el("small", "", t("space_free_short", { free: fmtBytes(freeNow) })));
+  const msg = el("p", "msg"); msg.hidden = true;
+  const list = el("div", "tb-lib-list");
+  wrap.appendChild(dest); wrap.appendChild(bar); wrap.appendChild(msg); wrap.appendChild(list);
+  let items = [];
+  function draw() {
+    list.innerHTML = "";
+    const term = q.value.trim().toLowerCase();
+    const shown = items.filter(function (it) { return !term || (it.name || "").toLowerCase().indexOf(term) >= 0; });
+    if (!shown.length) { list.appendChild(el("p", "empty", t("rd_lib_empty"))); return; }
+    shown.forEach(function (it) {
+      const card = el("div", "tb-lib-item");
+      const head = el("div", "name", it.name);
+      head.appendChild(el("span", "badge", t(it.kind === "download" ? "tb_lib_web" : "tb_lib_torrent")));
+      head.appendChild(el("span", "badge " + (it.ready ? "done" : "running"), t(it.ready ? "tb_lib_ready" : "tb_lib_caching")));
+      card.appendChild(head);
+      if (it.size > 0) card.appendChild(el("p", "hint", fmtBytes(it.size)));
+      if (it.size > 0 && freeNow >= 0 && it.size > freeNow)
+        card.appendChild(el("p", "msg bad", t("space_not_enough", { need: fmtBytes(it.size), free: fmtBytes(freeNow) })));
+      if (it.ready) {
+        const isPkgStream = !!(state && state.settings && state.settings.pkg_stream_install && PKG.test(it.name || ""));
+        const acts = el("div", "actions");
+        acts.appendChild(actionBtn(t(isPkgStream ? "rd_lib_install" : "rd_lib_dl"), async function () {
+          const btn = this; btn.disabled = true; msg.hidden = true;
+          try {
+            const res = await api("POST", "/api/realdebrid/library/download", { kind: it.kind, id: String(it.id), dir: dlFolder, connections: parseInt($("conns").value, 10) });
+            if (modalDone) modalDone(true);
+            addMsg(t("rd_lib_added", { n: res.added || 1 }), false);
+            setTimeout(function () { addMsg(""); }, 4000);
+            await poll();
+            focusDownloads();
+            return;
+          } catch (e) {
+            msg.className = "msg bad"; msg.textContent = errText(e.message); msg.hidden = false;
+          }
+          btn.disabled = false;
+        }, "primary"));
+        card.appendChild(acts);
+      }
+      list.appendChild(card);
+    });
+  }
+  async function load() {
+    rf.disabled = true; msg.hidden = true;
+    list.innerHTML = ""; list.appendChild(el("p", "empty", t("rd_lib_loading")));
+    try { const res = await api("GET", "/api/realdebrid/library"); items = res.items || []; draw(); }
+    catch (e) { list.innerHTML = ""; msg.className = "msg bad"; msg.textContent = errText(e.message); msg.hidden = false; }
+    rf.disabled = false;
+  }
+  q.oninput = draw;
+  rf.onclick = load;
+  load();
+  await modal({ title: t("rd_lib_title"), node: wrap, yes: t("support_close"), no: null, wide: true });
 }
 
 /* ---------- history ---------- */
