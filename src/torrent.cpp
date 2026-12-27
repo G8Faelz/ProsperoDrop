@@ -463,15 +463,21 @@ void open_engine()
     std::string listen = local ? std::string("127.0.0.1:") + local : "0.0.0.0:" + std::to_string(PORT_FIRST) + ",[::]:" + std::to_string(PORT_FIRST);
     p.set_str(sp::listen_interfaces, listen);
     p.set_int(sp::max_retry_port_bind, 20);
-    p.set_int(sp::connections_limit, 200);
+    p.set_int(sp::connections_limit, 300);
+    p.set_int(sp::connection_speed, 60);
     p.set_int(sp::recv_socket_buffer_size, receive_buffer());
+    p.set_int(sp::send_buffer_watermark, 3 << 20);
+    p.set_int(sp::max_out_request_queue, 1500);
+    p.set_int(sp::max_allowed_in_request_queue, 2000);
     p.set_int(sp::mixed_mode_algorithm, sp::prefer_tcp); /* the other choice holds TCP back while somebody uses uTP */
+    p.set_int(sp::utp_target_delay, 150);
+    p.set_int(sp::utp_gain_factor, 3000);
     p.set_int(sp::active_downloads, 3);
     p.set_int(sp::active_seeds, 5);
     p.set_int(sp::active_limit, 12);
-    p.set_int(sp::aio_threads, 4);
-    p.set_int(sp::hashing_threads, 2);
-    p.set_int(sp::max_queued_disk_bytes, 64 << 20);
+    p.set_int(sp::aio_threads, 8);
+    p.set_int(sp::hashing_threads, 4);
+    p.set_int(sp::max_queued_disk_bytes, 192 << 20);
     p.set_int(sp::stop_tracker_timeout, 2);
     /* An error of the drive is ours to handle, and a torrent being checked must not start writing by itself */
     p.set_int(sp::optimistic_disk_retry, 0x3fffffff);
