@@ -30,11 +30,11 @@
 #define MIN_RING_SLOTS  16
 #define RING_CHUNK      (4 * 1024 * 1024)
 #define BATCH_CHUNKS_MAX 16
-#define MAX_WORKERS     16
+#define MAX_WORKERS     24
 #define AUTO_MAX_W      6
 #define AUTO_START_W    4
-#define RD_AUTO_START_W 6
-#define RD_AUTO_MAX_W   12
+#define RD_AUTO_START_W 8
+#define RD_AUTO_MAX_W   24
 #define AUTO_MIN_W      2
 #define AUTO_STEP_MS    8000
 #define MAX_CLIENTS     12
@@ -120,6 +120,8 @@ static struct {
     int refused_429;
     long long auto_next_ms;
     long long auto_refused_mark;
+    long long auto_wait_mark;
+    double auto_prev_spd;
     long long last_step_down_ms;
     int active_workers;
     int alloc_buf_mb;
@@ -246,6 +248,10 @@ static void record_upstream_route(int stream_id, const char *orig, const char *a
         snprintf(g_st.source_host, sizeof(g_st.source_host), "%s", h);
         snprintf(g_st.source_origin, sizeof(g_st.source_origin), "%s", orig_h);
         g_st.source_chunks = chunks;
+        if (!is_torbox_source(orig) && g_st.auto_conns && chunks >= 4 && chunks < g_st.auto_cap) {
+            g_st.auto_cap = chunks;
+            if (g_st.target_workers > chunks) g_st.target_workers = chunks;
+        }
     }
     pthread_mutex_unlock(&g_lock);
     log_line("stream %d: upstream host %s (%s%s%s)", stream_id, h[0] ? h : "?", kind,
@@ -796,50 +802,15 @@ static void *worker_fn(void *arg)
                 base = next_chunk_base_locked();
                 if (base >= 0) {
                     int urgent = is_wanted_locked(base);
-                    int share = g_st.ring_n / (g_st.target_workers > 0 ? g_st.target_workers : 1);
-                    if (share < 4) share = 4;
-                    if (share > BATCH_CHUNKS_MAX) share = BATCH_CHUNKS_MAX;
-                    max_b = share;
-                    int wait_batch = 0;
-                    int any_waiting = 0;
-                    for (int i = 0; i < MAX_CLIENTS; i++) {
-                        if (g_clients[i].used && g_clients[i].want_base >= 0) {
-                            any_waiting = 1;
-                            break;
-                        }
-                    }
-                    if (!urgent && !any_waiting && g_st.active_workers > 0) {
-                        long long floor = safe_floor_locked();
-                        int free_n = 0, ready_n = 0;
-                        for (int i = 0; i < g_st.ring_n; i++) {
-                            slot_t *sl = &g_st.slots[i];
-                            if (sl->state == SL_FREE ||
-                                (sl->state == SL_READY && sl->refs == 0 && sl->base >= 0 && sl->base < floor && !is_wanted_locked(sl->base)))
-                                free_n++;
-                            else if (sl->state == SL_READY && sl->base >= floor)
-                                ready_n++;
-                        }
-                        int contig = 0;
-                        while (contig < max_b) {
-                            long long cb = base + (long long)contig * RING_CHUNK;
-                            if (cb >= g_st.size || has_chunk_locked(cb)) break;
-                            contig++;
-                        }
-                        int want_min = max_b < 4 ? max_b : 4;
-                        if (contig < want_min) want_min = contig;
-                        if (ready_n >= 24 && free_n < want_min) wait_batch = 1;
-                    }
-                    if (!wait_batch) {
-                        int s0 = pick_slot_locked(base, urgent);
-                        if (s0 >= 0) {
-                            slot_ids[0] = s0;
-                            bufs[0] = g_st.slots[s0].buf;
-                            g_st.slots[s0].state = SL_FETCHING;
-                            g_st.slots[s0].base = base;
-                            g_st.slots[s0].len = 0;
-                            n_batch = 1;
-                            break;
-                        }
+                    int s0 = pick_slot_locked(base, urgent);
+                    if (s0 >= 0) {
+                        slot_ids[0] = s0;
+                        bufs[0] = g_st.slots[s0].buf;
+                        g_st.slots[s0].state = SL_FETCHING;
+                        g_st.slots[s0].base = base;
+                        g_st.slots[s0].len = 0;
+                        n_batch = 1;
+                        break;
                     }
                 }
             }
@@ -857,10 +828,23 @@ static void *worker_fn(void *arg)
             break;
         }
         file_size = g_st.size;
-        int share = g_st.ring_n / (g_st.target_workers > 0 ? g_st.target_workers : 1);
-        if (share < 4) share = 4;
-        if (share > BATCH_CHUNKS_MAX) share = BATCH_CHUNKS_MAX;
-        max_b = share;
+        int is_tb_w = is_torbox_source(g_st.orig_url);
+        if (is_tb_w) {
+            int share = g_st.ring_n / (g_st.target_workers > 0 ? g_st.target_workers : 1);
+            if (share < 4) share = 4;
+            if (share > BATCH_CHUNKS_MAX) share = BATCH_CHUNKS_MAX;
+            max_b = share;
+        } else {
+            long long floor = safe_floor_locked();
+            if (is_wanted_locked(base) || base < floor + 8LL * RING_CHUNK) {
+                max_b = 1;
+            } else {
+                int share = g_st.ring_n / (g_st.target_workers > 0 ? g_st.target_workers : 1);
+                if (share < 2) share = 2;
+                if (share > 4) share = 4;
+                max_b = share;
+            }
+        }
         /* Batch consecutive chunks (up to 64 MiB) into one Keep-Alive GET to slash HTTP requests against CDNs */
         while (n_batch < max_b) {
             long long next_b = base + (long long)n_batch * RING_CHUNK;
@@ -1390,6 +1374,8 @@ static void *coord_thread(void *arg)
             g_st.auto_next_ms = now_ms() + AUTO_STEP_MS;
             g_st.diag_last_ms = now_ms();
             g_st.diag_wait_mark = g_st.diag_send_mark = 0;
+            g_st.auto_wait_mark = 0;
+            g_st.auto_prev_spd = 0;
             snprintf(g_st.bottleneck, sizeof(g_st.bottleneck), "balanced");
         }
         int log_tgt = g_st.target_workers;
@@ -1472,18 +1458,34 @@ static void *coord_thread(void *arg)
                     g_st.eta_s = -1;
                 }
             }
-            int step_from = 0, step_to = 0;
+            int step_from = 0, step_to = 0, step_back = 0;
             double step_spd = 0;
             if (g_st.auto_conns && cur_state == ST_STREAMING && now >= g_st.auto_next_ms) {
                 int ready_n = 0;
                 for (int i = 0; i < g_st.ring_n; i++) {
                     if (g_st.slots[i].state == SL_READY) ready_n++;
                 }
-                if (g_st.sent_bytes >= 64LL * 1024 * 1024 &&
-                    g_st.refused_429 == g_st.auto_refused_mark && g_st.target_workers < g_st.auto_cap &&
-                    ready_n < g_st.ring_n - 12) {
+                long long step_wait = g_st.cli_wait_ms - g_st.auto_wait_mark;
+                g_st.auto_wait_mark = g_st.cli_wait_ms;
+                int is_tb_s = is_torbox_source(g_st.orig_url);
+                int need_more = (ready_n < g_st.ring_n - 12) || (step_wait >= 1500);
+                if (!is_tb_s && g_st.auto_prev_spd > 4.0 * 1048576.0 && g_st.speed > 0 &&
+                    g_st.speed < g_st.auto_prev_spd * 0.72 && g_st.target_workers > RD_AUTO_START_W) {
                     step_from = g_st.target_workers;
-                    g_st.target_workers += 2;
+                    g_st.target_workers -= 4;
+                    if (g_st.target_workers < RD_AUTO_START_W) g_st.target_workers = RD_AUTO_START_W;
+                    g_st.auto_cap = g_st.target_workers;
+                    g_st.auto_prev_spd = 0;
+                    step_to = g_st.target_workers;
+                    step_spd = g_st.speed / 1048576.0;
+                    step_back = 1;
+                } else if (g_st.sent_bytes >= 64LL * 1024 * 1024 &&
+                           g_st.refused_429 == g_st.auto_refused_mark && g_st.target_workers < g_st.auto_cap &&
+                           need_more) {
+                    int inc = is_tb_s ? 2 : 4;
+                    g_st.auto_prev_spd = g_st.speed;
+                    step_from = g_st.target_workers;
+                    g_st.target_workers += inc;
                     if (g_st.target_workers > g_st.auto_cap) g_st.target_workers = g_st.auto_cap;
                     step_to = g_st.target_workers;
                     step_spd = g_st.speed / 1048576.0;
@@ -1508,8 +1510,8 @@ static void *coord_thread(void *arg)
                 long long ds = g_st.cli_send_ms - g_st.diag_send_mark;
                 int rmb = 0, fmb = 0;
                 count_ring_locked(&rmb, &fmb);
-                if (rmb >= 64 && ds > dw * 2 && ds >= 500) snprintf(g_st.bottleneck, sizeof(g_st.bottleneck), "ps5");
-                else if (rmb < 32 && dw > ds * 2 && dw >= 500) snprintf(g_st.bottleneck, sizeof(g_st.bottleneck), "network");
+                if (dw > ds * 2 && dw >= 1000) snprintf(g_st.bottleneck, sizeof(g_st.bottleneck), "network");
+                else if (rmb >= 64 && ds > dw * 2 && ds >= 1000) snprintf(g_st.bottleneck, sizeof(g_st.bottleneck), "ps5");
                 else snprintf(g_st.bottleneck, sizeof(g_st.bottleneck), "balanced");
                 if (now - g_st.diag_last_ms >= 30000) {
                     log_diag = 1;
@@ -1530,7 +1532,9 @@ static void *coord_thread(void *arg)
                 log_line("stream %d: diag net=%.1f MB/s write=%.1f MB/s buf=%d/%d MB ready (%d MB fetch) wait=%lldms send=%lldms active=%d/%d (%s)",
                          stream_id, d_net_mbs, d_wr_mbs, d_rmb, d_buf, d_fmb, d_wait, d_send, d_act, d_tgt, d_bn);
             }
-            if (step_to > step_from) {
+            if (step_back) {
+                log_line("stream %d: auto conns stepped back %d -> %d (%.1f MB/s)", stream_id, step_from, step_to, step_spd);
+            } else if (step_to > step_from) {
                 log_line("stream %d: auto conns %d -> %d (%.1f MB/s)", stream_id, step_from, step_to, step_spd);
             }
             if (cancel || cur_state != ST_STREAMING) break;
@@ -1731,6 +1735,8 @@ int stream_start(const char *url, const char *fallback_dir, const char *name, lo
     g_st.refused_429 = 0;
     g_st.auto_refused_mark = 0;
     g_st.auto_next_ms = 0;
+    g_st.auto_wait_mark = 0;
+    g_st.auto_prev_spd = 0;
     g_st.last_step_down_ms = 0;
     g_st.alloc_buf_mb = 0;
     g_st.source_kind[0] = 0;

@@ -1059,6 +1059,8 @@ static void rd_fetch_settings(const char *explicit_token)
             log_line("realdebrid: account settings (port=%s, cdn=%s)",
                      port[0] ? port : "?", cdn[0] ? cdn : "auto");
         }
+    } else {
+        log_line("realdebrid: /settings returned HTTP %d (%s)", status, err[0] ? err : "n/a");
     }
     free(ans);
 }
