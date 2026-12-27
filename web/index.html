@@ -407,9 +407,12 @@ details[open] > summary .chev { transform: rotate(90deg); opacity: 1; }
 }
 .step-pill.active { background: rgba(0, 112, 243, .25); border-color: rgba(56, 189, 248, .5); color: #e0f2fe; }
 .step-pill.done { background: rgba(52, 211, 153, .16); border-color: rgba(52, 211, 153, .38); color: #6ee7b7; }
-.dl-hero-stats { display: flex; gap: 16px; align-items: baseline; flex-wrap: wrap; margin: 4px 0 6px; font-variant-numeric: tabular-nums; }
-.dl-hero-stats .speed { font-size: 1.38em; }
+.dl-hero-stats { display: flex; gap: 12px 16px; align-items: center; flex-wrap: wrap; margin: 4px 0 6px; font-variant-numeric: tabular-nums; }
+.dl-hero-stats .speed { font-size: 1.24em; }
 .dl-hero-stats .meta { font-size: .88em; color: var(--ink-dim); }
+.spd-pair { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.spd-chip { display: inline-flex; align-items: baseline; gap: 6px; padding: 3px 10px; border-radius: 999px; background: var(--surface-soft); border: 1px solid var(--line); }
+.spd-lbl { font-size: .72em; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--ink-mute); }
 .dl-tech { margin-top: 8px; }
 .dl-tech > summary { cursor: pointer; font-size: .8em; font-weight: 600; color: var(--ink-mute); user-select: none; }
 .dl-tech[open] > summary { color: var(--ink-dim); margin-bottom: 8px; }
@@ -520,6 +523,7 @@ body.has-job .upd-toast { transform: translate(-50%, 60px); }
 .stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px 16px; font-size: .88em; font-variant-numeric: tabular-nums; }
 .stats b { display: block; font-size: .74em; color: var(--ink-mute); font-weight: 600; text-transform: uppercase; letter-spacing: .05em; }
 .speed { font-size: 1.32em; font-weight: 700; color: var(--ps-cyan); text-shadow: 0 0 18px rgba(56, 189, 248, .4); }
+.speed.wr { color: var(--ok); text-shadow: 0 0 18px rgba(52, 211, 153, .35); }
 .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
 .empty { color: var(--ink-mute); text-align: center; padding: 26px 12px; margin: 0; }
 
@@ -1734,7 +1738,7 @@ const I18N = {
     preview_hoster_tb: "This hoster may limit speed or show captchas. Connect TorBox for max speed.",
     preview_hoster_notb: "TorBox does not support this hoster — will download directly (or open the page on PS5 if it asks for a captcha).",
     tb_quick_title: "Speed up downloads with TorBox", tb_quick_text: "Skip captchas, wait timers, and speed caps — download directly at full speed.", tb_quick_btn: "Connect TorBox",
-    step_tb: "TorBox", step_dl: "Downloading", step_inst: "Install", step_done: "Ready", tech_details: "Technical details",
+    step_tb: "TorBox", step_dl: "Downloading", step_extract: "Extract", step_inst: "Install", step_done: "Ready", spd_dl: "Download", spd_write: "Write", tech_details: "Technical details",
     ui_simple_mode: "Simple mode (Plug & Play)", ui_simple_hint: "Keeps the download screen clean and hides technical details under Advanced options.", tb_connected_short: "TorBox connected",
     conns_auto_short: "Auto (best)", tb_dot_ok: "TorBox connected · open library", tb_dot_warn: "TorBox waiting / retrying", tb_dot_bad: "TorBox error · check status", tb_dot_off: "TorBox not connected · click to connect",
     pkg_stream_inst: "Direct streaming install (1× space)", pkg_stream_inst_hint: "Streams direct .pkg/.fpkg links straight into the PS5 installer using RAM only (0 bytes saved beforehand). Archives (.rar/.7z/.zip) always use normal download + extract.",
@@ -1869,7 +1873,7 @@ const I18N = {
     preview_hoster_tb: "Este servidor pode limitar velocidade ou pedir captcha. Conecte o TorBox para velocidade máxima.",
     preview_hoster_notb: "O TorBox não suporta este servidor — vai baixar direto (ou abra a página no PS5 se pedir captcha).",
     tb_quick_title: "Acelere seus downloads com TorBox", tb_quick_text: "Sem captchas, espera ou limite de velocidade — baixe direto na velocidade máxima.", tb_quick_btn: "Conectar TorBox",
-    step_tb: "TorBox", step_dl: "Baixando", step_inst: "Instalar", step_done: "Pronto", tech_details: "Detalhes técnicos",
+    step_tb: "TorBox", step_dl: "Baixando", step_extract: "Extrair", step_inst: "Instalar", step_done: "Pronto", spd_dl: "Download", spd_write: "Gravação", tech_details: "Detalhes técnicos",
     ui_simple_mode: "Modo Simples (Plug & Play)", ui_simple_hint: "Deixa a tela de download limpa e guarda opções técnicas em Opções avançadas.", tb_connected_short: "TorBox conectado",
     conns_auto_short: "Auto (rec.)", tb_dot_ok: "TorBox conectado · abrir biblioteca", tb_dot_warn: "TorBox aguardando / tentando", tb_dot_bad: "Erro no TorBox · ver status", tb_dot_off: "TorBox desconectado · clique para conectar",
     pkg_stream_inst: "Instalação direta por streaming (1× espaço)", pkg_stream_inst_hint: "Envia links diretos .pkg/.fpkg direto para o instalador do PS5 usando só RAM (0 bytes gravados antes). Compactados (.rar/.7z/.zip) continuam usando download + extração normal.",
@@ -2004,7 +2008,7 @@ const I18N = {
     preview_hoster_tb: "Este servidor puede limitar la velocidad o pedir captcha. Conecta TorBox para máxima velocidad.",
     preview_hoster_notb: "TorBox no soporta este servidor — se descargará directamente (o abre la página en PS5 si pide captcha).",
     tb_quick_title: "Acelera tus descargas con TorBox", tb_quick_text: "Sin captchas, esperas ni límites de velocidad — descarga al máximo.", tb_quick_btn: "Conectar TorBox",
-    step_tb: "TorBox", step_dl: "Descargando", step_inst: "Instalar", step_done: "Listo", tech_details: "Detalles técnicos",
+    step_tb: "TorBox", step_dl: "Descargando", step_extract: "Extraer", step_inst: "Instalar", step_done: "Listo", spd_dl: "Descarga", spd_write: "Escritura", tech_details: "Detalles técnicos",
     ui_simple_mode: "Modo simple (Plug & Play)", ui_simple_hint: "Mantiene limpia la pantalla de descargas y oculta opciones técnicas.", tb_connected_short: "TorBox conectado",
     conns_auto_short: "Auto (rec.)", tb_dot_ok: "TorBox conectado · abrir biblioteca", tb_dot_warn: "TorBox esperando / reintentando", tb_dot_bad: "Error de TorBox · ver estado", tb_dot_off: "TorBox sin conectar · clic para conectar",
     pkg_stream_inst: "Instalación directa por streaming (1× espacio)", pkg_stream_inst_hint: "Transmite enlaces .pkg/.fpkg directos al instalador de PS5 usando solo RAM. Los comprimidos (.rar/.7z/.zip) usan descarga + extracción normal.",
@@ -2139,7 +2143,7 @@ const I18N = {
     preview_hoster_tb: "Cet hébergeur peut limiter le débit ou afficher un captcha. Connectez TorBox.",
     preview_hoster_notb: "TorBox ne prend pas en charge cet hébergeur — téléchargement direct (ou ouvrez la page sur PS5 si captcha).",
     tb_quick_title: "Accélérez vos téléchargements avec TorBox", tb_quick_text: "Sans captchas, attente ni limite — téléchargez à pleine vitesse.", tb_quick_btn: "Connecter TorBox",
-    step_tb: "TorBox", step_dl: "Téléchargement", step_inst: "Installer", step_done: "Prêt", tech_details: "Détails techniques",
+    step_tb: "TorBox", step_dl: "Téléchargement", step_extract: "Extraire", step_inst: "Installer", step_done: "Prêt", spd_dl: "Téléch.", spd_write: "Écriture", tech_details: "Détails techniques",
     ui_simple_mode: "Mode simple (Plug & Play)", ui_simple_hint: "Garde l'écran de téléchargement épuré et range les options techniques.", tb_connected_short: "TorBox connecté",
     conns_auto_short: "Auto (rec.)", tb_dot_ok: "TorBox connecté · ouvrir la bibliothèque", tb_dot_warn: "TorBox en attente / nouvelle tentative", tb_dot_bad: "Erreur TorBox · voir le statut", tb_dot_off: "TorBox déconnecté · cliquer pour connecter",
     pkg_stream_inst: "Installation directe en streaming (1× espace)", pkg_stream_inst_hint: "Envoie les liens .pkg/.fpkg directs vers l'installateur PS5 via la RAM uniquement. Les archives (.rar/.7z/.zip) utilisent le téléchargement + extraction classique.",
@@ -2274,7 +2278,7 @@ const I18N = {
     preview_hoster_tb: "Dieser Hoster kann drosseln oder Captchas zeigen. Verbinde TorBox für volles Tempo.",
     preview_hoster_notb: "TorBox unterstützt diesen Hoster nicht — direkter Download (oder Seite auf PS5 öffnen bei Captcha).",
     tb_quick_title: "Downloads mit TorBox beschleunigen", tb_quick_text: "Ohne Captchas, Wartezeit oder Drosselung — direkt mit vollem Tempo.", tb_quick_btn: "TorBox verbinden",
-    step_tb: "TorBox", step_dl: "Lädt", step_inst: "Installieren", step_done: "Fertig", tech_details: "Technische Details",
+    step_tb: "TorBox", step_dl: "Lädt", step_extract: "Entpacken", step_inst: "Installieren", step_done: "Fertig", spd_dl: "Download", spd_write: "Schreiben", tech_details: "Technische Details",
     ui_simple_mode: "Einfacher Modus (Plug & Play)", ui_simple_hint: "Hält den Download-Bildschirm übersichtlich und verbirgt technische Details.", tb_connected_short: "TorBox verbunden",
     conns_auto_short: "Auto (empf.)", tb_dot_ok: "TorBox verbunden · Bibliothek öffnen", tb_dot_warn: "TorBox wartet / versucht erneut", tb_dot_bad: "TorBox-Fehler · Status prüfen", tb_dot_off: "TorBox nicht verbunden · verbinden",
     pkg_stream_inst: "Direkte Streaming-Installation (1× Speicher)", pkg_stream_inst_hint: "Streamt direkte .pkg/.fpkg-Links nur über RAM direkt an den PS5-Installer. Archive (.rar/.7z/.zip) nutzen weiter Download + Entpacken.",
@@ -2409,7 +2413,7 @@ const I18N = {
     preview_hoster_tb: "Этот хостинг может резать скорость или просить капчу. Подключите TorBox.",
     preview_hoster_notb: "TorBox не поддерживает этот хостинг — загрузка напрямую (или откройте страницу на PS5 при капче).",
     tb_quick_title: "Ускорьте загрузки с TorBox", tb_quick_text: "Без капчи, ожидания и лимитов скорости — качайте на максимуме.", tb_quick_btn: "Подключить TorBox",
-    step_tb: "TorBox", step_dl: "Загрузка", step_inst: "Установка", step_done: "Готово", tech_details: "Технические детали",
+    step_tb: "TorBox", step_dl: "Загрузка", step_extract: "Распаковка", step_inst: "Установка", step_done: "Готово", spd_dl: "Загрузка", spd_write: "Запись", tech_details: "Технические детали",
     ui_simple_mode: "Простой режим (Plug & Play)", ui_simple_hint: "Убирает лишние настройки в «Доп. параметры».", tb_connected_short: "TorBox подключён",
     conns_auto_short: "Авто (рек.)", tb_dot_ok: "TorBox подключён · открыть библиотеку", tb_dot_warn: "TorBox ожидание / повтор", tb_dot_bad: "Ошибка TorBox · проверить статус", tb_dot_off: "TorBox не подключён · подключить",
     pkg_stream_inst: "Прямая потоковая установка (1× места)", pkg_stream_inst_hint: "Передаёт прямые ссылки .pkg/.fpkg сразу в установщик PS5 через RAM. Архивы (.rar/.7z/.zip) скачиваются и распаковываются как обычно.",
@@ -2544,7 +2548,7 @@ const I18N = {
     preview_hoster_tb: "このサイトは速度制限やキャプチャが出ることがあります。TorBox 接続がおすすめです。",
     preview_hoster_notb: "TorBox はこのサイト非対応です — 直接ダウンロードします（CAPTCHA がある場合は PS5 で開いてください）。",
     tb_quick_title: "TorBox でダウンロードを高速化", tb_quick_text: "キャプチャ・待ち時間・速度制限なし。最高速度で直接ダウンロード。", tb_quick_btn: "TorBox を接続",
-    step_tb: "TorBox", step_dl: "ダウンロード中", step_inst: "インストール", step_done: "完了", tech_details: "技術詳細",
+    step_tb: "TorBox", step_dl: "ダウンロード中", step_extract: "展開", step_inst: "インストール", step_done: "完了", spd_dl: "受信", spd_write: "書込", tech_details: "技術詳細",
     ui_simple_mode: "シンプルモード (Plug & Play)", ui_simple_hint: "ダウンロード画面をすっきり保ち、詳細設定を折りたたみます。", tb_connected_short: "TorBox 接続済み",
     conns_auto_short: "自動 (推奨)", tb_dot_ok: "TorBox 接続済み · ライブラリを開く", tb_dot_warn: "TorBox 待機中 / 再試行中", tb_dot_bad: "TorBox エラー · 状態を確認", tb_dot_off: "TorBox 未接続 · クリックして接続",
     pkg_stream_inst: "ダイレクトストリーミングインストール (1×容量)", pkg_stream_inst_hint: "直接の .pkg/.fpkg リンクを RAM のみで PS5 インストーラーへ直接転送します。書庫 (.rar/.7z/.zip) は通常通りダウンロード後に展開します。",
@@ -3567,6 +3571,38 @@ function renderStepper(activeIdx) {
   });
   return bar;
 }
+function dlStageKind(name) {
+  const n = (name || "").toLowerCase();
+  if (/\.(rar|zip|7z|r\d{2}|z\d{2}|part\d+\.rar|\d{3})$/.test(n)) return "arc";
+  if (/\.pkg$/.test(n)) return "pkg";
+  return "other";
+}
+function renderDlStepper(d) {
+  const kind = dlStageKind(d.name);
+  const steps = kind === "arc" ? [t("step_dl"), t("step_extract"), t("step_inst"), t("step_done")]
+              : kind === "pkg" ? [t("step_dl"), t("step_inst"), t("step_done")]
+              : [t("step_dl"), t("step_done")];
+  const activeIdx = d.state === "done" ? steps.length : (d.state === "running" || d.state === "paused" || d.state === "queued" ? 0 : -1);
+  const bar = el("div", "stepper");
+  steps.forEach(function (label, idx) {
+    const cls = idx < activeIdx ? "step-pill done" : idx === activeIdx ? "step-pill active" : "step-pill";
+    bar.appendChild(el("span", cls, (idx + 1) + ". " + label));
+  });
+  return bar;
+}
+function makeSpeedPair() {
+  const pair = el("div", "spd-pair");
+  const dlChip = el("span", "spd-chip");
+  dlChip.appendChild(el("span", "spd-lbl", t("spd_dl")));
+  const dlEl = el("span", "speed", "");
+  dlChip.appendChild(dlEl);
+  const wrChip = el("span", "spd-chip");
+  wrChip.appendChild(el("span", "spd-lbl", t("spd_write")));
+  const wrEl = el("span", "speed wr", "");
+  wrChip.appendChild(wrEl);
+  pair.appendChild(dlChip); pair.appendChild(wrChip);
+  return { pair: pair, dlEl: dlEl, wrEl: wrEl };
+}
 const NO_TB_HOST = /:\/\/(?:www\.)?(?:filekeeper\.net|mocha\.my)(?:\/|$|\?)/i;
 const BASE_TB_UP = ["1fichier.com","alterupload.com","desfichiers.com","desfichiers.net","dfichiers.com","cjoint.net","mesfichiers.org","piecejointe.net","pjointe.com","tenvoi.com","dl4free.com","megadl.fr","vikingfile.com","vik1ngf1le.online","vik1ngfile.online","vik1ngf1le.site","vik1ngfile.site","vikingf1le.us.to","vik1ngf1le.us.to","pixeldrain.com","pixeldrain.dev","pixeldrain.net","buzzheavier.com","bzzhr.to","bzzhr.co","mediafire.com","mega.nz","mega.io","mega.co.nz","gofile.io","datanodes.to","qiwi.gg","akirabox.to","akirabox.com","megaup.net","send.cm","send.now","turbobit.net","trbt.cc","mixdrop.ag","mixdrop.co","mixdrop.to","drive.google.com"];
 const BASE_TB_DOWN = ["rapidgator.net","rg.to","ddownload.com","ddl.to","nitroflare.com","nitro.download","katfile.com","katfile.cloud","katfile.online","katfile.biz","katfile.vip","katfile.space","clicknupload.click","clicknupload.com","clicknupload.org","clicknupload.cc","megadb.net","megadb.xyz","filecrypt.cc","filecrypt.co","terabox.com","teraboxapp.com","dailyuploads.net"];
@@ -4166,12 +4202,13 @@ function renderStream() {
     const barFill = bar.firstChild;
     card.appendChild(bar);
     const hero = el("div", "dl-hero-stats");
-    let speedEl = null, pctEl = null, etaEl = null, doneMetaEl = null;
+    let speedEl = null, wrSpeedEl = null, pctEl = null, etaEl = null, doneMetaEl = null;
     if (s.state === "streaming") {
-      speedEl = el("span", "speed", "");
+      const sp = makeSpeedPair();
+      speedEl = sp.dlEl; wrSpeedEl = sp.wrEl;
       pctEl = el("span", "meta", "");
       etaEl = el("span", "meta", "");
-      hero.appendChild(speedEl); hero.appendChild(pctEl); hero.appendChild(etaEl);
+      hero.appendChild(sp.pair); hero.appendChild(pctEl); hero.appendChild(etaEl);
     } else {
       doneMetaEl = el("span", "meta", "");
       hero.appendChild(doneMetaEl);
@@ -4182,11 +4219,14 @@ function renderStream() {
     tech.ontoggle = function () { streamTechOpen = tech.open; };
     tech.appendChild(el("summary", "", t("tech_details")));
     const stats = el("div", "stats");
+    const dlSpdSt = makeStat(t("spd_dl"), "—");
+    const wrSpdSt = makeStat(t("spd_write"), "—");
     const bufSt = makeStat(t("strm_ram_buf"), "—");
     const connSt = makeStat(t("conns"), "—");
     const sentSt = makeStat(t("strm_sent"), "—");
     const instSt = makeStat(t("strm_installed"), "—");
     const retSt = makeStat(t("strm_retries"), "0");
+    stats.appendChild(dlSpdSt.row); stats.appendChild(wrSpdSt.row);
     stats.appendChild(bufSt.row); stats.appendChild(connSt.row);
     stats.appendChild(sentSt.row); stats.appendChild(instSt.row); stats.appendChild(retSt.row);
     tech.appendChild(stats);
@@ -4202,15 +4242,18 @@ function renderStream() {
     }
     card.appendChild(acts);
     box.appendChild(card);
-    streamView = { sk: sk, barFill: barFill, speedEl: speedEl, pctEl: pctEl, etaEl: etaEl, doneMetaEl: doneMetaEl,
-                   bufSt: bufSt, connSt: connSt, sentSt: sentSt, instSt: instSt, retSt: retSt };
+    streamView = { sk: sk, barFill: barFill, speedEl: speedEl, wrSpeedEl: wrSpeedEl, pctEl: pctEl, etaEl: etaEl, doneMetaEl: doneMetaEl,
+                   dlSpdSt: dlSpdSt, wrSpdSt: wrSpdSt, bufSt: bufSt, connSt: connSt, sentSt: sentSt, instSt: instSt, retSt: retSt };
   }
   const v = streamView;
   const doneBytes = s.inst_bytes > 0 ? s.inst_bytes : (s.sent_bytes > 0 ? s.sent_bytes : s.net_bytes);
   const pct = s.size > 0 ? Math.min(100, doneBytes * 100 / s.size) : 0;
   if (v.barFill) v.barFill.style.width = (s.state === "done" ? 100 : pct).toFixed(2) + "%";
+  const netSpd = typeof s.net_speed === "number" ? s.net_speed : s.speed;
+  const wrSpd = typeof s.write_speed === "number" ? s.write_speed : s.speed;
   if (s.state === "streaming") {
-    v.speedEl.textContent = fmtSpeed(s.speed);
+    v.speedEl.textContent = fmtSpeed(netSpd);
+    v.wrSpeedEl.textContent = fmtSpeed(wrSpd);
     v.pctEl.hidden = !(s.size > 0);
     if (s.size > 0) v.pctEl.textContent = pct.toFixed(1) + "% · " + t("of", { done: fmtBytes(doneBytes), size: fmtBytes(s.size) });
     v.etaEl.hidden = !(s.eta > 0);
@@ -4220,6 +4263,12 @@ function renderStream() {
     if (s.size > 0) parts.push(fmtBytes(s.size));
     if (s.state === "done" && s.elapsed > 0) parts.push(t("h_took", { time: fmtDur(s.elapsed) }));
     v.doneMetaEl.textContent = parts.join(" · ");
+  }
+  v.dlSpdSt.row.hidden = s.state !== "streaming";
+  v.wrSpdSt.row.hidden = s.state !== "streaming";
+  if (s.state === "streaming") {
+    v.dlSpdSt.val.textContent = fmtSpeed(netSpd);
+    v.wrSpdSt.val.textContent = fmtSpeed(wrSpd);
   }
   v.bufSt.val.textContent = s.buf_mb > 0 ? s.buf_mb + " MB" : "—";
   let sc = s.auto_conns ? t("conns_auto_val", { active: s.active, asked: s.conns }) : t("conns_val", { active: s.active, asked: s.conns });
@@ -4271,7 +4320,7 @@ function renderDownloads() {
   const items = state && state.downloads ? state.downloads.filter(function (d) { return d.state !== "done"; }).reverse() : [];
   updateLiveStrip(items.find(function (d) { return d.state === "running"; }));
   if (!items.length) {
-    const emptyMsg = !(state && state.torbox && state.torbox.length) && !(state && state.stream);
+    const emptyMsg = !(state && state.torbox && state.torbox.length) && !(state && state.realdebrid && state.realdebrid.length) && !(state && state.stream);
     const ek = emptyMsg ? "empty|" + lang : "none";
     if (dlOrderKey !== ek) {
       dlOrderKey = ek; dlViews = {}; list.innerHTML = "";
@@ -4281,7 +4330,7 @@ function renderDownloads() {
   }
   const okKey = items.map(function (d) {
     const page = d.state === "failed" && pageOpen(d.id);
-    return d.id + "|" + d.state + "|" + lang + "|" + simpleMode + "|" + (page ? 1 : 0) + "|" + (d.error || "") + "|" + (d.cert_error ? 1 : 0) + "|" + (d.page_error ? 1 : 0) + "|" + (d.ranges ? 1 : 0);
+    return d.id + "|" + d.state + "|" + dlStageKind(d.name) + "|" + lang + "|" + simpleMode + "|" + (page ? 1 : 0) + "|" + (d.error || "") + "|" + (d.cert_error ? 1 : 0) + "|" + (d.page_error ? 1 : 0) + "|" + (d.ranges ? 1 : 0);
   }).join(";");
   if (okKey !== dlOrderKey) {
     dlOrderKey = okKey; dlViews = {}; list.innerHTML = "";
@@ -4291,16 +4340,17 @@ function renderDownloads() {
       const page = d.state === "failed" && pageOpen(d.id);
       title.appendChild(el("span", "badge " + (page ? "running" : d.state), t(page ? "st_page" : "st_" + d.state)));
       box.appendChild(title);
-      box.appendChild(renderStepper(1));
+      box.appendChild(renderDlStepper(d));
       const bar = progressBar(page ? "running" : d.state, 0);
       const barFill = bar.firstChild;
       box.appendChild(bar);
       const hero = el("div", "dl-hero-stats");
-      let speedEl = null, pctEl = el("span", "meta", ""), etaEl = null;
+      let speedEl = null, wrSpeedEl = null, pctEl = el("span", "meta", ""), etaEl = null;
       if (d.state === "running") {
-        speedEl = el("span", "speed", "");
+        const sp = makeSpeedPair();
+        speedEl = sp.dlEl; wrSpeedEl = sp.wrEl;
         etaEl = el("span", "meta", "");
-        hero.appendChild(speedEl); hero.appendChild(pctEl); hero.appendChild(etaEl);
+        hero.appendChild(sp.pair); hero.appendChild(pctEl); hero.appendChild(etaEl);
       } else {
         hero.appendChild(pctEl);
       }
@@ -4310,9 +4360,12 @@ function renderDownloads() {
       tech.ontoggle = function () { dlTechOpen[d.id] = tech.open; };
       tech.appendChild(el("summary", "", t("tech_details")));
       const stats = el("div", "stats");
+      const dlSpdSt = makeStat(t("spd_dl"), "—");
+      const wrSpdSt = makeStat(t("spd_write"), "—");
       const avgSt = makeStat(t("average"), "—");
       const connSt = makeStat(t("conns"), "—");
       const dirSt = makeStat(t("saved_in"), placeText(d.dir));
+      stats.appendChild(dlSpdSt.row); stats.appendChild(wrSpdSt.row);
       stats.appendChild(avgSt.row); stats.appendChild(connSt.row); stats.appendChild(dirSt.row);
       tech.appendChild(stats);
       box.appendChild(tech);
@@ -4337,20 +4390,28 @@ function renderDownloads() {
       }, "danger"));
       box.appendChild(a);
       list.appendChild(box);
-      dlViews[d.id] = { barFill: barFill, speedEl: speedEl, pctEl: pctEl, etaEl: etaEl, avgSt: avgSt, connSt: connSt };
+      dlViews[d.id] = { barFill: barFill, speedEl: speedEl, wrSpeedEl: wrSpeedEl, pctEl: pctEl, etaEl: etaEl, dlSpdSt: dlSpdSt, wrSpdSt: wrSpdSt, avgSt: avgSt, connSt: connSt };
     });
   }
   items.forEach(function (d) {
     const v = dlViews[d.id]; if (!v) return;
     const pct = d.size > 0 ? Math.min(100, d.done * 100 / d.size) : 0;
     if (v.barFill) v.barFill.style.width = pct.toFixed(2) + "%";
+    const wrSpd = typeof d.write_speed === "number" ? d.write_speed : d.speed;
     if (d.state === "running") {
       v.speedEl.textContent = fmtSpeed(d.speed);
+      v.wrSpeedEl.textContent = fmtSpeed(wrSpd);
       v.pctEl.textContent = d.size > 0 ? pct.toFixed(1) + "% · " + t("of", { done: fmtBytes(d.done), size: fmtBytes(d.size) }) : (d.done > 0 ? t("unknown_size", { done: fmtBytes(d.done) }) : t("no_size"));
       v.etaEl.hidden = !(d.eta > 0);
       if (d.eta > 0) v.etaEl.textContent = t("left") + ": " + fmtTime(d.eta);
     } else {
       v.pctEl.textContent = d.size > 0 ? pct.toFixed(1) + "% · " + t("of", { done: fmtBytes(d.done), size: fmtBytes(d.size) }) : (d.done > 0 ? t("unknown_size", { done: fmtBytes(d.done) }) : t("no_size"));
+    }
+    v.dlSpdSt.row.hidden = d.state !== "running";
+    v.wrSpdSt.row.hidden = d.state !== "running";
+    if (d.state === "running") {
+      v.dlSpdSt.val.textContent = fmtSpeed(d.speed);
+      v.wrSpdSt.val.textContent = fmtSpeed(wrSpd);
     }
     v.avgSt.row.hidden = !(d.avg > 0);
     if (d.avg > 0) v.avgSt.val.textContent = fmtSpeed(d.avg);

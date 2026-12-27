@@ -123,8 +123,11 @@ static struct {
     int active_workers;
     int alloc_buf_mb;
     double speed, avg, eta_speed, eta_s;
+    double net_speed, write_speed;
     long long elapsed_s;
     long long spd_t, spd_bytes;
+    long long net_spd_t, net_spd_bytes;
+    long long wr_spd_t, wr_spd_bytes;
     slot_t slots[RING_SLOTS];
     int ring_n;
     meta_entry_t meta[META_CACHE_N];
@@ -1245,10 +1248,10 @@ static void *coord_thread(void *arg)
         return NULL;
     }
     g_st.state = ST_STREAMING;
-    g_st.started_ms = g_st.spd_t = now_ms();
+    g_st.started_ms = g_st.spd_t = g_st.net_spd_t = g_st.wr_spd_t = now_ms();
     g_st.auto_next_ms = g_st.started_ms + AUTO_STEP_MS;
     g_st.auto_refused_mark = g_st.refused_429;
-    g_st.spd_bytes = 0;
+    g_st.spd_bytes = g_st.net_spd_bytes = g_st.wr_spd_bytes = 0;
     int ring_mb = (g_st.ring_n * (RING_CHUNK / (1024 * 1024)));
     int tgt_w = g_st.target_workers, is_auto = g_st.auto_conns;
     pthread_mutex_unlock(&g_lock);
@@ -1315,6 +1318,45 @@ static void *coord_thread(void *arg)
                 g_st.eta_speed = g_st.eta_speed > 0 ? g_st.eta_speed * 0.90 + inst * 0.10 : inst;
                 g_st.spd_bytes = prog;
                 g_st.spd_t = now;
+            }
+            if (g_st.net_bytes < g_st.net_spd_bytes) {
+                g_st.net_spd_bytes = g_st.net_bytes;
+                g_st.net_spd_t = now;
+            } else {
+                long long net_dt = now - g_st.net_spd_t;
+                if (net_dt >= 900) {
+                    long long dnet = g_st.net_bytes - g_st.net_spd_bytes;
+                    if (dnet > 0) {
+                        double inst_net = (double)dnet * 1000.0 / (double)net_dt;
+                        g_st.net_speed = g_st.net_speed > 0 ? g_st.net_speed * 0.6 + inst_net * 0.4 : inst_net;
+                        g_st.net_spd_bytes = g_st.net_bytes;
+                        g_st.net_spd_t = now;
+                    } else if (net_dt >= 3500) {
+                        g_st.net_speed *= 0.5;
+                        if (g_st.net_speed < 1024.0) g_st.net_speed = 0;
+                        g_st.net_spd_t = now;
+                    }
+                }
+            }
+            long long wb = g_st.inst_bytes > 0 ? g_st.inst_bytes : g_st.sent_bytes;
+            if (wb < g_st.wr_spd_bytes) {
+                g_st.wr_spd_bytes = wb;
+                g_st.wr_spd_t = now;
+            } else {
+                long long wr_dt = now - g_st.wr_spd_t;
+                if (wr_dt >= 900) {
+                    long long dwr = wb - g_st.wr_spd_bytes;
+                    if (dwr > 0) {
+                        double inst_wr = (double)dwr * 1000.0 / (double)wr_dt;
+                        g_st.write_speed = g_st.write_speed > 0 ? g_st.write_speed * 0.6 + inst_wr * 0.4 : inst_wr;
+                        g_st.wr_spd_bytes = wb;
+                        g_st.wr_spd_t = now;
+                    } else if (wr_dt >= 3500) {
+                        g_st.write_speed *= 0.5;
+                        if (g_st.write_speed < 1024.0) g_st.write_speed = 0;
+                        g_st.wr_spd_t = now;
+                    }
+                }
             }
             long long elapsed = now - g_st.started_ms;
             if (elapsed > 0) g_st.avg = (double)prog * 1000.0 / (double)elapsed;
@@ -1582,6 +1624,9 @@ int stream_start(const char *url, const char *fallback_dir, const char *name, lo
     g_st.net_fail_streak = 0;
     g_st.failed_cdns[0] = 0;
     g_st.speed = g_st.avg = g_st.eta_speed = 0;
+    g_st.net_speed = g_st.write_speed = 0;
+    g_st.net_spd_t = g_st.net_spd_bytes = 0;
+    g_st.wr_spd_t = g_st.wr_spd_bytes = 0;
     g_st.eta_s = -1;
     g_st.elapsed_s = 0;
     g_st.active_workers = 0;
@@ -1699,8 +1744,11 @@ void stream_json(jb_t *b)
     jb_printf(b, "\"stream\":{\"id\":%d,\"name\":", g_st.id);
     jb_str(b, g_st.name);
     int buf_mb = g_st.alloc_buf_mb > 0 ? g_st.alloc_buf_mb : g_st.ring_n * (RING_CHUNK / (1024 * 1024));
-    jb_printf(b, ",\"state\":\"%s\",\"size\":%lld,\"net_bytes\":%lld,\"sent_bytes\":%lld,\"inst_bytes\":%lld,\"speed\":%.0f,\"avg\":%.0f,\"eta\":%lld,\"elapsed\":%lld,\"conns\":%d,\"auto_conns\":%s,\"active\":%d,\"refused\":%d,\"buf_mb\":%d,\"retries\":%lld,\"can_fallback\":%s,\"error\":",
-              k_state[g_st.state], g_st.size, g_st.net_bytes, g_st.sent_bytes, g_st.inst_bytes, g_st.speed, g_st.avg, eta, elapsed_s,
+    jb_printf(b, ",\"state\":\"%s\",\"size\":%lld,\"net_bytes\":%lld,\"sent_bytes\":%lld,\"inst_bytes\":%lld,\"speed\":%.0f,\"net_speed\":%.0f,\"write_speed\":%.0f,\"avg\":%.0f,\"eta\":%lld,\"elapsed\":%lld,\"conns\":%d,\"auto_conns\":%s,\"active\":%d,\"refused\":%d,\"buf_mb\":%d,\"retries\":%lld,\"can_fallback\":%s,\"error\":",
+              k_state[g_st.state], g_st.size, g_st.net_bytes, g_st.sent_bytes, g_st.inst_bytes, g_st.speed,
+              g_st.state == ST_STREAMING ? g_st.net_speed : 0.0,
+              g_st.state == ST_STREAMING ? g_st.write_speed : 0.0,
+              g_st.avg, eta, elapsed_s,
               g_st.target_workers, g_st.auto_conns ? "true" : "false", g_st.active_workers, g_st.refused_429,
               buf_mb, g_st.retries, g_st.can_fallback ? "true" : "false");
     jb_str(b, g_st.error);

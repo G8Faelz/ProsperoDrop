@@ -145,7 +145,7 @@ struct dl {
     long long recv;             /* bytes received, written or not, for the speed */
     /* while it runs */
     int active, accepted, refused;
-    double speed, avg;
+    double speed, write_speed, avg;
     volatile int stop;
     char werr[192];
     int fd;
@@ -1395,7 +1395,7 @@ static int fail_locked(dl_t *d, const char *msg, int cert, char *name, size_t n)
     d->state = ST_FAILED;
     snprintf(d->error, sizeof(d->error), "%s", msg);
     d->cert_error = cert;
-    d->speed = 0;
+    d->speed = d->write_speed = 0;
     d->open = 0;
     if (d->name[0]) snprintf(name, n, "%s", d->name);
     else host_of(d->url, name, n);
@@ -1475,7 +1475,7 @@ static void finish_stopped(dl_t *d, int stop)
     }
     pthread_mutex_lock(&g_lock);
     d->state = stop == STOP_PAUSE ? ST_PAUSED : ST_QUEUED;
-    d->speed = 0;
+    d->speed = d->write_speed = 0;
     g_dirty = 1;
     pthread_mutex_unlock(&g_lock);
     log_line("dl %d: %s at %lld of %lld", d->id, stop == STOP_PAUSE ? "paused" : "stopped for shutdown", d->done, d->size);
@@ -1976,7 +1976,7 @@ static void run(dl_t *d)
     d->wait_ms = d->write_ms = d->writes = d->idle_ms = d->idle_since = d->errs = 0;
     auto_t ac;
     auto_init(&ac, d, last_save);
-    long long samples_t[8], samples_b[8];
+    long long samples_t[8], samples_b[8], samples_w[8];
     int ns = 0, rounds_idle = 0, refreshed = 0, nworkers = ranges ? d->conns : 1;
     for (;;) {
         long long round_start_done = d->done;
@@ -2009,13 +2009,18 @@ static void run(dl_t *d)
             if (ns == 8) {
                 memmove(samples_t, samples_t + 1, sizeof(samples_t[0]) * 7);
                 memmove(samples_b, samples_b + 1, sizeof(samples_b[0]) * 7);
+                memmove(samples_w, samples_w + 1, sizeof(samples_w[0]) * 7);
                 ns = 7;
             }
             samples_t[ns] = now;
             samples_b[ns] = d->recv;
+            samples_w[ns] = d->done;
             ns++;
-            if (ns > 1 && samples_t[ns - 1] > samples_t[0])
-                d->speed = (double)(samples_b[ns - 1] - samples_b[0]) * 1000.0 / (double)(samples_t[ns - 1] - samples_t[0]);
+            if (ns > 1 && samples_t[ns - 1] > samples_t[0]) {
+                double dt_s = (double)(samples_t[ns - 1] - samples_t[0]);
+                d->speed = (double)(samples_b[ns - 1] - samples_b[0]) * 1000.0 / dt_s;
+                d->write_speed = (double)(samples_w[ns - 1] - samples_w[0]) * 1000.0 / dt_s;
+            }
             if (now > t_start) d->avg = (double)(d->recv - done_at_start) * 1000.0 / (double)(now - t_start);
             long long recv = d->recv, done = d->done, size = d->size;
             long long writes = d->writes - minute_writes, wait = d->wait_ms - minute_wait_ms, write = d->write_ms - minute_write_ms;
@@ -2129,7 +2134,7 @@ static void run(dl_t *d)
         d->state = ST_DONE;
         record(d, 1);
         memset(&d->opts, 0, sizeof(d->opts));
-        d->speed = 0;
+        d->speed = d->write_speed = 0;
         d->error[0] = 0;
         g_dirty = 1;
         pthread_mutex_unlock(&g_lock);
@@ -2179,7 +2184,7 @@ static void *sched_main(void *arg)
                 d->stop = STOP_NONE;
                 d->error[0] = 0;
                 d->cert_error = d->page_error = 0;
-                d->speed = d->avg = 0;
+                d->speed = d->write_speed = d->avg = 0;
                 d->active = 0;
                 g_runner_busy = 1;
                 g_runner_dl = d;
@@ -2483,9 +2488,10 @@ void dl_state_json(jb_t *b)
         jb_printf(b, ",\"dir\":");
         jb_str(b, d->dir);
         jb_printf(b,
-                  ",\"state\":\"%s\",\"size\":%lld,\"done\":%lld,\"speed\":%.0f,\"avg\":%.0f,\"eta\":%lld,\"conns\":%d,\"auto_conns\":%s,"
+                  ",\"state\":\"%s\",\"size\":%lld,\"done\":%lld,\"speed\":%.0f,\"write_speed\":%.0f,\"avg\":%.0f,\"eta\":%lld,\"conns\":%d,\"auto_conns\":%s,"
                   "\"active\":%d,\"accepted\":%d,\"refused\":%d,\"ranges\":%s,\"insecure\":%s,\"cert_error\":%s,\"page_error\":%s,\"error\":",
-                  k_state[d->state], d->size, d->done, d->state == ST_RUNNING ? d->speed : 0.0, d->avg, eta, d->conns,
+                  k_state[d->state], d->size, d->done, d->state == ST_RUNNING ? d->speed : 0.0,
+                  d->state == ST_RUNNING ? d->write_speed : 0.0, d->avg, eta, d->conns,
                   d->auto_conns ? "true" : "false",
                   d->state == ST_RUNNING ? d->active : 0, d->accepted, d->refused, d->ranges ? "true" : "false",
                   d->insecure ? "true" : "false", d->cert_error ? "true" : "false", d->state == ST_FAILED && d->page_error ? "true" : "false");
