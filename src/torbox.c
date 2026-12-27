@@ -49,6 +49,7 @@ typedef struct {
     char hash[64], name[256], dir[FS_PATH_MAX], link[MAGNET_MAX], orig_link[MAGNET_MAX], password[256], error[192];
     double progress;
     long long size, speed, next;
+    int seeds, peers;
     tb_file_t file[TB_MAX_FILES];
     int nfile;
 } job_t;
@@ -134,6 +135,8 @@ int tb_parse_torrent(const char *obj, tb_torrent_t *t)
     t->speed = json_num(obj, "download_speed", 0);
     t->finished = json_bool(obj, "download_finished", 0);
     t->present = json_bool(obj, "download_present", 0);
+    t->seeds = (int)json_num(obj, "seeds", 0);
+    t->peers = (int)json_num(obj, "peers", 0);
     /* files is null until the download has finished */
     p = json_get(obj, "files");
     if (p && *p != '[') p = NULL;
@@ -922,6 +925,8 @@ static void step_follow(int id, const char *key)
         j->progress = t.progress;
         j->size = t.size;
         j->speed = t.speed;
+        j->seeds = t.seeds;
+        j->peers = t.peers;
         j->error[0] = 0;
         int processing = !ready && (t.progress >= 0.999 || has_ci(t.state, "process") || has_ci(t.state, "upload") ||
                                     has_ci(t.state, "check") || has_ci(t.state, "compress") || has_ci(t.state, "extract"));
@@ -1536,10 +1541,16 @@ void tb_json(jb_t *b)
     for (int i = 0; i < MAX_JOBS; i++) {
         const job_t *j = &g_job[i];
         if (!j->used) continue;
+        char host[96] = "";
+        if (j->web) host_of(j->orig_link[0] ? j->orig_link : j->link, host, sizeof(host));
         jb_printf(b, "%s{\"id\":%d,\"name\":", first ? "" : ",", j->id);
         jb_str(b, j->name);
-        jb_printf(b, ",\"state\":\"%s\",\"progress\":%.3f,\"size\":%lld,\"speed\":%lld,\"finalizing\":%s,\"need_password\":%s,\"can_direct\":%s,\"can_switch_rd\":%s,\"tb_state\":",
-                  k_state[j->state], j->progress, j->size, j->speed, j->finalizing ? "true" : "false",
+        jb_printf(b, ",\"state\":\"%s\",\"progress\":%.3f,\"size\":%lld,\"speed\":%lld,\"web\":%s,\"seeds\":%d,\"peers\":%d,\"host\":",
+                  k_state[j->state], j->progress, j->size, j->speed,
+                  j->web ? "true" : "false", j->seeds, j->peers);
+        jb_str(b, host);
+        jb_printf(b, ",\"finalizing\":%s,\"need_password\":%s,\"can_direct\":%s,\"can_switch_rd\":%s,\"tb_state\":",
+                  j->finalizing ? "true" : "false",
                   j->need_password ? "true" : "false",
                   (j->web && j->state == J_FAILED && j->orig_link[0]) ? "true" : "false",
                   (has_rd && j->web && j->state == J_FAILED && j->orig_link[0]) ? "true" : "false");
@@ -1687,6 +1698,38 @@ int tb_library_download(const char *kind, int item_id, const int *file_ids, int 
     free(pick_ids);
     memset(key, 0, sizeof(key));
     return added;
+}
+
+int tb_library_delete(const char *kind, int item_id, char *err, size_t errn)
+{
+    char key[SETTINGS_KEY_MAX], req[128];
+    int web = kind && !strcmp(kind, "webdl") ? 1 : kind && !strcmp(kind, "torrent") ? 0 : -1;
+    if (web < 0 || item_id <= 0) {
+        snprintf(err, errn, "kind and id are required");
+        return 0;
+    }
+    if (!settings_torbox_key(key, sizeof(key))) {
+        snprintf(err, errn, "TorBox needs your key: save it in the TorBox box");
+        return 0;
+    }
+    const char *path = web ? "/webdl/controlwebdownload" : "/torrents/controltorrent";
+    int rlen = web ? snprintf(req, sizeof(req), "{\"webdl_id\":%d,\"operation\":\"delete\"}", item_id)
+                   : snprintf(req, sizeof(req), "{\"torrent_id\":%d,\"operation\":\"delete\"}", item_id);
+    char *ans = malloc(SMALL_MAX);
+    if (!ans) {
+        memset(key, 0, sizeof(key));
+        snprintf(err, errn, "out of memory");
+        return 0;
+    }
+    int status = 0;
+    const char *data = NULL;
+    int ok = rlen > 0 && (size_t)rlen < sizeof(req) &&
+             call("POST", path, key, "application/json", req, (size_t)rlen, ans, SMALL_MAX, &status, err, errn) &&
+             tb_parse_answer(ans, status, &data, err, errn);
+    free(ans);
+    memset(key, 0, sizeof(key));
+    if (ok) log_line("torbox: deleted library %s %d", kind, item_id);
+    return ok;
 }
 
 /* ---------- live hoster status cache ---------- */

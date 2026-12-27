@@ -77,6 +77,10 @@ int rd_library_json(jb_t *b, char *err, size_t errn);
  * Returns how many files were added, or 0 with err set. */
 int rd_library_download(const char *kind, const char *item_id, const char *dir, int conns, int stream_mode, char *err, size_t errn);
 
+/* Deletes a torrent or download (kind "torrent" or "download") from the user's Real-Debrid account.
+ * For "download", also deletes older duplicate entries sharing the exact same original link. Returns 0 with err set. */
+int rd_library_delete(const char *kind, const char *item_id, char *err, size_t errn);
+
 /* For a sentinel URL produced by this module: asks Real-Debrid to unrestrict it now.
  * Returns 1 with out set, -1 with err set on failure, 0 for any other URL. */
 int rd_file_link(const char *url, char *out, size_t n, char *err, size_t errn);

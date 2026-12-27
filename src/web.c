@@ -619,6 +619,11 @@ static void api_torbox(int fd, const char *method, const char *rest, const char 
         } else {
             respond_result(fd, 0, err[0] ? err : "kind, id and dir are required");
         }
+    } else if (!strcmp(rest, "/library/delete") && !strcmp(method, "POST")) {
+        char kind[16] = "";
+        int ok = json_str(body, "kind", kind, sizeof(kind)) &&
+                 tb_library_delete(kind, (int)json_num(body, "id", 0), err, sizeof(err));
+        respond_result(fd, ok, err[0] ? err : "kind and id are required");
     } else if (!strcmp(rest, "/pick") && !strcmp(method, "POST")) {
         static int ids[TB_MAX_FILES];
         int n = 0;
@@ -714,6 +719,11 @@ static void api_realdebrid(int fd, const char *method, const char *rest, const c
         } else {
             respond_result(fd, 0, err[0] ? err : "kind, id and dir are required");
         }
+    } else if (!strcmp(rest, "/library/delete") && !strcmp(method, "POST")) {
+        char kind[16] = "", item_id[64] = "";
+        int ok = json_str(body, "kind", kind, sizeof(kind)) && json_str(body, "id", item_id, sizeof(item_id)) &&
+                 rd_library_delete(kind, item_id, err, sizeof(err));
+        respond_result(fd, ok, err[0] ? err : "kind and id are required");
     } else if (!strcmp(rest, "/pick") && !strcmp(method, "POST")) {
         static int ids[RD_MAX_FILES];
         int n = 0;

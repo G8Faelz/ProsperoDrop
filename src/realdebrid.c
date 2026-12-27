@@ -53,6 +53,7 @@ typedef struct {
     char name[256], dir[FS_PATH_MAX], link[LINK_MAX], orig_link[LINK_MAX], password[256], error[192];
     double progress;             /* 0 to 1 */
     long long size, speed, next;
+    int seeds;
     rd_file_t file[RD_MAX_FILES];
     int nfile;
 } rd_job_t;
@@ -61,6 +62,7 @@ typedef struct {
     char id[64], name[256], status[32];
     double progress;
     long long size, speed;
+    int seeds;
     rd_file_t file[RD_MAX_FILES];
     int nfile;
     char links[MAX_LINKS][512];
@@ -350,6 +352,7 @@ static int rd_parse_torrent(const char *obj, rd_torrent_t *t)
     json_str(obj, "status", t->status, sizeof(t->status));
     t->size = json_num(obj, "bytes", 0);
     t->speed = json_num(obj, "speed", 0);
+    t->seeds = (int)json_num(obj, "seeders", 0);
     t->progress = number_of(obj, "progress") / 100.0;
     if (t->progress < 0) t->progress = 0;
     if (t->progress > 1) t->progress = 1;
@@ -812,6 +815,7 @@ static void step_follow(int id)
         j->progress = t->progress;
         j->size = t->size;
         j->speed = t->speed;
+        j->seeds = t->seeds;
         j->error[0] = 0;
         int broken = !strcmp(t->status, "error") || !strcmp(t->status, "magnet_error") ||
                      !strcmp(t->status, "virus") || !strcmp(t->status, "dead");
@@ -1509,10 +1513,16 @@ void rd_json(jb_t *b)
     for (int i = 0; i < MAX_JOBS; i++) {
         const rd_job_t *j = &g_job[i];
         if (!j->used) continue;
+        char host[96] = "";
+        if (j->web) host_of(j->orig_link[0] ? j->orig_link : j->link, host, sizeof(host));
         jb_printf(b, "%s{\"id\":%d,\"name\":", first ? "" : ",", j->id);
         jb_str(b, j->name);
-        jb_printf(b, ",\"state\":\"%s\",\"progress\":%.3f,\"size\":%lld,\"speed\":%lld,\"finalizing\":%s,\"need_password\":%s,\"can_direct\":%s,\"can_switch_tb\":%s,\"rd_state\":",
-                  k_state[j->state], j->progress, j->size, j->speed, j->finalizing ? "true" : "false",
+        jb_printf(b, ",\"state\":\"%s\",\"progress\":%.3f,\"size\":%lld,\"speed\":%lld,\"web\":%s,\"seeds\":%d,\"host\":",
+                  k_state[j->state], j->progress, j->size, j->speed,
+                  j->web ? "true" : "false", j->seeds);
+        jb_str(b, host);
+        jb_printf(b, ",\"finalizing\":%s,\"need_password\":%s,\"can_direct\":%s,\"can_switch_tb\":%s,\"rd_state\":",
+                  j->finalizing ? "true" : "false",
                   j->need_password ? "true" : "false",
                   (j->web && j->state == J_FAILED && j->orig_link[0]) ? "true" : "false",
                   (has_tb && j->web && j->state == J_FAILED && j->orig_link[0]) ? "true" : "false");
@@ -1563,32 +1573,77 @@ int rd_library_json(jb_t *b, char *err, size_t errn)
             jb_str(b, t->name);
             jb_printf(b, ",\"state\":");
             jb_str(b, t->status);
-            jb_printf(b, ",\"size\":%lld,\"progress\":%.3f,\"ready\":%s,\"files\":[]}",
-                      t->size, t->progress, ready ? "true" : "false");
+            jb_printf(b, ",\"size\":%lld,\"progress\":%.3f,\"seeds\":%d,\"ready\":%s,\"files\":[]}",
+                      t->size, t->progress, t->seeds, ready ? "true" : "false");
             first = 0;
             count++;
         }
     }
 
-    int ok2 = rd_call("GET", "/downloads?limit=40", NULL, NULL, NULL, 0, ans, ANSWER_MAX, &status, err2, sizeof(err2)) &&
+    int ok2 = rd_call("GET", "/downloads?limit=100", NULL, NULL, NULL, 0, ans, ANSWER_MAX, &status, err2, sizeof(err2)) &&
               status >= 200 && status < 300;
     if (ok2) {
-        const char *p = strchr(ans, '['), *item;
-        while (p && count < 80 && (p = json_next(p, &item)) != NULL) {
-            char did[64] = "", fname[256] = "";
-            if (*item != '{') continue;
-            json_str(item, "id", did, sizeof(did));
-            json_str(item, "filename", fname, sizeof(fname));
-            long long fsz = json_num(item, "filesize", 0);
-            if (!did[0] || !fname[0]) continue;
-            jb_printf(b, "%s{\"id\":", first ? "" : ",");
-            jb_str(b, did);
-            jb_printf(b, ",\"kind\":\"download\",\"name\":");
-            jb_str(b, fname);
-            jb_printf(b, ",\"state\":\"downloaded\",\"size\":%lld,\"progress\":1.0,\"ready\":true,\"files\":[]}", fsz);
-            first = 0;
-            count++;
+        typedef struct {
+            char id[64];
+            char name[256];
+            char link[1024];
+            char host[64];
+            long long size;
+            int copies;
+        } rd_dl_entry_t;
+        rd_dl_entry_t *dls = calloc(64, sizeof(*dls));
+        char *orig_link = calloc(1, LINK_MAX);
+        int ndls = 0;
+        if (dls && orig_link) {
+            const char *p = strchr(ans, '['), *item;
+            while (p && (p = json_next(p, &item)) != NULL) {
+                char did[64] = "", fname[256] = "", host[64] = "";
+                if (*item != '{') continue;
+                json_str(item, "id", did, sizeof(did));
+                json_str(item, "filename", fname, sizeof(fname));
+                orig_link[0] = 0;
+                json_str(item, "link", orig_link, LINK_MAX);
+                json_str(item, "host", host, sizeof(host));
+                if (!host[0] && orig_link[0]) host_of(orig_link, host, sizeof(host));
+                long long fsz = json_num(item, "filesize", 0);
+                if (!did[0] || !fname[0]) continue;
+                int dup = -1;
+                for (int k = 0; k < ndls; k++) {
+                    if (orig_link[0] && dls[k].link[0]) {
+                        if (!strcmp(dls[k].link, orig_link)) { dup = k; break; }
+                    } else if (!orig_link[0] && !dls[k].link[0] &&
+                               !strcmp(dls[k].name, fname) && dls[k].size == fsz) {
+                        dup = k;
+                        break;
+                    }
+                }
+                if (dup >= 0) {
+                    dls[dup].copies++;
+                } else if (ndls < 64) {
+                    snprintf(dls[ndls].id, sizeof(dls[ndls].id), "%s", did);
+                    snprintf(dls[ndls].name, sizeof(dls[ndls].name), "%s", fname);
+                    snprintf(dls[ndls].link, sizeof(dls[ndls].link), "%s", orig_link);
+                    snprintf(dls[ndls].host, sizeof(dls[ndls].host), "%s", host);
+                    dls[ndls].size = fsz;
+                    dls[ndls].copies = 1;
+                    ndls++;
+                }
+            }
+            for (int k = 0; k < ndls && count < 80; k++) {
+                jb_printf(b, "%s{\"id\":", first ? "" : ",");
+                jb_str(b, dls[k].id);
+                jb_printf(b, ",\"kind\":\"download\",\"name\":");
+                jb_str(b, dls[k].name);
+                jb_printf(b, ",\"host\":");
+                jb_str(b, dls[k].host);
+                jb_printf(b, ",\"state\":\"downloaded\",\"size\":%lld,\"progress\":1.0,\"copies\":%d,\"ready\":true,\"files\":[]}",
+                          dls[k].size, dls[k].copies);
+                first = 0;
+                count++;
+            }
         }
+        free(orig_link);
+        free(dls);
     }
 
     jb_printf(b, "]}");
@@ -1679,6 +1734,105 @@ int rd_library_download(const char *kind, const char *item_id, const char *dir, 
     free(ans);
     snprintf(err, errn, "unknown item kind");
     return 0;
+}
+
+static int rd_id_ok(const char *s)
+{
+    size_t len = s ? strlen(s) : 0;
+    if (!len || len >= 64) return 0;
+    for (size_t i = 0; i < len; i++) {
+        unsigned char c = (unsigned char)s[i];
+        if (!isalnum(c) && c != '-' && c != '_') return 0;
+    }
+    return 1;
+}
+
+int rd_library_delete(const char *kind, const char *item_id, char *err, size_t errn)
+{
+    char chk[8], path[128];
+    if (!kind || !rd_id_ok(item_id) || (strcmp(kind, "torrent") && strcmp(kind, "download"))) {
+        snprintf(err, errn, "kind and id are required");
+        return 0;
+    }
+    if (!settings_rd_token(chk, sizeof(chk))) {
+        snprintf(err, errn, "Real-Debrid is not connected: sign in in the Real-Debrid box");
+        return 0;
+    }
+    if (!strcmp(kind, "torrent")) {
+        char *ans = malloc(SMALL_MAX);
+        if (!ans) {
+            snprintf(err, errn, "out of memory");
+            return 0;
+        }
+        int status = 0;
+        snprintf(path, sizeof(path), "/torrents/delete/%s", item_id);
+        int answered = rd_call("DELETE", path, NULL, NULL, NULL, 0, ans, SMALL_MAX, &status, err, errn);
+        int ok = answered && status >= 200 && status < 300;
+        if (!ok && answered) rd_parse_error(ans, status, err, errn, NULL);
+        free(ans);
+        if (ok) log_line("realdebrid: deleted library torrent %s", item_id);
+        return ok;
+    }
+
+    char *ans = malloc(ANSWER_MAX);
+    char (*ids)[64] = calloc(64, sizeof(*ids));
+    char *target_link = calloc(1, LINK_MAX);
+    char *cur_link = calloc(1, LINK_MAX);
+    if (!ans || !ids || !target_link || !cur_link) {
+        free(ans); free(ids); free(target_link); free(cur_link);
+        snprintf(err, errn, "out of memory");
+        return 0;
+    }
+    int nids = 0;
+    snprintf(ids[nids++], sizeof(ids[0]), "%s", item_id);
+    int status = 0;
+    char lerr[192] = "";
+    if (rd_call("GET", "/downloads?limit=100", NULL, NULL, NULL, 0, ans, ANSWER_MAX, &status, lerr, sizeof(lerr)) &&
+        status >= 200 && status < 300) {
+        const char *p = strchr(ans, '['), *item;
+        while (p && (p = json_next(p, &item)) != NULL) {
+            char did[64] = "";
+            if (*item != '{' || !json_str(item, "id", did, sizeof(did)) || strcmp(did, item_id)) continue;
+            json_str(item, "link", target_link, LINK_MAX);
+            break;
+        }
+        if (target_link[0]) {
+            p = strchr(ans, '[');
+            while (p && nids < 64 && (p = json_next(p, &item)) != NULL) {
+                char did[64] = "";
+                if (*item != '{' || !json_str(item, "id", did, sizeof(did)) || !rd_id_ok(did)) continue;
+                cur_link[0] = 0;
+                if (!json_str(item, "link", cur_link, LINK_MAX) || strcmp(cur_link, target_link) != 0) continue;
+                int seen = 0;
+                for (int k = 0; k < nids; k++)
+                    if (!strcmp(ids[k], did)) { seen = 1; break; }
+                if (!seen) snprintf(ids[nids++], sizeof(ids[0]), "%s", did);
+            }
+        }
+    }
+    int deleted = 0;
+    char *del_ans = malloc(SMALL_MAX);
+    if (!del_ans) {
+        free(ans); free(ids); free(target_link); free(cur_link);
+        snprintf(err, errn, "out of memory");
+        return 0;
+    }
+    for (int k = 0; k < nids; k++) {
+        char derr[192] = "";
+        int dstatus = 0;
+        snprintf(path, sizeof(path), "/downloads/delete/%s", ids[k]);
+        int answered = rd_call("DELETE", path, NULL, NULL, NULL, 0, del_ans, SMALL_MAX, &dstatus, derr, sizeof(derr));
+        if (answered && dstatus >= 200 && dstatus < 300) {
+            deleted++;
+        } else {
+            if (answered) rd_parse_error(del_ans, dstatus, derr, sizeof(derr), NULL);
+            if (k == 0 && derr[0]) snprintf(err, errn, "%s", derr);
+        }
+    }
+    free(del_ans);
+    free(ans); free(ids); free(target_link); free(cur_link);
+    if (deleted > 0) log_line("realdebrid: deleted library download %s (%d copy/copies)", item_id, deleted);
+    return deleted > 0;
 }
 
 int rd_last_route(char *orig_host, size_t on, char *dl_host, size_t dn, int *chunks, int *is_cloud)

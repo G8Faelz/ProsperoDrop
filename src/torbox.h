@@ -21,6 +21,7 @@ typedef struct {
     double progress;              /* 0 to 1 */
     long long size, speed;
     int finished, present;        /* downloaded, and its files are there to download */
+    int seeds, peers;
     tb_file_t file[TB_MAX_FILES];
     int nfile;
 } tb_torrent_t;
@@ -97,6 +98,9 @@ int tb_library_json(jb_t *b, char *err, size_t errn);
  * If nfiles <= 0, all files are queued. Returns how many files were added, or 0 with err set. */
 int tb_library_download(const char *kind, int item_id, const int *file_ids, int nfiles, const char *dir, int conns,
                         int stream_mode, char *err, size_t errn);
+
+/* Deletes a web download or torrent (kind "webdl" or "torrent") from the user's TorBox account. Returns 0 with err set. */
+int tb_library_delete(const char *kind, int item_id, char *err, size_t errn);
 
 /* For a link this module gave a download: asks TorBox for the file's link now. Returns 1 with out set,
  * -1 with err set when TorBox did not give it, 0 for any other link. */
