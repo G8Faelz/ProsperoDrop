@@ -40,7 +40,16 @@ static int g_arc_auto_delete;         /* 1 when extracted archives default to au
 static int g_pkg_stream_install;      /* 1 when direct .pkg/.fpkg links stream straight to the PS5 installer */
 static int g_auto_update_check;       /* 1 when automatic startup/periodic GitHub update checks run */
 static int g_beta_updates;            /* 1 when update checks also include GitHub Beta pre-releases */
+static int g_cd_debrid = 3;           /* seconds before auto-picking Debrid service (0 = disabled) */
+static int g_cd_mode = 5;             /* seconds before auto-picking install mode (0 = disabled) */
+static int g_cd_torrent = 3;          /* seconds before auto-starting torrent download (0 = disabled) */
+static int g_cd_action = 3;           /* seconds before auto-install/extract/delete prompt (0 = disabled) */
 static long long g_support_after;     /* seconds: the support balloon waits until then */
+
+static int clamp_cd(int v)
+{
+    return v <= 0 ? 0 : (v > 30 ? 30 : v);
+}
 
 /* secret: the file, with the key; otherwise /api/state, which only says whether there is one */
 static void body_locked(jb_t *b, int secret)
@@ -73,13 +82,14 @@ static void body_locked(jb_t *b, int secret)
         if (g_rd_expires > 0) jb_printf(b, ",\"rd_expires_at\":%lld", g_rd_expires);
     }
     if (secret) {
-        jb_printf(b, ",\"torbox_default\":%s,\"rd_default\":%s,\"pkg_auto_delete\":%s,\"pkg_auto_install\":%s,\"arc_auto_extract\":%s,\"arc_auto_delete\":%s,\"pkg_stream_install\":%s,\"auto_update_check\":%s,\"beta_updates\":%s,\"support_after\":%lld",
+        jb_printf(b, ",\"torbox_default\":%s,\"rd_default\":%s,\"pkg_auto_delete\":%s,\"pkg_auto_install\":%s,\"arc_auto_extract\":%s,\"arc_auto_delete\":%s,\"pkg_stream_install\":%s,\"auto_update_check\":%s,\"beta_updates\":%s,\"cd_debrid\":%d,\"cd_mode\":%d,\"cd_torrent\":%d,\"cd_action\":%d,\"support_after\":%lld",
                   (g_key[0] && g_tb_default) ? "true" : "false",
                   (g_rd_token[0] && g_rd_default) ? "true" : "false",
                   g_pkg_auto_delete ? "true" : "false",
                   g_pkg_auto_install ? "true" : "false", g_arc_auto_extract ? "true" : "false",
                   g_arc_auto_delete ? "true" : "false", g_pkg_stream_install ? "true" : "false",
-                  g_auto_update_check ? "true" : "false", g_beta_updates ? "true" : "false", g_support_after);
+                  g_auto_update_check ? "true" : "false", g_beta_updates ? "true" : "false",
+                  g_cd_debrid, g_cd_mode, g_cd_torrent, g_cd_action, g_support_after);
     } else {
         jb_printf(b, ",\"torbox\":%s,\"torbox_default\":%s,\"torbox_licensed\":%s,\"torbox_days\":%d,\"torbox_plan\":",
                   g_key[0] ? "true" : "false",
@@ -93,11 +103,12 @@ static void body_locked(jb_t *b, int secret)
                   (g_rd_token[0] && g_rd_licensed) ? "true" : "false",
                   g_rd_token[0] ? g_rd_days : 0);
         jb_str(b, g_rd_token[0] ? g_rd_user : "");
-        jb_printf(b, ",\"pkg_auto_delete\":%s,\"pkg_auto_install\":%s,\"arc_auto_extract\":%s,\"arc_auto_delete\":%s,\"pkg_stream_install\":%s,\"auto_update_check\":%s,\"beta_updates\":%s",
+        jb_printf(b, ",\"pkg_auto_delete\":%s,\"pkg_auto_install\":%s,\"arc_auto_extract\":%s,\"arc_auto_delete\":%s,\"pkg_stream_install\":%s,\"auto_update_check\":%s,\"beta_updates\":%s,\"cd_debrid\":%d,\"cd_mode\":%d,\"cd_torrent\":%d,\"cd_action\":%d",
                   g_pkg_auto_delete ? "true" : "false", g_pkg_auto_install ? "true" : "false",
                   g_arc_auto_extract ? "true" : "false", g_arc_auto_delete ? "true" : "false",
                   g_pkg_stream_install ? "true" : "false", g_auto_update_check ? "true" : "false",
-                  g_beta_updates ? "true" : "false");
+                  g_beta_updates ? "true" : "false",
+                  g_cd_debrid, g_cd_mode, g_cd_torrent, g_cd_action);
     }
     jb_printf(b, "}");
 }
@@ -151,6 +162,10 @@ void settings_init(const char *state_dir)
     g_pkg_stream_install = 1;
     g_auto_update_check = 1;
     g_beta_updates = 0;
+    g_cd_debrid = 3;
+    g_cd_mode = 5;
+    g_cd_torrent = 3;
+    g_cd_action = 3;
     g_support_after = 0;
     FILE *f = fopen(g_file, "rb");
     if (f) {
@@ -175,6 +190,10 @@ void settings_init(const char *state_dir)
         g_pkg_stream_install = json_bool(buf, "pkg_stream_install", 1);
         g_auto_update_check = json_bool(buf, "auto_update_check", 1);
         g_beta_updates = json_bool(buf, "beta_updates", 0);
+        g_cd_debrid = clamp_cd((int)json_num(buf, "cd_debrid", 3));
+        g_cd_mode = clamp_cd((int)json_num(buf, "cd_mode", 5));
+        g_cd_torrent = clamp_cd((int)json_num(buf, "cd_torrent", 3));
+        g_cd_action = clamp_cd((int)json_num(buf, "cd_action", 3));
         g_support_after = json_num(buf, "support_after", 0);
         for (p = json_get(buf, "favorites"); p && g_nfav < FAV_MAX && (p = json_next(p, &item)) != NULL;)
             if (json_str_at(item, g_fav[g_nfav], FS_PATH_MAX)) g_nfav++;
@@ -498,6 +517,46 @@ void settings_set_beta_updates(int on)
     int saved = g_beta_updates;
     pthread_mutex_unlock(&g_lock);
     log_line("settings: beta update channel %s", saved ? "on" : "off");
+}
+
+void settings_set_cd_debrid(int sec)
+{
+    pthread_mutex_lock(&g_lock);
+    g_cd_debrid = clamp_cd(sec);
+    save_locked();
+    int saved = g_cd_debrid;
+    pthread_mutex_unlock(&g_lock);
+    log_line("settings: countdown debrid = %ds", saved);
+}
+
+void settings_set_cd_mode(int sec)
+{
+    pthread_mutex_lock(&g_lock);
+    g_cd_mode = clamp_cd(sec);
+    save_locked();
+    int saved = g_cd_mode;
+    pthread_mutex_unlock(&g_lock);
+    log_line("settings: countdown install mode = %ds", saved);
+}
+
+void settings_set_cd_torrent(int sec)
+{
+    pthread_mutex_lock(&g_lock);
+    g_cd_torrent = clamp_cd(sec);
+    save_locked();
+    int saved = g_cd_torrent;
+    pthread_mutex_unlock(&g_lock);
+    log_line("settings: countdown torrent start = %ds", saved);
+}
+
+void settings_set_cd_action(int sec)
+{
+    pthread_mutex_lock(&g_lock);
+    g_cd_action = clamp_cd(sec);
+    save_locked();
+    int saved = g_cd_action;
+    pthread_mutex_unlock(&g_lock);
+    log_line("settings: countdown post-action = %ds", saved);
 }
 
 int settings_support_due(int downloads, long long now)

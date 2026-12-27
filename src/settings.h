@@ -104,6 +104,18 @@ int settings_beta_updates(void);
 /* Changes and saves whether update checks include Beta pre-releases. */
 void settings_set_beta_updates(int on);
 
+/* Sets countdown in seconds (0 = disabled, max 30) for choosing Debrid service. */
+void settings_set_cd_debrid(int sec);
+
+/* Sets countdown in seconds (0 = disabled, max 30) for choosing Direct vs Disk install. */
+void settings_set_cd_mode(int sec);
+
+/* Sets countdown in seconds (0 = disabled, max 30) for starting torrent file download. */
+void settings_set_cd_torrent(int sec);
+
+/* Sets countdown in seconds (0 = disabled, max 30) for post-download auto-install/extract/delete prompts. */
+void settings_set_cd_action(int sec);
+
 /* 1 when the page should ask for support: after `downloads` finished downloads, and not before the date last set. now in seconds. */
 int settings_support_due(int downloads, long long now);
 

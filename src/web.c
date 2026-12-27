@@ -1015,6 +1015,10 @@ static void handle(int fd)
         int has_strm = json_get(body, "pkg_stream_install") != NULL;
         int has_upd = json_get(body, "auto_update_check") != NULL;
         int has_beta = json_get(body, "beta_updates") != NULL;
+        int has_cd_deb = json_get(body, "cd_debrid") != NULL;
+        int has_cd_mode = json_get(body, "cd_mode") != NULL;
+        int has_cd_tor = json_get(body, "cd_torrent") != NULL;
+        int has_cd_act = json_get(body, "cd_action") != NULL;
         if (has_limit) settings_set_limit(json_num(body, "limit", 0));
         if (has_del) settings_set_pkg_auto_delete(json_bool(body, "pkg_auto_delete", 0));
         if (has_inst) settings_set_pkg_auto_install(json_bool(body, "pkg_auto_install", 0));
@@ -1023,7 +1027,11 @@ static void handle(int fd)
         if (has_strm) settings_set_pkg_stream_install(json_bool(body, "pkg_stream_install", 0));
         if (has_upd) settings_set_auto_update_check(json_bool(body, "auto_update_check", 1));
         if (has_beta) settings_set_beta_updates(json_bool(body, "beta_updates", 0));
-        respond_result(fd, has_limit || has_del || has_inst || has_aex || has_adel || has_strm || has_upd || has_beta, "setting is required");
+        if (has_cd_deb) settings_set_cd_debrid((int)json_num(body, "cd_debrid", 3));
+        if (has_cd_mode) settings_set_cd_mode((int)json_num(body, "cd_mode", 5));
+        if (has_cd_tor) settings_set_cd_torrent((int)json_num(body, "cd_torrent", 3));
+        if (has_cd_act) settings_set_cd_action((int)json_num(body, "cd_action", 3));
+        respond_result(fd, has_limit || has_del || has_inst || has_aex || has_adel || has_strm || has_upd || has_beta || has_cd_deb || has_cd_mode || has_cd_tor || has_cd_act, "setting is required");
     } else if (!strcmp(target, "/api/support") && !strcmp(method, "POST")) {
         char action[16] = "";
         json_str(body, "action", action, sizeof(action));

@@ -752,6 +752,10 @@ footer .support-foot { color: #f9a8d4; }
 .dp-native-tor { margin-top: 12px; width: 100%; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; padding: 10px 14px; border-radius: 12px; }
 .dp-native-tor b { font-size: .92em; }
 .dp-native-tor small { color: var(--ink-dim); font-size: .8em; font-weight: 400; }
+.cd-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; margin: 8px 0 6px; }
+@media (max-width: 560px) { .cd-grid { grid-template-columns: 1fr; } }
+.cd-field label { display: block; font-size: .84em; margin: 0 0 4px; color: var(--ink-dim); }
+.cd-field select { width: 100%; }
 .dl-space.tor-space { margin-top: 10px; }
 #page-saved .card > .hint { margin-bottom: 12px; }
 .report-code { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin: 4px 0 10px; }
@@ -1871,7 +1875,7 @@ const I18N = {
     no_size: "Size unknown",
     saved_pick_t: "Where to download \"{name}\"?",
     tab_saved: "Saved", save_later: "Save for later", save_later_t: "Save for later", save_later_text: "The link goes to the Saved tab. Add a description so you know what it is.", saved_new: "Save a link", saved_note: "Description", saved_add: "Save", saved_list: "Saved links", saved_hint: "Download uses the folder and connections picked on the Downloads tab.", saved_empty: "No saved links. Save one here or with Save for later on the Downloads tab.", saved_ok: "Saved. It is in the Saved tab.", saved_bad: "Only one http, https or magnet link can be saved.", saved_sent: "Sent to Downloads, into {folder}.", saved_badge: "Downloaded", saved_added: "saved {date}", saved_when: "downloaded {date}", saved_edit: "Edit", saved_edit_t: "Edit saved link", saved_del: "Delete", saved_del_t: "Delete this link?", saved_del_text: "It leaves the list. This cannot be undone.",
-    upd_now: "Update", upd_available: "Version {version} is available", upd_downloading: "Downloading version {version}… {pct}", upd_launching: "Starting version {version}. The page comes back in a few seconds.", upd_manual: "Version {version} is downloaded, but your loader cannot start it. Send /data/prosperodrop/update/ProsperoDrop.elf with your loader.", upd_error: "Version {version} was not installed: {error}", upd_now_t: "Update to {version}?", upd_now_text: "ProsperoDrop PS5 downloads the new version from GitHub and restarts. The page comes back in a few seconds.", upd_badge: "Update", upd_auto_check: "Check for updates automatically", upd_auto_check_hint: "Turn off if you prefer to stay on this version. You can still check manually below.", inst_mode_t: "How do you want to install?", inst_mode_stream: "Direct install (Streaming · 1× space)", inst_mode_stream_sub: "Downloads and installs at once using no extra SSD space. Best for PKG/FPKG.", inst_mode_stream_busy: "A streaming install is already running — use traditional download.", inst_mode_disk: "Traditional download (Save to disk · max speed)", inst_mode_disk_sub: "Downloads to SSD first at full line speed, then installs (needs 2× game size).", inst_est_play: "~{time} to play", inst_est_split: "~{dl} dl + ~{inst} install", inst_space_1x: "1× space ({size})", inst_space_2x: "2× temp ({size})", inst_cmp_ref: "Estimate for {label}:", inst_cmp_game: "this game ({size})", inst_cmp_ex: "a {size} game", inst_cmp_ssd: "Free SSD: {free} · Direct fits up to {max1} · Traditional fits up to {max2} (needs 2×)", inst_no_2x_space: "Not enough free space for 2× — Direct recommended", debrid_ready_sub: "Ready for hoster links, magnet links, and .torrent files.", days_left_short: "{days}d left", upd_beta: "Download beta / test versions", upd_beta_hint: "When enabled, update checks also include GitHub Beta pre-releases. Off by default for maximum stability.", upd_badge_beta: "BETA", auto_pick_in: "Selecting fastest automatically in {s}s…", auto_pick_short: "Auto · {s}s", strm_paused: "Paused", strm_paused_hint: "Direct install paused. Resume anytime to continue without losing progress.", 
+    upd_now: "Update", upd_available: "Version {version} is available", upd_downloading: "Downloading version {version}… {pct}", upd_launching: "Starting version {version}. The page comes back in a few seconds.", upd_manual: "Version {version} is downloaded, but your loader cannot start it. Send /data/prosperodrop/update/ProsperoDrop.elf with your loader.", upd_error: "Version {version} was not installed: {error}", upd_now_t: "Update to {version}?", upd_now_text: "ProsperoDrop PS5 downloads the new version from GitHub and restarts. The page comes back in a few seconds.", upd_badge: "Update", upd_auto_check: "Check for updates automatically", upd_auto_check_hint: "Turn off if you prefer to stay on this version. You can still check manually below.", inst_mode_t: "How do you want to install?", inst_mode_stream: "Direct install (Streaming · 1× space)", inst_mode_stream_sub: "Downloads and installs at once using no extra SSD space. Best for PKG/FPKG.", inst_mode_stream_busy: "A streaming install is already running — use traditional download.", inst_mode_disk: "Traditional download (Save to disk · max speed)", inst_mode_disk_sub: "Downloads to SSD first at full line speed, then installs (needs 2× game size).", inst_est_play: "~{time} to play", inst_est_split: "~{dl} dl + ~{inst} install", inst_space_1x: "1× space ({size})", inst_space_2x: "2× temp ({size})", inst_cmp_ref: "Estimate for {label}:", inst_cmp_game: "this game ({size})", inst_cmp_ex: "a {size} game", inst_cmp_ssd: "Free SSD: {free} · Direct fits up to {max1} · Traditional fits up to {max2} (needs 2×)", inst_no_2x_space: "Not enough free space for 2× — Direct recommended", debrid_ready_sub: "Ready for hoster links, magnet links, and .torrent files.", days_left_short: "{days}d left", upd_beta: "Download beta / test versions", cd_sec_title: "Automatic countdowns", cd_sec_hint: "Choose how many seconds each dialog waits before continuing automatically, or set Disabled to always decide manually.", cd_off: "Disabled", cd_debrid_lbl: "Choose service (TorBox / RD)", cd_mode_lbl: "How to install (Direct / Disk)", cd_torrent_lbl: "Torrent file selection", cd_action_lbl: "Auto-install / Auto-extract / Delete", upd_beta_hint: "When enabled, update checks also include GitHub Beta pre-releases. Off by default for maximum stability.", upd_badge_beta: "BETA", auto_pick_in: "Selecting fastest automatically in {s}s…", auto_pick_short: "Auto · {s}s", strm_paused: "Paused", strm_paused_hint: "Direct install paused. Resume anytime to continue without losing progress.", 
     upd_busy: "Wait for the downloads, extractions and installs to finish, then update.",
     upd_check: "Check for updates", upd_checking: "Checking for updates…", upd_up_to_date: "You are already on the latest version (v{version}).", upd_check_fail: "Could not check for updates: {error}", upd_changelog: "What's new",
     mode_single: "Single link", mode_multi: "Multiple links", multi_paste_ph: "One link per line (optional: link | password)", multi_load: "Load list", multi_add_row: "+ Add link", multi_pass_ph: "Password (optional)", multi_added: "{ok} link(s) added to downloads.", multi_partial: "{ok} added, {fail} failed. Fix the remaining rows and try again.", multi_empty: "Add at least one link first.", tb_pass_default_ph: "Default password for links/archives (optional)",
@@ -2023,7 +2027,7 @@ const I18N = {
     no_size: "Tamanho desconhecido",
     saved_pick_t: "Onde baixar \"{name}\"?",
     tab_saved: "Salvos", save_later: "Salvar pra depois", save_later_t: "Salvar pra depois", save_later_text: "O link vai para a aba Salvos. Escreva uma descrição pra saber o que é.", saved_new: "Salvar um link", saved_note: "Descrição", saved_add: "Salvar", saved_list: "Links salvos", saved_hint: "Baixar usa a pasta e as conexões escolhidas na aba Downloads.", saved_empty: "Nenhum link salvo. Salve aqui ou com Salvar pra depois na aba Downloads.", saved_ok: "Salvo. Está na aba Salvos.", saved_bad: "Só dá pra salvar um link http, https ou magnet.", saved_sent: "Enviado para Downloads, na pasta {folder}.", saved_badge: "Baixado", saved_added: "salvo em {date}", saved_when: "baixado em {date}", saved_edit: "Editar", saved_edit_t: "Editar link salvo", saved_del: "Excluir", saved_del_t: "Excluir este link?", saved_del_text: "Ele sai da lista. Isso não pode ser desfeito.",
-    upd_now: "Atualizar", upd_available: "Nova versão {version} disponível", upd_downloading: "Baixando a versão {version}… {pct}", upd_launching: "Iniciando a versão {version}. A página volta em alguns segundos.", upd_manual: "A versão {version} foi baixada, mas o seu loader não consegue iniciá-la. Envie /data/prosperodrop/update/ProsperoDrop.elf pelo seu loader.", upd_error: "A versão {version} não foi instalada: {error}", upd_now_t: "Atualizar para a {version}?", upd_now_text: "O ProsperoDrop PS5 baixa a versão nova do GitHub e reinicia. A página volta em alguns segundos.", upd_badge: "Atualização", upd_auto_check: "Verificar atualizações automaticamente", upd_auto_check_hint: "Desative se preferir ficar nesta versão. Você ainda pode verificar manualmente abaixo.", inst_mode_t: "Como deseja instalar?", inst_mode_stream: "Instalação direta (Streaming · 1× espaço)", inst_mode_stream_sub: "Baixa e instala ao mesmo tempo sem ocupar espaço extra no SSD. Ideal para PKG/FPKG.", inst_mode_stream_busy: "Já há uma instalação direta em andamento — use o modo tradicional.", inst_mode_disk: "Download tradicional (Salvar no disco · velocidade máxima)", inst_mode_disk_sub: "Baixa primeiro no SSD na velocidade máxima da internet e instala depois (exige 2× o tamanho).", inst_est_play: "~{time} até jogar", inst_est_split: "~{dl} baixar + ~{inst} instalar", inst_space_1x: "1× espaço ({size})", inst_space_2x: "2× temporário ({size})", inst_cmp_ref: "Estimativa para {label}:", inst_cmp_game: "este jogo ({size})", inst_cmp_ex: "um jogo de {size}", inst_cmp_ssd: "SSD livre: {free} · Direto cabe jogo até {max1} · Tradicional até {max2} (exige 2×)", inst_no_2x_space: "Sem espaço livre para 2× — prefira Instalação direta", debrid_ready_sub: "Pronto para links de servidores, magnets e arquivos .torrent.", days_left_short: "{days} dias", upd_beta: "Baixar versões beta / de teste", upd_beta_hint: "Quando ativado, a verificação de atualizações também busca pré-lançamentos Beta no GitHub. Desmarcado por padrão.", upd_badge_beta: "BETA", auto_pick_in: "Selecionando o mais rápido automaticamente em {s}s…", auto_pick_short: "Auto · {s}s", strm_paused: "Pausado", strm_paused_hint: "Instalação direta pausada. Retome quando quiser sem perder o progresso.", 
+    upd_now: "Atualizar", upd_available: "Nova versão {version} disponível", upd_downloading: "Baixando a versão {version}… {pct}", upd_launching: "Iniciando a versão {version}. A página volta em alguns segundos.", upd_manual: "A versão {version} foi baixada, mas o seu loader não consegue iniciá-la. Envie /data/prosperodrop/update/ProsperoDrop.elf pelo seu loader.", upd_error: "A versão {version} não foi instalada: {error}", upd_now_t: "Atualizar para a {version}?", upd_now_text: "O ProsperoDrop PS5 baixa a versão nova do GitHub e reinicia. A página volta em alguns segundos.", upd_badge: "Atualização", upd_auto_check: "Verificar atualizações automaticamente", upd_auto_check_hint: "Desative se preferir ficar nesta versão. Você ainda pode verificar manualmente abaixo.", inst_mode_t: "Como deseja instalar?", inst_mode_stream: "Instalação direta (Streaming · 1× espaço)", inst_mode_stream_sub: "Baixa e instala ao mesmo tempo sem ocupar espaço extra no SSD. Ideal para PKG/FPKG.", inst_mode_stream_busy: "Já há uma instalação direta em andamento — use o modo tradicional.", inst_mode_disk: "Download tradicional (Salvar no disco · velocidade máxima)", inst_mode_disk_sub: "Baixa primeiro no SSD na velocidade máxima da internet e instala depois (exige 2× o tamanho).", inst_est_play: "~{time} até jogar", inst_est_split: "~{dl} baixar + ~{inst} instalar", inst_space_1x: "1× espaço ({size})", inst_space_2x: "2× temporário ({size})", inst_cmp_ref: "Estimativa para {label}:", inst_cmp_game: "este jogo ({size})", inst_cmp_ex: "um jogo de {size}", inst_cmp_ssd: "SSD livre: {free} · Direto cabe jogo até {max1} · Tradicional até {max2} (exige 2×)", inst_no_2x_space: "Sem espaço livre para 2× — prefira Instalação direta", debrid_ready_sub: "Pronto para links de servidores, magnets e arquivos .torrent.", days_left_short: "{days} dias", upd_beta: "Baixar versões beta / de teste", cd_sec_title: "Contagens automáticas", cd_sec_hint: "Escolha quantos segundos cada aviso espera antes de continuar sozinho, ou selecione Desativado para decidir manualmente.", cd_off: "Desativado", cd_debrid_lbl: "Escolher serviço (TorBox / RD)", cd_mode_lbl: "Como deseja instalar (Direta / Disco)", cd_torrent_lbl: "Torrent (iniciar download)", cd_action_lbl: "Auto-instalar / Auto-extrair / Excluir", upd_beta_hint: "Quando ativado, a verificação de atualizações também busca pré-lançamentos Beta no GitHub. Desmarcado por padrão.", upd_badge_beta: "BETA", auto_pick_in: "Selecionando o mais rápido automaticamente em {s}s…", auto_pick_short: "Auto · {s}s", strm_paused: "Pausado", strm_paused_hint: "Instalação direta pausada. Retome quando quiser sem perder o progresso.", 
     upd_busy: "Espere os downloads, as extrações e as instalações terminarem e atualize.",
     upd_check: "Verificar atualizações", upd_checking: "Verificando atualizações…", upd_up_to_date: "Você já está na versão mais recente (v{version}).", upd_check_fail: "Não foi possível verificar atualizações: {error}", upd_changelog: "Novidades",
     mode_single: "Link único", mode_multi: "Vários links", multi_paste_ph: "Um link por linha (opcional: link | senha)", multi_load: "Carregar lista", multi_add_row: "+ Adicionar link", multi_pass_ph: "Senha (opcional)", multi_added: "{ok} link(s) adicionado(s) aos downloads.", multi_partial: "{ok} adicionado(s), {fail} falharam. Ajuste os itens restantes e tente novamente.", multi_empty: "Adicione pelo menos um link primeiro.", tb_pass_default_ph: "Senha padrão para links/arquivos (opcional)",
@@ -2175,7 +2179,7 @@ const I18N = {
     no_size: "Tamaño desconocido",
     saved_pick_t: "¿Dónde descargar \"{name}\"?",
     tab_saved: "Guardados", save_later: "Guardar para después", save_later_t: "Guardar para después", save_later_text: "El enlace va a la pestaña Guardados. Escribe una descripción para saber qué es.", saved_new: "Guardar un enlace", saved_note: "Descripción", saved_add: "Guardar", saved_list: "Enlaces guardados", saved_hint: "Descargar usa la carpeta y las conexiones elegidas en la pestaña Descargas.", saved_empty: "No hay enlaces guardados. Guarda uno aquí o con Guardar para después en la pestaña Descargas.", saved_ok: "Guardado. Está en la pestaña Guardados.", saved_bad: "Solo se puede guardar un enlace http, https o magnet.", saved_sent: "Enviado a Descargas, en la carpeta {folder}.", saved_badge: "Descargado", saved_added: "guardado el {date}", saved_when: "descargado el {date}", saved_edit: "Editar", saved_edit_t: "Editar enlace guardado", saved_del: "Eliminar", saved_del_t: "¿Eliminar este enlace?", saved_del_text: "Sale de la lista. Esto no se puede deshacer.",
-    upd_now: "Actualizar", upd_available: "Nueva versión {version} disponible", upd_downloading: "Descargando la versión {version}… {pct}", upd_launching: "Iniciando la versión {version}. La página vuelve en unos segundos.", upd_manual: "La versión {version} se descargó, pero tu loader no puede iniciarla. Envía /data/prosperodrop/update/ProsperoDrop.elf con tu loader.", upd_error: "La versión {version} no se instaló: {error}", upd_now_t: "¿Actualizar a la {version}?", upd_now_text: "ProsperoDrop PS5 descarga la versión nueva de GitHub y se reinicia. La página vuelve en unos segundos.", upd_badge: "Actualización", upd_auto_check: "Buscar actualizaciones automáticamente", upd_auto_check_hint: "Desactívalo si prefieres quedarte en esta versión. Aún puedes comprobar manualmente abajo.", inst_mode_t: "¿Cómo quieres instalar?", inst_mode_stream: "Instalación directa (Streaming · 1× espacio)", inst_mode_stream_sub: "Descarga e instala a la vez sin espacio extra en SSD. Ideal para PKG/FPKG.", inst_mode_stream_busy: "Ya hay una instalación directa en curso — usa el modo tradicional.", inst_mode_disk: "Descarga tradicional (Guardar en disco · velocidad máxima)", inst_mode_disk_sub: "Descarga primero al SSD a máxima velocidad e instala después (requiere 2× tamaño).", inst_est_play: "~{time} para jugar", inst_est_split: "~{dl} desc. + ~{inst} inst.", inst_space_1x: "1× espacio ({size})", inst_space_2x: "2× temporal ({size})", inst_cmp_ref: "Estimación para {label}:", inst_cmp_game: "este juego ({size})", inst_cmp_ex: "un juego de {size}", inst_cmp_ssd: "SSD libre: {free} · Directo hasta {max1} · Tradicional hasta {max2} (requiere 2×)", inst_no_2x_space: "Sin espacio para 2× — elige Instalación directa", debrid_ready_sub: "Listo para servidores, enlaces magnet y archivos .torrent.", days_left_short: "{days} días", upd_beta: "Descargar versiones beta / de prueba", upd_beta_hint: "Al activarlo, las actualizaciones también buscan versiones Beta en GitHub. Desactivado por defecto.", upd_badge_beta: "BETA", auto_pick_in: "Seleccionando la opción más rápida en {s}s…", auto_pick_short: "Auto · {s}s", strm_paused: "Pausado", strm_paused_hint: "Instalación directa en pausa. Reanuda cuando quieras sin perder el progreso.", 
+    upd_now: "Actualizar", upd_available: "Nueva versión {version} disponible", upd_downloading: "Descargando la versión {version}… {pct}", upd_launching: "Iniciando la versión {version}. La página vuelve en unos segundos.", upd_manual: "La versión {version} se descargó, pero tu loader no puede iniciarla. Envía /data/prosperodrop/update/ProsperoDrop.elf con tu loader.", upd_error: "La versión {version} no se instaló: {error}", upd_now_t: "¿Actualizar a la {version}?", upd_now_text: "ProsperoDrop PS5 descarga la versión nueva de GitHub y se reinicia. La página vuelve en unos segundos.", upd_badge: "Actualización", upd_auto_check: "Buscar actualizaciones automáticamente", upd_auto_check_hint: "Desactívalo si prefieres quedarte en esta versión. Aún puedes comprobar manualmente abajo.", inst_mode_t: "¿Cómo quieres instalar?", inst_mode_stream: "Instalación directa (Streaming · 1× espacio)", inst_mode_stream_sub: "Descarga e instala a la vez sin espacio extra en SSD. Ideal para PKG/FPKG.", inst_mode_stream_busy: "Ya hay una instalación directa en curso — usa el modo tradicional.", inst_mode_disk: "Descarga tradicional (Guardar en disco · velocidad máxima)", inst_mode_disk_sub: "Descarga primero al SSD a máxima velocidad e instala después (requiere 2× tamaño).", inst_est_play: "~{time} para jugar", inst_est_split: "~{dl} desc. + ~{inst} inst.", inst_space_1x: "1× espacio ({size})", inst_space_2x: "2× temporal ({size})", inst_cmp_ref: "Estimación para {label}:", inst_cmp_game: "este juego ({size})", inst_cmp_ex: "un juego de {size}", inst_cmp_ssd: "SSD libre: {free} · Directo hasta {max1} · Tradicional hasta {max2} (requiere 2×)", inst_no_2x_space: "Sin espacio para 2× — elige Instalación directa", debrid_ready_sub: "Listo para servidores, enlaces magnet y archivos .torrent.", days_left_short: "{days} días", upd_beta: "Descargar versiones beta / de prueba", cd_sec_title: "Cuentas atrás automáticas", cd_sec_hint: "Elige cuántos segundos espera cada aviso antes de continuar automáticamente, o selecciona Desactivado para decidir siempre manualmente.", cd_off: "Desactivado", cd_debrid_lbl: "Elegir servicio (TorBox / RD)", cd_mode_lbl: "Cómo instalar (Directa / Disco)", cd_torrent_lbl: "Torrent (iniciar descarga)", cd_action_lbl: "Autoinstalar / Autoextraer / Eliminar", upd_beta_hint: "Al activarlo, las actualizaciones también buscan versiones Beta en GitHub. Desactivado por defecto.", upd_badge_beta: "BETA", auto_pick_in: "Seleccionando la opción más rápida en {s}s…", auto_pick_short: "Auto · {s}s", strm_paused: "Pausado", strm_paused_hint: "Instalación directa en pausa. Reanuda cuando quieras sin perder el progreso.", 
     upd_busy: "Espera a que terminen las descargas, extracciones e instalaciones y actualiza.",
     upd_check: "Buscar actualizaciones", upd_checking: "Buscando actualizaciones…", upd_up_to_date: "Ya tienes la última versión (v{version}).", upd_check_fail: "No se pudo buscar actualizaciones: {error}", upd_changelog: "Novedades",
     mode_single: "Un enlace", mode_multi: "Varios enlaces", multi_paste_ph: "Un enlace por línea (opcional: enlace | contraseña)", multi_load: "Cargar lista", multi_add_row: "+ Añadir enlace", multi_pass_ph: "Contraseña (opcional)", multi_added: "{ok} enlace(s) añadido(s) a las descargas.", multi_partial: "{ok} añadido(s), {fail} fallaron. Corrige las filas restantes y vuelve a intentarlo.", multi_empty: "Añade al menos un enlace primero.", tb_pass_default_ph: "Contraseña predeterminada para enlaces/archivos (opcional)",
@@ -2327,7 +2331,7 @@ const I18N = {
     no_size: "Taille inconnue",
     saved_pick_t: "Où télécharger « {name} » ?",
     tab_saved: "Enregistrés", save_later: "Garder pour plus tard", save_later_t: "Garder pour plus tard", save_later_text: "Le lien va dans l'onglet Enregistrés. Ajoutez une description pour savoir ce que c'est.", saved_new: "Enregistrer un lien", saved_note: "Description", saved_add: "Enregistrer", saved_list: "Liens enregistrés", saved_hint: "Télécharger utilise le dossier et les connexions choisis dans l'onglet Téléchargements.", saved_empty: "Aucun lien enregistré. Enregistrez-en un ici ou avec Garder pour plus tard dans l'onglet Téléchargements.", saved_ok: "Enregistré. Il est dans l'onglet Enregistrés.", saved_bad: "Seul un lien http, https ou magnet peut être enregistré.", saved_sent: "Envoyé aux Téléchargements, dans {folder}.", saved_badge: "Téléchargé", saved_added: "enregistré le {date}", saved_when: "téléchargé le {date}", saved_edit: "Modifier", saved_edit_t: "Modifier le lien enregistré", saved_del: "Supprimer", saved_del_t: "Supprimer ce lien ?", saved_del_text: "Il quitte la liste. Cette action est définitive.",
-    upd_now: "Mettre à jour", upd_available: "Nouvelle version {version} disponible", upd_downloading: "Téléchargement de la version {version}… {pct}", upd_launching: "Démarrage de la version {version}. La page revient dans quelques secondes.", upd_manual: "La version {version} est téléchargée, mais votre loader ne peut pas la lancer. Envoyez /data/prosperodrop/update/ProsperoDrop.elf avec votre loader.", upd_error: "La version {version} n'a pas été installée : {error}", upd_now_t: "Passer à la {version} ?", upd_now_text: "ProsperoDrop PS5 télécharge la nouvelle version depuis GitHub et redémarre. La page revient dans quelques secondes.", upd_badge: "Mise à jour", upd_auto_check: "Rechercher les mises à jour automatiquement", upd_auto_check_hint: "Désactivez si vous préférez rester sur cette version. Vous pouvez toujours vérifier manuellement ci-dessous.", inst_mode_t: "Comment installer ?", inst_mode_stream: "Installation directe (Streaming · 1× espace)", inst_mode_stream_sub: "Télécharge et installe en même temps sans espace SSD supplémentaire. Idéal pour PKG/FPKG.", inst_mode_stream_busy: "Une installation directe est déjà en cours — utilisez le mode classique.", inst_mode_disk: "Téléchargement classique (Sur le disque · vitesse max)", inst_mode_disk_sub: "Télécharge d'abord sur le SSD à pleine vitesse, puis installe (nécessite 2× la taille).", inst_est_play: "~{time} avant de jouer", inst_est_split: "~{dl} téléch. + ~{inst} inst.", inst_space_1x: "1× espace ({size})", inst_space_2x: "2× temporaire ({size})", inst_cmp_ref: "Estimation pour {label} :", inst_cmp_game: "ce jeu ({size})", inst_cmp_ex: "un jeu de {size}", inst_cmp_ssd: "SSD libre : {free} · Direct jusqu'à {max1} · Classique jusqu'à {max2} (2× requis)", inst_no_2x_space: "Espace insuffisant pour 2× — préférez Direct", debrid_ready_sub: "Prêt pour hébergeurs, liens magnet et fichiers .torrent.", days_left_short: "{days} jours", upd_beta: "Télécharger les versions bêta / test", upd_beta_hint: "Si activé, la vérification inclut aussi les pré-versions Bêta sur GitHub. Désactivé par défaut.", upd_badge_beta: "BÊTA", auto_pick_in: "Sélection auto de l’option la plus rapide dans {s}s…", auto_pick_short: "Auto · {s}s", strm_paused: "En pause", strm_paused_hint: "Installation directe en pause. Reprenez quand vous voulez sans perdre la progression.", 
+    upd_now: "Mettre à jour", upd_available: "Nouvelle version {version} disponible", upd_downloading: "Téléchargement de la version {version}… {pct}", upd_launching: "Démarrage de la version {version}. La page revient dans quelques secondes.", upd_manual: "La version {version} est téléchargée, mais votre loader ne peut pas la lancer. Envoyez /data/prosperodrop/update/ProsperoDrop.elf avec votre loader.", upd_error: "La version {version} n'a pas été installée : {error}", upd_now_t: "Passer à la {version} ?", upd_now_text: "ProsperoDrop PS5 télécharge la nouvelle version depuis GitHub et redémarre. La page revient dans quelques secondes.", upd_badge: "Mise à jour", upd_auto_check: "Rechercher les mises à jour automatiquement", upd_auto_check_hint: "Désactivez si vous préférez rester sur cette version. Vous pouvez toujours vérifier manuellement ci-dessous.", inst_mode_t: "Comment installer ?", inst_mode_stream: "Installation directe (Streaming · 1× espace)", inst_mode_stream_sub: "Télécharge et installe en même temps sans espace SSD supplémentaire. Idéal pour PKG/FPKG.", inst_mode_stream_busy: "Une installation directe est déjà en cours — utilisez le mode classique.", inst_mode_disk: "Téléchargement classique (Sur le disque · vitesse max)", inst_mode_disk_sub: "Télécharge d'abord sur le SSD à pleine vitesse, puis installe (nécessite 2× la taille).", inst_est_play: "~{time} avant de jouer", inst_est_split: "~{dl} téléch. + ~{inst} inst.", inst_space_1x: "1× espace ({size})", inst_space_2x: "2× temporaire ({size})", inst_cmp_ref: "Estimation pour {label} :", inst_cmp_game: "ce jeu ({size})", inst_cmp_ex: "un jeu de {size}", inst_cmp_ssd: "SSD libre : {free} · Direct jusqu'à {max1} · Classique jusqu'à {max2} (2× requis)", inst_no_2x_space: "Espace insuffisant pour 2× — préférez Direct", debrid_ready_sub: "Prêt pour hébergeurs, liens magnet et fichiers .torrent.", days_left_short: "{days} jours", upd_beta: "Télécharger les versions bêta / test", cd_sec_title: "Comptes à rebours automatiques", cd_sec_hint: "Choisissez combien de secondes chaque fenêtre attend avant de continuer automatiquement, ou Désactivé pour toujours choisir à la main.", cd_off: "Désactivé", cd_debrid_lbl: "Choix du service (TorBox / RD)", cd_mode_lbl: "Mode d'installation (Direct / Disque)", cd_torrent_lbl: "Torrent (lancer le téléchargement)", cd_action_lbl: "Auto-install / Auto-extract / Suppr.", upd_beta_hint: "Si activé, la vérification inclut aussi les pré-versions Bêta sur GitHub. Désactivé par défaut.", upd_badge_beta: "BÊTA", auto_pick_in: "Sélection auto de l’option la plus rapide dans {s}s…", auto_pick_short: "Auto · {s}s", strm_paused: "En pause", strm_paused_hint: "Installation directe en pause. Reprenez quand vous voulez sans perdre la progression.", 
     upd_busy: "Attendez la fin des téléchargements, extractions et installations, puis mettez à jour.",
     upd_check: "Vérifier les mises à jour", upd_checking: "Recherche de mises à jour…", upd_up_to_date: "Vous avez déjà la dernière version (v{version}).", upd_check_fail: "Impossible de vérifier les mises à jour : {error}", upd_changelog: "Nouveautés",
     mode_single: "Lien unique", mode_multi: "Plusieurs liens", multi_paste_ph: "Un lien par ligne (optionnel : lien | mot de passe)", multi_load: "Charger la liste", multi_add_row: "+ Ajouter un lien", multi_pass_ph: "Mot de passe (optionnel)", multi_added: "{ok} lien(s) ajouté(s) aux téléchargements.", multi_partial: "{ok} ajouté(s), {fail} échoué(s). Corrigez les lignes restantes et réessayez.", multi_empty: "Ajoutez d'abord au moins un lien.", tb_pass_default_ph: "Mot de passe par défaut pour liens/archives (optionnel)",
@@ -2479,7 +2483,7 @@ const I18N = {
     no_size: "Größe unbekannt",
     saved_pick_t: "Wohin soll \"{name}\" heruntergeladen werden?",
     tab_saved: "Gespeichert", save_later: "Für später speichern", save_later_t: "Für später speichern", save_later_text: "Der Link kommt in den Tab Gespeichert. Schreib eine Beschreibung dazu, damit du weißt, was es ist.", saved_new: "Link speichern", saved_note: "Beschreibung", saved_add: "Speichern", saved_list: "Gespeicherte Links", saved_hint: "Herunterladen nutzt den Ordner und die Verbindungen aus dem Tab Downloads.", saved_empty: "Keine gespeicherten Links. Speichere einen hier oder mit Für später speichern im Tab Downloads.", saved_ok: "Gespeichert. Er ist im Tab Gespeichert.", saved_bad: "Nur ein http-, https- oder Magnet-Link kann gespeichert werden.", saved_sent: "An Downloads geschickt, in {folder}.", saved_badge: "Heruntergeladen", saved_added: "gespeichert am {date}", saved_when: "heruntergeladen am {date}", saved_edit: "Bearbeiten", saved_edit_t: "Gespeicherten Link bearbeiten", saved_del: "Löschen", saved_del_t: "Diesen Link löschen?", saved_del_text: "Er verschwindet aus der Liste. Das kann nicht rückgängig gemacht werden.",
-    upd_now: "Aktualisieren", upd_available: "Neue Version {version} verfügbar", upd_downloading: "Version {version} wird heruntergeladen… {pct}", upd_launching: "Version {version} wird gestartet. Die Seite ist in ein paar Sekunden zurück.", upd_manual: "Version {version} ist heruntergeladen, aber dein Loader kann sie nicht starten. Sende /data/prosperodrop/update/ProsperoDrop.elf mit deinem Loader.", upd_error: "Version {version} wurde nicht installiert: {error}", upd_now_t: "Auf {version} aktualisieren?", upd_now_text: "ProsperoDrop PS5 lädt die neue Version von GitHub und startet neu. Die Seite ist in ein paar Sekunden zurück.", upd_badge: "Update", upd_auto_check: "Automatisch nach Updates suchen", upd_auto_check_hint: "Deaktivieren, wenn du bei dieser Version bleiben möchtest. Manuelles Prüfen unten bleibt möglich.", inst_mode_t: "Wie möchtest du installieren?", inst_mode_stream: "Direktinstallation (Streaming · 1× Speicher)", inst_mode_stream_sub: "Lädt und installiert gleichzeitig ohne extra SSD-Platz. Ideal für PKG/FPKG.", inst_mode_stream_busy: "Eine Direktinstallation läuft bereits — nutze den klassischen Download.", inst_mode_disk: "Klassischer Download (Auf Festplatte · max. Tempo)", inst_mode_disk_sub: "Lädt zuerst mit vollem Tempo auf die SSD und installiert danach (braucht 2× Größe).", inst_est_play: "~{time} bis spielbereit", inst_est_split: "~{dl} Laden + ~{inst} Inst.", inst_space_1x: "1× Platz ({size})", inst_space_2x: "2× temp. ({size})", inst_cmp_ref: "Schätzung für {label}:", inst_cmp_game: "dieses Spiel ({size})", inst_cmp_ex: "ein {size}-Spiel", inst_cmp_ssd: "Freie SSD: {free} · Direkt bis {max1} · Klassisch bis {max2} (2× nötig)", inst_no_2x_space: "Zu wenig Platz für 2× — Direkt empfohlen", debrid_ready_sub: "Bereit für Hoster, Magnet-Links und .torrent-Dateien.", days_left_short: "{days} Tage", upd_beta: "Beta- / Testversionen herunterladen", upd_beta_hint: "Wenn aktiviert, sucht die Update-Prüfung auch nach Beta-Vorabversionen auf GitHub. Standardmäßig aus.", upd_badge_beta: "BETA", auto_pick_in: "Schnellste Option wird in {s}s automatisch gewählt…", auto_pick_short: "Auto · {s}s", strm_paused: "Pausiert", strm_paused_hint: "Direktinstallation pausiert. Jederzeit fortsetzen, ohne den Fortschritt zu verlieren.", 
+    upd_now: "Aktualisieren", upd_available: "Neue Version {version} verfügbar", upd_downloading: "Version {version} wird heruntergeladen… {pct}", upd_launching: "Version {version} wird gestartet. Die Seite ist in ein paar Sekunden zurück.", upd_manual: "Version {version} ist heruntergeladen, aber dein Loader kann sie nicht starten. Sende /data/prosperodrop/update/ProsperoDrop.elf mit deinem Loader.", upd_error: "Version {version} wurde nicht installiert: {error}", upd_now_t: "Auf {version} aktualisieren?", upd_now_text: "ProsperoDrop PS5 lädt die neue Version von GitHub und startet neu. Die Seite ist in ein paar Sekunden zurück.", upd_badge: "Update", upd_auto_check: "Automatisch nach Updates suchen", upd_auto_check_hint: "Deaktivieren, wenn du bei dieser Version bleiben möchtest. Manuelles Prüfen unten bleibt möglich.", inst_mode_t: "Wie möchtest du installieren?", inst_mode_stream: "Direktinstallation (Streaming · 1× Speicher)", inst_mode_stream_sub: "Lädt und installiert gleichzeitig ohne extra SSD-Platz. Ideal für PKG/FPKG.", inst_mode_stream_busy: "Eine Direktinstallation läuft bereits — nutze den klassischen Download.", inst_mode_disk: "Klassischer Download (Auf Festplatte · max. Tempo)", inst_mode_disk_sub: "Lädt zuerst mit vollem Tempo auf die SSD und installiert danach (braucht 2× Größe).", inst_est_play: "~{time} bis spielbereit", inst_est_split: "~{dl} Laden + ~{inst} Inst.", inst_space_1x: "1× Platz ({size})", inst_space_2x: "2× temp. ({size})", inst_cmp_ref: "Schätzung für {label}:", inst_cmp_game: "dieses Spiel ({size})", inst_cmp_ex: "ein {size}-Spiel", inst_cmp_ssd: "Freie SSD: {free} · Direkt bis {max1} · Klassisch bis {max2} (2× nötig)", inst_no_2x_space: "Zu wenig Platz für 2× — Direkt empfohlen", debrid_ready_sub: "Bereit für Hoster, Magnet-Links und .torrent-Dateien.", days_left_short: "{days} Tage", upd_beta: "Beta- / Testversionen herunterladen", cd_sec_title: "Automatische Countdowns", cd_sec_hint: "Lege fest, wie viele Sekunden jeder Dialog wartet, bevor er automatisch fortfährt, oder wähle Deaktiviert für manuelle Auswahl.", cd_off: "Deaktiviert", cd_debrid_lbl: "Dienst wählen (TorBox / RD)", cd_mode_lbl: "Installationsart (Direkt / Speicher)", cd_torrent_lbl: "Torrent (Download starten)", cd_action_lbl: "Auto-Install / Entpacken / Löschen", upd_beta_hint: "Wenn aktiviert, sucht die Update-Prüfung auch nach Beta-Vorabversionen auf GitHub. Standardmäßig aus.", upd_badge_beta: "BETA", auto_pick_in: "Schnellste Option wird in {s}s automatisch gewählt…", auto_pick_short: "Auto · {s}s", strm_paused: "Pausiert", strm_paused_hint: "Direktinstallation pausiert. Jederzeit fortsetzen, ohne den Fortschritt zu verlieren.", 
     upd_busy: "Warte, bis Downloads, Entpacken und Installationen fertig sind, und aktualisiere dann.",
     upd_check: "Nach Updates suchen", upd_checking: "Suche nach Updates…", upd_up_to_date: "Du hast bereits die neueste Version (v{version}).", upd_check_fail: "Update-Prüfung fehlgeschlagen: {error}", upd_changelog: "Was ist neu",
     mode_single: "Einzelner Link", mode_multi: "Mehrere Links", multi_paste_ph: "Ein Link pro Zeile (optional: Link | Passwort)", multi_load: "Liste laden", multi_add_row: "+ Link hinzufügen", multi_pass_ph: "Passwort (optional)", multi_added: "{ok} Link(s) zu den Downloads hinzugefügt.", multi_partial: "{ok} hinzugefügt, {fail} fehlgeschlagen. Prüfe die übrigen Zeilen und versuche es erneut.", multi_empty: "Füge zuerst mindestens einen Link hinzu.", tb_pass_default_ph: "Standard-Passwort für Links/Archive (optional)",
@@ -2631,7 +2635,7 @@ const I18N = {
     no_size: "Размер неизвестен",
     saved_pick_t: "Куда скачать «{name}»?",
     tab_saved: "Сохранённые", save_later: "Сохранить на потом", save_later_t: "Сохранить на потом", save_later_text: "Ссылка попадёт во вкладку «Сохранённые». Добавьте описание, чтобы не забыть, что это.", saved_new: "Сохранить ссылку", saved_note: "Описание", saved_add: "Сохранить", saved_list: "Сохранённые ссылки", saved_hint: "Загрузка берёт папку и число соединений из вкладки «Загрузки».", saved_empty: "Сохранённых ссылок нет. Сохраните здесь или кнопкой «Сохранить на потом» во вкладке «Загрузки».", saved_ok: "Сохранено. Ссылка во вкладке «Сохранённые».", saved_bad: "Сохранить можно только одну ссылку http, https или magnet.", saved_sent: "Отправлено в «Загрузки», в папку {folder}.", saved_badge: "Загружено", saved_added: "сохранено {date}", saved_when: "загружено {date}", saved_edit: "Изменить", saved_edit_t: "Изменить сохранённую ссылку", saved_del: "Удалить", saved_del_t: "Удалить эту ссылку?", saved_del_text: "Она исчезнет из списка. Это нельзя отменить.",
-    upd_now: "Обновить", upd_available: "Доступна новая версия {version}", upd_downloading: "Загрузка версии {version}… {pct}", upd_launching: "Запуск версии {version}. Страница вернётся через несколько секунд.", upd_manual: "Версия {version} загружена, но ваш загрузчик не может её запустить. Отправьте /data/prosperodrop/update/ProsperoDrop.elf через ваш загрузчик.", upd_error: "Версия {version} не установлена: {error}", upd_now_t: "Обновить до {version}?", upd_now_text: "ProsperoDrop PS5 загрузит новую версию с GitHub и перезапустится. Страница вернётся через несколько секунд.", upd_badge: "Обновление", upd_auto_check: "Проверять обновления автоматически", upd_auto_check_hint: "Отключите, если хотите остаться на этой версии. Ручная проверка ниже останется доступной.", inst_mode_t: "Как установить?", inst_mode_stream: "Прямая установка (Стриминг · 1× места)", inst_mode_stream_sub: "Скачивает и устанавливает сразу без лишнего места на SSD. Идеально для PKG/FPKG.", inst_mode_stream_busy: "Прямая установка уже идёт — используйте обычный режим.", inst_mode_disk: "Обычная загрузка (На диск · макс. скорость)", inst_mode_disk_sub: "Сначала скачивает на SSD на полной скорости, затем устанавливает (нужно 2× места).", inst_est_play: "~{time} до игры", inst_est_split: "~{dl} скач. + ~{inst} уст.", inst_space_1x: "1× места ({size})", inst_space_2x: "2× врем. ({size})", inst_cmp_ref: "Оценка для {label}:", inst_cmp_game: "этой игры ({size})", inst_cmp_ex: "игры на {size}", inst_cmp_ssd: "Свободно на SSD: {free} · Прямой до {max1} · Обычный до {max2} (нужно 2×)", inst_no_2x_space: "Недостаточно места для 2× — лучше Прямой", debrid_ready_sub: "Готово для хостеров, magnet-ссылок и .torrent.", days_left_short: "{days} дн.", upd_beta: "Скачивать бета- и тестовые версии", upd_beta_hint: "Если включено, проверка обновлений также ищет бета-версии на GitHub. По умолчанию выключено.", upd_badge_beta: "БЕТА", auto_pick_in: "Автовыбор самого быстрого варианта через {s} с…", auto_pick_short: "Авто · {s}с", strm_paused: "Пауза", strm_paused_hint: "Прямая установка на паузе. Продолжите в любой момент без потери прогресса.", 
+    upd_now: "Обновить", upd_available: "Доступна новая версия {version}", upd_downloading: "Загрузка версии {version}… {pct}", upd_launching: "Запуск версии {version}. Страница вернётся через несколько секунд.", upd_manual: "Версия {version} загружена, но ваш загрузчик не может её запустить. Отправьте /data/prosperodrop/update/ProsperoDrop.elf через ваш загрузчик.", upd_error: "Версия {version} не установлена: {error}", upd_now_t: "Обновить до {version}?", upd_now_text: "ProsperoDrop PS5 загрузит новую версию с GitHub и перезапустится. Страница вернётся через несколько секунд.", upd_badge: "Обновление", upd_auto_check: "Проверять обновления автоматически", upd_auto_check_hint: "Отключите, если хотите остаться на этой версии. Ручная проверка ниже останется доступной.", inst_mode_t: "Как установить?", inst_mode_stream: "Прямая установка (Стриминг · 1× места)", inst_mode_stream_sub: "Скачивает и устанавливает сразу без лишнего места на SSD. Идеально для PKG/FPKG.", inst_mode_stream_busy: "Прямая установка уже идёт — используйте обычный режим.", inst_mode_disk: "Обычная загрузка (На диск · макс. скорость)", inst_mode_disk_sub: "Сначала скачивает на SSD на полной скорости, затем устанавливает (нужно 2× места).", inst_est_play: "~{time} до игры", inst_est_split: "~{dl} скач. + ~{inst} уст.", inst_space_1x: "1× места ({size})", inst_space_2x: "2× врем. ({size})", inst_cmp_ref: "Оценка для {label}:", inst_cmp_game: "этой игры ({size})", inst_cmp_ex: "игры на {size}", inst_cmp_ssd: "Свободно на SSD: {free} · Прямой до {max1} · Обычный до {max2} (нужно 2×)", inst_no_2x_space: "Недостаточно места для 2× — лучше Прямой", debrid_ready_sub: "Готово для хостеров, magnet-ссылок и .torrent.", days_left_short: "{days} дн.", upd_beta: "Скачивать бета- и тестовые версии", cd_sec_title: "Автоматические таймеры", cd_sec_hint: "Выберите, сколько секунд ждать перед автоматическим продолжением, или «Отключено», чтобы всегда выбирать вручную.", cd_off: "Отключено", cd_debrid_lbl: "Выбор сервиса (TorBox / RD)", cd_mode_lbl: "Способ установки (Прямая / Диск)", cd_torrent_lbl: "Торрент (начать загрузку)", cd_action_lbl: "Автоустановка / Распаковка / Удаление", upd_beta_hint: "Если включено, проверка обновлений также ищет бета-версии на GitHub. По умолчанию выключено.", upd_badge_beta: "БЕТА", auto_pick_in: "Автовыбор самого быстрого варианта через {s} с…", auto_pick_short: "Авто · {s}с", strm_paused: "Пауза", strm_paused_hint: "Прямая установка на паузе. Продолжите в любой момент без потери прогресса.", 
     upd_busy: "Дождитесь окончания загрузок, распаковки и установок, затем обновите.",
     upd_check: "Проверить обновления", upd_checking: "Проверка обновлений…", upd_up_to_date: "У вас уже установлена последняя версия (v{version}).", upd_check_fail: "Не удалось проверить обновления: {error}", upd_changelog: "Что нового",
     mode_single: "Одна ссылка", mode_multi: "Несколько ссылок", multi_paste_ph: "По одной ссылке на строку (опционально: ссылка | пароль)", multi_load: "Загрузить список", multi_add_row: "+ Добавить ссылку", multi_pass_ph: "Пароль (необязательно)", multi_added: "Добавлено ссылок в загрузки: {ok}.", multi_partial: "Добавлено: {ok}, ошибок: {fail}. Исправьте оставшиеся строки и повторите.", multi_empty: "Сначала добавьте хотя бы одну ссылку.", tb_pass_default_ph: "Пароль по умолчанию для ссылок/архивов (необязательно)",
@@ -2783,7 +2787,7 @@ const I18N = {
     no_size: "サイズ不明",
     saved_pick_t: "「{name}」のダウンロード先",
     tab_saved: "保存済み", save_later: "あとで保存", save_later_t: "あとでダウンロード", save_later_text: "リンクは「保存済み」タブに入ります。何のリンクかわかるように説明を書いてください。", saved_new: "リンクを保存", saved_note: "説明", saved_add: "保存", saved_list: "保存したリンク", saved_hint: "ダウンロードには「ダウンロード」タブで選んだフォルダと接続数を使います。", saved_empty: "保存したリンクはありません。ここで保存するか、「ダウンロード」タブの「あとで保存」を使ってください。", saved_ok: "保存しました。「保存済み」タブにあります。", saved_bad: "保存できるのは http、https、magnet のリンク 1 つだけです。", saved_sent: "ダウンロードに送りました（{folder}）。", saved_badge: "ダウンロード済み", saved_added: "{date} に保存", saved_when: "{date} にダウンロード", saved_edit: "編集", saved_edit_t: "保存したリンクを編集", saved_del: "削除", saved_del_t: "このリンクを削除しますか？", saved_del_text: "リストから消えます。元に戻せません。",
-    upd_now: "アップデート", upd_available: "新しいバージョン {version} があります", upd_downloading: "バージョン {version} をダウンロード中… {pct}", upd_launching: "バージョン {version} を起動しています。数秒でページが戻ります。", upd_manual: "バージョン {version} をダウンロードしましたが、ローダーが起動できません。ローダーで /data/prosperodrop/update/ProsperoDrop.elf を送信してください。", upd_error: "バージョン {version} をインストールできませんでした: {error}", upd_now_t: "{version} にアップデートしますか？", upd_now_text: "ProsperoDrop PS5 が GitHub から新しいバージョンをダウンロードして再起動します。数秒でページが戻ります。", upd_badge: "更新", upd_auto_check: "アップデートを自動確認", upd_auto_check_hint: "このバージョンのまま使いたい場合はオフにしてください。下から手動確認は引き続き可能です。", inst_mode_t: "インストール方法を選択", inst_mode_stream: "ダイレクトインストール (ストリーミング・1×容量)", inst_mode_stream_sub: "SSDの追加容量なしでダウンロードと同時にインストール。PKG/FPKGに最適。", inst_mode_stream_busy: "ダイレクトインストール実行中 — 通常ダウンロードを使用してください。", inst_mode_disk: "通常ダウンロード (ディスク保存・最高速度)", inst_mode_disk_sub: "まず最高速度でSSDに保存してからインストール（2×容量が必要）。", inst_est_play: "プレイまで約{time}", inst_est_split: "DL約{dl} + 導入約{inst}", inst_space_1x: "1×容量 ({size})", inst_space_2x: "一時2× ({size})", inst_cmp_ref: "{label} の目安:", inst_cmp_game: "このゲーム ({size})", inst_cmp_ex: "{size} のゲーム", inst_cmp_ssd: "SSD空き: {free}・ダイレクト最大{max1}・通常最大{max2}（2×必要）", inst_no_2x_space: "2×の空き容量不足 — ダイレクト推奨", debrid_ready_sub: "ホスター、magnet、.torrent に対応済み。", days_left_short: "残り{days}日", upd_beta: "ベータ／テスト版をダウンロード", upd_beta_hint: "有効にすると、GitHub のベータ版（プレリリース）も更新確認の対象になります。既定ではオフです。", upd_badge_beta: "BETA", auto_pick_in: "{s}秒後に最速オプションを自動選択します…", auto_pick_short: "自動 · {s}秒", strm_paused: "一時停止", strm_paused_hint: "ダイレクトインストールを一時停止中。進捗を失わずにいつでも再開できます。", 
+    upd_now: "アップデート", upd_available: "新しいバージョン {version} があります", upd_downloading: "バージョン {version} をダウンロード中… {pct}", upd_launching: "バージョン {version} を起動しています。数秒でページが戻ります。", upd_manual: "バージョン {version} をダウンロードしましたが、ローダーが起動できません。ローダーで /data/prosperodrop/update/ProsperoDrop.elf を送信してください。", upd_error: "バージョン {version} をインストールできませんでした: {error}", upd_now_t: "{version} にアップデートしますか？", upd_now_text: "ProsperoDrop PS5 が GitHub から新しいバージョンをダウンロードして再起動します。数秒でページが戻ります。", upd_badge: "更新", upd_auto_check: "アップデートを自動確認", upd_auto_check_hint: "このバージョンのまま使いたい場合はオフにしてください。下から手動確認は引き続き可能です。", inst_mode_t: "インストール方法を選択", inst_mode_stream: "ダイレクトインストール (ストリーミング・1×容量)", inst_mode_stream_sub: "SSDの追加容量なしでダウンロードと同時にインストール。PKG/FPKGに最適。", inst_mode_stream_busy: "ダイレクトインストール実行中 — 通常ダウンロードを使用してください。", inst_mode_disk: "通常ダウンロード (ディスク保存・最高速度)", inst_mode_disk_sub: "まず最高速度でSSDに保存してからインストール（2×容量が必要）。", inst_est_play: "プレイまで約{time}", inst_est_split: "DL約{dl} + 導入約{inst}", inst_space_1x: "1×容量 ({size})", inst_space_2x: "一時2× ({size})", inst_cmp_ref: "{label} の目安:", inst_cmp_game: "このゲーム ({size})", inst_cmp_ex: "{size} のゲーム", inst_cmp_ssd: "SSD空き: {free}・ダイレクト最大{max1}・通常最大{max2}（2×必要）", inst_no_2x_space: "2×の空き容量不足 — ダイレクト推奨", debrid_ready_sub: "ホスター、magnet、.torrent に対応済み。", days_left_short: "残り{days}日", upd_beta: "ベータ／テスト版をダウンロード", cd_sec_title: "自動カウントダウン", cd_sec_hint: "自動で進むまでの秒数を選択できます。「無効」にすると常に手動で選択します。", cd_off: "無効", cd_debrid_lbl: "サービス選択 (TorBox / RD)", cd_mode_lbl: "インストール方法 (直接 / 保存)", cd_torrent_lbl: "トレント (ダウンロード開始)", cd_action_lbl: "自動導入 / 自動展開 / 削除確認", upd_beta_hint: "有効にすると、GitHub のベータ版（プレリリース）も更新確認の対象になります。既定ではオフです。", upd_badge_beta: "BETA", auto_pick_in: "{s}秒後に最速オプションを自動選択します…", auto_pick_short: "自動 · {s}秒", strm_paused: "一時停止", strm_paused_hint: "ダイレクトインストールを一時停止中。進捗を失わずにいつでも再開できます。", 
     upd_busy: "ダウンロード、展開、インストールが終わるのを待ってからアップデートしてください。",
     upd_check: "更新を確認", upd_checking: "更新を確認中…", upd_up_to_date: "最新バージョンです (v{version})。", upd_check_fail: "更新を確認できませんでした: {error}", upd_changelog: "変更内容",
     mode_single: "単一リンク", mode_multi: "複数リンク", multi_paste_ph: "1行に1リンク（任意: リンク | パスワード）", multi_load: "リストを読み込む", multi_add_row: "+ リンクを追加", multi_pass_ph: "パスワード（任意）", multi_added: "{ok} 件のリンクを追加しました。", multi_partial: "{ok} 件追加、{fail} 件失敗しました。残りを修正して再試行してください。", multi_empty: "まずリンクを1つ以上追加してください。", tb_pass_default_ph: "リンク/書庫の既定パスワード（任意）",
@@ -3516,6 +3520,10 @@ $("tab-fs").onclick = function () { showTab("fs"); };
 $("tab-pkg").onclick = function () { showTab("pkg"); };
 $("tab-help").onclick = function () { showTab("help"); };
 $("show-log").onclick = function () { showTab("log"); window.scrollTo(0, 0); };
+function cdSec(key, def) {
+  const s = state && state.settings;
+  return (s && typeof s[key] === "number" && s[key] >= 0) ? s[key] : def;
+}
 $("quick-settings").onclick = function () {
   const s = (state && state.settings) || {}, wrap = el("div");
   const instRow = el("label", "check"), instChk = el("input");
@@ -3562,6 +3570,36 @@ $("quick-settings").onclick = function () {
     rdRow.appendChild(rdChk); rdRow.appendChild(el("span", "", t("rd_default")));
     wrap.appendChild(rdRow);
   }
+  wrap.appendChild(el("h4", "", t("cd_sec_title")));
+  wrap.appendChild(el("p", "hint", t("cd_sec_hint")));
+  const cdGrid = el("div", "cd-grid");
+  [
+    ["cd_debrid", "cd_debrid_lbl", 3],
+    ["cd_mode", "cd_mode_lbl", 5],
+    ["cd_torrent", "cd_torrent_lbl", 3],
+    ["cd_action", "cd_action_lbl", 3],
+  ].forEach(function (item) {
+    const key = item[0], lbl = item[1], def = item[2];
+    const fld = el("div", "cd-field"), lb = el("label", "", t(lbl)), sel = el("select");
+    const cur = cdSec(key, def), opts = [0, 3, 5, 10, 15, 30];
+    if (opts.indexOf(cur) < 0) opts.push(cur);
+    opts.sort(function (a, b) { return a - b; });
+    opts.forEach(function (v) {
+      const o = el("option", "", v === 0 ? t("cd_off") : v + "s");
+      o.value = String(v);
+      sel.appendChild(o);
+    });
+    sel.value = String(cur);
+    sel.onchange = function () {
+      const val = parseInt(sel.value, 10);
+      const body = {}; body[key] = val;
+      if (state && state.settings) state.settings[key] = val;
+      act(function () { return api("POST", "/api/settings", body); });
+    };
+    fld.appendChild(lb); fld.appendChild(sel);
+    cdGrid.appendChild(fld);
+  });
+  wrap.appendChild(cdGrid);
   const simpRow = el("label", "check"), simpChk = el("input");
   simpChk.type = "checkbox"; simpChk.checked = simpleMode;
   simpChk.onchange = function () { setSimpleMode(simpChk.checked); };
@@ -4043,6 +4081,7 @@ async function pickDebridModal(sampleUrl, isTorrentFile, allowDirect, allowNativ
     if (provSpeeds.tb > 0 && provSpeeds.rd > 0) autoPick = provSpeeds.rd > provSpeeds.tb ? "rd" : "tb";
     else autoPick = "tb";
   }
+  const cdTotal = cdSec("cd_debrid", 3);
   let cdBadge = null;
   const grid = el("div", "debrid-pick");
   function mkCard(key, title, sub, st) {
@@ -4058,7 +4097,7 @@ async function pickDebridModal(sampleUrl, isTorrentFile, allowDirect, allowNativ
       else if (st === "down") head.appendChild(el("span", "dp-warn", t("dp_down")));
       else head.appendChild(el("span", "dp-warn", t("dp_nosup")));
     }
-    if (isAuto) { cdBadge = el("span", "dp-cd", t("auto_pick_short", { s: 3 })); head.appendChild(cdBadge); }
+    if (isAuto && cdTotal > 0) { cdBadge = el("span", "dp-cd", t("auto_pick_short", { s: cdTotal })); head.appendChild(cdBadge); }
     b.appendChild(head);
     b.appendChild(el("small", "", sub));
     b.onclick = function () { choice = key; if (modalDone) modalDone(true); };
@@ -4067,8 +4106,8 @@ async function pickDebridModal(sampleUrl, isTorrentFile, allowDirect, allowNativ
   grid.appendChild(mkCard("tb", "TorBox", t("debrid_tb_sub"), hc.tb));
   grid.appendChild(mkCard("rd", "Real-Debrid", t("debrid_rd_sub"), hc.rd));
   wrap.appendChild(grid);
-  const cdHint = el("p", "cd-hint", t("auto_pick_in", { s: 3 }));
-  wrap.appendChild(cdHint);
+  const cdHint = cdTotal > 0 ? el("p", "cd-hint", t("auto_pick_in", { s: cdTotal })) : null;
+  if (cdHint) wrap.appendChild(cdHint);
   if (allowDirect) {
     const acts = el("div", "actions");
     acts.style.marginTop = "12px";
@@ -4082,20 +4121,22 @@ async function pickDebridModal(sampleUrl, isTorrentFile, allowDirect, allowNativ
     nb.onclick = function () { choice = "native_tor"; if (modalDone) modalDone(true); };
     wrap.appendChild(nb);
   }
-  let left = 3;
-  const tmr = setInterval(function () {
-    left--;
-    if (left <= 0) {
-      clearInterval(tmr);
-      choice = autoPick;
-      if (modalDone) modalDone(true);
-      return;
-    }
-    if (cdBadge) cdBadge.textContent = t("auto_pick_short", { s: left });
-    cdHint.textContent = t("auto_pick_in", { s: left });
-  }, 1000);
+  let left = cdTotal, tmr = null;
+  if (cdTotal > 0) {
+    tmr = setInterval(function () {
+      left--;
+      if (left <= 0) {
+        clearInterval(tmr); tmr = null;
+        choice = autoPick;
+        if (modalDone) modalDone(true);
+        return;
+      }
+      if (cdBadge) cdBadge.textContent = t("auto_pick_short", { s: left });
+      if (cdHint) cdHint.textContent = t("auto_pick_in", { s: left });
+    }, 1000);
+  }
   await modal({ title: t("debrid_pick_t"), node: wrap, yes: null, no: t("cancel") });
-  clearInterval(tmr);
+  if (tmr) clearInterval(tmr);
   return choice;
 }
 async function chooseDebridProvider(url, isTorrentFile, mustDebrid) {
@@ -4407,12 +4448,13 @@ async function pickInstallModeModal(knownSizeBytes) {
   const wrap = el("div");
   const grid = el("div", "debrid-pick");
 
+  const cdTotal = cdSec("cd_mode", 5);
   const autoMode = strmBusy ? "disk" : (lack2x ? "stream" : (strmSec <= tradSec ? "stream" : "disk"));
-  const cdBadge = el("span", "dp-cd", t("auto_pick_short", { s: 5 }));
+  const cdBadge = cdTotal > 0 ? el("span", "dp-cd", t("auto_pick_short", { s: cdTotal })) : null;
 
   const bStrm = el("button", "dp-card" + (strmBusy ? " dim" : (autoMode === "stream" ? " rec" : ""))); bStrm.type = "button"; bStrm.disabled = strmBusy;
   const sHead = el("b", "", "⚡ " + t("inst_mode_stream"));
-  if (autoMode === "stream") sHead.appendChild(cdBadge);
+  if (autoMode === "stream" && cdBadge) sHead.appendChild(cdBadge);
   bStrm.appendChild(sHead);
   bStrm.appendChild(el("small", "", t(strmBusy ? "inst_mode_stream_busy" : "inst_mode_stream_sub")));
   const smeta = el("div", "inst-meta");
@@ -4423,7 +4465,7 @@ async function pickInstallModeModal(knownSizeBytes) {
 
   const bDisk = el("button", "dp-card" + (autoMode === "disk" ? " rec" : (lack2x ? " dim" : ""))); bDisk.type = "button";
   const dHead = el("b", "", "💾 " + t("inst_mode_disk"));
-  if (autoMode === "disk") dHead.appendChild(cdBadge);
+  if (autoMode === "disk" && cdBadge) dHead.appendChild(cdBadge);
   bDisk.appendChild(dHead);
   bDisk.appendChild(el("small", "", t("inst_mode_disk_sub")));
   const dmeta = el("div", "inst-meta");
@@ -4449,23 +4491,25 @@ async function pickInstallModeModal(knownSizeBytes) {
     cmp.appendChild(r2);
   }
   wrap.appendChild(cmp);
-  const cdHint = el("p", "cd-hint", t("auto_pick_in", { s: 5 }));
-  wrap.appendChild(cdHint);
+  const cdHint = cdTotal > 0 ? el("p", "cd-hint", t("auto_pick_in", { s: cdTotal })) : null;
+  if (cdHint) wrap.appendChild(cdHint);
 
-  let left = 5;
-  const tmr = setInterval(function () {
-    left--;
-    if (left <= 0) {
-      clearInterval(tmr);
-      choice = autoMode;
-      if (modalDone) modalDone(true);
-      return;
-    }
-    cdBadge.textContent = t("auto_pick_short", { s: left });
-    cdHint.textContent = t("auto_pick_in", { s: left });
-  }, 1000);
+  let left = cdTotal, tmr = null;
+  if (cdTotal > 0) {
+    tmr = setInterval(function () {
+      left--;
+      if (left <= 0) {
+        clearInterval(tmr); tmr = null;
+        choice = autoMode;
+        if (modalDone) modalDone(true);
+        return;
+      }
+      if (cdBadge) cdBadge.textContent = t("auto_pick_short", { s: left });
+      if (cdHint) cdHint.textContent = t("auto_pick_in", { s: left });
+    }, 1000);
+  }
   await modal({ title: t("inst_mode_t"), node: wrap, yes: null, no: t("cancel"), wide: true });
-  clearInterval(tmr);
+  if (tmr) clearInterval(tmr);
   return choice;
 }
 async function enqueueOneLink(url, pw, connsVal, provOverride, installMode) {
@@ -5774,11 +5818,12 @@ async function chooseTorrent(id) {
     dest.appendChild(place); dest.appendChild(pick);
     node.appendChild(el("p", "", t("folder"))); node.appendChild(dest); node.appendChild(ticks.node); node.appendChild(sum);
     const fits = !root || sizeOf(ticked(d.files, on)) <= root.free;
-    const willAuto = autoAllowed && fits && d.files.length > 0;
+    const cdTotal = cdSec("cd_torrent", 3);
+    const willAuto = autoAllowed && cdTotal > 0 && fits && d.files.length > 0;
     cdHint.hidden = !willAuto;
     node.appendChild(cdHint);
     if (willAuto) {
-      let rem = 3;
+      let rem = cdTotal;
       cdHint.textContent = t("tor_auto_start_in", { s: rem });
       timer = setInterval(function () {
         if ($("modal").hidden) { clearInterval(timer); timer = null; return; }
@@ -5793,7 +5838,7 @@ async function chooseTorrent(id) {
         if (yb) yb.textContent = t("download") + " (" + rem + "s)";
       }, 1000);
     }
-    const ok = await modal({ title: d.name, node: node, yes: willAuto ? t("download") + " (3s)" : t("download"), no: t("tor_later"), wide: true });
+    const ok = await modal({ title: d.name, node: node, yes: willAuto ? t("download") + " (" + cdTotal + "s)" : t("download"), no: t("tor_later"), wide: true });
     if (timer) { clearInterval(timer); timer = null; }
     if (change) { dir = await pickFolder(dir, { title: t("dl_pick_t"), dest: { label: t("dl_dest") } }) || dir; continue; }
     if (!ok) return;
@@ -5992,7 +6037,8 @@ function renderTorrents() {
       if (x.pkg) {
         torAutoAsked[x.id] = true;
         const autoInst = !!(s && s.pkg_auto_install), delAfter = !!(s && s.pkg_auto_delete);
-        if (autoInst) {
+        const actCd = cdSec("cd_action", 3);
+        if (autoInst && actCd > 0) {
           const node = el("div"), cd = el("p");
           node.appendChild(cd);
           if (delAfter) node.appendChild(el("p", "hint", t("pkg_auto_inst_del_note")));
@@ -6001,7 +6047,7 @@ function renderTorrents() {
             node: node,
             yes: t("pkg_install_now"),
             no: t("later"),
-            autoYes: 3,
+            autoYes: actCd,
             onTick: function (sec) { cd.textContent = t("pkg_auto_inst_text", { name: baseName(x.pkg), s: sec }); }
           }).then(async function (ok) {
             if (!ok) return;
@@ -6017,18 +6063,14 @@ function renderTorrents() {
         break;
       } else if (x.arc && s && s.arc_auto_extract) {
         torAutoAsked[x.id] = true;
-        const delAfter = !!s.arc_auto_delete, pw = lookupPassword(x.arc);
+        const delAfter = !!s.arc_auto_delete, pw = lookupPassword(x.arc), actCd = cdSec("cd_action", 3);
         const node = el("div"), cd = el("p");
+        cd.textContent = actCd > 0 ? t("arc_auto_text", { name: baseName(x.arc), s: actCd }) : baseName(x.arc);
         node.appendChild(cd);
         if (delAfter) node.appendChild(el("p", "hint", t("arc_auto_del_note")));
-        modal({
-          title: t("arc_ready_t"),
-          node: node,
-          yes: t("extract"),
-          no: t("later"),
-          autoYes: 3,
-          onTick: function (sec) { cd.textContent = t("arc_auto_text", { name: baseName(x.arc), s: sec }); }
-        }).then(async function (ok) {
+        const mOpts = { title: t("arc_ready_t"), node: node, yes: t("extract"), no: t("later") };
+        if (actCd > 0) { mOpts.autoYes = actCd; mOpts.onTick = function (sec) { cd.textContent = t("arc_auto_text", { name: baseName(x.arc), s: sec }); }; }
+        modal(mOpts).then(async function (ok) {
           if (!ok) return;
           if (delAfter && x.state === "seeding") {
             try { await api("POST", "/api/torrents/" + x.id + "/seed", { on: false }); } catch (e) {}
@@ -6109,7 +6151,8 @@ async function loadHistory() {
   const autoInst = !!(state && state.settings && state.settings.pkg_auto_install);
   const arcAuto = !!(state && state.settings && state.settings.arc_auto_extract);
   if (freshPkg && !modalDone && (autoInst || !(state && state.pkg_active))) {
-    if (autoInst) {
+    const actCd = cdSec("cd_action", 3);
+    if (autoInst && actCd > 0) {
       const node = el("div"), cd = el("p");
       node.appendChild(cd);
       if (state.settings.pkg_auto_delete) node.appendChild(el("p", "hint", t("pkg_auto_inst_del_note")));
@@ -6118,7 +6161,7 @@ async function loadHistory() {
         node: node,
         yes: t("pkg_install_now"),
         no: t("later"),
-        autoYes: 3,
+        autoYes: actCd,
         onTick: function (s) { cd.textContent = t("pkg_auto_inst_text", { name: freshPkg.name, s: s }); }
       }).then(function (ok) { if (ok) autoInstallPkg(freshPkg.path); });
     } else {
@@ -6136,18 +6179,14 @@ async function loadHistory() {
       if (arc.multi && arcSetStillDownloading(sk)) continue;
       triedAutoArcIds[arc.latestId] = true;
       delete pendingAutoArcs[sk];
-      const pw = lookupPassword(arc.entryPath), delAfter = !!(state && state.settings && state.settings.arc_auto_delete);
+      const pw = lookupPassword(arc.entryPath), delAfter = !!(state && state.settings && state.settings.arc_auto_delete), actCd = cdSec("cd_action", 3);
       const node = el("div"), cd = el("p");
+      cd.textContent = actCd > 0 ? t("arc_auto_text", { name: arc.name, s: actCd }) : arc.name;
       node.appendChild(cd);
       if (delAfter) node.appendChild(el("p", "hint", t("arc_auto_del_note")));
-      modal({
-        title: t("arc_ready_t"),
-        node: node,
-        yes: t("extract"),
-        no: t("later"),
-        autoYes: 3,
-        onTick: function (s) { cd.textContent = t("arc_auto_text", { name: arc.name, s: s }); }
-      }).then(function (ok) {
+      const mOpts = { title: t("arc_ready_t"), node: node, yes: t("extract"), no: t("later") };
+      if (actCd > 0) { mOpts.autoYes = actCd; mOpts.onTick = function (s) { cd.textContent = t("arc_auto_text", { name: arc.name, s: s }); }; }
+      modal(mOpts).then(function (ok) {
         if (ok) sendExtract({ path: arc.entryPath, to: arc.dir, subfolder: true, delete: delAfter }, pw);
       });
       break;
@@ -6218,8 +6257,8 @@ async function loadExtractions() {
   const now = JSON.stringify(exData);
   if (now !== exShown) { exShown = now; renderExtractions(); }
   if (freshEx && !modalDone) {
-    const autoInst = !!(state && state.settings && state.settings.pkg_auto_install);
-    if (autoInst) {
+    const autoInst = !!(state && state.settings && state.settings.pkg_auto_install), actCd = cdSec("cd_action", 3);
+    if (autoInst && actCd > 0) {
       const node = el("div"), cd = el("p");
       node.appendChild(cd);
       if (state.settings.pkg_auto_delete) node.appendChild(el("p", "hint", t("pkg_auto_inst_del_note")));
@@ -6228,7 +6267,7 @@ async function loadExtractions() {
         node: node,
         yes: t("pkg_install_now"),
         no: t("later"),
-        autoYes: 3,
+        autoYes: actCd,
         onTick: function (s) { cd.textContent = t("ex_pkg_auto_text", { n: freshEx.pkgs.length, name: freshEx.name, s: s }); }
       }).then(function (ok) { if (ok) autoInstallPkgs(freshEx.pkgs); });
     } else {
@@ -6352,7 +6391,7 @@ async function loadPkg() {
       items: [freshDone.path],
       yes: t("pkg_delete"),
       no: t("later"),
-      autoNo: 3,
+      autoNo: cdSec("cd_action", 3),
       danger: true
     }).then(function (ok) { if (ok) startJob("/api/fs/delete", { paths: [freshDone.path] }); });
   }
