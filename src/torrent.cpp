@@ -469,6 +469,7 @@ void open_engine()
     p.set_int(sp::send_buffer_watermark, 3 << 20);
     p.set_int(sp::max_out_request_queue, 1500);
     p.set_int(sp::max_allowed_in_request_queue, 2000);
+    p.set_int(sp::request_queue_time, 5);
     p.set_int(sp::mixed_mode_algorithm, sp::prefer_tcp); /* the other choice holds TCP back while somebody uses uTP */
     p.set_int(sp::utp_target_delay, 150);
     p.set_int(sp::utp_gain_factor, 3000);
@@ -1569,18 +1570,20 @@ void tor_state_json(jb_t *b)
     for (auto &p : g.list) {
         tor_t const &t = *p;
         if (t.erase) continue;
-        std::string pkg, arc;
+        std::string pkg, arc, hint_pkg, hint_arc;
         bool have_files = (t.state == SEED || t.state == DONE) && t.why != "deleted" && t.why != "missing";
         if (have_files) useful(t, pkg, arc);
+        if (!t.files.empty()) useful(t, hint_pkg, hint_arc);
+        const char *kind = !hint_pkg.empty() ? "pkg" : !hint_arc.empty() ? "arc" : "";
         int nfiles = 0;
         for (auto &f : t.files) nfiles += !f.pad;
         const char *sub = t.no_drive && belongs(t) ? "no_drive" : t.verify || t.check_pct >= 0 ? "checking" : t.paused ? "paused"
                           : t.queued ? "queued" : t.state == DOWN && t.peers == 0 && now - t.last_data > 20000 ? "no_peers" : "";
         jb_printf(b, "%s{\"id\":%d,\"state\":\"%s\",\"sub\":\"%s\",\"check\":%d,\"size\":%lld,\"done\":%lld,\"down\":%d,\"up\":%d,\"sent\":%lld,\"ratio\":%.3f,"
-                  "\"goal\":%d,\"peers\":%d,\"seeds\":%d,\"added\":%lld,\"finished\":%lld,\"files\":%d,\"single\":%s,\"name\":",
+                  "\"goal\":%d,\"peers\":%d,\"seeds\":%d,\"added\":%lld,\"finished\":%lld,\"files\":%d,\"single\":%s,\"kind\":\"%s\",\"name\":",
                   first ? "" : ",", t.id, k_state[t.state], sub, t.check_pct, t.size, t.have, t.down, t.up, t.sent,
                   t.size > 0 ? (double)(t.sent - t.sent_before) / (double)t.size : 0.0, t.goal, t.peers, t.seeds, t.added, t.finished, nfiles,
-                  t.single ? "true" : "false");
+                  t.single ? "true" : "false", kind);
         first = false;
         jb_str(b, t.name.c_str());
         jb_printf(b, ",\"dir\":");

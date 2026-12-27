@@ -34,6 +34,7 @@
 #define ELF_MAX       (64 * 1024 * 1024)
 #define FIRST_CHECK_S 10
 #define CHECK_EVERY_S (6 * 3600)
+#define CHECK_BETA_S  (5 * 60)
 #define MARK_PREFIX   "prosperodrop-version:"
 
 /* In the binary so that a later update can tell this copy's version from its file */
@@ -506,11 +507,12 @@ static void *loop(void *arg)
         sleep_ms(1000);
         long long now = now_ms();
         int manual = __atomic_exchange_n(&g_check_now, 0, __ATOMIC_RELAXED);
+        long long interval = settings_beta_updates() ? CHECK_BETA_S : CHECK_EVERY_S;
         if (manual || (now >= next_check && settings_auto_update_check())) {
-            next_check = now + CHECK_EVERY_S * 1000LL;
+            next_check = now + interval * 1000LL;
             check();
         } else if (now >= next_check) {
-            next_check = now + CHECK_EVERY_S * 1000LL;
+            next_check = now + interval * 1000LL;
             log_line("update: automatic check skipped (disabled in settings)");
         }
         if (__atomic_exchange_n(&g_install_now, 0, __ATOMIC_RELAXED)) install();

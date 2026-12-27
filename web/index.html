@@ -757,6 +757,11 @@ footer .support-foot { color: #f9a8d4; }
 .cd-field label { display: block; font-size: .84em; margin: 0 0 4px; color: var(--ink-dim); }
 .cd-field select { width: 100%; }
 .dl-space.tor-space { margin-top: 10px; }
+.dl-hero-stats.tor-hero { flex-wrap: nowrap; gap: 8px; overflow-x: auto; scrollbar-width: none; }
+.dl-hero-stats.tor-hero .spd-chip { padding: 5px 10px; gap: 6px; font-size: .92em; white-space: nowrap; flex: none; }
+.dl-hero-stats.tor-hero .speed { font-size: 1.12em; }
+.badge.tor-mode { color: #7dd3fc; background: rgba(14, 165, 233, .14); border-color: rgba(56, 189, 248, .35); }
+@media (max-width: 720px) { .dl-hero-stats.tor-hero { flex-wrap: wrap; } }
 #page-saved .card > .hint { margin-bottom: 12px; }
 .report-code { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin: 4px 0 10px; }
 .report-code b { font-family: ui-monospace, Consolas, monospace; font-size: 1.8em; letter-spacing: .12em; color: #fff; }
@@ -1859,7 +1864,7 @@ const I18N = {
     tor_notice: "Other people sharing a torrent can see your IP address. Only download what you have the right to.", tor_notice_yes: "I understand", tor_del_seed: "A torrent is using it. Deleting it ends the seeding.", te_dup: "This torrent is already in the list.", te_list: "The list of torrents is full. Remove one first.", te_link: "This is not a torrent. Paste a magnet link, or a link to a .torrent file.",
     te_unusable: "This torrent cannot be used on the PS5.", te_site: "The site did not give the .torrent file. Remove this one and try the link again.", te_gone: "Its files are gone from the drive. Remove it and add it again.", te_data: "What the PS5 kept about this torrent was lost. Remove it and add it again: the files are used from where they are.", te_drive: "The drive gave an error. Check that it is well connected, then press Resume.", te_off: "Torrents did not start on this PS5. Restart the app and try again.",
     te_later: "The files of this torrent cannot be changed right now.", faq_q10: "What is seeding a torrent?", faq_a10: "After it finishes, the PS5 sends the files to other people, as they did for you. It stops by itself after sending as much as the file's size, and you can change that or stop it on the Torrents tab. You can move, install and extract the files meanwhile.",
-    tor_use_direct: "Download directly on PS5 (Free P2P)", tor_use_direct_sub: "No Debrid · downloads straight to SSD via BitTorrent", tor_auto_start_in: "Starting automatically in {s}s…", btn_force_resume: "Force resume", resume_blocked_etag: "The server rotated the file tag (ETag/Last-Modified), but the file size matches. Use Force resume to continue from where it stopped.",
+    tor_mode_disk: "P2P · Save to disk", tor_use_direct: "Download directly on PS5 (Free P2P)", tor_use_direct_sub: "No Debrid · downloads straight to SSD via BitTorrent", tor_auto_start_in: "Starting automatically in {s}s…", btn_force_resume: "Force resume", resume_blocked_etag: "The server rotated the file tag (ETag/Last-Modified), but the file size matches. Use Force resume to continue from where it stopped.",
     e_cdn_warming: "The TorBox CDN node is still warming its cache and reported an incomplete file size. Switch CDN in TorBox settings (e.g. BunnyCDN) or use the built-in TorBox integration so ProsperoDrop can failover automatically.",
     e_resume_size: "The server reported a different file size ({sizes}). Resuming was blocked to prevent a corrupted file. On TorBox, switch CDN in settings (e.g. BunnyCDN) and try again.",
     tb_connect: "Connect with tor.box/link", tb_auth_hint: "Scan the code or open {url} and enter this code:", tb_auth_open: "Open tor.box/link",
@@ -2011,7 +2016,7 @@ const I18N = {
     tor_notice: "Quem compartilha um torrent consegue ver o seu endereço IP. Baixe só o que você tem direito de baixar.", tor_notice_yes: "Entendi", tor_del_seed: "Um torrent está usando isso. Apagar encerra o envio.", te_dup: "Este torrent já está na lista.", te_list: "A lista de torrents está cheia. Remova um antes.", te_link: "Isto não é um torrent. Cole um link magnet ou o link de um arquivo .torrent.",
     te_unusable: "Este torrent não pode ser usado no PS5.", te_site: "O site não entregou o arquivo .torrent. Remova este e tente o link de novo.", te_gone: "Os arquivos dele sumiram do disco. Remova e adicione de novo.", te_data: "O que o PS5 guardava deste torrent se perdeu. Remova e adicione de novo: os arquivos são aproveitados.", te_drive: "O disco deu erro. Veja se ele está bem conectado e aperte Continuar.", te_off: "Os torrents não iniciaram neste PS5. Reinicie o app e tente de novo.",
     te_later: "Os arquivos deste torrent não podem ser mudados agora.", faq_q10: "O que é semear um torrent?", faq_a10: "Depois de terminar, o PS5 envia os arquivos para outras pessoas, como elas fizeram com você. Para sozinho depois de enviar o equivalente ao tamanho do arquivo, e na aba Torrents você muda isso ou para na hora. Enquanto isso dá para mover, instalar e extrair os arquivos.",
-    tor_use_direct: "Baixar direto no PS5 (P2P grátis)", tor_use_direct_sub: "Sem Debrid · baixa direto no SSD via BitTorrent", tor_auto_start_in: "Iniciando automaticamente em {s}s…", btn_force_resume: "Forçar retomada", resume_blocked_etag: "O servidor trocou a etiqueta do arquivo (ETag/Last-Modified), mas o tamanho bate. Use Forçar retomada para continuar de onde parou.",
+    tor_mode_disk: "P2P · Salvar no disco", tor_use_direct: "Baixar direto no PS5 (P2P grátis)", tor_use_direct_sub: "Sem Debrid · baixa direto no SSD via BitTorrent", tor_auto_start_in: "Iniciando automaticamente em {s}s…", btn_force_resume: "Forçar retomada", resume_blocked_etag: "O servidor trocou a etiqueta do arquivo (ETag/Last-Modified), mas o tamanho bate. Use Forçar retomada para continuar de onde parou.",
     e_cdn_warming: "O servidor CDN do TorBox ainda está preenchendo o cache e informou um tamanho incompleto. Troque o CDN nas configurações do TorBox (ex.: BunnyCDN) ou use a integração do TorBox no ProsperoDrop para troca automática.",
     e_resume_size: "O servidor informou um tamanho de arquivo diferente ({sizes}). A retomada foi bloqueada para evitar arquivo corrompido. No TorBox, troque o CDN nas configurações (ex.: BunnyCDN) e tente novamente.",
     tb_connect: "Conectar com tor.box/link", tb_auth_hint: "Escaneie o código ou abra {url} e digite este código:", tb_auth_open: "Abrir tor.box/link",
@@ -2163,7 +2168,7 @@ const I18N = {
     tor_notice: "Quienes comparten un torrent pueden ver tu dirección IP. Descarga solo aquello a lo que tengas derecho.", tor_notice_yes: "Entendido", tor_del_seed: "Un torrent lo está usando. Borrarlo termina de compartirlo.", te_dup: "Este torrent ya está en la lista.", te_list: "La lista de torrents está llena. Quita uno antes.", te_link: "Esto no es un torrent. Pega un enlace magnet o un enlace a un archivo .torrent.",
     te_unusable: "Este torrent no se puede usar en la PS5.", te_site: "El sitio no entregó el archivo .torrent. Quita este y prueba el enlace otra vez.", te_gone: "Sus archivos ya no están en el disco. Quítalo y añádelo de nuevo.", te_data: "Se perdió lo que la PS5 guardaba de este torrent. Quítalo y añádelo de nuevo: se aprovechan los archivos.", te_drive: "El disco dio un error. Comprueba que esté bien conectado y pulsa Reanudar.", te_off: "Los torrents no se iniciaron en esta PS5. Reinicia la app e inténtalo de nuevo.",
     te_later: "Los archivos de este torrent no se pueden cambiar ahora.", faq_q10: "¿Qué es compartir un torrent?", faq_a10: "Al terminar, la PS5 envía los archivos a otras personas, como hicieron contigo. Se detiene sola tras enviar lo que pesa el archivo, y en la pestaña Torrents puedes cambiarlo o pararlo. Mientras tanto puedes mover, instalar y extraer los archivos.",
-    tor_use_direct: "Descargar directo en PS5 (P2P gratis)", tor_use_direct_sub: "Sin Debrid · descarga directo al SSD por BitTorrent", tor_auto_start_in: "Iniciando automáticamente en {s}s…", btn_force_resume: "Forzar reanudación", resume_blocked_etag: "El servidor cambió la etiqueta del archivo (ETag/Last-Modified), pero el tamaño coincide. Usa Forzar reanudación para continuar donde se quedó.",
+    tor_mode_disk: "P2P · Guardar en disco", tor_use_direct: "Descargar directo en PS5 (P2P gratis)", tor_use_direct_sub: "Sin Debrid · descarga directo al SSD por BitTorrent", tor_auto_start_in: "Iniciando automáticamente en {s}s…", btn_force_resume: "Forzar reanudación", resume_blocked_etag: "El servidor cambió la etiqueta del archivo (ETag/Last-Modified), pero el tamaño coincide. Usa Forzar reanudación para continuar donde se quedó.",
     e_cdn_warming: "El nodo CDN de TorBox aún está llenando su caché e informó un tamaño incompleto. Cambia de CDN en los ajustes de TorBox (ej.: BunnyCDN) o usa la integración integrada de TorBox para el cambio automático.",
     e_resume_size: "El servidor informó un tamaño de archivo diferente ({sizes}). Se bloqueó la reanudación para evitar un archivo dañado. En TorBox, cambia de CDN en ajustes (ej.: BunnyCDN) e inténtalo de nuevo.",
     tb_connect: "Conectar con tor.box/link", tb_auth_hint: "Escanea el código o abre {url} e introduce este código:", tb_auth_open: "Abrir tor.box/link",
@@ -2315,7 +2320,7 @@ const I18N = {
     tor_notice: "Les personnes qui partagent un torrent peuvent voir votre adresse IP. Ne téléchargez que ce à quoi vous avez droit.", tor_notice_yes: "J'ai compris", tor_del_seed: "Un torrent l'utilise. Le supprimer met fin au partage.", te_dup: "Ce torrent est déjà dans la liste.", te_list: "La liste des torrents est pleine. Retirez-en un d'abord.", te_link: "Ce n'est pas un torrent. Collez un lien magnet, ou un lien vers un fichier .torrent.",
     te_unusable: "Ce torrent ne peut pas être utilisé sur la PS5.", te_site: "Le site n'a pas donné le fichier .torrent. Retirez celui-ci et réessayez le lien.", te_gone: "Ses fichiers ont disparu du disque. Retirez-le et ajoutez-le à nouveau.", te_data: "Ce que la PS5 gardait sur ce torrent est perdu. Retirez-le et ajoutez-le à nouveau : les fichiers seront réutilisés.", te_drive: "Le disque a donné une erreur. Vérifiez qu'il est bien branché, puis appuyez sur Reprendre.", te_off: "Les torrents n'ont pas démarré sur cette PS5. Redémarrez l'application et réessayez.",
     te_later: "Les fichiers de ce torrent ne peuvent pas être changés maintenant.", faq_q10: "Qu'est-ce que partager un torrent ?", faq_a10: "Une fois terminé, la PS5 envoie les fichiers à d'autres personnes, comme elles l'ont fait pour vous. Elle s'arrête seule après avoir envoyé l'équivalent de la taille du fichier ; l'onglet Torrents permet de changer cela ou d'arrêter. Entre-temps, vous pouvez déplacer, installer et extraire les fichiers.",
-    tor_use_direct: "Télécharger directement sur PS5 (P2P gratuit)", tor_use_direct_sub: "Sans Debrid · télécharge directement sur le SSD via BitTorrent", tor_auto_start_in: "Démarrage automatique dans {s}s…", btn_force_resume: "Forcer la reprise", resume_blocked_etag: "Le serveur a changé l'étiquette du fichier (ETag/Last-Modified), mais la taille correspond. Utilisez Forcer la reprise pour continuer.",
+    tor_mode_disk: "P2P · Enregistrer sur disque", tor_use_direct: "Télécharger directement sur PS5 (P2P gratuit)", tor_use_direct_sub: "Sans Debrid · télécharge directement sur le SSD via BitTorrent", tor_auto_start_in: "Démarrage automatique dans {s}s…", btn_force_resume: "Forcer la reprise", resume_blocked_etag: "Le serveur a changé l'étiquette du fichier (ETag/Last-Modified), mais la taille correspond. Utilisez Forcer la reprise pour continuer.",
     e_cdn_warming: "Le nœud CDN de TorBox remplit encore son cache et indique une taille incomplète. Changez de CDN dans les réglages TorBox (ex. : BunnyCDN) ou utilisez l'intégration TorBox de ProsperoDrop pour le basculement automatique.",
     e_resume_size: "Le serveur a indiqué une taille de fichier différente ({sizes}). La reprise a été bloquée pour éviter un fichier corrompu. Sur TorBox, changez de CDN (ex. : BunnyCDN) et réessayez.",
     tb_connect: "Connecter avec tor.box/link", tb_auth_hint: "Scannez le code ou ouvrez {url} et saisissez ce code :", tb_auth_open: "Ouvrir tor.box/link",
@@ -2467,7 +2472,7 @@ const I18N = {
     tor_notice: "Andere, die einen Torrent teilen, können deine IP-Adresse sehen. Lade nur, wozu du berechtigt bist.", tor_notice_yes: "Verstanden", tor_del_seed: "Ein Torrent benutzt es. Löschen beendet das Seeden.", te_dup: "Dieser Torrent ist schon in der Liste.", te_list: "Die Torrent-Liste ist voll. Entferne erst einen.", te_link: "Das ist kein Torrent. Füge einen Magnet-Link oder einen Link zu einer .torrent-Datei ein.",
     te_unusable: "Dieser Torrent kann auf der PS5 nicht benutzt werden.", te_site: "Die Seite hat die .torrent-Datei nicht geliefert. Entferne diesen und versuche den Link noch einmal.", te_gone: "Die Dateien sind nicht mehr auf dem Laufwerk. Entferne ihn und füge ihn neu hinzu.", te_data: "Die gespeicherten Angaben zu diesem Torrent sind verloren. Entferne ihn und füge ihn neu hinzu: Die Dateien werden weiterverwendet.", te_drive: "Das Laufwerk meldet einen Fehler. Prüfe den Anschluss und drücke dann Fortsetzen.", te_off: "Torrents sind auf dieser PS5 nicht gestartet. Starte die App neu und versuche es noch einmal.",
     te_later: "Die Dateien dieses Torrents können gerade nicht geändert werden.", faq_q10: "Was bedeutet Seeden?", faq_a10: "Nach dem Download sendet die PS5 die Dateien an andere, so wie andere es für dich getan haben. Sie hört von selbst auf, wenn sie so viel gesendet hat, wie die Datei groß ist. Im Tab Torrents kannst du das ändern oder beenden. Verschieben, installieren und entpacken geht währenddessen.",
-    tor_use_direct: "Direkt auf der PS5 laden (Kostenloses P2P)", tor_use_direct_sub: "Ohne Debrid · lädt per BitTorrent direkt auf die SSD", tor_auto_start_in: "Startet automatisch in {s}s…", btn_force_resume: "Fortsetzen erzwingen", resume_blocked_etag: "Der Server hat das Datei-Tag (ETag/Last-Modified) geändert, aber die Größe stimmt überein. Nutze Fortsetzen erzwingen, um weiterzuladen.",
+    tor_mode_disk: "P2P · Auf Speicher laden", tor_use_direct: "Direkt auf der PS5 laden (Kostenloses P2P)", tor_use_direct_sub: "Ohne Debrid · lädt per BitTorrent direkt auf die SSD", tor_auto_start_in: "Startet automatisch in {s}s…", btn_force_resume: "Fortsetzen erzwingen", resume_blocked_etag: "Der Server hat das Datei-Tag (ETag/Last-Modified) geändert, aber die Größe stimmt überein. Nutze Fortsetzen erzwingen, um weiterzuladen.",
     e_cdn_warming: "Der TorBox-CDN-Knoten füllt noch seinen Cache und meldete eine unvollständige Dateigröße. Wechsle das CDN in den TorBox-Einstellungen (z. B. BunnyCDN) oder nutze die integrierte TorBox-Funktion für automatischen Wechsel.",
     e_resume_size: "Der Server meldete eine andere Dateigröße ({sizes}). Das Fortsetzen wurde blockiert, um eine beschädigte Datei zu verhindern. Wechsle bei TorBox das CDN (z. B. BunnyCDN) und versuche es erneut.",
     tb_connect: "Mit tor.box/link verbinden", tb_auth_hint: "Scanne den Code oder öffne {url} und gib diesen Code ein:", tb_auth_open: "tor.box/link öffnen",
@@ -2619,7 +2624,7 @@ const I18N = {
     tor_notice: "Другие участники торрента видят ваш IP-адрес. Скачивайте только то, на что имеете право.", tor_notice_yes: "Понятно", tor_del_seed: "Это использует торрент. Удаление прекратит раздачу.", te_dup: "Этот торрент уже в списке.", te_list: "Список торрентов заполнен. Сначала уберите один.", te_link: "Это не торрент. Вставьте magnet-ссылку или ссылку на файл .torrent.",
     te_unusable: "Этот торрент нельзя использовать на PS5.", te_site: "Сайт не отдал файл .torrent. Уберите этот торрент и попробуйте ссылку ещё раз.", te_gone: "Файлов больше нет на диске. Уберите торрент и добавьте снова.", te_data: "Данные PS5 об этом торренте потеряны. Уберите его и добавьте снова: файлы будут использованы.", te_drive: "Диск выдал ошибку. Проверьте подключение и нажмите «Продолжить».", te_off: "Торренты не запустились на этой PS5. Перезапустите приложение и попробуйте снова.",
     te_later: "Сейчас файлы этого торрента изменить нельзя.", faq_q10: "Что такое раздача торрента?", faq_a10: "После загрузки PS5 раздаёт файлы другим, как другие раздавали вам. Она остановится сама, отдав столько, сколько весит файл; на вкладке «Торренты» это можно изменить или остановить. Файлы при этом можно перемещать, устанавливать и распаковывать.",
-    tor_use_direct: "Скачать напрямую на PS5 (бесплатный P2P)", tor_use_direct_sub: "Без Debrid · загрузка прямо на SSD через BitTorrent", tor_auto_start_in: "Автозапуск через {s} с…", btn_force_resume: "Продолжить принудительно", resume_blocked_etag: "Сервер сменил метку файла (ETag/Last-Modified), но размер совпадает. Нажмите «Продолжить принудительно», чтобы докачать.",
+    tor_mode_disk: "P2P · На диск", tor_use_direct: "Скачать напрямую на PS5 (бесплатный P2P)", tor_use_direct_sub: "Без Debrid · загрузка прямо на SSD через BitTorrent", tor_auto_start_in: "Автозапуск через {s} с…", btn_force_resume: "Продолжить принудительно", resume_blocked_etag: "Сервер сменил метку файла (ETag/Last-Modified), но размер совпадает. Нажмите «Продолжить принудительно», чтобы докачать.",
     e_cdn_warming: "Узел CDN TorBox всё ещё заполняет кэш и вернул неполный размер файла. Смените CDN в настройках TorBox (например, BunnyCDN) или используйте встроенную интеграцию TorBox для автоматического переключения.",
     e_resume_size: "Сервер вернул другой размер файла ({sizes}). Продолжение заблокировано во избежание повреждения файла. В TorBox смените CDN в настройках (например, BunnyCDN) и попробуйте снова.",
     tb_connect: "Подключить через tor.box/link", tb_auth_hint: "Отсканируйте код или откройте {url} и введите этот код:", tb_auth_open: "Открыть tor.box/link",
@@ -2771,7 +2776,7 @@ const I18N = {
     tor_notice: "同じトレントを共有している人には、あなたの IP アドレスが見えます。ダウンロードする権利のあるものだけにしてください。", tor_notice_yes: "わかりました", tor_del_seed: "トレントが使っています。削除するとシードは終わります。", te_dup: "このトレントはすでに一覧にあります。", te_list: "トレントの一覧がいっぱいです。先に 1 つ削除してください。", te_link: "これはトレントではありません。magnet リンクか .torrent ファイルへのリンクを貼り付けてください。",
     te_unusable: "このトレントは PS5 では使えません。", te_site: "サイトから .torrent ファイルを取得できませんでした。これを削除して、もう一度リンクを試してください。", te_gone: "ファイルがドライブにありません。削除して、もう一度追加してください。", te_data: "PS5 が保存していたこのトレントの情報が失われました。削除して追加し直してください。ファイルはそのまま使われます。", te_drive: "ドライブでエラーが起きました。接続を確認してから「再開」を押してください。", te_off: "この PS5 でトレントを開始できませんでした。アプリを再起動して、もう一度試してください。",
     te_later: "今はこのトレントのファイルを変更できません。", faq_q10: "シードとは何ですか？", faq_a10: "完了すると、あなたが受け取ったのと同じように、PS5 がほかの人にファイルを送ります。ファイルのサイズと同じ量を送ると自動で止まります。「トレント」タブで変更したり止めたりできます。その間もファイルの移動、インストール、展開ができます。",
-    tor_use_direct: "PS5 で直接ダウンロード (無料 P2P)", tor_use_direct_sub: "Debrid 不要 · BitTorrent で SSD に直接保存", tor_auto_start_in: "{s}秒後に自動で開始します…", btn_force_resume: "強制的に再開", resume_blocked_etag: "サーバーがファイルのタグ (ETag/Last-Modified) を変更しましたが、サイズは一致しています。「強制的に再開」で続きからダウンロードできます。",
+    tor_mode_disk: "P2P · ディスク保存", tor_use_direct: "PS5 で直接ダウンロード (無料 P2P)", tor_use_direct_sub: "Debrid 不要 · BitTorrent で SSD に直接保存", tor_auto_start_in: "{s}秒後に自動で開始します…", btn_force_resume: "強制的に再開", resume_blocked_etag: "サーバーがファイルのタグ (ETag/Last-Modified) を変更しましたが、サイズは一致しています。「強制的に再開」で続きからダウンロードできます。",
     e_cdn_warming: "TorBox の CDN ノードはまだキャッシュを作成中で、不完全なファイルサイズを返しました。TorBox の設定で CDN を変更（例: BunnyCDN）するか、自動切り替え対応の ProsperoDrop 内蔵 TorBox 連携を使ってください。",
     e_resume_size: "サーバーが異なるファイルサイズ（{sizes}）を返しました。破損を防ぐため再開をブロックしました。TorBox の設定で CDN を変更（例: BunnyCDN）して再試行してください。",
     tb_connect: "tor.box/link で接続", tb_auth_hint: "コードをスキャンするか、{url} を開いてこのコードを入力してください:", tb_auth_open: "tor.box/link を開く",
@@ -5912,22 +5917,29 @@ function torrentBox(x) {
   const down = x.state === "downloading", seed = x.state === "seeding", done = x.state === "finished", failed = x.state === "failed";
   const look = failed ? "failed" : sub === "paused" || sub === "no_drive" || x.state === "choosing" ? "paused" : sub === "queued" ? "queued" : seed ? "seeding" : done ? "done" : "running";
   title.appendChild(el("span", "badge " + look, t("tor_st_" + (sub || x.state)) + (sub === "checking" && x.check >= 0 ? " " + x.check + "%" : "")));
+  title.appendChild(el("span", "badge tor-mode", t("tor_mode_disk")));
   box.appendChild(title);
 
-  /* Modern stepper matching Downloads & Direct Streaming cards */
-  const kind = x.pkg ? "pkg" : x.arc ? "arc" : dlStageKind(x.name || "");
+  /* Modern stepper matching Downloads & Direct Streaming cards (uses backend x.kind while downloading) */
+  const kind = x.pkg ? "pkg" : x.arc ? "arc" : x.kind || dlStageKind(x.name || "");
   const steps = kind === "pkg" ? [t("strm_probing"), t("step_dl"), t("step_inst"), t("step_done")]
               : kind === "arc" ? [t("strm_probing"), t("step_dl"), t("step_ext"), t("step_inst")]
               : [t("strm_probing"), t("step_dl"), t("step_done")];
-  const activeStep = failed ? -1 : (x.state === "getting" || x.state === "choosing") ? 0 : down ? 1 : (seed || done) ? ((x.pkg || x.arc) ? 2 : steps.length) : 0;
+  const activeStep = failed ? -1 : (x.state === "getting" || x.state === "choosing") ? 0 : down ? 1 : (seed || done) ? ((kind === "pkg" || kind === "arc") ? 2 : steps.length) : 0;
   const sbar = el("div", "stepper");
   steps.forEach(function (lbl, idx) {
     const cls = idx < activeStep ? "step-pill done" : idx === activeStep ? "step-pill active" : "step-pill";
     sbar.appendChild(el("span", cls, (idx + 1) + ". " + lbl));
   });
-  if (down || seed || x.peers > 0 || x.seeds > 0) {
+  const gTor = state && state.torrent;
+  if (down || seed || x.peers > 0 || x.seeds > 0 || (gTor && gTor.port)) {
     const grp = el("span", "step-info-grp");
-    grp.appendChild(stepInfoPill("🌱 " + (x.seeds || 0) + " " + t("tb_seeds") + " · " + (x.peers || 0) + " " + t("tb_peers"), "seeds"));
+    if (down || seed || x.peers > 0 || x.seeds > 0) {
+      grp.appendChild(stepInfoPill("🌱 " + (x.seeds || 0) + " " + t("tb_seeds") + " · " + (x.peers || 0) + " " + t("tb_peers"), "seeds"));
+    }
+    if (gTor && gTor.port) {
+      grp.appendChild(stepInfoPill("🔌 " + t("tor_port", { n: gTor.port }) + ": " + t("tor_port_" + (gTor.open || "wait"))));
+    }
     sbar.appendChild(grp);
   }
   box.appendChild(sbar);
@@ -5935,8 +5947,8 @@ function torrentBox(x) {
   const pct = x.size > 0 ? Math.min(100, x.done * 100 / x.size) : 0;
   if (down || (failed && x.size > 0)) box.appendChild(progressBar(look === "queued" ? "paused" : look, pct));
 
-  /* Hero speed/progress chips in Mbps */
-  const hero = el("div", "dl-hero-stats");
+  /* Hero speed/progress chips in Mbps (single horizontal line on desktop/PS5) */
+  const hero = el("div", "dl-hero-stats tor-hero");
   if (down && !sub) {
     const dlChip = el("span", "spd-chip");
     dlChip.appendChild(el("span", "spd-lbl", t("spd_dl")));
@@ -5979,7 +5991,10 @@ function torrentBox(x) {
     tech.ontoggle = function () { torTechOpen[x.id] = tech.open; };
     tech.appendChild(el("summary", "", t("tech_details")));
     const stats = el("div", "stats");
-    if ((down || seed) && (!sub || sub === "no_peers")) stats.appendChild(stat(t("tor_peers"), t("tor_peers_v", { n: x.peers, s: x.seeds })));
+    if ((down || seed) && (!sub || sub === "no_peers")) {
+      stats.appendChild(stat("Seeds", String(x.seeds || 0)));
+      stats.appendChild(stat("Peers", String(x.peers || 0)));
+    }
     if (seed || done || (down && x.sent > 0)) stats.appendChild(stat(t("tor_sent"), t("tor_sent_v", { size: fmtBytes(x.sent), ratio: (x.size > 0 ? x.sent / x.size : 0).toFixed(2) })));
     if (seed) stats.appendChild(stat(t("tor_until"), goalText(x.goal === -2 ? state.torrent.ratio : x.goal)));
     stats.appendChild(stat(t("saved_in"), placeText(x.dir)));
@@ -6092,11 +6107,9 @@ function renderTorrents() {
   if (now === torShown) return;
   torShown = now;
   $("tor-off").hidden = g.running; $("tor-off").textContent = g.running ? "" : t("te_off");
-  const line = $("tor-now"); line.innerHTML = ""; line.hidden = !g.port;
-  [["tor_rate_down", fmtSpeed(g.down)], ["tor_rate_up", fmtSpeed(g.up)]].forEach(function (p) {
-    const e = el("span", "", t(p[0]) + " "); e.appendChild(el("b", "", p[1])); line.appendChild(e);
-  });
-  line.appendChild(el("span", "", t("tor_port", { n: g.port }) + ": " + t("tor_port_" + (g.open || "wait"))));
+  const line = $("tor-now"); line.innerHTML = "";
+  line.hidden = list.length > 0 || !g.port;
+  if (!line.hidden) line.appendChild(el("span", "", "🔌 " + t("tor_port", { n: g.port }) + ": " + t("tor_port_" + (g.open || "wait"))));
   const box = $("tor-lists"); box.innerHTML = "";
   const part = function (name, hint, items) {
     if (!items.length) return;
