@@ -30,6 +30,9 @@ int dl_resume(int id);
 /* Queues a failed (or paused) download again; insecure 0/1 changes its certificate check, -1 keeps it. */
 int dl_retry(int id, int insecure);
 
+/* Like dl_retry, but clears stored ETag/Last-Modified so a rotated CDN link for the same-sized file resumes. */
+int dl_retry_force(int id, int insecure);
+
 /* A new link for a paused or failed download, which is then queued. Without opts it keeps the ones it has only
  * if the link is on the same host. open is whether to open it if it is a page. Returns 1, or 0 with err set. */
 int dl_set_url(int id, const char *url, const http_opts_t *opts, int open, char *err, size_t errn);

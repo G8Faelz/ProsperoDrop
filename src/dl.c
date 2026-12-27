@@ -1556,8 +1556,8 @@ static int refresh_link(dl_t *d)
     http_info_t info;
     if (d->stop || !probe(d->url, d->insecure, &d->opts, link, final_url, &info) || info.page) return 0;
     long long size = info.status == 206 && info.range_total > 0 ? info.range_total : -1;
-    if (size != d->size || (d->etag[0] && strcmp(d->etag, info.etag)) ||
-        (!d->etag[0] && d->lastmod[0] && strcmp(d->lastmod, info.last_modified))) {
+    if (size != d->size || (d->etag[0] && info.etag[0] && strcmp(d->etag, info.etag)) ||
+        (!d->etag[0] && d->lastmod[0] && info.last_modified[0] && strcmp(d->lastmod, info.last_modified))) {
         log_line("dl %d: refreshed link did not match the original size or validator", d->id);
         return 0;
     }
@@ -1879,8 +1879,8 @@ static void run(dl_t *d)
         if (!exists(part)) why = "the temporary file is gone";
         else if (!ranges) why = "the server cannot resume";
         else if (d->size != size) why = "the file size changed on the server";
-        else if (d->etag[0] && strcmp(d->etag, info.etag)) why = "the file changed on the server (ETag)";
-        else if (!d->etag[0] && d->lastmod[0] && strcmp(d->lastmod, info.last_modified))
+        else if (d->etag[0] && info.etag[0] && strcmp(d->etag, info.etag)) why = "the file changed on the server (ETag)";
+        else if (!d->etag[0] && d->lastmod[0] && info.last_modified[0] && strcmp(d->lastmod, info.last_modified))
             why = "the file changed on the server (Last-Modified)";
     }
     if (why) {
@@ -2366,6 +2366,27 @@ int dl_retry(int id, int insecure)
     return ok;
 }
 
+int dl_retry_force(int id, int insecure)
+{
+    int ok = 0;
+    pthread_mutex_lock(&g_lock);
+    dl_t *d = find(id);
+    if (d && (d->state == ST_FAILED || d->state == ST_PAUSED)) {
+        if (insecure >= 0) d->insecure = insecure;
+        d->etag[0] = 0;
+        d->lastmod[0] = 0;
+        d->state = ST_QUEUED;
+        d->open = 1;
+        d->looked = 0;
+        d->error[0] = 0;
+        d->cert_error = 0;
+        g_dirty = ok = 1;
+    }
+    pthread_mutex_unlock(&g_lock);
+    if (ok) log_line("dl %d: force retry (cleared ETag/Last-Modified, keeping size check)", id);
+    return ok;
+}
+
 int dl_set_url(int id, const char *url, const http_opts_t *opts, int open, char *err, size_t errn)
 {
     char where[300];
@@ -2384,6 +2405,8 @@ int dl_set_url(int id, const char *url, const http_opts_t *opts, int open, char 
         if (opts) d->opts = *opts;
         else if (!http_same_site(d->url, url)) memset(&d->opts, 0, sizeof(d->opts));
         snprintf(d->url, sizeof(d->url), "%s", url);
+        d->etag[0] = 0;
+        d->lastmod[0] = 0;
         d->state = ST_QUEUED;
         d->open = open;
         d->looked = 0;
