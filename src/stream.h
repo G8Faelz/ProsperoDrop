@@ -43,4 +43,7 @@ int stream_is_active(void);
 /* "stream":null|{...} for /api/state. */
 void stream_json(jb_t *b);
 
+/* Attaches torrent metadata (is_torrent, seeds, peers) to the current stream when started from a torrent/magnet. */
+void stream_set_torrent_meta(int is_torrent, int seeds, int peers);
+
 #endif /* STREAM_H */

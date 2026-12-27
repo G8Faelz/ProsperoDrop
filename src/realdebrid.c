@@ -455,7 +455,7 @@ static void make_sentinel(const char *orig_link, char *out, size_t n)
 }
 
 static int queue_unrestricted_file(int job_id, const char *orig_link, const char *password, const char *dir,
-                                   int conns, int allow_stream, char *err, size_t errn)
+                                   int conns, int allow_stream, int is_torrent, int seeds, char *err, size_t errn)
 {
     char *dl_url = malloc(HTTP_URL_MAX), *target = malloc(HTTP_URL_MAX);
     char raw_name[256] = "", clean[256] = "";
@@ -486,6 +486,7 @@ static int queue_unrestricted_file(int job_id, const char *orig_link, const char
     if (want_stream && stream_is_pkg_name(clean) && !stream_is_active()) {
         char serr[192] = "";
         if (stream_start(target, dir, clean, size, conns == DL_CONNS_AUTO ? 0 : conns, serr, sizeof(serr))) {
+            if (is_torrent) stream_set_torrent_meta(1, seeds, 0);
             log_line("realdebrid %d: started direct streaming install for %s", job_id, clean);
             ok = 1;
         } else {
@@ -623,7 +624,7 @@ static void step_add(int id)
 
     if (web) {
         int allow_sm = stream_mode == 0 ? 0 : (stream_mode == 1 ? 2 : 1);
-        int res = queue_unrestricted_file(id, link, pw, dir, conns, allow_sm, err, sizeof(err));
+        int res = queue_unrestricted_file(id, link, pw, dir, conns, allow_sm, 0, 0, err, sizeof(err));
         if (res == -3 && !no_switch && settings_torbox_licensed()) {
             char sw_err[192] = "";
             int tid = tb_add_switched(link, dir, conns, pw, sw_err, sizeof(sw_err));
@@ -728,7 +729,7 @@ static int select_files_api(const char *rd_id, const char *files_csv, char *err,
 static void step_follow(int id)
 {
     char rd_id[64] = "", dir[FS_PATH_MAX] = "", path[128], err[192] = "";
-    int conns = 0, stream_mode = -1;
+    int conns = 0, stream_mode = -1, job_seeds = 0;
     pthread_mutex_lock(&g_lock);
     rd_job_t *j = find_job(id);
     if (j) {
@@ -736,6 +737,7 @@ static void step_follow(int id)
         snprintf(dir, sizeof(dir), "%s", j->dir);
         conns = j->conns;
         stream_mode = j->stream_mode;
+        job_seeds = j->seeds;
     }
     pthread_mutex_unlock(&g_lock);
     if (!j || !rd_id[0]) return;
@@ -775,7 +777,7 @@ static void step_follow(int id)
         for (int i = 0; i < t->nlinks; i++) {
             char qerr[192] = "";
             int allow_sm = (t->nlinks == 1) ? (stream_mode == 0 ? 0 : (stream_mode == 1 ? 2 : 1)) : 0;
-            if (queue_unrestricted_file(id, t->links[i], NULL, dir, conns, allow_sm, qerr, sizeof(qerr)) == 1)
+            if (queue_unrestricted_file(id, t->links[i], NULL, dir, conns, allow_sm, 1, t->seeds > 0 ? t->seeds : job_seeds, qerr, sizeof(qerr)) == 1)
                 added++;
             else if (!err[0])
                 snprintf(err, sizeof(err), "%s", qerr);
@@ -815,7 +817,7 @@ static void step_follow(int id)
         j->progress = t->progress;
         j->size = t->size;
         j->speed = t->speed;
-        j->seeds = t->seeds;
+        if (t->seeds > 0) j->seeds = t->seeds;
         j->error[0] = 0;
         int broken = !strcmp(t->status, "error") || !strcmp(t->status, "magnet_error") ||
                      !strcmp(t->status, "virus") || !strcmp(t->status, "dead");
@@ -1691,7 +1693,7 @@ int rd_library_download(const char *kind, const char *item_id, const char *dir, 
                 char *orig = malloc(LINK_MAX);
                 if (orig && json_str(item, "link", orig, LINK_MAX) && orig[0]) {
                     int allow_sm = stream_mode == 0 ? 0 : (stream_mode == 1 ? 2 : 1);
-                    added = queue_unrestricted_file(0, orig, NULL, resolved, conns, allow_sm, err, errn) == 1 ? 1 : 0;
+                    added = queue_unrestricted_file(0, orig, NULL, resolved, conns, allow_sm, 0, 0, err, errn) == 1 ? 1 : 0;
                 } else {
                     snprintf(err, errn, "this item has no valid link");
                 }
@@ -1718,7 +1720,7 @@ int rd_library_download(const char *kind, const char *item_id, const char *dir, 
             for (int i = 0; i < t->nlinks; i++) {
                 char qerr[192] = "";
                 int allow_sm = (t->nlinks == 1) ? (stream_mode == 0 ? 0 : (stream_mode == 1 ? 2 : 1)) : 0;
-                if (queue_unrestricted_file(0, t->links[i], NULL, resolved, conns, allow_sm, qerr, sizeof(qerr)) == 1)
+                if (queue_unrestricted_file(0, t->links[i], NULL, resolved, conns, allow_sm, 1, t->seeds, qerr, sizeof(qerr)) == 1)
                     added++;
                 else if (!err[0])
                     snprintf(err, errn, "%s", qerr);

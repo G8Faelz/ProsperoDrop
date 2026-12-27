@@ -132,6 +132,7 @@ static struct {
     char source_host[96];
     char source_origin[64];
     int source_chunks;
+    int is_torrent, seeds, peers;
     long long cli_wait_ms, cli_send_ms;
     long long diag_last_ms, diag_wait_mark, diag_send_mark;
     char bottleneck[16];
@@ -212,6 +213,7 @@ static void save_stream_locked(void)
     jb_str(&b, g_st.source_host);
     jb_printf(&b, ",\"source_origin\":");
     jb_str(&b, g_st.source_origin);
+    jb_printf(&b, ",\"is_torrent\":%s,\"seeds\":%d,\"peers\":%d", g_st.is_torrent ? "true" : "false", g_st.seeds, g_st.peers);
     jb_printf(&b, "}\n");
     snprintf(tmp, sizeof(tmp), "%s.tmp", g_state_file);
     FILE *f = b.failed ? NULL : fopen(tmp, "wb");
@@ -261,6 +263,9 @@ static void load_stream_locked(void)
         json_str(buf, "source_kind", g_st.source_kind, sizeof(g_st.source_kind));
         json_str(buf, "source_host", g_st.source_host, sizeof(g_st.source_host));
         json_str(buf, "source_origin", g_st.source_origin, sizeof(g_st.source_origin));
+        g_st.is_torrent = json_bool(buf, "is_torrent", 0);
+        g_st.seeds = (int)json_num(buf, "seeds", 0);
+        g_st.peers = (int)json_num(buf, "peers", 0);
         g_st.eta_s = -1;
         log_line("stream: restored paused stream %d (%s, %lld/%lld bytes)",
                  g_st.id, g_st.name, g_st.inst_bytes > 0 ? g_st.inst_bytes : g_st.sent_bytes, g_st.size);
@@ -1890,6 +1895,7 @@ int stream_start(const char *url, const char *fallback_dir, const char *name, lo
     g_st.source_host[0] = 0;
     g_st.source_origin[0] = 0;
     g_st.source_chunks = 0;
+    g_st.is_torrent = g_st.seeds = g_st.peers = 0;
     g_st.cli_wait_ms = g_st.cli_send_ms = 0;
     g_st.diag_last_ms = g_st.diag_wait_mark = g_st.diag_send_mark = 0;
     snprintf(g_st.bottleneck, sizeof(g_st.bottleneck), "balanced");
@@ -2044,6 +2050,7 @@ int stream_clear(char *err, size_t errn)
     g_st.source_host[0] = 0;
     g_st.source_origin[0] = 0;
     g_st.source_chunks = 0;
+    g_st.is_torrent = g_st.seeds = g_st.peers = 0;
     g_st.cli_wait_ms = g_st.cli_send_ms = 0;
     g_st.diag_last_ms = g_st.diag_wait_mark = g_st.diag_send_mark = 0;
     g_st.bottleneck[0] = 0;
@@ -2161,8 +2168,19 @@ void stream_json(jb_t *b)
     jb_str(b, g_st.source_origin);
     jb_printf(b, ",\"bottleneck\":");
     jb_str(b, g_st.bottleneck[0] ? g_st.bottleneck : "balanced");
-    jb_printf(b, ",\"retries\":%lld,\"can_fallback\":%s,\"error\":", g_st.retries, g_st.can_fallback ? "true" : "false");
+    jb_printf(b, ",\"retries\":%lld,\"can_fallback\":%s,\"is_torrent\":%s,\"seeds\":%d,\"peers\":%d,\"error\":",
+              g_st.retries, g_st.can_fallback ? "true" : "false",
+              g_st.is_torrent ? "true" : "false", g_st.seeds, g_st.peers);
     jb_str(b, g_st.error);
     jb_printf(b, "}");
+    pthread_mutex_unlock(&g_lock);
+}
+
+void stream_set_torrent_meta(int is_torrent, int seeds, int peers)
+{
+    pthread_mutex_lock(&g_lock);
+    g_st.is_torrent = is_torrent ? 1 : 0;
+    g_st.seeds = seeds > 0 ? seeds : 0;
+    g_st.peers = peers > 0 ? peers : 0;
     pthread_mutex_unlock(&g_lock);
 }

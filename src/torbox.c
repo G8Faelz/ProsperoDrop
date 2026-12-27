@@ -739,8 +739,8 @@ static void fail_locked(job_t *j, const char *msg)
 }
 
 /* Each file a download of its own. Returns how many were added; err says why one was not. */
-static int add_files(int id, int web, const char *dir, int conns, int stream_mode, int torrent_id, const tb_file_t *files, const int *ids, int n, char *err,
-                     size_t errn)
+static int add_files(int id, int web, const char *dir, int conns, int stream_mode, int torrent_id, const tb_file_t *files, const int *ids, int n,
+                     int seeds, int peers, char *err, size_t errn)
 {
     char url[512], name[256];
     int added = 0;
@@ -756,6 +756,7 @@ static int add_files(int id, int web, const char *dir, int conns, int stream_mod
         if (n == 1 && want_stream && stream_is_pkg_name(name) && !stream_is_active()) {
             char serr[192] = "";
             if (stream_start(url, dir, name, f->size, conns == DL_CONNS_AUTO ? 0 : conns, serr, sizeof(serr))) {
+                if (!web) stream_set_torrent_meta(1, seeds, peers);
                 log_line("torbox %d: started direct streaming install for %s", id, name);
                 added++;
                 continue;
@@ -876,7 +877,7 @@ static void step_follow(int id, const char *key)
     static int ids[TB_MAX_FILES];
     char err[192] = "", dir[FS_PATH_MAX];
     const char *data = NULL, *obj;
-    int status = 0, torrent_id, conns = 0, stream_mode = -1, web;
+    int status = 0, torrent_id, conns = 0, stream_mode = -1, web, job_seeds = 0, job_peers = 0;
     pthread_mutex_lock(&g_lock);
     job_t *j = find(id);
     torrent_id = j ? j->torrent_id : 0;
@@ -925,8 +926,8 @@ static void step_follow(int id, const char *key)
         j->progress = t.progress;
         j->size = t.size;
         j->speed = t.speed;
-        j->seeds = t.seeds;
-        j->peers = t.peers;
+        if (t.seeds > 0 || j->seeds == 0) j->seeds = t.seeds;
+        if (t.peers > 0 || j->peers == 0) j->peers = t.peers;
         j->error[0] = 0;
         int processing = !ready && (t.progress >= 0.999 || has_ci(t.state, "process") || has_ci(t.state, "upload") ||
                                     has_ci(t.state, "check") || has_ci(t.state, "compress") || has_ci(t.state, "extract"));
@@ -965,6 +966,8 @@ static void step_follow(int id, const char *key)
         torrent_id = j->torrent_id;
         conns = j->conns;
         stream_mode = j->stream_mode;
+        job_seeds = j->seeds;
+        job_peers = j->peers;
     }
     pthread_mutex_unlock(&g_lock);
 
@@ -972,7 +975,7 @@ static void step_follow(int id, const char *key)
 
     /* One file: no question */
     if (!one) return;
-    int added = add_files(id, web, dir, conns, stream_mode, torrent_id, files, ids, 1, err, sizeof(err));
+    int added = add_files(id, web, dir, conns, stream_mode, torrent_id, files, ids, 1, job_seeds, job_peers, err, sizeof(err));
     pthread_mutex_lock(&g_lock);
     j = find(id);
     if (j && added) {
@@ -1364,7 +1367,7 @@ int tb_pick(int id, const int *ids, int n, char *err, size_t errn)
 {
     static tb_file_t files[TB_MAX_FILES];
     char dir[FS_PATH_MAX];
-    int torrent_id = 0, conns = 0, stream_mode = -1, web = 0;
+    int torrent_id = 0, conns = 0, stream_mode = -1, web = 0, job_seeds = 0, job_peers = 0;
     pthread_mutex_lock(&g_lock);
     job_t *j = find(id);
     int ok = j && j->state == J_CHOOSE;
@@ -1375,6 +1378,8 @@ int tb_pick(int id, const int *ids, int n, char *err, size_t errn)
         conns = j->conns;
         stream_mode = j->stream_mode;
         web = j->web;
+        job_seeds = j->seeds;
+        job_peers = j->peers;
     }
     pthread_mutex_unlock(&g_lock);
     if (!ok) {
@@ -1385,7 +1390,7 @@ int tb_pick(int id, const int *ids, int n, char *err, size_t errn)
         snprintf(err, errn, "no file was chosen");
         return 0;
     }
-    int added = add_files(id, web, dir, conns, stream_mode, torrent_id, files, ids, n, err, errn);
+    int added = add_files(id, web, dir, conns, stream_mode, torrent_id, files, ids, n, job_seeds, job_peers, err, errn);
     pthread_mutex_lock(&g_lock);
     j = find(id);
     if (j && added) {
@@ -1587,8 +1592,8 @@ static int append_library_kind(jb_t *b, const char *kind, const char *path, cons
         jb_str(b, t->name);
         jb_printf(b, ",\"state\":");
         jb_str(b, t->state);
-        jb_printf(b, ",\"size\":%lld,\"progress\":%.3f,\"ready\":%s,\"files\":[",
-                  t->size, t->progress, ready ? "true" : "false");
+        jb_printf(b, ",\"size\":%lld,\"progress\":%.3f,\"seeds\":%d,\"peers\":%d,\"ready\":%s,\"files\":[",
+                  t->size, t->progress, t->seeds, t->peers, ready ? "true" : "false");
         for (int k = 0; k < t->nfile; k++) {
             jb_printf(b, "%s{\"id\":%d,\"size\":%lld,\"name\":", k ? "," : "", t->file[k].id, t->file[k].size);
             jb_str(b, t->file[k].name);
@@ -1690,7 +1695,7 @@ int tb_library_download(const char *kind, int item_id, const int *file_ids, int 
         } else {
             for (int i = 0; i < t->nfile && npick < TB_MAX_FILES; i++) pick_ids[npick++] = t->file[i].id;
         }
-        added = add_files(0, web, resolved, conns, stream_mode, t->id, t->file, pick_ids, npick, err, errn);
+        added = add_files(0, web, resolved, conns, stream_mode, t->id, t->file, pick_ids, npick, t->seeds, t->peers, err, errn);
         if (!added && !err[0]) snprintf(err, errn, "no matching file was found");
     }
     free(ans);
