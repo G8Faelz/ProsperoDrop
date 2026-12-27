@@ -6,17 +6,19 @@
   <a href="https://github.com/G8Faelz/ProsperoDrop/releases/latest"><img src="https://img.shields.io/github/v/release/G8Faelz/ProsperoDrop?style=flat-square&color=0ea5e9&label=Release" alt="Latest Release"></a>
   <img src="https://img.shields.io/badge/PS5_Firmware-14.00--14.42-2563eb?style=flat-square" alt="PS5 Firmware 14.00-14.42">
   <img src="https://img.shields.io/badge/PS4_Edition-Planned-64748b?style=flat-square" alt="PS4 Edition Planned">
-  <img src="https://img.shields.io/badge/TorBox-Strongly_Recommended-818cf8?style=flat-square" alt="TorBox Recommended">
+  <img src="https://img.shields.io/badge/Debrid-TorBox_%2B_Real--Debrid-10b981?style=flat-square" alt="TorBox + Real-Debrid">
+  <img src="https://img.shields.io/badge/Direct_Stream-1%C3%97_Space-38bdf8?style=flat-square" alt="1x Direct Streaming">
   <img src="https://img.shields.io/badge/Languages-7-38bdf8?style=flat-square" alt="7 Languages">
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0--or--later-34d399?style=flat-square" alt="GPL-3.0-or-later"></a>
 </p>
 
 <p align="center">
-  A fast, multi-connection download manager, TorBox client, archive extractor, file manager, and PKG installer for jailbroken PlayStation 5 consoles — built for <strong>PS5 firmware 14.00–14.42</strong>.
+  A fast, multi-connection download manager, <strong>TorBox &amp; Real-Debrid</strong> client, <strong>1× direct HTTP streaming PKG installer</strong>, archive extractor, and file manager for jailbroken PlayStation 5 consoles — built for <strong>PS5 firmware 14.00–14.42</strong>.
 </p>
 
 <p align="center">
-  <a href="https://github.com/G8Faelz/ProsperoDrop/releases/latest"><strong>Download Latest Release (<code>ProsperoDrop-PS5-v2.2.2.elf</code>)</strong></a> ·
+  <a href="https://github.com/G8Faelz/ProsperoDrop/releases/latest"><strong>Download Latest Release (<code>ProsperoDrop-PS5-v2.2.3.elf</code>)</strong></a> ·
+  <a href="#changes-from-upstream-v211-to-prosperodrop-ps5-v223">Full Changelog vs v2.1.1</a> ·
   <a href="#step-by-step-installation--setup">Installation Guide</a> ·
   <a href="#tested-environment--jailbreak-stack-ps5-1442">Tested Environment</a> ·
   <a href="#support">Support</a>
@@ -30,7 +32,7 @@
 
 | Platform | Edition | Status | Release Asset |
 |---|---|---|---|
-| **PlayStation 5** | **ProsperoDrop PS5** | Available now (`14.00–14.42`, live-tested on `14.42` & PS5 Pro `14.00`) | `ProsperoDrop-PS5-v2.2.2.elf` |
+| **PlayStation 5** | **ProsperoDrop PS5** | Available now (`14.00–14.42`, live-tested on `14.42` & PS5 Pro `14.00`) | `ProsperoDrop-PS5-v2.2.3.elf` |
 | **PlayStation 4** | **ProsperoDrop PS4** | Planned / coming soon | Future release |
 
 ---
@@ -40,7 +42,25 @@
 Compiled with updated [`ps5-payload-sdk`](https://github.com/ps5-payload-dev/sdk) kernel offsets covering **all released `14.x` firmwares**:
 
 - **`14.00`, `14.10`, `14.20`, `14.22`, `14.23`, `14.40`, `14.42`** (plus earlier firmwares supported by the SDK).
-- **Live hardware verified:** **`14.42`** (direct HTTP streaming PKG installs, `.torrent` upload, TorBox auth & CDN failover, archive extraction, PKG installs, Media tab tile, and auto-deletion) and **PS5 Pro `14.00`** (ElNino — community confirmation by `jonathan-gomes` on GitHub Issues). Versions `14.10–14.40` share the verified SDK kernel offsets — feedback from users on those firmwares is welcome on GitHub Issues!
+- **Live hardware verified:** **`14.42`** (TorBox & Real-Debrid direct HTTP streaming PKG installs, pause & resume, `.torrent` upload, library delete & RD deduplication, seeds/cache badges, archive extraction, PKG installs, Media tab tile, self-update, and auto-deletion) and **PS5 Pro `14.00`** (ElNino — community confirmation by `jonathan-gomes` on GitHub Issues). Versions `14.10–14.40` share the verified SDK kernel offsets — feedback from users on those firmwares is welcome on GitHub Issues!
+
+---
+
+## Changes from Upstream (`v2.1.1`) to ProsperoDrop PS5 (`v2.2.3`)
+
+| Area | Upstream `v2.1.1` | ProsperoDrop PS5 `v2.2.3` |
+|---|---|---|
+| **PS5 Firmware** | Older SDK offsets | Full **`14.00–14.42`** support (live-tested on `14.42` & PS5 Pro `14.00`) |
+| **Debrid Services** | TorBox only | **TorBox + Real-Debrid** (OAuth2 device QR/code + private token), official inline SVG brand icons, smart picker, live hoster advisor & cross-debrid failover |
+| **PKG Install Mode** | `2×` space (download to SSD, then install) | **Direct HTTP Streaming (`1×` space)** through a `256 MiB` RAM ring directly into `sceAppInstUtil` — plus classic mode anytime |
+| **Stream Pause & Resume** | Not available | **Pause & Resume** on direct streaming (`stream.json`), persisted across restarts with automatic fresh link renewal on both TorBox & Real-Debrid |
+| **Torrent & `.torrent` Support** | Magnet links via TorBox | **Magnet + `.torrent` file upload & drag-and-drop** on both TorBox & Real-Debrid, with live **seeds/peers** or **Cloud Cache** badges carried onto the streaming card |
+| **Cloud Libraries ("My Files")** | Not available | Browse both **TorBox & Real-Debrid Libraries**, search, 1-click install, **inline-confirmed delete**, and **Real-Debrid duplicate collapsing (`×N`)** |
+| **Hands-Free Automation** | Manual install/delete prompts | **3s debrid picker countdown**, **5s install-mode countdown** (with instant 1× vs 2× time & SSD estimate), **3s PKG auto-install**, **auto-delete after install**, and **auto-extract archives** |
+| **Speed & Telemetry** | Basic speed display | Dual live speeds (**Download + Write** in Mbps), adaptive connections (TorBox `8–16`, RD `8–24` with auto step-back), `64 MiB` Keep-Alive batches, bottleneck indicator & live log viewer |
+| **Self-Update** | Stable releases only | **Stable + opt-in Beta update channel** (`Download beta / test versions`, OFF by default), toggleable auto-check, changelog preview, and SHA-256 verification |
+| **Batch & Hoster Polish** | Single URL only | **Single & Multi-link batch mode** (`link \| password`), 7 VikingFile mirrors + `pixeldrain.dev` + `bzzhr.to/.co`, auto-bypass for unsupported hosters |
+| **Identity & UI** | PS5 Download Manager (`:8130`) | **ProsperoDrop PS5** (`:8135`, `/data/prosperodrop`, tile `PDRP00001`), **Prospero** theme, brand SVG icons, DualSense focus polish, rest-mode warning & versioned `ProsperoDrop-PS5-vX.Y.Z.elf` |
 
 ---
 
@@ -49,49 +69,70 @@ Compiled with updated [`ps5-payload-sdk`](https://github.com/ps5-payload-dev/sdk
 ### 1. Prerequisites
 - A jailbroken PlayStation 5 running firmware **`14.00–14.42`**.
 - A payload loader (such as **PLDMGR / Payload Manager**, **elfldr**, or **elnino-autoloader**).
-- *(For best speeds & zero hoster limits)* A **[TorBox](https://torbox.app)** account — **strongly recommended**.
+- *(Recommended for best speeds & zero hoster limits)* A **[TorBox](https://torbox.app)** and/or **[Real-Debrid](https://real-debrid.com)** account.
 
 ### 2. Download & Launch
-1. Download **`ProsperoDrop-PS5-v2.2.2.elf`** from the [latest release](https://github.com/G8Faelz/ProsperoDrop/releases/latest).
+1. Download **`ProsperoDrop-PS5-v2.2.3.elf`** from the [latest release](https://github.com/G8Faelz/ProsperoDrop/releases/latest).
 2. Send it to your PS5 using your payload loader (or copy it to your USB/PLDMGR folder) and launch it.
-   - In **PLDMGR**, it displays cleanly as **`ProsperoDrop PS5`** with badge **`v2.2.2`**.
-3. Wait for the PS5 notification confirming: `ProsperoDrop PS5 2.2.2 running — http://<PS5_IP>:8135`.
+   - In **PLDMGR**, it displays cleanly as **`ProsperoDrop PS5`** with badge **`v2.2.3`**.
+3. Wait for the PS5 notification confirming: `ProsperoDrop PS5 2.2.3 running — http://<PS5_IP>:8135`.
 
 ### 3. Open the Dashboard
 - **On the PS5 TV:** open the **ProsperoDrop PS5** tile in the **Media** tab (`PDRP00001`).
 - **On your phone or PC (easiest for pasting links):** scan the QR code shown on the TV, or open **`http://<PS5_IP>:8135`** in your browser.
+- The page automatically scrolls to **Downloads** when active work is present or after adding a new link. Click the **ProsperoDrop PS5** logo anytime to jump back up.
 
-### 4. Strongly Recommended — Connect TorBox (10 seconds)
-> **Why TorBox?** Free file hosters enforce harsh speed caps, countdown timers, captchas, and cooldowns (for example, `1Fichier` free tier limits speed and imposes long waits between files; `VikingFile` uses captchas; `Uptobox` is no longer online). With **TorBox**, ProsperoDrop PS5 downloads through TorBox's high-speed CDN using **8–16 adaptive parallel connections**, routinely hitting **`80–110 MB/s`** on Gigabit Ethernet with zero captchas or wait timers.
+### 4. Connect TorBox and/or Real-Debrid (10 seconds)
+> **Why Debrid?** Free file hosters enforce speed caps, countdowns, captchas, and cooldowns (e.g., `1Fichier` free tier, `VikingFile` captchas). With **TorBox** and/or **Real-Debrid**, ProsperoDrop PS5 uses fast multi-connection CDN downloads, instant cloud caching, magnet links, `.torrent` uploads, and `1×` direct streaming PKG installs.
 
-1. Under the link box on the dashboard, expand the **TorBox** panel.
-2. Click **Connect with code**.
-3. Open **[tor.box/link](https://tor.box/link)** on your phone or PC and enter the displayed code.
-4. When you see **`ProsperoDrop PS5 is connected`**, return to the dashboard.
-5. Keep **Use TorBox by default** checked so pasted links and magnets route through TorBox automatically.
+- **TorBox:** expand the **TorBox** panel → **Connect with code** → enter the code at **[tor.box/link](https://tor.box/link)** (or paste your API key). Displays plan badge (`Essential` / `Standard` / `Pro`) and remaining days.
+- **Real-Debrid:** expand the **Real-Debrid** panel → **Connect with code** → scan the QR or enter the code at **[real-debrid.com/device](https://real-debrid.com/device)** (or paste your private API token). Automatic OAuth2 token refresh is built in; displays `Premium`, username, remaining days, and CDN/port info.
+- **Official Brand Icons:** TorBox and Real-Debrid official SVG marks appear cleanly across the header status indicator, cards, summary pills, library buttons, modals, and streaming source badges (100% offline/inline).
 
-### 5. Download, Direct Stream Install, Auto-Install & Auto-Delete
-1. Paste your link (direct URL, supported hoster, or magnet link with TorBox) — or click **Upload `.torrent`** / drag and drop a **`.torrent`** file directly into **New download**. If the link is password-protected, click **Has password?** to enter it right above the Download button.
-2. Choose your destination folder (e.g., `/data/homebrew` or an external drive).
-3. Press **Download**:
-   - **Direct Streaming Install (`1× space`) for `.pkg`/`.fpkg`:** with TorBox active, `.pkg` and `.fpkg` files stream straight through a **`256 MiB` RAM ring** on localhost directly into the PS5 installer — **zero temporary `.pkg` saved on `/data`**, only downloading the game once instead of twice.
-   - **Classic download → extract → install for archives:** `.rar`, `.7z`, `.zip`, and split-part archives automatically use the traditional download, extraction, and PKG auto-install pipeline (with saved passwords and part ordering).
-   - On the TV, the page automatically scrolls to **Downloads** after adding a link or launching from **My TorBox files**.
-   - When a downloaded `.pkg` finishes, **Auto-install PKG after download (3s)** starts a 3-second countdown and automatically installs it (press **Later** to cancel).
-   - Once the PS5 confirms installation, **Auto-delete PKG after installation** cleans up the `.pkg` file automatically to free disk space.
-   - *(Prefer manual control? Toggle either option off anytime via **Settings** in the header — your preference is saved across restarts. When auto-delete is off, the post-install delete prompt auto-closes after 3 seconds so it never blocks the TV screen.)*
+### 5. Download, Direct Stream Install, Pause/Resume & Hands-Free Mode
+1. Paste your link (direct URL, hoster, or magnet link) — or click **Upload `.torrent`** / drag and drop a **`.torrent`** file into **New download**. Click **Has password?** if needed.
+   - The **Live Hoster Status Advisor** checks both TorBox and Real-Debrid hoster status in real time, recommends the working provider, and offers automatic/1-click cross-debrid failover if one fails.
+2. Press **Download**:
+   - **Smart Debrid Picker (3s auto-countdown):** when both TorBox and Real-Debrid are licensed and eligible, a clean picker lets you choose — or waits **3 seconds** and automatically picks the fastest available service (respecting hoster health and measured streaming speed).
+   - **Install Mode Picker (5s auto-countdown):** for `.pkg`/`.fpkg` files, compare **Direct Install (`1× space`, streaming)** vs **Traditional Download (`2× space`, full speed to SSD then install)** with instant **time-to-playable** and SSD capacity calculations — or wait **5 seconds** to auto-select the fastest viable option.
+   - **Pause & Resume on Direct Streaming:** click **Pause** anytime (or restart the payload) to free RAM and preserve state in `stream.json`. Click **Resume** later to fetch a fresh TorBox/Real-Debrid link and continue seamlessly.
+   - **Classic Archive Pipeline:** `.rar`, `.7z`, `.zip`, and split-part archives automatically use download → extract → auto-install PKG.
+   - **My Files (TorBox & Real-Debrid Libraries):** browse completed cloud items, search, install/download in one click, check torrent seeds/peers, and **delete directly from your account** with inline confirmation (`Delete from account?`). Real-Debrid duplicates sharing the same original hoster link are automatically collapsed (`×N`) and cleaned together on delete.
 
-### Using Direct Links Without TorBox
-You can still use ProsperoDrop PS5 without TorBox:
+### Using Direct Links Without Debrid
+You can still use ProsperoDrop PS5 without TorBox or Real-Debrid:
 - **Works great natively:** direct HTTP/HTTPS file links, **PixelDrain**, **MediaFire**, **Google Drive**, **Dropbox**, and **GitHub** (including LFS).
 - **Captcha pages:** the built-in PS5 browser catcher opens supported pages so you can solve the check and hand the file link to ProsperoDrop PS5.
-- **Limited without TorBox:** free hosters with strict per-IP cooldowns or speed limits (like `1Fichier` free tier) will hit server-side limits; `Uptobox` is defunct.
+
+---
+
+## Optional Beta Update Channel
+
+Starting with **`v2.2.3`**, you can control both automatic checks and Beta participation right from **Settings** (gear icon in the header):
+
+- **Check for updates automatically** (ON by default): toggle off if you prefer staying on your current version.
+- **Download beta / test versions** (**OFF by default**): enable this to opt into future **GitHub pre-release Beta builds** alongside stable releases. Beta updates display an amber **`BETA`** pill in the update banner and verify SHA-256 against GitHub's release digest before launching.
+
+---
+
+## What's new in `v2.2.3`
+
+- **Full Real-Debrid Integration:** OAuth2 device-code linking (`real-debrid.com/device`) with automatic token refresh + private API token support, instant hoster unrestrict, magnet & `.torrent` upload, `1×` direct PKG streaming, dual-debrid picker, and unified account status badges (`Premium`, username, remaining days, CDN/port info).
+- **Live Hoster Advisor & Cross-Debrid Failover:** real-time hoster status checks across both TorBox and Real-Debrid, smart recommendations while typing/pasting, and automatic/1-click switching between providers when a hoster is down or unsupported.
+- **Pause & Resume on Direct Streaming (TorBox & Real-Debrid):** new `ST_PAUSED` state persisted in `stream.json` (survives restarts), releases RAM ring while paused, responds `HTTP 503` on loopback to keep partial PS5 progress, and requests a fresh upstream link on resume.
+- **Hands-Free Picker Countdowns & Time Comparison:** **3-second** auto-countdown on the Debrid picker (chooses fastest healthy provider) and **5-second** auto-countdown on the Install Mode picker with instant `1×` vs `2×` time-to-playable and SSD space comparison.
+- **Cloud Libraries Delete & Real-Debrid Deduplication:** inline-confirmed **Delete** button in both **TorBox Library** and **Real-Debrid Library** (keeps modal open for bulk cleanup); Real-Debrid `/downloads` deduplicated by original link (`×N` badge) and removes all matching duplicate copies on delete.
+- **Torrent Seeds, Peers & Cloud Cache Badges:** shows `Finding seeds…` while fetching metadata, `seeds` / `peers` during active swarm downloads, and **`Cloud Cache`** / **`seeds`** right beside the server host badge on the streaming card and in the library views.
+- **Dual Real-Time Speeds & Telemetry:** live **Download** + **Write** speeds on both direct streaming and disk downloads, 4 single-line hero stat cards (`Download`, `Write`, `Progress`, `ETA`), file-type stage steppers, Real-Debrid adaptive `8–24` worker scaling with front-of-window interleaving & automatic step-back, and TorBox `v2.2.2` steady worker loop with `4 → 6` ramp-up.
+- **Official TorBox & Real-Debrid Brand SVGs:** crisp inline SVG brand marks (100% offline/self-contained) across the header, cards, summary pills, library buttons, modals, and streaming badges.
+- **Optional Beta Update Channel & Rest-Mode Warning:** opt-in **`Download beta / test versions`** toggle (OFF by default), toggleable **`Check for updates automatically`**, upgraded glowing update banner with `BETA` badge, restored amber rest-mode warning during active jobs, and auto-scroll to **Downloads** when opening the page.
+- **UI & Stream Fixes:** added **Delete** button on cancelled/failed/finished stream cards, removed stray `OK` button in card-picker modals, and improved Real-Debrid route tracking (`cloud` vs `cf` vs `hoster`).
 
 ---
 
 ## Tested Environment & Jailbreak Stack (PS5 14.42)
 
-Tested and validated live on **PS5 Firmware `14.42`** using **TorBox** and the following open-source jailbreak stack. Huge thanks to all developers and contributors behind these projects:
+Tested and validated live on **PS5 Firmware `14.42`** using **TorBox** and **Real-Debrid** with the following open-source jailbreak stack:
 
 | Component | Repository / Service | Role |
 |---|---|---|
@@ -100,68 +141,25 @@ Tested and validated live on **PS5 Firmware `14.42`** using **TorBox** and the f
 | **elnino-autoloader (fork)** | [eymenhuda/elnino-autoloader](https://github.com/eymenhuda/elnino-autoloader/releases) | Updated autoloader releases |
 | **kstuff-ng-fastrace** | [eymenhuda/kstuff-ng-fastrace](https://github.com/eymenhuda/kstuff-ng-fastrace) | Kernel patches / FPKG support |
 | **nexHEN** | [ItsJokerZz/nexHEN](https://github.com/ItsJokerZz/nexHEN/releases) | Homebrew enabler (`14.x`) |
-| **TorBox** | [torbox.app](https://torbox.app) | Debrid / web-download & magnet acceleration (`tor.box/link` device code, passworded hosters, multi-connection CDN downloads) |
+| **TorBox** | [torbox.app](https://torbox.app) | Debrid / web-download & magnet acceleration (`tor.box/link` device code, CDN failover) |
+| **Real-Debrid** | [real-debrid.com](https://real-debrid.com) | Debrid / OAuth2 device linking, instant hoster unrestrict, magnet & `.torrent` cloud caching |
 
 ### Live PS5 Validation Highlights
 
-- **Direct HTTP Streaming PKG Install — `60.13 GiB` (`v2.2.2` Build 98, PS5 `14.42`, BunnyCDN):** *Assassin's Creed Black Flag Resynced* (`64,568,544,593` bytes) streamed & installed directly in **`21m 12s`** (`20:27:50` → `20:49:02`) at **`50.2 MB/s` (`~402 Mbps`)** sustained end-to-end (peak **`81.8 MB/s` / `~654 Mbps`**), with **`0` retries**, **`0` HTTP 429s**, **`0` fallbacks**, **`6,435` Keep-Alive connections reused** (`22` fresh), **`~0%` wasted bandwidth** (`64,817,437,346` B net vs `64,568,610,129` B sent — only the `256 MiB` RAM ring ahead), **`0 bytes` temp `.pkg` saved to `/data`** (true 1× space), and **3/3 seamless proactive 7-minute TorBox link refreshes** (`20:34:36`, `20:41:37`, `20:48:39`). Peak pool usage: HTTP `62 / 8192 KB`, SSL `880 / 16384 KB`. Confirmed PS5 notification: `Instalado: [SPSX]-Assassins.Creed.Black.Flag.Resynced-PPSA28183-EUR-v01.006.038-FPKG.pkg`.
-- **`.torrent` File Upload + Direct Streaming Install — `7.01 GB` (`v2.2.2` Build 104, PS5 `14.42`):** *Kirby and the Forgotten Land.pkg* (`7,010,153,258` bytes) uploaded as a `.torrent` file from the browser, resolved through TorBox, and stream-installed in **`1m 49s` (`109 s`, `~515 Mbps` average)**. Recorded in Download History (`state: "installed"`, `elapsed: 109`) and verified persisted across payload restart (`history: 1 record(s)`).
-- **TorBox CDN Resilience & Failover (`v2.2.2` Builds 95–99, PS5 `14.42`):**
-  - **Build 95** proved the `256 MiB` RAM ring + `64 MiB` Keep-Alive batches ran at **`65.3 MB/s`** average with `0` HTTP 429s and `3,634` Keep-Alive reuses up to `39.2 GB` (`42.3 GB` decimal) before hitting TorBox's 10-minute signed-URL `HTTP 404` expiry.
-  - **Build 96** proved proactive 7-minute link refreshes worked seamlessly AND proved PS5's `SceBgft` installer waits >6 minutes without losing progress when upstream node `nexus-082.latm.tb-cdn.cx` timed out (`0x80431068`).
-  - **Build 99** added automatic TorBox CDN failover (`GET /v1/api/speedtest` 64 KB probe + `PUT /v1/api/user/settings/editsettings`).
-- **Hoster Mirrors & Fallback Audit (`v2.2.1`–`v2.2.2`):** audited against live `GET /v1/api/webdl/hosters` (`171` total / `155` active): normalized all 7 VikingFile mirrors (`vikingfile.com`, `vik1ngf1le.online`, `vik1ngfile.online`, `vik1ngf1le.site`, `vik1ngfile.site`, `vikingf1le.us.to`, `vik1ngf1le.us.to`), `pixeldrain.dev`, and `bzzhr.to` / `bzzhr.co`; automatic TorBox bypass + 7-language notice for `filekeeper.net` and `mocha.my`.
+- **Real-Debrid + TorBox `v2.2.3` Validation (PS5 `14.42`):** verified Real-Debrid OAuth2 linking, dual-debrid picker with 3s countdown, install-mode picker with 5s countdown & 1×/2× comparison, `.torrent` upload & direct streaming (`Kirby and the Forgotten Land.pkg` — `7.01 GB` cached on `rd_cloud` via `sao1-4.download.real-debrid.com`), official inline SVG icons, Pause & Resume on direct streaming, Library delete with inline confirmation, RD duplicate collapsing, torrent seeds/Cloud Cache badges alongside server host, and Beta update channel toggle.
+- **Direct HTTP Streaming PKG Install — `60.13 GiB` (`v2.2.2` Build 98, PS5 `14.42`, BunnyCDN):** *Assassin's Creed Black Flag Resynced* (`64,568,544,593` bytes) streamed & installed directly in **`21m 12s`** at **`50.2 MB/s` (`~402 Mbps`)** sustained (peak **`81.8 MB/s` / `~654 Mbps`**), `0` retries, `0` HTTP 429s, `6,435` Keep-Alive reuses, `0 bytes` temp `.pkg` saved to `/data`, and 3/3 seamless proactive 7-minute TorBox link refreshes.
+- **`.torrent` File Upload + Direct Streaming Install — `7.01 GB` (`v2.2.2` Build 104, PS5 `14.42`):** *Kirby and the Forgotten Land.pkg* (`7,010,153,258` bytes) uploaded as a `.torrent` file, resolved through TorBox, and stream-installed in **`1m 49s` (`~515 Mbps` average)**.
 - **Community Confirmation — PS5 Pro FW `14.00` (ElNino):** confirmed running really well by **`jonathan-gomes`** on GitHub Issues.
-- Boot, Media tab tile registration (`PDRP00001`), and embedded HTTPS root store (`121` roots loaded).
-- **TorBox** `tor.box/link` device linking, default routing, password-protected hoster links, and automatic waiting for cached download links before transferring to the PS5.
-- Multi-connection **TorBox** CDN downloads (`v2.1.4`, prior to the `v2.1.5` `8–16` boost): `1.9 GB` PKG at **`82.45 MB/s`**, `4.8 GB` PKG (`Project Songbird`) at **`85.30 MB/s`**, and `34.9 GB` PKG (`ASTRO BOT`) at **`89.97 MB/s`** average with **`0` refused connections**; also verified `76.8 GB` PKG (`RESIDENT EVIL requiem`).
-- Full hands-free flow on `v2.1.4`: `Project Songbird` auto-installed in `3.3 s` after download finished, confirmed completion `6 s` after `playable`, and auto-deleted cleanly `73 ms` later.
-- Live GitHub **self-update** confirmed on PS5 `14.42`: `v2.1.4` detected `v2.1.5`, downloaded from `release-assets.githubusercontent.com`, verified SHA-256, handed over via `elfldr` port `9021`, and stopped cleanly in `1.5 s`.
-
----
-
-## What's new in `v2.2.2`
-
-### New in `v2.2.2`
-- **Direct HTTP Streaming PKG Installer (`1× space`):** with TorBox active, `.pkg` and `.fpkg` files stream directly from TorBox into the PS5 installer via a loopback server (`127.0.0.1:8136`) backed by a **`256 MiB` RAM ring** and **`64 MiB` Keep-Alive batches** — no temp `.pkg` written to `/data`, eliminating duplicate downloads and double disk space. Archives (`.rar`, `.7z`, `.zip`, split parts) automatically stay on the classic download → extract → install pipeline.
-- **Proactive TorBox link refresh & automatic CDN failover:** refreshes signed TorBox stream URLs every **7 minutes** and reactively on `HTTP 400/401/403/404/410` (plus `HTTP 429/403` handling when `http_get` returns `NULL`, `MAX_TRIES = 20`, and `503` on failed loopback fetches). On stream stalls or timeouts, probes TorBox speedtest endpoints (`GET /v1/api/speedtest`, 64 KB) and automatically switches CDN (`PUT /v1/api/user/settings/editsettings`).
-- **`.torrent` file upload & drag-and-drop:** upload `.torrent` files directly from the **New download** card or drag-and-drop them onto the page to resolve and download/stream via TorBox (`POST /v1/api/torrents/createtorrent`).
-- **Speeds in Mbps, smoothed ETA & install duration in history:** displays download/stream speeds in **Mbps**, highlights free console storage in the theme's cyan accent color, smooths ETA fluctuations, records total install duration (`elapsed`) in Download History (persisted across restarts), updates active download cards in place (no border blinking), and preserves the **Technical details** toggle across live refreshes.
-- **UX polish & fixes:** streamlined **New download** card (removed redundant **Change** button, positioned password input cleanly above the Download button), green/status TorBox indicator icon in the header, automatic scroll to **Downloads** when adding links or starting from **My TorBox files**, TorBox processing alert and **Install on PS5** label in the TorBox Library, and fixed deleted Download History entries reappearing after refresh/restart.
-
-### Included from `v2.2.1`
-- **Expanded hoster mirror normalization:** supports all 7 **VikingFile** mirrors (`vikingfile.com`, `vik1ngf1le.online`, `vik1ngfile.online`, `vik1ngf1le.site`, `vik1ngfile.site`, `vikingf1le.us.to`, `vik1ngf1le.us.to`), **`pixeldrain.dev`**, and **`bzzhr.to` / `bzzhr.co`**, plus expanded TorBox recommendation matching.
-- **Unsupported TorBox hoster handling:** automatically bypasses TorBox and displays a 7-language warning notice (`preview_hoster_notb`) for `filekeeper.net` and `mocha.my`.
-
----
-
-## What's new in `v2.2.0` (and over upstream `v2.1.1`)
-
-### New in `v2.2.0`
-- **Single-link & multi-link batch mode:** switch between **Single link** and **Multiple links** right inside **New download**, paste one URL per line (optionally `link | password`), edit per-link passwords, or set a shared fallback password.
-- **100% automatic archive extraction & chaining:** opt-in **Auto-extract downloaded archives (3s)** and **Auto-delete archive after extraction** (both configurable in **Settings**) automatically extract `.rar`, `.7z`, `.zip`, and `tar` archives (including split parts once the final part completes), reuse passwords entered for the download, and chain newly extracted `.pkg` files straight into auto-install.
-- **TorBox Library ("My TorBox files"):** browse your existing completed TorBox web downloads and torrents directly inside ProsperoDrop PS5 with search, low-space warnings, multi-file selection, and one-click download to the PS5.
-- **Free disk space indicator:** live free/total space bar directly beneath **Save to**, plus low-space warnings in TorBox items and the TorBox Library before downloading.
-- **Upgraded auto-updater:** wider `OVER = 128` boundary overlap in `copy_version()`, fixed `test_update.c` mark write length, manual **Check for updates** button (`POST /api/update/check`), and release **changelog** preview inside the update confirmation modal.
-- **Embedded live log viewer & TV polish:** live filterable log viewer inside the **Help** tab alongside version/firmware diagnostics and manual update check; upgraded luminous DualSense focus rings + smooth `scrollIntoView` on TV; clean `src/platform.h` / `src/platform_ps5.c` abstraction layer ready for future **ProsperoDrop PS4**.
-- **Higher sustained TorBox speeds:** `4 MiB` write buffering for `<= 16` connections (4× fewer `pwrite()` calls on `/data`) and a zero-error steady floor of `8` connections for TorBox so short CDN dips don't drag down average speed.
-- **LAN reachability hardening:** smarter PS5 LAN IP detection (preferring active running LAN interfaces and avoiding stale/link-local `169.254.x.x` addresses), `5 s` socket send/receive timeouts so a stalled client can't hang the server, `EINTR`-safe writes, instant rejection of accidental `https://` handshakes, and a larger listen backlog (`32`).
-
-### Included from `v2.1.2`–`v2.1.5`
-- **Faster TorBox downloads:** auto mode starts at **8 connections** and scales adaptively up to **16** (`torbox.app` & `tb-cdn.cx`), with automatic 1-second backoff on CDN refusals and a steady dip guard (`>= 4` conns).
-- **Fixed stuck post-install delete modal:** suppressed when auto-delete is ON and auto-dismissed after **3 seconds** when OFF.
-- **PS5 Firmware 14.00–14.42 support** via updated `ps5-payload-sdk`.
-- **Versioned release filenames (`ProsperoDrop-PS5-v<version>.elf`)** so `PLDMGR` displays **`ProsperoDrop PS5`** cleanly with its version badge.
-- **TorBox upgrades:** `tor.box/link` device code (`ProsperoDrop PS5 is connected`), default TorBox routing, link passwords, mirror normalization (`1Fichier`, `VikingFile`, `PixelDrain`), direct-download fallback, and two-stage cache-ready handoff.
-- **Hands-free PKG workflow (ON by default):** 3-second auto-install countdown, automatic switch to **Install PKG**, `5 s` playable completion check, and automatic post-install PKG deletion.
-- **Dynamic TV UX & identity:** auto-scroll to active Downloads/Extractions, new **Prospero** default theme (Horizonte and Electric removed; polished pill header controls), custom `512x512` icon, port **`8135`**, `/data/prosperodrop`, GitHub self-update (`ProsperoDrop*.elf`), and local-only **Diagnostics** copy.
+- **Full hands-free flow & self-update:** verified `3.3 s` auto-install, `6 s` playable confirmation, automatic post-install PKG deletion, and live GitHub self-update (`v2.1.4` → `v2.1.5` via SHA-256 verification and `elfldr` hand-over).
+- **Multi-connection TorBox disk downloads:** `1.9 GB` at **`82.45 MB/s`**, `4.8 GB` at **`85.30 MB/s`**, and `34.9 GB` at **`89.97 MB/s`** average with `0` refused connections.
 
 ---
 
 ## Features
 
-- **Downloads & Direct Streaming:** direct HTTP streaming PKG install (`1× space`, `256 MiB` RAM ring, Keep-Alive batches, automatic TorBox link refresh & CDN failover), `.torrent` file upload & drag-and-drop, up to 64 parallel connections (32 default; TorBox adaptive `8–16`), pause/resume across restarts, queue, retry, speed limit, favourite folders, saved links, Mbps speed display, smoothed ETA, and download history with install duration. Keeps the console awake while working.
-- **Archives:** extracts `zip`, `rar` (RAR5 and non-solid RAR4), `7z`, `tar`, `tar.gz`, and `tar.xz`, including passwords and split parts.
+- **Downloads & Direct Streaming:** `1×` space direct HTTP streaming PKG install (`256 MiB` RAM ring, Keep-Alive batches, **Pause & Resume across restarts**, auto link refresh & CDN failover), `.torrent` file upload & drag-and-drop, up to 64 parallel connections (TorBox adaptive `8–16`, RD adaptive `8–24`), queue, retry, speed limit, favourite folders, saved links, dual live speeds (Download + Write in Mbps), smoothed ETA, and download history with install duration.
+- **TorBox & Real-Debrid:** official brand SVG icons, OAuth2/device-code linking, live hoster advisor, cross-debrid failover, **My Files** libraries with search, inline-confirmed cloud delete, RD duplicate collapsing (`×N`), and torrent seeds/peers/Cloud Cache badges.
+- **Archives:** extracts `zip`, `rar` (RAR5 and non-solid RAR4), `7z`, `tar`, `tar.gz`, and `tar.xz`, including passwords and split parts, with optional auto-extract & auto-delete.
 - **PKGs:** scans `/data` and external drives, shows game icons and installation order (base game → update → DLC), checks console free space, installs via `sceAppInstUtilInstallByPackage`, and optionally auto-deletes the `.pkg` after confirmation.
 - **File Manager:** browse, create folders, rename, copy, move, and delete inside `/data`, `/mnt/usb0`–`/mnt/usb7`, `/mnt/ext0`, and `/mnt/ext1`. Manual deletes always ask first.
 - **7 Languages:** English, Portuguese, Spanish, French, German, Russian, and Japanese (follows console language with a manual selector).
@@ -172,10 +170,10 @@ Tested and validated live on **PS5 Firmware `14.42`** using **TorBox** and the f
 ## Good to know
 
 - **No authentication on your LAN:** anyone on the same local network can open port `8135`. Use only on a trusted network. (Port `8136` is used strictly on `127.0.0.1` loopback for direct streaming PKG installation.)
-- **Can't open the page on your phone or PC?** Make sure the address starts with **`http://`** (not `https://` — browsers sometimes auto-upgrade it), verify the port is **`:8135`** (not `:8130`), keep both devices on the same network/subnet (disable **Guest Wi-Fi / AP isolation** on your router), turn off any **VPN** on the phone/PC, and allow **Local Network** permission on iOS browsers.
-- **Self-update:** checks `https://api.github.com/repos/G8Faelz/ProsperoDrop/releases/latest` at startup and every 6 hours, matches `ProsperoDrop*.elf`, verifies SHA-256 against the GitHub release digest, saves to `/data/prosperodrop/update/ProsperoDrop.elf`, and hands over via `elfldr` (port `9021`).
-- **Diagnostics:** clicking **Diagnostics** in the footer copies scrubbed diagnostics and logs locally without uploading anything. Query strings and TorBox keys are stripped.
-- **Log file:** stored at `/data/prosperodrop/prosperodrop.txt` and viewable under the Log tab.
+- **Can't open the page on your phone or PC?** Make sure the address starts with **`http://`** (not `https://`), verify the port is **`:8135`**, keep both devices on the same network/subnet (disable **Guest Wi-Fi / AP isolation**), turn off any **VPN**, and allow **Local Network** permission on iOS browsers.
+- **Self-update:** checks `https://api.github.com/repos/G8Faelz/ProsperoDrop/releases/latest` (or `/releases?per_page=10` when **Download beta / test versions** is enabled) at startup and every 6 hours, matches `ProsperoDrop*.elf`, verifies SHA-256 against the GitHub release digest, saves to `/data/prosperodrop/update/ProsperoDrop.elf`, and hands over via `elfldr` (port `9021`).
+- **Diagnostics:** clicking **Diagnostics** in the footer copies scrubbed diagnostics and logs locally without uploading anything. Query strings and API keys are stripped.
+- **Log file:** stored at `/data/prosperodrop/prosperodrop.txt` and viewable under the Help tab.
 
 ---
 
