@@ -22,6 +22,7 @@
 #include <mbedtls/sha256.h>
 
 #define RELEASE_API   "https://api.github.com/repos/G8Faelz/ProsperoDrop/releases/latest"
+#define RELEASES_API  "https://api.github.com/repos/G8Faelz/ProsperoDrop/releases?per_page=10"
 #define ASSET_PREFIX  "ProsperoDrop"
 #define ASSET_SUFFIX  ".elf"
 #define ASSET_NAME    "ProsperoDrop.elf"
@@ -44,6 +45,7 @@ static int g_started, g_stop, g_install_now, g_check_now;
 static int (*g_busy)(void);
 static char g_dir[300];
 static char g_latest[64], g_url[HTTP_URL_MAX], g_sha[65], g_notes[NOTES_MAX], g_state[16] = "idle", g_error[192];
+static int g_prerelease;
 static long long g_loaded, g_total = -1;
 
 /* ---------------------------------------------------------------- versions and answers */
@@ -64,6 +66,37 @@ int upd_version_cmp(const char *a, const char *b)
         if (*b == '.') b++;
     }
     return 0;
+}
+
+static int pre_rank(const char *suf)
+{
+    if (!suf || !suf[0]) return 4;
+    if (!strncasecmp(suf, "rc", 2)) return 3;
+    if (!strncasecmp(suf, "beta", 4)) return 2;
+    if (!strncasecmp(suf, "alpha", 5)) return 0;
+    return 1;
+}
+
+static int pre_num(const char *suf)
+{
+    while (*suf && !isdigit((unsigned char)*suf)) suf++;
+    return *suf ? (int)strtol(suf, NULL, 10) : 0;
+}
+
+static int release_version_cmp(const char *a, const char *b)
+{
+    int c = upd_version_cmp(a, b);
+    if (c != 0) return c;
+    const char *pa = strchr(skip_v(a), '-');
+    const char *pb = strchr(skip_v(b), '-');
+    pa = pa ? pa + 1 : "";
+    pb = pb ? pb + 1 : "";
+    int ra = pre_rank(pa), rb = pre_rank(pb);
+    if (ra != rb) return ra < rb ? -1 : 1;
+    if (ra == 4) return 0;
+    int na = pre_num(pa), nb = pre_num(pb);
+    if (na != nb) return na < nb ? -1 : 1;
+    return strcasecmp(pa, pb);
 }
 
 static int is_release_asset(const char *name)
@@ -257,7 +290,7 @@ int upd_handoff_to(const char *update_dir, int port)
         }
     }
     if (!ver[0]) return 0;
-    int cmp = upd_version_cmp(ver, PSDM_VERSION);
+    int cmp = release_version_cmp(ver, PSDM_VERSION);
     if (cmp < 0) {
         /* A newer copy was started by hand: drop the stale staged update */
         unlink(elf);
@@ -297,7 +330,7 @@ static void set_state(const char *state, const char *error)
 
 static int newer_locked(void)
 {
-    return g_latest[0] && upd_version_cmp(g_latest, PSDM_VERSION) > 0;
+    return g_latest[0] && release_version_cmp(g_latest, PSDM_VERSION) > 0;
 }
 
 void upd_json(jb_t *b)
@@ -307,7 +340,8 @@ void upd_json(jb_t *b)
     jb_str(b, PSDM_VERSION);
     jb_printf(b, ",\"latest\":");
     jb_str(b, g_latest);
-    jb_printf(b, ",\"available\":%s,\"state\":\"%s\",\"error\":", newer_locked() ? "true" : "false", g_state);
+    jb_printf(b, ",\"available\":%s,\"prerelease\":%s,\"state\":\"%s\",\"error\":",
+              newer_locked() ? "true" : "false", g_prerelease ? "true" : "false", g_state);
     jb_str(b, g_error);
     jb_printf(b, ",\"loaded\":%lld,\"total\":%lld,\"notes\":", g_loaded, g_total);
     jb_str(b, g_notes);
@@ -321,31 +355,69 @@ static void check(void)
 {
     static char url[HTTP_URL_MAX], notes[NOTES_MAX];
     char *answer = malloc(ANSWER_MAX), err[192] = "", tag[64], sha[65];
-    int status = 0;
+    int status = 0, want_beta = settings_beta_updates(), best_pre = 0;
     if (!answer) return;
     set_state("checking", NULL);
-    if (!http_call("GET", RELEASE_API, 0, NULL, NULL, NULL, 0, answer, ANSWER_MAX, &status, err, sizeof(err))) {
+    const char *api_url = want_beta ? RELEASES_API : RELEASE_API;
+    if (!http_call("GET", api_url, 0, NULL, NULL, NULL, 0, answer, ANSWER_MAX, &status, err, sizeof(err))) {
         log_line("update: GitHub did not answer (%s)", err);
         set_state("idle", NULL);
     } else if (status != 200) {
         log_line("update: GitHub answered HTTP %d", status);
         set_state("idle", NULL);
-    } else if (!upd_parse_release(answer, tag, sizeof(tag), url, sizeof(url), sha, sizeof(sha), err, sizeof(err))) {
-        log_line("update: %s", err);
-        set_state("idle", NULL);
+    } else if (!want_beta) {
+        if (!upd_parse_release(answer, tag, sizeof(tag), url, sizeof(url), sha, sizeof(sha), err, sizeof(err))) {
+            log_line("update: %s", err);
+            set_state("idle", NULL);
+        } else {
+            if (!json_str(answer, "body", notes, sizeof(notes))) notes[0] = 0;
+            pthread_mutex_lock(&g_lock);
+            int changed = strcmp(g_latest, skip_v(tag)) != 0 || g_prerelease != 0;
+            snprintf(g_latest, sizeof(g_latest), "%s", skip_v(tag));
+            snprintf(g_url, sizeof(g_url), "%s", url);
+            snprintf(g_sha, sizeof(g_sha), "%s", sha);
+            snprintf(g_notes, sizeof(g_notes), "%s", notes);
+            g_prerelease = 0;
+            int newer = newer_locked();
+            snprintf(g_state, sizeof(g_state), "idle");
+            g_error[0] = 0;
+            pthread_mutex_unlock(&g_lock);
+            if (changed) log_line("update: latest release %s, this is %s%s", skip_v(tag), PSDM_VERSION, newer ? ": newer one found" : "");
+        }
     } else {
-        if (!json_str(answer, "body", notes, sizeof(notes))) notes[0] = 0;
-        pthread_mutex_lock(&g_lock);
-        int changed = strcmp(g_latest, skip_v(tag)) != 0;
-        snprintf(g_latest, sizeof(g_latest), "%s", skip_v(tag));
-        snprintf(g_url, sizeof(g_url), "%s", url);
-        snprintf(g_sha, sizeof(g_sha), "%s", sha);
-        snprintf(g_notes, sizeof(g_notes), "%s", notes);
-        int newer = newer_locked();
-        snprintf(g_state, sizeof(g_state), "idle");
-        g_error[0] = 0;
-        pthread_mutex_unlock(&g_lock);
-        if (changed) log_line("update: latest release %s, this is %s%s", skip_v(tag), PSDM_VERSION, newer ? ": newer one found" : "");
+        static char best_url[HTTP_URL_MAX], best_notes[NOTES_MAX];
+        char best_tag[64] = "", best_sha[65] = "";
+        const char *p = strchr(answer, '['), *item = NULL;
+        while (p && (p = json_next(p, &item)) != NULL) {
+            if (*item != '{' || json_bool(item, "draft", 0)) continue;
+            char it_tag[64] = "", it_sha[65] = "", it_err[192] = "";
+            if (!upd_parse_release(item, it_tag, sizeof(it_tag), url, sizeof(url), it_sha, sizeof(it_sha), it_err, sizeof(it_err)))
+                continue;
+            if (!best_tag[0] || release_version_cmp(it_tag, best_tag) > 0) {
+                snprintf(best_tag, sizeof(best_tag), "%s", it_tag);
+                snprintf(best_url, sizeof(best_url), "%s", url);
+                snprintf(best_sha, sizeof(best_sha), "%s", it_sha);
+                best_pre = json_bool(item, "prerelease", 0);
+                if (!json_str(item, "body", best_notes, sizeof(best_notes))) best_notes[0] = 0;
+            }
+        }
+        if (!best_tag[0]) {
+            log_line("update: no valid release found in beta feed");
+            set_state("idle", NULL);
+        } else {
+            pthread_mutex_lock(&g_lock);
+            int changed = strcmp(g_latest, skip_v(best_tag)) != 0 || g_prerelease != best_pre;
+            snprintf(g_latest, sizeof(g_latest), "%s", skip_v(best_tag));
+            snprintf(g_url, sizeof(g_url), "%s", best_url);
+            snprintf(g_sha, sizeof(g_sha), "%s", best_sha);
+            snprintf(g_notes, sizeof(g_notes), "%s", best_notes);
+            g_prerelease = best_pre;
+            int newer = newer_locked();
+            snprintf(g_state, sizeof(g_state), "idle");
+            g_error[0] = 0;
+            pthread_mutex_unlock(&g_lock);
+            if (changed) log_line("update: best %s release %s, this is %s%s", best_pre ? "beta" : "stable", skip_v(best_tag), PSDM_VERSION, newer ? ": newer one found" : "");
+        }
     }
     free(answer);
 }

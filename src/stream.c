@@ -48,8 +48,8 @@
 #define META_CACHE_N    4
 #define META_CACHE_MAX  (256 * 1024)
 
-enum { ST_NONE, ST_PROBING, ST_STREAMING, ST_DONE, ST_FAILED, ST_CANCELLED };
-static const char *const k_state[] = { "none", "probing", "streaming", "done", "failed", "cancelled" };
+enum { ST_NONE, ST_PROBING, ST_STREAMING, ST_PAUSED, ST_DONE, ST_FAILED, ST_CANCELLED };
+static const char *const k_state[] = { "none", "probing", "streaming", "paused", "done", "failed", "cancelled" };
 
 enum { SL_FREE, SL_FETCHING, SL_READY };
 
@@ -82,6 +82,7 @@ static pthread_mutex_t g_lock = PTHREAD_MUTEX_INITIALIZER;
 static pthread_cond_t g_cond = PTHREAD_COND_INITIALIZER;
 
 static int g_port, g_listen_fd = -1;
+static char g_state_file[FS_PATH_MAX + 32];
 static volatile int g_running;
 static pthread_t g_accept_th;
 static int g_accept_started;
@@ -91,6 +92,8 @@ static client_t g_clients[MAX_CLIENTS];
 static struct {
     int id, state, next_id;
     volatile int cancel;
+    int pause_req;
+    int resuming;
     int workers_n;
     char orig_url[HTTP_URL_MAX];
     char active_url[HTTP_URL_MAX];
@@ -179,6 +182,90 @@ static void free_ring_locked(void)
     g_st.meta_next = 0;
     g_st.ring_n = 0;
     g_st.has_ring = 0;
+}
+
+static void clear_stream_file(void)
+{
+    if (g_state_file[0]) unlink(g_state_file);
+}
+
+static int is_torbox_source(const char *url);
+
+static void save_stream_locked(void)
+{
+    if (!g_state_file[0] || !g_st.orig_url[0]) return;
+    jb_t b;
+    char tmp[FS_PATH_MAX + 40];
+    jb_init(&b);
+    jb_printf(&b, "{\"id\":%d,\"state\":\"paused\",\"orig_url\":", g_st.id);
+    jb_str(&b, g_st.orig_url);
+    jb_printf(&b, ",\"dir\":");
+    jb_str(&b, g_st.dir);
+    jb_printf(&b, ",\"name\":");
+    jb_str(&b, g_st.name);
+    jb_printf(&b, ",\"content_id\":");
+    jb_str(&b, g_st.content_id);
+    jb_printf(&b, ",\"size\":%lld,\"inst_bytes\":%lld,\"sent_bytes\":%lld,\"workers_n\":%d,\"auto_conns\":%s,\"source_kind\":",
+              g_st.size, g_st.inst_bytes, g_st.sent_bytes, g_st.workers_n, g_st.auto_conns ? "true" : "false");
+    jb_str(&b, g_st.source_kind);
+    jb_printf(&b, ",\"source_host\":");
+    jb_str(&b, g_st.source_host);
+    jb_printf(&b, ",\"source_origin\":");
+    jb_str(&b, g_st.source_origin);
+    jb_printf(&b, "}\n");
+    snprintf(tmp, sizeof(tmp), "%s.tmp", g_state_file);
+    FILE *f = b.failed ? NULL : fopen(tmp, "wb");
+    int ok = f && fwrite(b.buf, 1, b.len, f) == b.len;
+    if (f && fclose(f) != 0) ok = 0;
+    if (!ok || rename(tmp, g_state_file) != 0) log_line("stream: state not saved (%s)", strerror(errno));
+    jb_free(&b);
+}
+
+static void load_stream_locked(void)
+{
+    if (!g_state_file[0]) return;
+    FILE *f = fopen(g_state_file, "rb");
+    if (!f) return;
+    char *buf = calloc(1, 8192);
+    if (!buf) {
+        fclose(f);
+        return;
+    }
+    size_t n = fread(buf, 1, 8191, f);
+    buf[n] = 0;
+    fclose(f);
+
+    int id = (int)json_num(buf, "id", 0);
+    char st[24] = "", orig[HTTP_URL_MAX] = "";
+    json_str(buf, "state", st, sizeof(st));
+    json_str(buf, "orig_url", orig, sizeof(orig));
+    if (id > 0 && orig[0] && (!strcmp(st, "paused") || !strcmp(st, "streaming"))) {
+        g_st.id = id;
+        if (id >= g_st.next_id) g_st.next_id = id + 1;
+        g_st.state = ST_PAUSED;
+        g_st.can_fallback = 1;
+        snprintf(g_st.orig_url, sizeof(g_st.orig_url), "%s", orig);
+        json_str(buf, "dir", g_st.dir, sizeof(g_st.dir));
+        if (!g_st.dir[0]) snprintf(g_st.dir, sizeof(g_st.dir), "/data");
+        json_str(buf, "name", g_st.name, sizeof(g_st.name));
+        if (!g_st.name[0]) snprintf(g_st.name, sizeof(g_st.name), "package.pkg");
+        json_str(buf, "content_id", g_st.content_id, sizeof(g_st.content_id));
+        g_st.size = json_num(buf, "size", 0);
+        g_st.inst_bytes = json_num(buf, "inst_bytes", 0);
+        g_st.sent_bytes = json_num(buf, "sent_bytes", 0);
+        g_st.workers_n = (int)json_num(buf, "workers_n", AUTO_START_W);
+        if (g_st.workers_n <= 0 || g_st.workers_n > MAX_WORKERS) g_st.workers_n = AUTO_START_W;
+        g_st.auto_conns = json_bool(buf, "auto_conns", 1);
+        g_st.target_workers = g_st.auto_conns ? (is_torbox_source(orig) ? AUTO_START_W : RD_AUTO_START_W) : g_st.workers_n;
+        g_st.auto_cap = is_torbox_source(orig) ? AUTO_MAX_W : RD_AUTO_MAX_W;
+        json_str(buf, "source_kind", g_st.source_kind, sizeof(g_st.source_kind));
+        json_str(buf, "source_host", g_st.source_host, sizeof(g_st.source_host));
+        json_str(buf, "source_origin", g_st.source_origin, sizeof(g_st.source_origin));
+        g_st.eta_s = -1;
+        log_line("stream: restored paused stream %d (%s, %lld/%lld bytes)",
+                 g_st.id, g_st.name, g_st.inst_bytes > 0 ? g_st.inst_bytes : g_st.sent_bytes, g_st.size);
+    }
+    free(buf);
 }
 
 static int alloc_ring_locked(void)
@@ -971,12 +1058,15 @@ static void serve_client(client_t *cl)
 
     pthread_mutex_lock(&g_lock);
     int valid = (req_id == g_st.id && g_st.size > 0 && (g_st.state == ST_STREAMING || g_st.state == ST_PROBING));
-    int temp_failed = (req_id == g_st.id && g_st.size > 0 && g_st.state == ST_FAILED);
+    int temp_failed = (req_id == g_st.id && g_st.size > 0 && (g_st.state == ST_FAILED || g_st.state == ST_PAUSED));
+    int is_paused = (req_id == g_st.id && g_st.state == ST_PAUSED);
     long long total = g_st.size;
     pthread_mutex_unlock(&g_lock);
     if (!valid) {
         const char *resp = temp_failed
-            ? "HTTP/1.1 503 Service Unavailable\r\nRetry-After: 5\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+            ? (is_paused
+                ? "HTTP/1.1 503 Service Unavailable\r\nRetry-After: 10\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+                : "HTTP/1.1 503 Service Unavailable\r\nRetry-After: 5\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")
             : "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n";
         send_all(fd, resp, strlen(resp));
         free(head);
@@ -1336,9 +1426,18 @@ static void *coord_thread(void *arg)
     g_st.spd_bytes = g_st.net_spd_bytes = g_st.wr_spd_bytes = 0;
     int ring_mb = (g_st.ring_n * (RING_CHUNK / (1024 * 1024)));
     int tgt_w = g_st.target_workers, is_auto = g_st.auto_conns;
+    int is_resuming = g_st.resuming;
+    char prev_cid[49] = "";
+    long long prev_inst = g_st.inst_bytes;
+    if (is_resuming) {
+        snprintf(prev_cid, sizeof(prev_cid), "%s", g_st.content_id);
+        g_st.read_cursor = prev_inst > 0 ? prev_inst : 0;
+        g_st.resuming = 0;
+    }
+    save_stream_locked();
     pthread_mutex_unlock(&g_lock);
-    log_line("stream %d: allocated %d MiB RAM ring (%d slots), %s target=%d", stream_id, ring_mb, g_st.ring_n,
-             is_auto ? "auto" : "fixed", tgt_w);
+    log_line("stream %d: allocated %d MiB RAM ring (%d slots), %s target=%d%s", stream_id, ring_mb, g_st.ring_n,
+             is_auto ? "auto" : "fixed", tgt_w, is_resuming ? " (resuming)" : "");
 
     memset(g_worker_started, 0, sizeof(g_worker_started));
     for (int i = 0; i < workers_n; i++) {
@@ -1349,13 +1448,38 @@ static void *coord_thread(void *arg)
         g_worker_started[i] = thread_start(&g_worker_th[i], worker_fn, &g_wargs[i], wn);
     }
 
-    /* Try direct .pkg URI first; if the installer refuses (non-space error), try pkg.json manifest */
+    int accepted = 0;
     snprintf(uri, sizeof(uri), "http://127.0.0.1:%d/stream/%d/game.pkg", g_port, stream_id);
-    int accepted = pkg_install_url(uri, name, size, cid, sizeof(cid), err, sizeof(err));
-    if (!accepted && !strstr(err, "space")) {
-        log_line("stream %d: direct URI rejected (%s), trying pkg.json manifest", stream_id, err);
-        snprintf(uri, sizeof(uri), "http://127.0.0.1:%d/stream/%d/pkg.json", g_port, stream_id);
-        accepted = pkg_install_url(uri, name, size, cid, sizeof(cid), err, sizeof(err));
+    if (is_resuming && prev_cid[0]) {
+        char pstat[24] = "";
+        long long pgot = 0, ptotal = 0;
+        unsigned pecode = 0;
+        if (pkg_poll_url(prev_cid, pstat, sizeof(pstat), &pgot, &ptotal, &pecode) == 0 && pecode == 0 &&
+            (!strcasecmp(pstat, "downloading") || !strcasecmp(pstat, "installing") || !strcasecmp(pstat, "playable"))) {
+            accepted = 1;
+            snprintf(cid, sizeof(cid), "%s", prev_cid);
+            log_line("stream %d: attached to existing PS5 install %s (%s, %lld/%lld B)", stream_id, prev_cid, pstat, pgot, ptotal);
+        }
+    }
+    if (!accepted) {
+        long long req_size = (is_resuming && prev_inst > 0 && size > prev_inst) ? size - prev_inst : size;
+        accepted = pkg_install_url(uri, name, req_size, cid, sizeof(cid), err, sizeof(err));
+        if (!accepted && !strstr(err, "space")) {
+            log_line("stream %d: direct URI rejected (%s), trying pkg.json manifest", stream_id, err);
+            snprintf(uri, sizeof(uri), "http://127.0.0.1:%d/stream/%d/pkg.json", g_port, stream_id);
+            accepted = pkg_install_url(uri, name, req_size, cid, sizeof(cid), err, sizeof(err));
+        }
+        if (!accepted && is_resuming && prev_cid[0]) {
+            char pstat[24] = "";
+            long long pgot = 0, ptotal = 0;
+            unsigned pecode = 0;
+            if (pkg_poll_url(prev_cid, pstat, sizeof(pstat), &pgot, &ptotal, &pecode) == 0 &&
+                pstat[0] && strcasecmp(pstat, "none") != 0) {
+                log_line("stream %d: resume re-register refused (%s), keeping proxy alive for %s (%s)", stream_id, err, prev_cid, pstat);
+                snprintf(cid, sizeof(cid), "%s", prev_cid);
+                accepted = 1;
+            }
+        }
     }
 
     if (!accepted) {
@@ -1377,12 +1501,13 @@ static void *coord_thread(void *arg)
             g_st.auto_wait_mark = 0;
             g_st.auto_prev_spd = 0;
             snprintf(g_st.bottleneck, sizeof(g_st.bottleneck), "balanced");
+            save_stream_locked();
         }
         int log_tgt = g_st.target_workers;
         pthread_mutex_unlock(&g_lock);
         log_line("stream %d: streaming %s (%lld bytes) via %s (target %d / pool %d)", stream_id, name, size, uri, log_tgt, workers_n);
 
-        long long last_net_b = 0, last_net_ms = now_ms();
+        long long last_net_b = 0, last_net_ms = now_ms(), last_save_ms = now_ms();
         for (;;) {
             sleep_ms(POLL_INST_MS);
             pthread_mutex_lock(&g_lock);
@@ -1527,6 +1652,10 @@ static void *coord_thread(void *arg)
                     g_st.diag_send_mark = g_st.cli_send_ms;
                 }
             }
+            if (cur_state == ST_STREAMING && !cancel && now - last_save_ms >= 15000) {
+                last_save_ms = now;
+                save_stream_locked();
+            }
             pthread_mutex_unlock(&g_lock);
             if (log_diag) {
                 log_line("stream %d: diag net=%.1f MB/s write=%.1f MB/s buf=%d/%d MB ready (%d MB fetch) wait=%lldms send=%lldms active=%d/%d (%s)",
@@ -1589,6 +1718,7 @@ static void *coord_thread(void *arg)
                 g_st.elapsed_s = el_s;
                 g_st.eta_s = -1;
                 g_st.speed = 0;
+                clear_stream_file();
                 pthread_cond_broadcast(&g_cond);
                 pthread_mutex_unlock(&g_lock);
                 history_add_timed(0, name, "", fsize, 1, el_s, 1);
@@ -1601,9 +1731,15 @@ static void *coord_thread(void *arg)
     }
 
     pthread_mutex_lock(&g_lock);
-    if (g_st.id == stream_id && g_st.cancel) {
+    if (g_st.id == stream_id && g_st.pause_req) {
+        g_st.state = ST_PAUSED;
+        g_st.can_fallback = g_st.orig_url[0] != 0;
+        g_st.pause_req = 0;
+        save_stream_locked();
+    } else if (g_st.id == stream_id && g_st.cancel) {
         g_st.state = ST_CANCELLED;
         g_st.can_fallback = g_st.orig_url[0] != 0;
+        clear_stream_file();
     }
     pthread_cond_broadcast(&g_cond);
     pthread_mutex_unlock(&g_lock);
@@ -1624,16 +1760,21 @@ static void *coord_thread(void *arg)
 
 /* ---------- public API ---------- */
 
-int stream_init(int port)
+int stream_init(int port, const char *state_dir)
 {
     g_port = port;
     memset(&g_st, 0, sizeof(g_st));
     g_st.next_id = 1;
+    if (state_dir && state_dir[0]) snprintf(g_state_file, sizeof(g_state_file), "%s/stream.json", state_dir);
+    else g_state_file[0] = 0;
     for (int i = 0; i < MAX_CLIENTS; i++) {
         g_clients[i].fd = -1;
         g_clients[i].want_base = -1;
         g_clients[i].cur_base = -1;
     }
+    pthread_mutex_lock(&g_lock);
+    load_stream_locked();
+    pthread_mutex_unlock(&g_lock);
 
     int fd = socket(AF_INET, SOCK_STREAM, 0);
     if (fd < 0) return 0;
@@ -1681,6 +1822,9 @@ static void stop_current_coord(void)
 void stream_stop(void)
 {
     if (!g_running) return;
+    pthread_mutex_lock(&g_lock);
+    if (g_st.state == ST_STREAMING || g_st.state == ST_PROBING) g_st.pause_req = 1;
+    pthread_mutex_unlock(&g_lock);
     stop_current_coord();
     g_running = 0;
     if (g_accept_started) {
@@ -1728,6 +1872,9 @@ int stream_start(const char *url, const char *fallback_dir, const char *name, lo
     g_st.id = id;
     g_st.state = ST_PROBING;
     g_st.cancel = 0;
+    g_st.pause_req = 0;
+    g_st.resuming = 0;
+    clear_stream_file();
     g_st.auto_conns = is_auto;
     g_st.workers_n = pool_n;
     g_st.target_workers = is_auto ? auto_start : pool_n;
@@ -1792,11 +1939,81 @@ int stream_start(const char *url, const char *fallback_dir, const char *name, lo
 
 int stream_cancel(char *err, size_t errn)
 {
-    if (!stream_is_active()) {
+    pthread_mutex_lock(&g_lock);
+    if (g_st.state == ST_PAUSED) {
+        g_st.state = ST_CANCELLED;
+        g_st.can_fallback = g_st.orig_url[0] != 0;
+        clear_stream_file();
+        pthread_mutex_unlock(&g_lock);
+        return 1;
+    }
+    int active = g_st.state == ST_PROBING || g_st.state == ST_STREAMING;
+    if (active) g_st.pause_req = 0;
+    pthread_mutex_unlock(&g_lock);
+    if (!active) {
         snprintf(err, errn, "no streaming install is running");
         return 0;
     }
     stop_current_coord();
+    return 1;
+}
+
+int stream_pause(char *err, size_t errn)
+{
+    pthread_mutex_lock(&g_lock);
+    int active = g_st.state == ST_PROBING || g_st.state == ST_STREAMING;
+    int id = g_st.id;
+    long long done = g_st.inst_bytes > 0 ? g_st.inst_bytes : g_st.sent_bytes;
+    long long total = g_st.size;
+    if (active) g_st.pause_req = 1;
+    pthread_mutex_unlock(&g_lock);
+    if (!active) {
+        snprintf(err, errn, "no streaming install is running");
+        return 0;
+    }
+    stop_current_coord();
+    log_line("stream %d: paused at %lld / %lld bytes", id, done, total);
+    return 1;
+}
+
+int stream_resume(char *err, size_t errn)
+{
+    if (!g_running) {
+        snprintf(err, errn, "streaming proxy is not running");
+        return 0;
+    }
+    pthread_mutex_lock(&g_lock);
+    if (g_st.state != ST_PAUSED || !g_st.orig_url[0]) {
+        pthread_mutex_unlock(&g_lock);
+        snprintf(err, errn, "no paused streaming install to resume");
+        return 0;
+    }
+    int id = g_st.id;
+    char name[256];
+    snprintf(name, sizeof(name), "%s", g_st.name);
+    g_st.state = ST_PROBING;
+    g_st.cancel = 0;
+    g_st.pause_req = 0;
+    g_st.resuming = 1;
+    g_st.error[0] = 0;
+    g_st.speed = g_st.net_speed = g_st.write_speed = 0;
+    g_st.eta_s = -1;
+    g_st.active_workers = 0;
+    g_st.rate_limit_until = 0;
+    g_st.failover_in_progress = 0;
+    g_st.net_fail_streak = 0;
+    g_st.coord_started = thread_start(&g_st.coord_th, coord_thread, (void *)(intptr_t)id, "stream_co");
+    int ok = g_st.coord_started;
+    if (!ok) {
+        g_st.state = ST_PAUSED;
+        g_st.resuming = 0;
+    }
+    pthread_mutex_unlock(&g_lock);
+    if (!ok) {
+        snprintf(err, errn, "could not resume streaming thread");
+        return 0;
+    }
+    log_line("stream %d: resuming %s", id, name);
     return 1;
 }
 
@@ -1820,6 +2037,8 @@ int stream_clear(char *err, size_t errn)
     g_st.content_id[0] = 0;
     g_st.error[0] = 0;
     g_st.can_fallback = 0;
+    g_st.pause_req = 0;
+    g_st.resuming = 0;
     g_st.speed = g_st.net_speed = g_st.write_speed = g_st.avg = 0;
     g_st.source_kind[0] = 0;
     g_st.source_host[0] = 0;
@@ -1829,6 +2048,7 @@ int stream_clear(char *err, size_t errn)
     g_st.diag_last_ms = g_st.diag_wait_mark = g_st.diag_send_mark = 0;
     g_st.bottleneck[0] = 0;
     g_st.eta_s = -1;
+    clear_stream_file();
     pthread_mutex_unlock(&g_lock);
     log_line("stream %d: dismissed", id);
     return 1;
@@ -1874,7 +2094,7 @@ int stream_fallback_disk(char *err, size_t errn)
         return 0;
     }
     pthread_mutex_lock(&g_lock);
-    int ok = g_st.orig_url[0] != 0 && (g_st.state == ST_FAILED || g_st.state == ST_CANCELLED || g_st.state == ST_STREAMING || g_st.state == ST_PROBING);
+    int ok = g_st.orig_url[0] != 0 && (g_st.state == ST_FAILED || g_st.state == ST_CANCELLED || g_st.state == ST_PAUSED || g_st.state == ST_STREAMING || g_st.state == ST_PROBING);
     if (ok) {
         snprintf(url, HTTP_URL_MAX, "%s", g_st.orig_url);
         snprintf(dir, sizeof(dir), "%s", g_st.dir);
@@ -1895,6 +2115,9 @@ int stream_fallback_disk(char *err, size_t errn)
     pthread_mutex_lock(&g_lock);
     g_st.state = ST_NONE;
     g_st.orig_url[0] = 0;
+    g_st.pause_req = 0;
+    g_st.resuming = 0;
+    clear_stream_file();
     pthread_mutex_unlock(&g_lock);
     log_line("stream: fell back to disk download %d", id);
     return 1;

@@ -917,6 +917,12 @@ static void handle(int fd)
     } else if (!strcmp(target, "/api/stream/cancel") && !strcmp(method, "POST")) {
         char serr[192] = "";
         respond_result(fd, stream_cancel(serr, sizeof(serr)), serr);
+    } else if (!strcmp(target, "/api/stream/pause") && !strcmp(method, "POST")) {
+        char serr[192] = "";
+        respond_result(fd, stream_pause(serr, sizeof(serr)), serr);
+    } else if (!strcmp(target, "/api/stream/resume") && !strcmp(method, "POST")) {
+        char serr[192] = "";
+        respond_result(fd, stream_resume(serr, sizeof(serr)), serr);
     } else if (!strcmp(target, "/api/stream/retry") && !strcmp(method, "POST")) {
         char serr[192] = "";
         respond_result(fd, stream_retry(serr, sizeof(serr)), serr);
@@ -935,6 +941,7 @@ static void handle(int fd)
         int has_adel = json_get(body, "arc_auto_delete") != NULL;
         int has_strm = json_get(body, "pkg_stream_install") != NULL;
         int has_upd = json_get(body, "auto_update_check") != NULL;
+        int has_beta = json_get(body, "beta_updates") != NULL;
         if (has_limit) settings_set_limit(json_num(body, "limit", 0));
         if (has_del) settings_set_pkg_auto_delete(json_bool(body, "pkg_auto_delete", 0));
         if (has_inst) settings_set_pkg_auto_install(json_bool(body, "pkg_auto_install", 0));
@@ -942,7 +949,8 @@ static void handle(int fd)
         if (has_adel) settings_set_arc_auto_delete(json_bool(body, "arc_auto_delete", 0));
         if (has_strm) settings_set_pkg_stream_install(json_bool(body, "pkg_stream_install", 0));
         if (has_upd) settings_set_auto_update_check(json_bool(body, "auto_update_check", 1));
-        respond_result(fd, has_limit || has_del || has_inst || has_aex || has_adel || has_strm || has_upd, "setting is required");
+        if (has_beta) settings_set_beta_updates(json_bool(body, "beta_updates", 0));
+        respond_result(fd, has_limit || has_del || has_inst || has_aex || has_adel || has_strm || has_upd || has_beta, "setting is required");
     } else if (!strcmp(target, "/api/support") && !strcmp(method, "POST")) {
         char action[16] = "";
         json_str(body, "action", action, sizeof(action));

@@ -5,8 +5,8 @@
 
 #include <stddef.h>
 
-/* Starts the loopback HTTP streaming proxy on 127.0.0.1:port for direct PKG installs. Returns 1 on success. */
-int stream_init(int port);
+/* Starts the loopback HTTP streaming proxy on 127.0.0.1:port and restores any paused stream from state_dir. Returns 1 on success. */
+int stream_init(int port, const char *state_dir);
 
 /* Stops any active stream, frees its RAM ring buffer, and closes the loopback listener. */
 void stream_stop(void);
@@ -21,6 +21,12 @@ int stream_start(const char *url, const char *fallback_dir, const char *name, lo
 
 /* Cancels the active streaming install. Returns 0 when none is active. */
 int stream_cancel(char *err, size_t errn);
+
+/* Pauses the active streaming install, releasing RAM and saving state for later resume. Returns 0 with err set. */
+int stream_pause(char *err, size_t errn);
+
+/* Resumes a paused streaming install using the same loopback stream ID and a fresh upstream link. Returns 0 with err set. */
+int stream_resume(char *err, size_t errn);
 
 /* Dismisses a finished, cancelled or failed stream card from /api/state. Returns 0 while active. */
 int stream_clear(char *err, size_t errn);

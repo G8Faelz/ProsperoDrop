@@ -194,7 +194,7 @@ int main(void)
     if (!pkg_init(STATE_DIR)) log_line("main: the package installer did not start");
     if (!tb_init(STATE_DIR)) log_line("main: TorBox did not start");
     if (!rd_init(STATE_DIR)) log_line("main: Real-Debrid did not start");
-    if (!stream_init(PSDM_STREAM_PORT)) log_line("main: direct streaming proxy did not start");
+    if (!stream_init(PSDM_STREAM_PORT, STATE_DIR)) log_line("main: direct streaming proxy did not start");
     log_step("starting the page");
     if (!web_init(PSDM_PORT, LOG_PATH)) log_line("main: the page did not start");
     upd_init(STATE_DIR, console_busy);

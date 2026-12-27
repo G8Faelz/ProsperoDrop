@@ -98,6 +98,12 @@ int settings_auto_update_check(void);
 /* Changes and saves whether automatic update checks are enabled. */
 void settings_set_auto_update_check(int on);
 
+/* 1 when update checks also include GitHub Beta pre-releases (default 0). */
+int settings_beta_updates(void);
+
+/* Changes and saves whether update checks include Beta pre-releases. */
+void settings_set_beta_updates(int on);
+
 /* 1 when the page should ask for support: after `downloads` finished downloads, and not before the date last set. now in seconds. */
 int settings_support_due(int downloads, long long now);
 
