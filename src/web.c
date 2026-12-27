@@ -905,6 +905,10 @@ static void handle(int fd)
     } else if (!strcmp(target, "/api/stream/fallback") && !strcmp(method, "POST")) {
         char serr[192] = "";
         respond_result(fd, stream_fallback_disk(serr, sizeof(serr)), serr);
+    } else if ((!strcmp(target, "/api/stream/clear") && !strcmp(method, "POST")) ||
+               (!strcmp(target, "/api/stream") && !strcmp(method, "DELETE"))) {
+        char serr[192] = "";
+        respond_result(fd, stream_clear(serr, sizeof(serr)), serr);
     } else if (!strcmp(target, "/api/settings") && !strcmp(method, "POST")) {
         int has_limit = json_get(body, "limit") != NULL;
         int has_del = json_get(body, "pkg_auto_delete") != NULL;

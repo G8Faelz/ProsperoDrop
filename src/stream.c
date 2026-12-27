@@ -14,6 +14,7 @@
 #include <ctype.h>
 #include <errno.h>
 #include <netinet/in.h>
+#include <netinet/tcp.h>
 #include <poll.h>
 #include <pthread.h>
 #include <stdio.h>
@@ -32,8 +33,8 @@
 #define MAX_WORKERS     16
 #define AUTO_MAX_W      6
 #define AUTO_START_W    4
-#define RD_AUTO_START_W 8
-#define RD_AUTO_MAX_W   16
+#define RD_AUTO_START_W 6
+#define RD_AUTO_MAX_W   12
 #define AUTO_MIN_W      2
 #define AUTO_STEP_MS    8000
 #define MAX_CLIENTS     12
@@ -589,10 +590,7 @@ static int fetch_batch_into_slots(http_sess_t *sess, int stream_id, int w_idx, l
             if (want_k > RING_CHUNK) want_k = RING_CHUNK;
             long long got = 0;
             while (got < want_k) {
-                pthread_mutex_lock(&g_lock);
-                int stop2 = g_st.id != stream_id || g_st.cancel || !g_running || g_st.state != ST_STREAMING;
-                pthread_mutex_unlock(&g_lock);
-                if (stop2) {
+                if (g_st.cancel || !g_running) {
                     broken = 1;
                     break;
                 }
@@ -755,15 +753,43 @@ static void *worker_fn(void *arg)
                 base = next_chunk_base_locked();
                 if (base >= 0) {
                     int urgent = is_wanted_locked(base);
-                    int s0 = pick_slot_locked(base, urgent);
-                    if (s0 >= 0) {
-                        slot_ids[0] = s0;
-                        bufs[0] = g_st.slots[s0].buf;
-                        g_st.slots[s0].state = SL_FETCHING;
-                        g_st.slots[s0].base = base;
-                        g_st.slots[s0].len = 0;
-                        n_batch = 1;
-                        break;
+                    int share = g_st.ring_n / (g_st.target_workers > 0 ? g_st.target_workers : 1);
+                    if (share < 4) share = 4;
+                    if (share > BATCH_CHUNKS_MAX) share = BATCH_CHUNKS_MAX;
+                    max_b = share;
+                    int wait_batch = 0;
+                    if (!urgent && g_st.active_workers > 0) {
+                        long long floor = safe_floor_locked();
+                        int free_n = 0, ready_n = 0;
+                        for (int i = 0; i < g_st.ring_n; i++) {
+                            slot_t *sl = &g_st.slots[i];
+                            if (sl->state == SL_FREE ||
+                                (sl->state == SL_READY && sl->refs == 0 && sl->base >= 0 && sl->base < floor && !is_wanted_locked(sl->base)))
+                                free_n++;
+                            else if (sl->state == SL_READY && sl->base >= floor)
+                                ready_n++;
+                        }
+                        int contig = 0;
+                        while (contig < max_b) {
+                            long long cb = base + (long long)contig * RING_CHUNK;
+                            if (cb >= g_st.size || has_chunk_locked(cb)) break;
+                            contig++;
+                        }
+                        int want_min = max_b < 8 ? max_b : 8;
+                        if (contig < want_min) want_min = contig;
+                        if (ready_n >= 12 && free_n < want_min) wait_batch = 1;
+                    }
+                    if (!wait_batch) {
+                        int s0 = pick_slot_locked(base, urgent);
+                        if (s0 >= 0) {
+                            slot_ids[0] = s0;
+                            bufs[0] = g_st.slots[s0].buf;
+                            g_st.slots[s0].state = SL_FETCHING;
+                            g_st.slots[s0].base = base;
+                            g_st.slots[s0].len = 0;
+                            n_batch = 1;
+                            break;
+                        }
                     }
                 }
             }
@@ -1130,6 +1156,10 @@ static void *accept_loop(void *arg)
         if (r <= 0) continue;
         int c = accept(g_listen_fd, NULL, NULL);
         if (c < 0) continue;
+        int one = 1;
+        setsockopt(c, IPPROTO_TCP, TCP_NODELAY, &one, sizeof(one));
+        int sndbuf = 1024 * 1024;
+        setsockopt(c, SOL_SOCKET, SO_SNDBUF, &sndbuf, sizeof(sndbuf));
         struct timeval tv = { .tv_sec = 15, .tv_usec = 0 };
         setsockopt(c, SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof(tv));
         tv.tv_sec = 10;
@@ -1587,7 +1617,7 @@ int stream_start(const char *url, const char *fallback_dir, const char *name, lo
     int is_tb = is_torbox_source(url);
     int auto_start = is_tb ? AUTO_START_W : RD_AUTO_START_W;
     int auto_cap = is_tb ? AUTO_MAX_W : RD_AUTO_MAX_W;
-    int pool_n = is_auto ? (is_tb ? 8 : MAX_WORKERS) : (conns > MAX_WORKERS ? MAX_WORKERS : conns);
+    int pool_n = is_auto ? (is_tb ? 8 : RD_AUTO_MAX_W) : (conns > MAX_WORKERS ? MAX_WORKERS : conns);
     pthread_mutex_lock(&g_lock);
     int id = g_st.next_id++;
     g_st.id = id;
@@ -1642,7 +1672,7 @@ int stream_start(const char *url, const char *fallback_dir, const char *name, lo
         return 0;
     }
     log_line("stream %d: started for %s (%s, target %d / pool %d)", id, clean_name[0] ? clean_name : "package.pkg",
-             is_auto ? "auto" : "fixed", is_auto ? AUTO_START_W : pool_n, pool_n);
+             is_auto ? "auto" : "fixed", is_auto ? auto_start : pool_n, pool_n);
     return id;
 }
 
@@ -1653,6 +1683,33 @@ int stream_cancel(char *err, size_t errn)
         return 0;
     }
     stop_current_coord();
+    return 1;
+}
+
+int stream_clear(char *err, size_t errn)
+{
+    pthread_mutex_lock(&g_lock);
+    if (g_st.state == ST_PROBING || g_st.state == ST_STREAMING) {
+        pthread_mutex_unlock(&g_lock);
+        snprintf(err, errn, "cancel the active install first");
+        return 0;
+    }
+    if (g_st.state == ST_NONE) {
+        pthread_mutex_unlock(&g_lock);
+        return 1;
+    }
+    int id = g_st.id;
+    g_st.state = ST_NONE;
+    g_st.orig_url[0] = 0;
+    g_st.active_url[0] = 0;
+    g_st.name[0] = 0;
+    g_st.content_id[0] = 0;
+    g_st.error[0] = 0;
+    g_st.can_fallback = 0;
+    g_st.speed = g_st.net_speed = g_st.write_speed = g_st.avg = 0;
+    g_st.eta_s = -1;
+    pthread_mutex_unlock(&g_lock);
+    log_line("stream %d: dismissed", id);
     return 1;
 }
 

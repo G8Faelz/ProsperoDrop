@@ -22,6 +22,9 @@ int stream_start(const char *url, const char *fallback_dir, const char *name, lo
 /* Cancels the active streaming install. Returns 0 when none is active. */
 int stream_cancel(char *err, size_t errn);
 
+/* Dismisses a finished, cancelled or failed stream card from /api/state. Returns 0 while active. */
+int stream_clear(char *err, size_t errn);
+
 /* Retries the last failed streaming install (refreshing TorBox link when applicable). Returns 0 with err set. */
 int stream_retry(char *err, size_t errn);
 

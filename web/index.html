@@ -407,12 +407,13 @@ details[open] > summary .chev { transform: rotate(90deg); opacity: 1; }
 }
 .step-pill.active { background: rgba(0, 112, 243, .25); border-color: rgba(56, 189, 248, .5); color: #e0f2fe; }
 .step-pill.done { background: rgba(52, 211, 153, .16); border-color: rgba(52, 211, 153, .38); color: #6ee7b7; }
-.dl-hero-stats { display: flex; gap: 12px 16px; align-items: center; flex-wrap: wrap; margin: 4px 0 6px; font-variant-numeric: tabular-nums; }
-.dl-hero-stats .speed { font-size: 1.24em; }
+.dl-hero-stats { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 6px 0 8px; font-variant-numeric: tabular-nums; }
+.dl-hero-stats .speed { font-size: 1.06em; }
 .dl-hero-stats .meta { font-size: .88em; color: var(--ink-dim); }
-.spd-pair { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-.spd-chip { display: inline-flex; align-items: baseline; gap: 6px; padding: 3px 10px; border-radius: 999px; background: var(--surface-soft); border: 1px solid var(--line); }
-.spd-lbl { font-size: .72em; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--ink-mute); }
+.spd-chip { display: inline-flex; align-items: baseline; gap: 6px; padding: 4px 11px; border-radius: 999px; background: var(--surface-soft); border: 1px solid var(--line); white-space: nowrap; }
+.spd-lbl { font-size: .7em; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--ink-mute); }
+.spd-val { font-size: .96em; font-weight: 700; color: var(--ink); }
+.spd-sub { font-size: .86em; color: var(--ink-dim); }
 .dl-tech { margin-top: 8px; }
 .dl-tech > summary { cursor: pointer; font-size: .8em; font-weight: 600; color: var(--ink-mute); user-select: none; }
 .dl-tech[open] > summary { color: var(--ink-dim); margin-bottom: 8px; }
@@ -1744,7 +1745,7 @@ const I18N = {
     pkg_stream_inst: "Direct streaming install (1× space)", pkg_stream_inst_hint: "Streams direct .pkg/.fpkg links straight into the PS5 installer using RAM only (0 bytes saved beforehand). Archives (.rar/.7z/.zip) always use normal download + extract.",
     preview_pkg_stream: "PKG · Direct streaming install (1× space, no temp file)", strm_badge: "Direct stream · 1× space",
     strm_probing: "Connecting", strm_streaming: "Download + Install", strm_done: "Ready to play!", strm_failed: "Failed", strm_cancelled: "Cancelled",
-    strm_ram_buf: "RAM buffer", strm_installed: "Installed", strm_retries: "Retries", strm_retry: "Verify & retry", strm_fallback: "Download to disk",
+    strm_ram_buf: "RAM buffer", strm_installed: "Installed", strm_retries: "Retries", strm_retry: "Verify & retry", strm_fallback: "Download to disk", strm_delete: "Delete",
     lang_name: "English",
   },
   pt: {
@@ -1879,7 +1880,7 @@ const I18N = {
     pkg_stream_inst: "Instalação direta por streaming (1× espaço)", pkg_stream_inst_hint: "Envia links diretos .pkg/.fpkg direto para o instalador do PS5 usando só RAM (0 bytes gravados antes). Compactados (.rar/.7z/.zip) continuam usando download + extração normal.",
     preview_pkg_stream: "PKG · Instalação direta por streaming (1× espaço, sem arquivo temporário)", strm_badge: "Streaming direto · 1× espaço",
     strm_probing: "Conectando", strm_streaming: "Baixando + Instalando", strm_done: "Pronto para jogar!", strm_failed: "Falhou", strm_cancelled: "Cancelado",
-    strm_ram_buf: "Buffer RAM", strm_installed: "Instalado", strm_retries: "Retentativas", strm_retry: "Verificar e tentar novamente", strm_fallback: "Baixar no disco",
+    strm_ram_buf: "Buffer RAM", strm_installed: "Instalado", strm_retries: "Retentativas", strm_retry: "Verificar e tentar novamente", strm_fallback: "Baixar no disco", strm_delete: "Excluir",
     lang_name: "Português",
   },
   es: {
@@ -2014,7 +2015,7 @@ const I18N = {
     pkg_stream_inst: "Instalación directa por streaming (1× espacio)", pkg_stream_inst_hint: "Transmite enlaces .pkg/.fpkg directos al instalador de PS5 usando solo RAM. Los comprimidos (.rar/.7z/.zip) usan descarga + extracción normal.",
     preview_pkg_stream: "PKG · Instalación directa por streaming (1× espacio)", strm_badge: "Streaming directo · 1× espacio",
     strm_probing: "Conectando", strm_streaming: "Descargando + Instalando", strm_done: "¡Listo para jugar!", strm_failed: "Falló", strm_cancelled: "Cancelado",
-    strm_ram_buf: "Búfer RAM", strm_installed: "Instalado", strm_retries: "Reintentos", strm_retry: "Verificar y reintentar", strm_fallback: "Descargar al disco",
+    strm_ram_buf: "Búfer RAM", strm_installed: "Instalado", strm_retries: "Reintentos", strm_retry: "Verificar y reintentar", strm_fallback: "Descargar al disco", strm_delete: "Eliminar",
     lang_name: "Español",
   },
   fr: {
@@ -2149,7 +2150,7 @@ const I18N = {
     pkg_stream_inst: "Installation directe en streaming (1× espace)", pkg_stream_inst_hint: "Envoie les liens .pkg/.fpkg directs vers l'installateur PS5 via la RAM uniquement. Les archives (.rar/.7z/.zip) utilisent le téléchargement + extraction classique.",
     preview_pkg_stream: "PKG · Installation directe en streaming (1× espace)", strm_badge: "Streaming direct · 1× espace",
     strm_probing: "Connexion", strm_streaming: "Téléchargement + Install", strm_done: "Prêt à jouer !", strm_failed: "Échec", strm_cancelled: "Annulé",
-    strm_ram_buf: "Tampon RAM", strm_installed: "Installé", strm_retries: "Tentatives", strm_retry: "Vérifier et réessayer", strm_fallback: "Télécharger sur le disque",
+    strm_ram_buf: "Tampon RAM", strm_installed: "Installé", strm_retries: "Tentatives", strm_retry: "Vérifier et réessayer", strm_fallback: "Télécharger sur le disque", strm_delete: "Supprimer",
     lang_name: "Français",
   },
   de: {
@@ -2284,7 +2285,7 @@ const I18N = {
     pkg_stream_inst: "Direkte Streaming-Installation (1× Speicher)", pkg_stream_inst_hint: "Streamt direkte .pkg/.fpkg-Links nur über RAM direkt an den PS5-Installer. Archive (.rar/.7z/.zip) nutzen weiter Download + Entpacken.",
     preview_pkg_stream: "PKG · Direkte Streaming-Installation (1× Speicher)", strm_badge: "Direkt-Stream · 1× Speicher",
     strm_probing: "Verbinde", strm_streaming: "Laden + Installieren", strm_done: "Spielbereit!", strm_failed: "Fehlgeschlagen", strm_cancelled: "Abgebrochen",
-    strm_ram_buf: "RAM-Puffer", strm_installed: "Installiert", strm_retries: "Wiederholungen", strm_retry: "Prüfen & wiederholen", strm_fallback: "Auf Festplatte laden",
+    strm_ram_buf: "RAM-Puffer", strm_installed: "Installiert", strm_retries: "Wiederholungen", strm_retry: "Prüfen & wiederholen", strm_fallback: "Auf Festplatte laden", strm_delete: "Entfernen",
     lang_name: "Deutsch",
   },
   ru: {
@@ -2419,7 +2420,7 @@ const I18N = {
     pkg_stream_inst: "Прямая потоковая установка (1× места)", pkg_stream_inst_hint: "Передаёт прямые ссылки .pkg/.fpkg сразу в установщик PS5 через RAM. Архивы (.rar/.7z/.zip) скачиваются и распаковываются как обычно.",
     preview_pkg_stream: "PKG · Прямая потоковая установка (1× места)", strm_badge: "Прямой поток · 1× места",
     strm_probing: "Подключение", strm_streaming: "Загрузка + Установка", strm_done: "Готово к игре!", strm_failed: "Ошибка", strm_cancelled: "Отменено",
-    strm_ram_buf: "Буфер RAM", strm_installed: "Установлено", strm_retries: "Повторы", strm_retry: "Проверить и повторить", strm_fallback: "Скачать на диск",
+    strm_ram_buf: "Буфер RAM", strm_installed: "Установлено", strm_retries: "Повторы", strm_retry: "Проверить и повторить", strm_fallback: "Скачать на диск", strm_delete: "Удалить",
     lang_name: "Русский",
   },
   ja: {
@@ -2554,7 +2555,7 @@ const I18N = {
     pkg_stream_inst: "ダイレクトストリーミングインストール (1×容量)", pkg_stream_inst_hint: "直接の .pkg/.fpkg リンクを RAM のみで PS5 インストーラーへ直接転送します。書庫 (.rar/.7z/.zip) は通常通りダウンロード後に展開します。",
     preview_pkg_stream: "PKG · ダイレクトストリーミングインストール (1×容量)", strm_badge: "ダイレクトストリーム · 1×容量",
     strm_probing: "接続中", strm_streaming: "DL + インストール中", strm_done: "プレイ準備完了！", strm_failed: "失敗", strm_cancelled: "キャンセル",
-    strm_ram_buf: "RAM バッファ", strm_installed: "インストール済み", strm_retries: "再試行", strm_retry: "検証して再試行", strm_fallback: "ディスクにダウンロード",
+    strm_ram_buf: "RAM バッファ", strm_installed: "インストール済み", strm_retries: "再試行", strm_retry: "検証して再試行", strm_fallback: "ディスクにダウンロード", strm_delete: "削除",
     lang_name: "日本語",
   },
 };
@@ -3590,8 +3591,7 @@ function renderDlStepper(d) {
   });
   return bar;
 }
-function makeSpeedPair() {
-  const pair = el("div", "spd-pair");
+function makeHeroChips(hero) {
   const dlChip = el("span", "spd-chip");
   dlChip.appendChild(el("span", "spd-lbl", t("spd_dl")));
   const dlEl = el("span", "speed", "");
@@ -3600,8 +3600,16 @@ function makeSpeedPair() {
   wrChip.appendChild(el("span", "spd-lbl", t("spd_write")));
   const wrEl = el("span", "speed wr", "");
   wrChip.appendChild(wrEl);
-  pair.appendChild(dlChip); pair.appendChild(wrChip);
-  return { pair: pair, dlEl: dlEl, wrEl: wrEl };
+  const progChip = el("span", "spd-chip");
+  const pctValEl = el("span", "spd-val", "");
+  const sizeValEl = el("span", "spd-sub", "");
+  progChip.appendChild(pctValEl); progChip.appendChild(sizeValEl);
+  const etaChip = el("span", "spd-chip");
+  etaChip.appendChild(el("span", "spd-lbl", t("left")));
+  const etaValEl = el("span", "spd-val", "");
+  etaChip.appendChild(etaValEl);
+  hero.appendChild(dlChip); hero.appendChild(wrChip); hero.appendChild(progChip); hero.appendChild(etaChip);
+  return { dlEl: dlEl, wrEl: wrEl, progChip: progChip, pctValEl: pctValEl, sizeValEl: sizeValEl, etaChip: etaChip, etaValEl: etaValEl };
 }
 const NO_TB_HOST = /:\/\/(?:www\.)?(?:filekeeper\.net|mocha\.my)(?:\/|$|\?)/i;
 const BASE_TB_UP = ["1fichier.com","alterupload.com","desfichiers.com","desfichiers.net","dfichiers.com","cjoint.net","mesfichiers.org","piecejointe.net","pjointe.com","tenvoi.com","dl4free.com","megadl.fr","vikingfile.com","vik1ngf1le.online","vik1ngfile.online","vik1ngf1le.site","vik1ngfile.site","vikingf1le.us.to","vik1ngf1le.us.to","pixeldrain.com","pixeldrain.dev","pixeldrain.net","buzzheavier.com","bzzhr.to","bzzhr.co","mediafire.com","mega.nz","mega.io","mega.co.nz","gofile.io","datanodes.to","qiwi.gg","akirabox.to","akirabox.com","megaup.net","send.cm","send.now","turbobit.net","trbt.cc","mixdrop.ag","mixdrop.co","mixdrop.to","drive.google.com"];
@@ -4202,16 +4210,14 @@ function renderStream() {
     const barFill = bar.firstChild;
     card.appendChild(bar);
     const hero = el("div", "dl-hero-stats");
-    let speedEl = null, wrSpeedEl = null, pctEl = null, etaEl = null, doneMetaEl = null;
+    let hc = null, doneMetaEl = null;
     if (s.state === "streaming") {
-      const sp = makeSpeedPair();
-      speedEl = sp.dlEl; wrSpeedEl = sp.wrEl;
-      pctEl = el("span", "meta", "");
-      etaEl = el("span", "meta", "");
-      hero.appendChild(sp.pair); hero.appendChild(pctEl); hero.appendChild(etaEl);
+      hc = makeHeroChips(hero);
     } else {
-      doneMetaEl = el("span", "meta", "");
-      hero.appendChild(doneMetaEl);
+      const chip = el("span", "spd-chip");
+      doneMetaEl = el("span", "spd-sub", "");
+      chip.appendChild(doneMetaEl);
+      hero.appendChild(chip);
     }
     card.appendChild(hero);
     const tech = el("details", "dl-tech");
@@ -4239,10 +4245,14 @@ function renderStream() {
     if (s.state === "failed" || s.state === "cancelled") {
       acts.appendChild(actionBtn(t("strm_retry"), function () { act(function () { return api("POST", "/api/stream/retry"); }); }, "primary"));
       if (s.can_fallback) acts.appendChild(actionBtn(t("strm_fallback"), function () { act(function () { return api("POST", "/api/stream/fallback"); }); }));
+      acts.appendChild(actionBtn(t("strm_delete"), function () { act(function () { return api("POST", "/api/stream/clear"); }); }, "danger"));
+    }
+    if (s.state === "done") {
+      acts.appendChild(actionBtn(t("strm_delete"), function () { act(function () { return api("POST", "/api/stream/clear"); }); }));
     }
     card.appendChild(acts);
     box.appendChild(card);
-    streamView = { sk: sk, barFill: barFill, speedEl: speedEl, wrSpeedEl: wrSpeedEl, pctEl: pctEl, etaEl: etaEl, doneMetaEl: doneMetaEl,
+    streamView = { sk: sk, barFill: barFill, hc: hc, doneMetaEl: doneMetaEl,
                    dlSpdSt: dlSpdSt, wrSpdSt: wrSpdSt, bufSt: bufSt, connSt: connSt, sentSt: sentSt, instSt: instSt, retSt: retSt };
   }
   const v = streamView;
@@ -4252,12 +4262,15 @@ function renderStream() {
   const netSpd = typeof s.net_speed === "number" ? s.net_speed : s.speed;
   const wrSpd = typeof s.write_speed === "number" ? s.write_speed : s.speed;
   if (s.state === "streaming") {
-    v.speedEl.textContent = fmtSpeed(netSpd);
-    v.wrSpeedEl.textContent = fmtSpeed(wrSpd);
-    v.pctEl.hidden = !(s.size > 0);
-    if (s.size > 0) v.pctEl.textContent = pct.toFixed(1) + "% · " + t("of", { done: fmtBytes(doneBytes), size: fmtBytes(s.size) });
-    v.etaEl.hidden = !(s.eta > 0);
-    if (s.eta > 0) v.etaEl.textContent = t("left") + ": " + fmtTime(s.eta);
+    v.hc.dlEl.textContent = fmtSpeed(netSpd);
+    v.hc.wrEl.textContent = fmtSpeed(wrSpd);
+    v.hc.progChip.hidden = !(s.size > 0);
+    if (s.size > 0) {
+      v.hc.pctValEl.textContent = pct.toFixed(1) + "%";
+      v.hc.sizeValEl.textContent = t("of", { done: fmtBytes(doneBytes), size: fmtBytes(s.size) });
+    }
+    v.hc.etaChip.hidden = !(s.eta > 0);
+    if (s.eta > 0) v.hc.etaValEl.textContent = fmtTime(s.eta);
   } else {
     const parts = [t("strm_" + s.state)];
     if (s.size > 0) parts.push(fmtBytes(s.size));
@@ -4345,14 +4358,14 @@ function renderDownloads() {
       const barFill = bar.firstChild;
       box.appendChild(bar);
       const hero = el("div", "dl-hero-stats");
-      let speedEl = null, wrSpeedEl = null, pctEl = el("span", "meta", ""), etaEl = null;
+      let hc = null, pctEl = null;
       if (d.state === "running") {
-        const sp = makeSpeedPair();
-        speedEl = sp.dlEl; wrSpeedEl = sp.wrEl;
-        etaEl = el("span", "meta", "");
-        hero.appendChild(sp.pair); hero.appendChild(pctEl); hero.appendChild(etaEl);
+        hc = makeHeroChips(hero);
       } else {
-        hero.appendChild(pctEl);
+        const chip = el("span", "spd-chip");
+        pctEl = el("span", "spd-sub", "");
+        chip.appendChild(pctEl);
+        hero.appendChild(chip);
       }
       box.appendChild(hero);
       const tech = el("details", "dl-tech");
@@ -4390,7 +4403,7 @@ function renderDownloads() {
       }, "danger"));
       box.appendChild(a);
       list.appendChild(box);
-      dlViews[d.id] = { barFill: barFill, speedEl: speedEl, wrSpeedEl: wrSpeedEl, pctEl: pctEl, etaEl: etaEl, dlSpdSt: dlSpdSt, wrSpdSt: wrSpdSt, avgSt: avgSt, connSt: connSt };
+      dlViews[d.id] = { barFill: barFill, hc: hc, pctEl: pctEl, dlSpdSt: dlSpdSt, wrSpdSt: wrSpdSt, avgSt: avgSt, connSt: connSt };
     });
   }
   items.forEach(function (d) {
@@ -4399,11 +4412,21 @@ function renderDownloads() {
     if (v.barFill) v.barFill.style.width = pct.toFixed(2) + "%";
     const wrSpd = typeof d.write_speed === "number" ? d.write_speed : d.speed;
     if (d.state === "running") {
-      v.speedEl.textContent = fmtSpeed(d.speed);
-      v.wrSpeedEl.textContent = fmtSpeed(wrSpd);
-      v.pctEl.textContent = d.size > 0 ? pct.toFixed(1) + "% · " + t("of", { done: fmtBytes(d.done), size: fmtBytes(d.size) }) : (d.done > 0 ? t("unknown_size", { done: fmtBytes(d.done) }) : t("no_size"));
-      v.etaEl.hidden = !(d.eta > 0);
-      if (d.eta > 0) v.etaEl.textContent = t("left") + ": " + fmtTime(d.eta);
+      v.hc.dlEl.textContent = fmtSpeed(d.speed);
+      v.hc.wrEl.textContent = fmtSpeed(wrSpd);
+      if (d.size > 0) {
+        v.hc.progChip.hidden = false;
+        v.hc.pctValEl.textContent = pct.toFixed(1) + "%";
+        v.hc.sizeValEl.textContent = t("of", { done: fmtBytes(d.done), size: fmtBytes(d.size) });
+      } else if (d.done > 0) {
+        v.hc.progChip.hidden = false;
+        v.hc.pctValEl.textContent = "";
+        v.hc.sizeValEl.textContent = t("unknown_size", { done: fmtBytes(d.done) });
+      } else {
+        v.hc.progChip.hidden = true;
+      }
+      v.hc.etaChip.hidden = !(d.eta > 0);
+      if (d.eta > 0) v.hc.etaValEl.textContent = fmtTime(d.eta);
     } else {
       v.pctEl.textContent = d.size > 0 ? pct.toFixed(1) + "% · " + t("of", { done: fmtBytes(d.done), size: fmtBytes(d.size) }) : (d.done > 0 ? t("unknown_size", { done: fmtBytes(d.done) }) : t("no_size"));
     }
