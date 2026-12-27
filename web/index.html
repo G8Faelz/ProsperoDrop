@@ -331,6 +331,9 @@ select option { background: #0f172a; color: #f1f5ff; }
 .sum-pill.pw { color: #fde68a; background: rgba(251, 191, 36, .12); border-color: rgba(251, 191, 36, .3); }
 .sum-pill.warn { color: #fde68a; background: rgba(251, 191, 36, .12); border-color: rgba(251, 191, 36, .32); }
 .sum-pill.bad { color: #fca5a5; background: rgba(248, 113, 113, .14); border-color: rgba(248, 113, 113, .35); }
+.sum-free { color: var(--ps-cyan); font-weight: 700; }
+.sum-pill.warn .sum-free, .sum-pill.bad .sum-free { color: inherit; }
+.dl-space:not(.warn):not(.bad) .dl-space-top span { color: var(--ps-cyan); font-weight: 600; }
 .dl-summary-edit {
   flex: none; border: 1px solid rgba(56, 189, 248, .35); background: rgba(56, 189, 248, .1);
   color: var(--ps-cyan); font: inherit; font-size: .76em; font-weight: 700;
@@ -2480,7 +2483,14 @@ function fmtBytes(n) {
   while (v >= 1024 && i < u.length - 1) { v /= 1024; i++; }
   return (i === 0 ? v.toFixed(0) : v.toFixed(v >= 100 ? 0 : v >= 10 ? 1 : 2)) + " " + u[i];
 }
-function fmtSpeed(n) { return n > 0 ? fmtBytes(n) + "/s" : "–"; }
+function fmtSpeed(n) {
+  if (!(n > 0)) return "–";
+  const bps = n * 8;
+  if (bps >= 1e9) return (bps / 1e9).toFixed(2) + " Gbps";
+  if (bps >= 1e6) return (bps / 1e6).toFixed(1) + " Mbps";
+  if (bps >= 1e3) return (bps / 1e3).toFixed(0) + " Kbps";
+  return bps.toFixed(0) + " bps";
+}
 function fmtTime(s) {
   if (s === undefined || s < 0) return "–";
   const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = Math.floor(s % 60);
@@ -3188,7 +3198,7 @@ async function poll() {
 }
 
 /* ---------- speed limit and favourite folders ---------- */
-const LIMITS = [0, 1, 2, 5, 10, 20, 30, 50];
+const LIMITS = [0, 10, 25, 50, 100, 200, 300, 500];
 let settingsShown = "";
 function favorites() { return state && state.settings ? state.settings.favorites : []; }
 async function setFavorite(path, on) {
@@ -3215,14 +3225,15 @@ function renderSettings() {
   settingsShown = now;
   renderFavs($("dl-favs"), function (p) { dlFolder = p; store("ps5dm.folder", p); showFolder(); });
   renderFavs($("fs-favs"), openFolder);
-  const sel = $("limit"), cur = state.settings.limit / 1048576;
+  const sel = $("limit"), cur = Math.round(state.settings.limit * 8 / 1e6);
   sel.innerHTML = "";
-  (LIMITS.indexOf(cur) < 0 ? LIMITS.concat([cur]) : LIMITS).forEach(function (m) {
-    const o = el("option", "", m ? m + " MB/s" : t("no_limit")); o.value = m; sel.appendChild(o);
+  const opts = LIMITS.indexOf(cur) < 0 ? LIMITS.concat([cur]).sort(function (a, b) { return a - b; }) : LIMITS;
+  opts.forEach(function (m) {
+    const o = el("option", "", m ? m + " Mbps" : t("no_limit")); o.value = m; sel.appendChild(o);
   });
   sel.value = cur;
 }
-$("limit").onchange = function () { const v = $("limit").value; act(function () { return api("POST", "/api/settings", { limit: Math.round(v * 1048576) }); }); };
+$("limit").onchange = function () { const v = $("limit").value; act(function () { return api("POST", "/api/settings", { limit: Math.round(Number(v) * 125000) }); }); };
 
 /* ---------- downloads ---------- */
 let dlFolder = store("ps5dm.folder") || "/data", rootsLoadedAt = 0;
@@ -3374,8 +3385,13 @@ function renderDlSummary() {
   const usedPct = r && r.total > 0 && r.free >= 0 ? Math.min(100, Math.max(0, Math.round(((r.total - r.free) / r.total) * 100))) : 0;
   const crit = r && r.free >= 0 && (usedPct >= 95 || r.free < 10 * 1073741824);
   const low = r && r.free >= 0 && (usedPct >= 85 || r.free < 20 * 1073741824);
-  const dirLabel = (d ? d.name : placeText(dlFolder)) + (f >= 0 ? " · " + t("space_free_short", { free: fmtBytes(f) }) : "");
-  box.appendChild(el("span", "sum-pill" + (crit ? " bad" : low ? " warn" : ""), dirLabel));
+  const dirPill = el("span", "sum-pill" + (crit ? " bad" : low ? " warn" : ""));
+  dirPill.appendChild(document.createTextNode(d ? d.name : placeText(dlFolder)));
+  if (f >= 0) {
+    dirPill.appendChild(document.createTextNode(" · "));
+    dirPill.appendChild(el("span", "sum-free", t("space_free_short", { free: fmtBytes(f) })));
+  }
+  box.appendChild(dirPill);
   const s = state && state.settings;
   if (s && s.torbox && !$("use-tb-row").hidden && $("use-tb").checked) box.appendChild(el("span", "sum-pill tb", "⚡ TorBox"));
   const cv = parseInt($("conns").value, 10);
