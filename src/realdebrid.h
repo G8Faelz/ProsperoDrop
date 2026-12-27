@@ -78,4 +78,11 @@ int rd_library_download(const char *kind, const char *item_id, const char *dir, 
  * Returns 1 with out set, -1 with err set on failure, 0 for any other URL. */
 int rd_file_link(const char *url, char *out, size_t n, char *err, size_t errn);
 
+/* Copies the most recent Real-Debrid unrestrict route (origin host, CDN host, allowed chunks, cloud flag).
+ * Returns 1 when a route was recorded. */
+int rd_last_route(char *orig_host, size_t on, char *dl_host, size_t dn, int *chunks, int *is_cloud);
+
+/* "rd_info":{"cdn":"...","port":"..."} for /api/state (never includes secrets). */
+void rd_info_json(jb_t *b);
+
 #endif /* REALDEBRID_H */

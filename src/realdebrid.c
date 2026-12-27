@@ -81,6 +81,9 @@ static char g_file[FS_PATH_MAX + 24];
 static volatile int g_running;
 static pthread_t g_thread;
 static int g_insecure;
+static char g_last_orig_host[64], g_last_dl_host[128];
+static int g_last_chunks, g_last_is_cloud, g_last_route_ok;
+static char g_rd_cdn[48], g_rd_port[24];
 
 /* ---------- small helpers ---------- */
 
@@ -401,6 +404,22 @@ static int rd_unrestrict(const char *orig_link, const char *password, char *dl_u
         const char *obj = object_of(ans);
         if (obj && json_str(obj, "download", dl_url, dln) &&
             (!strncmp(dl_url, "https://", 8) || !strncmp(dl_url, "http://", 7))) {
+            char orig_host[64] = "", dl_host[128] = "";
+            json_str(obj, "host", orig_host, sizeof(orig_host));
+            host_of(dl_url, dl_host, sizeof(dl_host));
+            int chunks = (int)json_num(obj, "chunks", 0);
+            int is_cloud = (!orig_host[0] || !strcasecmp(orig_host, "real-debrid.com") ||
+                            strstr(orig_link, "real-debrid.com/d/") != NULL);
+            pthread_mutex_lock(&g_lock);
+            snprintf(g_last_orig_host, sizeof(g_last_orig_host), "%s", orig_host);
+            snprintf(g_last_dl_host, sizeof(g_last_dl_host), "%s", dl_host);
+            g_last_chunks = chunks;
+            g_last_is_cloud = is_cloud;
+            g_last_route_ok = 1;
+            pthread_mutex_unlock(&g_lock);
+            log_line("realdebrid: unrestricted -> %s (origin=%s, chunks=%d, %s)",
+                     dl_host[0] ? dl_host : "?", orig_host[0] ? orig_host : "?", chunks,
+                     is_cloud ? "cloud" : "hoster");
             if (name && namen) {
                 name[0] = 0;
                 json_str(obj, "filename", name, namen);
@@ -1019,6 +1038,31 @@ void rd_stop(void)
     pthread_mutex_unlock(&g_lock);
 }
 
+static void rd_fetch_settings(const char *explicit_token)
+{
+    char *ans = malloc(SMALL_MAX);
+    if (!ans) return;
+    int status = 0;
+    char err[192] = "";
+    int ok = rd_call("GET", "/settings", explicit_token, NULL, NULL, 0, ans, SMALL_MAX, &status, err, sizeof(err));
+    if (ok && status >= 200 && status < 300) {
+        const char *obj = object_of(ans);
+        if (obj) {
+            char port[24] = "", cdn[48] = "";
+            json_str(obj, "download_port", port, sizeof(port));
+            json_str(obj, "cdn", cdn, sizeof(cdn));
+            if (!cdn[0]) json_str(obj, "cdn_server", cdn, sizeof(cdn));
+            pthread_mutex_lock(&g_lock);
+            snprintf(g_rd_port, sizeof(g_rd_port), "%s", port);
+            snprintf(g_rd_cdn, sizeof(g_rd_cdn), "%s", cdn);
+            pthread_mutex_unlock(&g_lock);
+            log_line("realdebrid: account settings (port=%s, cdn=%s)",
+                     port[0] ? port : "?", cdn[0] ? cdn : "auto");
+        }
+    }
+    free(ans);
+}
+
 int rd_check_key(const char *token, char *err, size_t errn)
 {
     if (!token_ok(token)) {
@@ -1044,6 +1088,7 @@ int rd_check_key(const char *token, char *err, size_t errn)
             settings_set_rd_license(licensed, days, user);
             log_line("realdebrid: user %s, type=%s, days=%d", user[0] ? user : "?", type[0] ? type : "?", days);
             free(ans);
+            rd_fetch_settings(token);
             return 1;
         }
     }
@@ -1616,6 +1661,31 @@ int rd_library_download(const char *kind, const char *item_id, const char *dir, 
     free(ans);
     snprintf(err, errn, "unknown item kind");
     return 0;
+}
+
+int rd_last_route(char *orig_host, size_t on, char *dl_host, size_t dn, int *chunks, int *is_cloud)
+{
+    pthread_mutex_lock(&g_lock);
+    int ok = g_last_route_ok;
+    if (ok) {
+        if (orig_host && on) snprintf(orig_host, on, "%s", g_last_orig_host);
+        if (dl_host && dn) snprintf(dl_host, dn, "%s", g_last_dl_host);
+        if (chunks) *chunks = g_last_chunks;
+        if (is_cloud) *is_cloud = g_last_is_cloud;
+    }
+    pthread_mutex_unlock(&g_lock);
+    return ok;
+}
+
+void rd_info_json(jb_t *b)
+{
+    pthread_mutex_lock(&g_lock);
+    jb_printf(b, "\"rd_info\":{\"cdn\":");
+    jb_str(b, g_rd_cdn);
+    jb_printf(b, ",\"port\":");
+    jb_str(b, g_rd_port);
+    jb_printf(b, "}");
+    pthread_mutex_unlock(&g_lock);
 }
 
 int rd_file_link(const char *url, char *out, size_t n, char *err, size_t errn)

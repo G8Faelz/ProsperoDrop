@@ -123,6 +123,13 @@ static struct {
     long long last_step_down_ms;
     int active_workers;
     int alloc_buf_mb;
+    char source_kind[24];
+    char source_host[96];
+    char source_origin[64];
+    int source_chunks;
+    long long cli_wait_ms, cli_send_ms;
+    long long diag_last_ms, diag_wait_mark, diag_send_mark;
+    char bottleneck[16];
     double speed, avg, eta_speed, eta_s;
     double net_speed, write_speed;
     long long elapsed_s;
@@ -212,6 +219,39 @@ static int is_rd_source(const char *url)
     return strstr(url, "/psdm_unrestrict?") != NULL;
 }
 
+static int is_rd_host(const char *host)
+{
+    if (!host || !host[0]) return 0;
+    return strstr(host, "real-debrid.com") != NULL || strstr(host, "rdeb.io") != NULL;
+}
+
+static void host_from_url(const char *url, char *out, size_t n);
+
+static void record_upstream_route(int stream_id, const char *orig, const char *active)
+{
+    char h[96] = "", orig_h[64] = "", dl_h[128] = "", kind[24] = "direct";
+    int chunks = 0, is_cloud = 0;
+    host_from_url(active, h, sizeof(h));
+    if (is_torbox_source(orig)) {
+        snprintf(kind, sizeof(kind), "torbox");
+    } else if (is_rd_source(orig) || is_rd_host(h)) {
+        rd_last_route(orig_h, sizeof(orig_h), dl_h, sizeof(dl_h), &chunks, &is_cloud);
+        if (strstr(h, "rdeb.io") != NULL) snprintf(kind, sizeof(kind), "rd_cf");
+        else if (is_cloud) snprintf(kind, sizeof(kind), "rd_cloud");
+        else snprintf(kind, sizeof(kind), "rd_hoster");
+    }
+    pthread_mutex_lock(&g_lock);
+    if (g_st.id == stream_id) {
+        snprintf(g_st.source_kind, sizeof(g_st.source_kind), "%s", kind);
+        snprintf(g_st.source_host, sizeof(g_st.source_host), "%s", h);
+        snprintf(g_st.source_origin, sizeof(g_st.source_origin), "%s", orig_h);
+        g_st.source_chunks = chunks;
+    }
+    pthread_mutex_unlock(&g_lock);
+    log_line("stream %d: upstream host %s (%s%s%s)", stream_id, h[0] ? h : "?", kind,
+             orig_h[0] ? ", origin=" : "", orig_h);
+}
+
 static int resolve_upstream(int stream_id, char *out, size_t n, char *err, size_t errn)
 {
     char orig[HTTP_URL_MAX];
@@ -232,6 +272,7 @@ static int resolve_upstream(int stream_id, char *out, size_t n, char *err, size_
                 g_st.last_refresh_ms = now_ms();
             }
             pthread_mutex_unlock(&g_lock);
+            record_upstream_route(stream_id, orig, out);
             return 1;
         }
         return 0;
@@ -245,6 +286,7 @@ static int resolve_upstream(int stream_id, char *out, size_t n, char *err, size_
                 g_st.last_refresh_ms = now_ms();
             }
             pthread_mutex_unlock(&g_lock);
+            record_upstream_route(stream_id, orig, out);
             return 1;
         }
         return 0;
@@ -253,6 +295,7 @@ static int resolve_upstream(int stream_id, char *out, size_t n, char *err, size_
     pthread_mutex_lock(&g_lock);
     if (g_st.id == stream_id) snprintf(g_st.active_url, sizeof(g_st.active_url), "%s", orig);
     pthread_mutex_unlock(&g_lock);
+    record_upstream_route(stream_id, orig, orig);
     return 1;
 }
 
@@ -758,7 +801,14 @@ static void *worker_fn(void *arg)
                     if (share > BATCH_CHUNKS_MAX) share = BATCH_CHUNKS_MAX;
                     max_b = share;
                     int wait_batch = 0;
-                    if (!urgent && g_st.active_workers > 0) {
+                    int any_waiting = 0;
+                    for (int i = 0; i < MAX_CLIENTS; i++) {
+                        if (g_clients[i].used && g_clients[i].want_base >= 0) {
+                            any_waiting = 1;
+                            break;
+                        }
+                    }
+                    if (!urgent && !any_waiting && g_st.active_workers > 0) {
                         long long floor = safe_floor_locked();
                         int free_n = 0, ready_n = 0;
                         for (int i = 0; i < g_st.ring_n; i++) {
@@ -775,9 +825,9 @@ static void *worker_fn(void *arg)
                             if (cb >= g_st.size || has_chunk_locked(cb)) break;
                             contig++;
                         }
-                        int want_min = max_b < 8 ? max_b : 8;
+                        int want_min = max_b < 4 ? max_b : 4;
                         if (contig < want_min) want_min = contig;
-                        if (ready_n >= 12 && free_n < want_min) wait_batch = 1;
+                        if (ready_n >= 24 && free_n < want_min) wait_batch = 1;
                     }
                     if (!wait_batch) {
                         int s0 = pick_slot_locked(base, urgent);
@@ -1081,7 +1131,9 @@ static void serve_client(client_t *cl)
                 ts.tv_sec++;
                 ts.tv_nsec -= 1000000000L;
             }
+            long long wt0 = now_ms();
             pthread_cond_timedwait(&g_cond, &g_lock, &ts);
+            if (g_st.id == req_id) g_st.cli_wait_ms += now_ms() - wt0;
         }
         if (slot_i < 0) {
             cl->want_base = -1;
@@ -1095,11 +1147,14 @@ static void serve_client(client_t *cl)
         long long send_n = avail < rem ? avail : rem;
         pthread_mutex_unlock(&g_lock);
 
+        long long st0 = now_ms();
         int sent_ok = send_n > 0 && send_all(fd, src, (size_t)send_n);
+        long long sdur = now_ms() - st0;
 
         pthread_mutex_lock(&g_lock);
         if (g_st.id == req_id && g_st.has_ring) {
             if (sent_ok) {
+                g_st.cli_send_ms += sdur;
                 g_st.sent_bytes += send_n;
                 if (cur + send_n > g_st.read_cursor &&
                     cur + send_n - g_st.read_cursor <= (long long)g_st.ring_n * RING_CHUNK) {
@@ -1194,6 +1249,19 @@ static void *accept_loop(void *arg)
 }
 
 /* ---------- stream coordinator ---------- */
+
+static void count_ring_locked(int *ready_mb, int *fetch_mb)
+{
+    long long floor = safe_floor_locked();
+    int rn = 0, fn = 0;
+    for (int i = 0; i < g_st.ring_n; i++) {
+        slot_t *sl = &g_st.slots[i];
+        if (sl->state == SL_READY && sl->base >= floor) rn++;
+        else if (sl->state == SL_FETCHING) fn++;
+    }
+    *ready_mb = rn * (RING_CHUNK / (1024 * 1024));
+    *fetch_mb = fn * (RING_CHUNK / (1024 * 1024));
+}
 
 static void *coord_thread(void *arg)
 {
@@ -1320,6 +1388,9 @@ static void *coord_thread(void *arg)
         if (g_st.id == stream_id) {
             snprintf(g_st.content_id, sizeof(g_st.content_id), "%s", cid);
             g_st.auto_next_ms = now_ms() + AUTO_STEP_MS;
+            g_st.diag_last_ms = now_ms();
+            g_st.diag_wait_mark = g_st.diag_send_mark = 0;
+            snprintf(g_st.bottleneck, sizeof(g_st.bottleneck), "balanced");
         }
         int log_tgt = g_st.target_workers;
         pthread_mutex_unlock(&g_lock);
@@ -1428,7 +1499,37 @@ static void *coord_thread(void *arg)
                                  !g_st.failover_in_progress &&
                                  (g_st.last_failover_ms == 0 || now - g_st.last_failover_ms >= CDN_FAILOVER_COOLDOWN_MS));
             if (need_refresh) g_st.last_refresh_ms = now;
+            int log_diag = 0, d_rmb = 0, d_fmb = 0, d_buf = 0, d_act = 0, d_tgt = 0;
+            long long d_wait = 0, d_send = 0;
+            double d_net_mbs = 0, d_wr_mbs = 0;
+            char d_bn[16] = "balanced";
+            if (cur_state == ST_STREAMING && !cancel && now - g_st.diag_last_ms >= 5000) {
+                long long dw = g_st.cli_wait_ms - g_st.diag_wait_mark;
+                long long ds = g_st.cli_send_ms - g_st.diag_send_mark;
+                int rmb = 0, fmb = 0;
+                count_ring_locked(&rmb, &fmb);
+                if (rmb >= 64 && ds > dw * 2 && ds >= 500) snprintf(g_st.bottleneck, sizeof(g_st.bottleneck), "ps5");
+                else if (rmb < 32 && dw > ds * 2 && dw >= 500) snprintf(g_st.bottleneck, sizeof(g_st.bottleneck), "network");
+                else snprintf(g_st.bottleneck, sizeof(g_st.bottleneck), "balanced");
+                if (now - g_st.diag_last_ms >= 30000) {
+                    log_diag = 1;
+                    d_rmb = rmb; d_fmb = fmb;
+                    d_buf = g_st.alloc_buf_mb;
+                    d_wait = dw; d_send = ds;
+                    d_act = g_st.active_workers; d_tgt = g_st.target_workers;
+                    d_net_mbs = g_st.net_speed / 1048576.0;
+                    d_wr_mbs = g_st.write_speed / 1048576.0;
+                    snprintf(d_bn, sizeof(d_bn), "%s", g_st.bottleneck);
+                    g_st.diag_last_ms = now;
+                    g_st.diag_wait_mark = g_st.cli_wait_ms;
+                    g_st.diag_send_mark = g_st.cli_send_ms;
+                }
+            }
             pthread_mutex_unlock(&g_lock);
+            if (log_diag) {
+                log_line("stream %d: diag net=%.1f MB/s write=%.1f MB/s buf=%d/%d MB ready (%d MB fetch) wait=%lldms send=%lldms active=%d/%d (%s)",
+                         stream_id, d_net_mbs, d_wr_mbs, d_rmb, d_buf, d_fmb, d_wait, d_send, d_act, d_tgt, d_bn);
+            }
             if (step_to > step_from) {
                 log_line("stream %d: auto conns %d -> %d (%.1f MB/s)", stream_id, step_from, step_to, step_spd);
             }
@@ -1632,6 +1733,13 @@ int stream_start(const char *url, const char *fallback_dir, const char *name, lo
     g_st.auto_next_ms = 0;
     g_st.last_step_down_ms = 0;
     g_st.alloc_buf_mb = 0;
+    g_st.source_kind[0] = 0;
+    g_st.source_host[0] = 0;
+    g_st.source_origin[0] = 0;
+    g_st.source_chunks = 0;
+    g_st.cli_wait_ms = g_st.cli_send_ms = 0;
+    g_st.diag_last_ms = g_st.diag_wait_mark = g_st.diag_send_mark = 0;
+    snprintf(g_st.bottleneck, sizeof(g_st.bottleneck), "balanced");
     snprintf(g_st.orig_url, sizeof(g_st.orig_url), "%s", url);
     g_st.active_url[0] = 0;
     snprintf(g_st.dir, sizeof(g_st.dir), "%s", (fallback_dir && fallback_dir[0]) ? fallback_dir : "/data");
@@ -1707,6 +1815,13 @@ int stream_clear(char *err, size_t errn)
     g_st.error[0] = 0;
     g_st.can_fallback = 0;
     g_st.speed = g_st.net_speed = g_st.write_speed = g_st.avg = 0;
+    g_st.source_kind[0] = 0;
+    g_st.source_host[0] = 0;
+    g_st.source_origin[0] = 0;
+    g_st.source_chunks = 0;
+    g_st.cli_wait_ms = g_st.cli_send_ms = 0;
+    g_st.diag_last_ms = g_st.diag_wait_mark = g_st.diag_send_mark = 0;
+    g_st.bottleneck[0] = 0;
     g_st.eta_s = -1;
     pthread_mutex_unlock(&g_lock);
     log_line("stream %d: dismissed", id);
@@ -1801,13 +1916,23 @@ void stream_json(jb_t *b)
     jb_printf(b, "\"stream\":{\"id\":%d,\"name\":", g_st.id);
     jb_str(b, g_st.name);
     int buf_mb = g_st.alloc_buf_mb > 0 ? g_st.alloc_buf_mb : g_st.ring_n * (RING_CHUNK / (1024 * 1024));
-    jb_printf(b, ",\"state\":\"%s\",\"size\":%lld,\"net_bytes\":%lld,\"sent_bytes\":%lld,\"inst_bytes\":%lld,\"speed\":%.0f,\"net_speed\":%.0f,\"write_speed\":%.0f,\"avg\":%.0f,\"eta\":%lld,\"elapsed\":%lld,\"conns\":%d,\"auto_conns\":%s,\"active\":%d,\"refused\":%d,\"buf_mb\":%d,\"retries\":%lld,\"can_fallback\":%s,\"error\":",
+    int buf_ready_mb = 0, buf_fetch_mb = 0;
+    if (g_st.state == ST_STREAMING && g_st.has_ring) count_ring_locked(&buf_ready_mb, &buf_fetch_mb);
+    jb_printf(b, ",\"state\":\"%s\",\"size\":%lld,\"net_bytes\":%lld,\"sent_bytes\":%lld,\"inst_bytes\":%lld,\"speed\":%.0f,\"net_speed\":%.0f,\"write_speed\":%.0f,\"avg\":%.0f,\"eta\":%lld,\"elapsed\":%lld,\"conns\":%d,\"auto_conns\":%s,\"active\":%d,\"refused\":%d,\"buf_mb\":%d,\"buf_ready_mb\":%d,\"buf_fetch_mb\":%d,\"source_chunks\":%d,\"source_kind\":",
               k_state[g_st.state], g_st.size, g_st.net_bytes, g_st.sent_bytes, g_st.inst_bytes, g_st.speed,
               g_st.state == ST_STREAMING ? g_st.net_speed : 0.0,
               g_st.state == ST_STREAMING ? g_st.write_speed : 0.0,
               g_st.avg, eta, elapsed_s,
               g_st.target_workers, g_st.auto_conns ? "true" : "false", g_st.active_workers, g_st.refused_429,
-              buf_mb, g_st.retries, g_st.can_fallback ? "true" : "false");
+              buf_mb, buf_ready_mb, buf_fetch_mb, g_st.source_chunks);
+    jb_str(b, g_st.source_kind);
+    jb_printf(b, ",\"source_host\":");
+    jb_str(b, g_st.source_host);
+    jb_printf(b, ",\"source_origin\":");
+    jb_str(b, g_st.source_origin);
+    jb_printf(b, ",\"bottleneck\":");
+    jb_str(b, g_st.bottleneck[0] ? g_st.bottleneck : "balanced");
+    jb_printf(b, ",\"retries\":%lld,\"can_fallback\":%s,\"error\":", g_st.retries, g_st.can_fallback ? "true" : "false");
     jb_str(b, g_st.error);
     jb_printf(b, "}");
     pthread_mutex_unlock(&g_lock);

@@ -1745,7 +1745,7 @@ const I18N = {
     pkg_stream_inst: "Direct streaming install (1× space)", pkg_stream_inst_hint: "Streams direct .pkg/.fpkg links straight into the PS5 installer using RAM only (0 bytes saved beforehand). Archives (.rar/.7z/.zip) always use normal download + extract.",
     preview_pkg_stream: "PKG · Direct streaming install (1× space, no temp file)", strm_badge: "Direct stream · 1× space",
     strm_probing: "Connecting", strm_streaming: "Download + Install", strm_done: "Ready to play!", strm_failed: "Failed", strm_cancelled: "Cancelled",
-    strm_ram_buf: "RAM buffer", strm_installed: "Installed", strm_retries: "Retries", strm_retry: "Verify & retry", strm_fallback: "Download to disk", strm_delete: "Delete",
+    strm_ram_buf: "RAM buffer", strm_installed: "Installed", strm_retries: "Retries", strm_retry: "Verify & retry", strm_fallback: "Download to disk", strm_delete: "Delete", strm_route: "Route", src_rd_cloud: "Real-Debrid · Cloud", src_rd_cf: "Real-Debrid · Cloudflare", src_rd_hoster: "Real-Debrid · Hoster", src_torbox: "TorBox", src_direct: "Direct", bn_ps5: "PS5 SSD limit", bn_net: "Network/CDN limit",
     lang_name: "English",
   },
   pt: {
@@ -1880,7 +1880,7 @@ const I18N = {
     pkg_stream_inst: "Instalação direta por streaming (1× espaço)", pkg_stream_inst_hint: "Envia links diretos .pkg/.fpkg direto para o instalador do PS5 usando só RAM (0 bytes gravados antes). Compactados (.rar/.7z/.zip) continuam usando download + extração normal.",
     preview_pkg_stream: "PKG · Instalação direta por streaming (1× espaço, sem arquivo temporário)", strm_badge: "Streaming direto · 1× espaço",
     strm_probing: "Conectando", strm_streaming: "Baixando + Instalando", strm_done: "Pronto para jogar!", strm_failed: "Falhou", strm_cancelled: "Cancelado",
-    strm_ram_buf: "Buffer RAM", strm_installed: "Instalado", strm_retries: "Retentativas", strm_retry: "Verificar e tentar novamente", strm_fallback: "Baixar no disco", strm_delete: "Excluir",
+    strm_ram_buf: "Buffer RAM", strm_installed: "Instalado", strm_retries: "Retentativas", strm_retry: "Verificar e tentar novamente", strm_fallback: "Baixar no disco", strm_delete: "Excluir", strm_route: "Rota / Servidor", src_rd_cloud: "Real-Debrid · Nuvem", src_rd_cf: "Real-Debrid · Cloudflare", src_rd_hoster: "Real-Debrid · Hoster", src_torbox: "TorBox", src_direct: "Direto", bn_ps5: "Limite: PS5 SSD", bn_net: "Limite: Rede/CDN",
     lang_name: "Português",
   },
   es: {
@@ -2015,7 +2015,7 @@ const I18N = {
     pkg_stream_inst: "Instalación directa por streaming (1× espacio)", pkg_stream_inst_hint: "Transmite enlaces .pkg/.fpkg directos al instalador de PS5 usando solo RAM. Los comprimidos (.rar/.7z/.zip) usan descarga + extracción normal.",
     preview_pkg_stream: "PKG · Instalación directa por streaming (1× espacio)", strm_badge: "Streaming directo · 1× espacio",
     strm_probing: "Conectando", strm_streaming: "Descargando + Instalando", strm_done: "¡Listo para jugar!", strm_failed: "Falló", strm_cancelled: "Cancelado",
-    strm_ram_buf: "Búfer RAM", strm_installed: "Instalado", strm_retries: "Reintentos", strm_retry: "Verificar y reintentar", strm_fallback: "Descargar al disco", strm_delete: "Eliminar",
+    strm_ram_buf: "Búfer RAM", strm_installed: "Instalado", strm_retries: "Reintentos", strm_retry: "Verificar y reintentar", strm_fallback: "Descargar al disco", strm_delete: "Eliminar", strm_route: "Ruta / Servidor", src_rd_cloud: "Real-Debrid · Nube", src_rd_cf: "Real-Debrid · Cloudflare", src_rd_hoster: "Real-Debrid · Servidor", src_torbox: "TorBox", src_direct: "Directo", bn_ps5: "Límite: SSD PS5", bn_net: "Límite: Red/CDN",
     lang_name: "Español",
   },
   fr: {
@@ -2150,7 +2150,7 @@ const I18N = {
     pkg_stream_inst: "Installation directe en streaming (1× espace)", pkg_stream_inst_hint: "Envoie les liens .pkg/.fpkg directs vers l'installateur PS5 via la RAM uniquement. Les archives (.rar/.7z/.zip) utilisent le téléchargement + extraction classique.",
     preview_pkg_stream: "PKG · Installation directe en streaming (1× espace)", strm_badge: "Streaming direct · 1× espace",
     strm_probing: "Connexion", strm_streaming: "Téléchargement + Install", strm_done: "Prêt à jouer !", strm_failed: "Échec", strm_cancelled: "Annulé",
-    strm_ram_buf: "Tampon RAM", strm_installed: "Installé", strm_retries: "Tentatives", strm_retry: "Vérifier et réessayer", strm_fallback: "Télécharger sur le disque", strm_delete: "Supprimer",
+    strm_ram_buf: "Tampon RAM", strm_installed: "Installé", strm_retries: "Tentatives", strm_retry: "Vérifier et réessayer", strm_fallback: "Télécharger sur le disque", strm_delete: "Supprimer", strm_route: "Route / Serveur", src_rd_cloud: "Real-Debrid · Cloud", src_rd_cf: "Real-Debrid · Cloudflare", src_rd_hoster: "Real-Debrid · Hébergeur", src_torbox: "TorBox", src_direct: "Direct", bn_ps5: "Limite : SSD PS5", bn_net: "Limite : Réseau/CDN",
     lang_name: "Français",
   },
   de: {
@@ -2285,7 +2285,7 @@ const I18N = {
     pkg_stream_inst: "Direkte Streaming-Installation (1× Speicher)", pkg_stream_inst_hint: "Streamt direkte .pkg/.fpkg-Links nur über RAM direkt an den PS5-Installer. Archive (.rar/.7z/.zip) nutzen weiter Download + Entpacken.",
     preview_pkg_stream: "PKG · Direkte Streaming-Installation (1× Speicher)", strm_badge: "Direkt-Stream · 1× Speicher",
     strm_probing: "Verbinde", strm_streaming: "Laden + Installieren", strm_done: "Spielbereit!", strm_failed: "Fehlgeschlagen", strm_cancelled: "Abgebrochen",
-    strm_ram_buf: "RAM-Puffer", strm_installed: "Installiert", strm_retries: "Wiederholungen", strm_retry: "Prüfen & wiederholen", strm_fallback: "Auf Festplatte laden", strm_delete: "Entfernen",
+    strm_ram_buf: "RAM-Puffer", strm_installed: "Installiert", strm_retries: "Wiederholungen", strm_retry: "Prüfen & wiederholen", strm_fallback: "Auf Festplatte laden", strm_delete: "Entfernen", strm_route: "Route / Server", src_rd_cloud: "Real-Debrid · Cloud", src_rd_cf: "Real-Debrid · Cloudflare", src_rd_hoster: "Real-Debrid · Hoster", src_torbox: "TorBox", src_direct: "Direkt", bn_ps5: "Limit: PS5-SSD", bn_net: "Limit: Netz/CDN",
     lang_name: "Deutsch",
   },
   ru: {
@@ -2420,7 +2420,7 @@ const I18N = {
     pkg_stream_inst: "Прямая потоковая установка (1× места)", pkg_stream_inst_hint: "Передаёт прямые ссылки .pkg/.fpkg сразу в установщик PS5 через RAM. Архивы (.rar/.7z/.zip) скачиваются и распаковываются как обычно.",
     preview_pkg_stream: "PKG · Прямая потоковая установка (1× места)", strm_badge: "Прямой поток · 1× места",
     strm_probing: "Подключение", strm_streaming: "Загрузка + Установка", strm_done: "Готово к игре!", strm_failed: "Ошибка", strm_cancelled: "Отменено",
-    strm_ram_buf: "Буфер RAM", strm_installed: "Установлено", strm_retries: "Повторы", strm_retry: "Проверить и повторить", strm_fallback: "Скачать на диск", strm_delete: "Удалить",
+    strm_ram_buf: "Буфер RAM", strm_installed: "Установлено", strm_retries: "Повторы", strm_retry: "Проверить и повторить", strm_fallback: "Скачать на диск", strm_delete: "Удалить", strm_route: "Маршрут / Сервер", src_rd_cloud: "Real-Debrid · Облако", src_rd_cf: "Real-Debrid · Cloudflare", src_rd_hoster: "Real-Debrid · Хостер", src_torbox: "TorBox", src_direct: "Прямой", bn_ps5: "Лимит: SSD PS5", bn_net: "Лимит: Сеть/CDN",
     lang_name: "Русский",
   },
   ja: {
@@ -2555,7 +2555,7 @@ const I18N = {
     pkg_stream_inst: "ダイレクトストリーミングインストール (1×容量)", pkg_stream_inst_hint: "直接の .pkg/.fpkg リンクを RAM のみで PS5 インストーラーへ直接転送します。書庫 (.rar/.7z/.zip) は通常通りダウンロード後に展開します。",
     preview_pkg_stream: "PKG · ダイレクトストリーミングインストール (1×容量)", strm_badge: "ダイレクトストリーム · 1×容量",
     strm_probing: "接続中", strm_streaming: "DL + インストール中", strm_done: "プレイ準備完了！", strm_failed: "失敗", strm_cancelled: "キャンセル",
-    strm_ram_buf: "RAM バッファ", strm_installed: "インストール済み", strm_retries: "再試行", strm_retry: "検証して再試行", strm_fallback: "ディスクにダウンロード", strm_delete: "削除",
+    strm_ram_buf: "RAM バッファ", strm_installed: "インストール済み", strm_retries: "再試行", strm_retry: "検証して再試行", strm_fallback: "ディスクにダウンロード", strm_delete: "削除", strm_route: "経路 / サーバー", src_rd_cloud: "Real-Debrid · クラウド", src_rd_cf: "Real-Debrid · Cloudflare", src_rd_hoster: "Real-Debrid · ホスター", src_torbox: "TorBox", src_direct: "直接", bn_ps5: "制限: PS5 SSD", bn_net: "制限: 回線/CDN",
     lang_name: "日本語",
   },
 };
@@ -4190,13 +4190,21 @@ function renderStream() {
     if (streamView) { box.innerHTML = ""; streamView = null; }
     return;
   }
-  const sk = lang + "|" + simpleMode + "|" + s.id + "|" + s.state + "|" + (s.error || "") + "|" + (s.can_fallback ? 1 : 0);
+  const sk = lang + "|" + simpleMode + "|" + s.id + "|" + s.state + "|" + (s.error || "") + "|" + (s.can_fallback ? 1 : 0) + "|" + (s.source_kind || "") + "|" + (s.source_origin || "");
   if (!streamView || streamView.sk !== sk) {
     box.innerHTML = "";
     const card = el("div", "dl");
     const title = el("div", "name", s.name || "package.pkg");
     const bCls = s.state === "streaming" || s.state === "probing" ? "running" : s.state === "done" ? "done" : "failed";
     title.appendChild(el("span", "badge " + bCls, t("strm_badge")));
+    if (s.source_kind) {
+      const sLbl = s.source_kind === "rd_cloud" ? "💎 " + t("src_rd_cloud")
+                 : s.source_kind === "rd_cf" ? "💎 " + t("src_rd_cf")
+                 : s.source_kind === "rd_hoster" ? "💎 " + t("src_rd_hoster") + (s.source_origin ? " (" + s.source_origin + ")" : "")
+                 : s.source_kind === "torbox" ? "⚡ " + t("src_torbox")
+                 : "🔗 " + t("src_direct");
+      title.appendChild(el("span", "badge", sLbl));
+    }
     card.appendChild(title);
     const steps = [t("strm_probing"), t("strm_streaming"), t("strm_done")];
     const activeStep = s.state === "probing" ? 0 : s.state === "streaming" ? 1 : s.state === "done" ? 3 : -1;
@@ -4227,12 +4235,13 @@ function renderStream() {
     const stats = el("div", "stats");
     const dlSpdSt = makeStat(t("spd_dl"), "—");
     const wrSpdSt = makeStat(t("spd_write"), "—");
+    const routeSt = makeStat(t("strm_route"), "—");
     const bufSt = makeStat(t("strm_ram_buf"), "—");
     const connSt = makeStat(t("conns"), "—");
     const sentSt = makeStat(t("strm_sent"), "—");
     const instSt = makeStat(t("strm_installed"), "—");
     const retSt = makeStat(t("strm_retries"), "0");
-    stats.appendChild(dlSpdSt.row); stats.appendChild(wrSpdSt.row);
+    stats.appendChild(dlSpdSt.row); stats.appendChild(wrSpdSt.row); stats.appendChild(routeSt.row);
     stats.appendChild(bufSt.row); stats.appendChild(connSt.row);
     stats.appendChild(sentSt.row); stats.appendChild(instSt.row); stats.appendChild(retSt.row);
     tech.appendChild(stats);
@@ -4253,7 +4262,7 @@ function renderStream() {
     card.appendChild(acts);
     box.appendChild(card);
     streamView = { sk: sk, barFill: barFill, hc: hc, doneMetaEl: doneMetaEl,
-                   dlSpdSt: dlSpdSt, wrSpdSt: wrSpdSt, bufSt: bufSt, connSt: connSt, sentSt: sentSt, instSt: instSt, retSt: retSt };
+                   dlSpdSt: dlSpdSt, wrSpdSt: wrSpdSt, routeSt: routeSt, bufSt: bufSt, connSt: connSt, sentSt: sentSt, instSt: instSt, retSt: retSt };
   }
   const v = streamView;
   const doneBytes = s.inst_bytes > 0 ? s.inst_bytes : (s.sent_bytes > 0 ? s.sent_bytes : s.net_bytes);
@@ -4283,7 +4292,16 @@ function renderStream() {
     v.dlSpdSt.val.textContent = fmtSpeed(netSpd);
     v.wrSpdSt.val.textContent = fmtSpeed(wrSpd);
   }
-  v.bufSt.val.textContent = s.buf_mb > 0 ? s.buf_mb + " MB" : "—";
+  v.routeSt.row.hidden = !s.source_host;
+  if (s.source_host) {
+    let rt = s.source_host;
+    if (s.state === "streaming") {
+      if (s.bottleneck === "ps5") rt += " · " + t("bn_ps5");
+      else if (s.bottleneck === "network") rt += " · " + t("bn_net");
+    }
+    v.routeSt.val.textContent = rt;
+  }
+  v.bufSt.val.textContent = (s.state === "streaming" && s.buf_mb > 0) ? ((s.buf_ready_mb || 0) + " / " + s.buf_mb + " MB") : (s.buf_mb > 0 ? s.buf_mb + " MB" : "—");
   let sc = s.auto_conns ? t("conns_auto_val", { active: s.active, asked: s.conns }) : t("conns_val", { active: s.active, asked: s.conns });
   if (s.refused > 0) sc += " · " + t("conns_refused", { n: s.refused });
   v.connSt.val.textContent = sc;
@@ -4759,15 +4777,16 @@ function renderRealDebrid() {
   const s = state.settings;
   const has = !!s.realdebrid, def = !!s.realdebrid_default, lic = !!s.realdebrid_licensed;
   const days = s.realdebrid_days || 0, user = s.realdebrid_user || "";
-  const auth = state.rd_auth || null;
-  const nowKey = lang + "|" + has + "|" + def + "|" + lic + "|" + days + "|" + user + "|" + (auth ? auth.state + "|" + auth.code + "|" + auth.error : "");
+  const auth = state.rd_auth || null, rdi = state.rd_info || null;
+  const rdiTag = rdi && (rdi.cdn || rdi.port) ? [rdi.cdn ? "CDN: " + rdi.cdn : "", rdi.port || ""].filter(Boolean).join(" · ") : "";
+  const nowKey = lang + "|" + has + "|" + def + "|" + lic + "|" + days + "|" + user + "|" + rdiTag + "|" + (auth ? auth.state + "|" + auth.code + "|" + auth.error : "");
   if (nowKey !== rdKeyShown) {
     rdKeyShown = nowKey;
     const box = $("rd-key"); if (!box) return;
     box.innerHTML = "";
     if (has) {
       if (auth && auth.state === "done") box.appendChild(el("p", "msg ok", t("rd_auth_done")));
-      else if (lic) box.appendChild(el("p", "msg ok", user ? t("rd_saved_prem", { user: user, days: days }) : t("rd_saved")));
+      else if (lic) box.appendChild(el("p", "msg ok", (user ? t("rd_saved_prem", { user: user, days: days }) : t("rd_saved")) + (rdiTag ? " · " + rdiTag : "")));
       else box.appendChild(el("p", "msg bad", t("rd_saved_free", { user: user || "—" })));
       const row = el("label", "check"), chk = el("input");
       chk.type = "checkbox"; chk.checked = def;

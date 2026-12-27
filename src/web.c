@@ -216,6 +216,8 @@ static void send_state(int fd, const char *head)
     jb_printf(&b, ",");
     rd_auth_json(&b);
     jb_printf(&b, ",");
+    rd_info_json(&b);
+    jb_printf(&b, ",");
     upd_json(&b);
     jb_printf(&b, ",");
     stream_json(&b);
