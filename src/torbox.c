@@ -1181,6 +1181,95 @@ int tb_add(const char *link, const char *dir, int conns, const char *password, c
     return id;
 }
 
+int tb_add_torrent_file(const char *name, const unsigned char *data, size_t len, const char *dir, int conns,
+                        char *err, size_t errn)
+{
+    char key[SETTINGS_KEY_MAX], resolved[FS_PATH_MAX], clean[256] = "upload.torrent", hash[64] = "";
+    struct stat st;
+    if (!settings_torbox_key(key, sizeof(key))) {
+        snprintf(err, errn, "TorBox needs your key: save it in the TorBox box");
+        return 0;
+    }
+    if (!data || len <= 20 || len > 1536 * 1024 || data[0] != 'd') {
+        memset(key, 0, sizeof(key));
+        snprintf(err, errn, "invalid .torrent file");
+        return 0;
+    }
+    if (!fs_resolve(dir, resolved, sizeof(resolved)) || stat(resolved, &st) != 0 || !S_ISDIR(st.st_mode)) {
+        memset(key, 0, sizeof(key));
+        snprintf(err, errn, "the folder is outside the allowed drives");
+        return 0;
+    }
+    if (name && name[0]) {
+        fs_clean_name(name, clean, sizeof(clean));
+        for (char *p = clean; *p; p++)
+            if (*p == '"' || *p == '\r' || *p == '\n') *p = '_';
+        if (!clean[0]) snprintf(clean, sizeof(clean), "upload.torrent");
+    }
+
+    char head[512];
+    const char *tail = "\r\n--" BOUNDARY "--\r\n";
+    int hlen = snprintf(head, sizeof(head),
+                        "--" BOUNDARY "\r\nContent-Disposition: form-data; name=\"file\"; filename=\"%s\"\r\n"
+                        "Content-Type: application/x-bittorrent\r\n\r\n", clean);
+    size_t tlen = strlen(tail);
+    if (hlen <= 0 || (size_t)hlen >= sizeof(head)) {
+        memset(key, 0, sizeof(key));
+        snprintf(err, errn, "invalid .torrent filename");
+        return 0;
+    }
+    size_t mp_len = (size_t)hlen + len + tlen;
+    char *mp = malloc(mp_len);
+    char *ans = malloc(SMALL_MAX);
+    if (!mp || !ans) {
+        free(mp);
+        free(ans);
+        memset(key, 0, sizeof(key));
+        snprintf(err, errn, "out of memory");
+        return 0;
+    }
+    memcpy(mp, head, (size_t)hlen);
+    memcpy(mp + hlen, data, len);
+    memcpy(mp + hlen + len, tail, tlen);
+
+    int status = 0, torrent_id = 0;
+    int answered = call("POST", "/torrents/createtorrent", key, "multipart/form-data; boundary=" BOUNDARY,
+                        mp, mp_len, ans, SMALL_MAX, &status, err, errn);
+    int ok = answered && tb_parse_created(ans, status, &torrent_id, hash, sizeof(hash), err, errn);
+    free(mp);
+    free(ans);
+    memset(key, 0, sizeof(key));
+    if (!ok) return 0;
+
+    pthread_mutex_lock(&g_lock);
+    job_t *j = NULL;
+    for (int i = 0; i < MAX_JOBS && !j; i++)
+        if (!g_job[i].used) j = &g_job[i];
+    if (!j) {
+        pthread_mutex_unlock(&g_lock);
+        snprintf(err, errn, "there are already %d links waiting for TorBox", MAX_JOBS);
+        return 0;
+    }
+    memset(j, 0, sizeof(*j));
+    j->used = 1;
+    j->id = g_next_id++;
+    j->state = J_WAITING;
+    j->torrent_id = torrent_id;
+    j->conns = conns == DL_CONNS_AUTO ? DL_CONNS_AUTO : (conns > 0 && conns <= DL_MAX_CONNS ? conns : TB_CONNS);
+    j->web = 0;
+    snprintf(j->hash, sizeof(j->hash), "%s", hash);
+    snprintf(j->dir, sizeof(j->dir), "%s", resolved);
+    snprintf(j->name, sizeof(j->name), "%s", clean);
+    size_t nlen = strlen(j->name);
+    if (nlen > 8 && !strcasecmp(j->name + nlen - 8, ".torrent")) j->name[nlen - 8] = 0;
+    j->next = now_ms();
+    int id = j->id;
+    save_locked();
+    pthread_mutex_unlock(&g_lock);
+    log_line("torbox %d: .torrent uploaded (torrent %d%s)", id, torrent_id, torrent_id ? "" : ", queued");
+    return id;
+}
+
 int tb_pick(int id, const int *ids, int n, char *err, size_t errn)
 {
     static tb_file_t files[TB_MAX_FILES];

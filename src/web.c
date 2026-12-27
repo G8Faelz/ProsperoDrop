@@ -46,7 +46,7 @@
 
 #define LOG_TAIL  32768
 #define HEAD_MAX  16384
-#define BODY_MAX  (1024 * 1024)
+#define BODY_MAX  (2 * 1024 * 1024)
 #define MAX_PATHS 256
 
 static struct {
@@ -499,6 +499,50 @@ static void api_catch(int fd, const char *rest, const char *body)
     }
 }
 
+static int b64_val(unsigned char c)
+{
+    if (c >= 'A' && c <= 'Z') return c - 'A';
+    if (c >= 'a' && c <= 'z') return c - 'a' + 26;
+    if (c >= '0' && c <= '9') return c - '0' + 52;
+    if (c == '+') return 62;
+    if (c == '/') return 63;
+    return -1;
+}
+
+static int b64_decode_json_str(const char *json, const char *key, unsigned char **out, size_t *out_len)
+{
+    const char *p = json_get(json, key);
+    *out = NULL;
+    *out_len = 0;
+    if (!p || *p != '"') return 0;
+    p++;
+    const char *end = strchr(p, '"');
+    if (!end || end <= p) return 0;
+    size_t slen = (size_t)(end - p);
+    if (slen > BODY_MAX) return 0;
+    unsigned char *buf = malloc((slen / 4 + 1) * 3 + 4);
+    if (!buf) return 0;
+    unsigned acc = 0, bits = 0;
+    size_t o = 0;
+    for (; p < end && *p != '='; p++) {
+        int v = b64_val((unsigned char)*p);
+        if (v < 0) continue;
+        acc = (acc << 6) | (unsigned)v;
+        bits += 6;
+        if (bits >= 8) {
+            bits -= 8;
+            buf[o++] = (unsigned char)((acc >> bits) & 0xFF);
+        }
+    }
+    if (o == 0) {
+        free(buf);
+        return 0;
+    }
+    *out = buf;
+    *out_len = o;
+    return 1;
+}
+
 static void api_torbox(int fd, const char *method, const char *rest, const char *body)
 {
     static char magnet[4096];
@@ -511,6 +555,15 @@ static void api_torbox(int fd, const char *method, const char *rest, const char 
         respond_result(fd, ok && tb_add(magnet, dir, (int)json_num(body, "connections", 0), pw, err, sizeof(err)), err[0] ? err : "link and dir are required");
         memset(magnet, 0, sizeof(magnet));
         memset(pw, 0, sizeof(pw));
+    } else if (!strcmp(rest, "/torrent") && !strcmp(method, "POST")) {
+        char name[256] = "upload.torrent";
+        unsigned char *raw = NULL;
+        size_t raw_len = 0;
+        int ok = json_str(body, "dir", dir, sizeof(dir)) && b64_decode_json_str(body, "data", &raw, &raw_len);
+        json_str(body, "name", name, sizeof(name));
+        int id = ok ? tb_add_torrent_file(name, raw, raw_len, dir, (int)json_num(body, "connections", 0), err, sizeof(err)) : 0;
+        free(raw);
+        respond_result(fd, id > 0, err[0] ? err : "name, data and dir are required");
     } else if (!strcmp(rest, "/key") && !strcmp(method, "POST")) {
         int ok = json_str(body, "key", key, sizeof(key));
         if (ok && !key[0]) {
