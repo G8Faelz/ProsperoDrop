@@ -43,9 +43,9 @@ body {
 
 /* Focus ring: luminous on TV (DualSense), clean :focus-visible on desktop/mobile */
 body.tv .btn:focus, body.tv nav button:focus, body.tv input:focus, body.tv select:focus, body.tv textarea:focus, body.tv .path button:focus, body.tv .fav button:focus, body.tv .by-hand:focus, body.tv footer button:focus,
-body.tv summary:focus, body.tv .gear-btn:focus, body.tv .tb-dot-btn:focus, body.tv .support-btn:focus, body.tv .lang-sel:focus, body.tv .x:focus, body.tv .mode-seg button:focus, body.tv .check input:focus, body.tv .item:focus, body.tv .scroll-more:focus, body.tv a.btn:focus, body.tv .chip-btn:focus, body.tv .link-chip:focus, body.tv .pass-close:focus, body.tv .dl-summary-edit:focus,
+body.tv summary:focus, body.tv .gear-btn:focus, body.tv .tb-dot-btn:focus, body.tv .support-btn:focus, body.tv .lang-sel:focus, body.tv .x:focus, body.tv .mode-seg button:focus, body.tv .check input:focus, body.tv .item:focus, body.tv .scroll-more:focus, body.tv a.btn:focus, body.tv .chip-btn:focus, body.tv .link-chip:focus, body.tv .pass-close:focus,
 body:not(.tv) .btn:focus-visible, body:not(.tv) nav button:focus-visible, body:not(.tv) .path button:focus-visible, body:not(.tv) .fav button:focus-visible, body:not(.tv) .by-hand:focus-visible, body:not(.tv) footer button:focus-visible,
-body:not(.tv) summary:focus-visible, body:not(.tv) .gear-btn:focus-visible, body:not(.tv) .tb-dot-btn:focus-visible, body:not(.tv) .support-btn:focus-visible, body:not(.tv) .lang-sel:focus-visible, body:not(.tv) .x:focus-visible, body:not(.tv) .mode-seg button:focus-visible, body:not(.tv) .check input:focus-visible, body:not(.tv) .item:focus-visible, body:not(.tv) .scroll-more:focus-visible, body:not(.tv) a.btn:focus-visible, body:not(.tv) .chip-btn:focus-visible, body:not(.tv) .link-chip:focus-visible, body:not(.tv) .pass-close:focus-visible, body:not(.tv) .dl-summary-edit:focus-visible {
+body:not(.tv) summary:focus-visible, body:not(.tv) .gear-btn:focus-visible, body:not(.tv) .tb-dot-btn:focus-visible, body:not(.tv) .support-btn:focus-visible, body:not(.tv) .lang-sel:focus-visible, body:not(.tv) .x:focus-visible, body:not(.tv) .mode-seg button:focus-visible, body:not(.tv) .check input:focus-visible, body:not(.tv) .item:focus-visible, body:not(.tv) .scroll-more:focus-visible, body:not(.tv) a.btn:focus-visible, body:not(.tv) .chip-btn:focus-visible, body:not(.tv) .link-chip:focus-visible, body:not(.tv) .pass-close:focus-visible {
   outline: 3px solid var(--focus-ring);
   outline-offset: 2px;
   box-shadow: 0 0 0 6px var(--focus-glow), 0 8px 24px rgba(0, 112, 243, .35);
@@ -335,13 +335,6 @@ select option { background: #0f172a; color: #f1f5ff; }
 .sum-free { color: var(--ps-cyan); font-weight: 700; }
 .sum-pill.warn .sum-free, .sum-pill.bad .sum-free { color: inherit; }
 .dl-space:not(.warn):not(.bad) .dl-space-top span { color: var(--ps-cyan); font-weight: 600; }
-.dl-summary-edit {
-  flex: none; border: 1px solid rgba(56, 189, 248, .35); background: rgba(56, 189, 248, .1);
-  color: var(--ps-cyan); font: inherit; font-size: .76em; font-weight: 700;
-  padding: 4px 11px; border-radius: 999px; cursor: pointer; white-space: nowrap;
-  transition: background .16s, border-color .16s;
-}
-.dl-summary-edit:hover { background: rgba(56, 189, 248, .2); border-color: var(--line-bright); }
 #adv-box { margin-top: 12px; }
 #adv-box > summary, #tb-card > summary {
   list-style: none; display: flex; align-items: center; gap: 8px;
@@ -1317,7 +1310,6 @@ main #page-fs { max-width: none; min-height: 70vh; padding-bottom: 24px; }
           <button class="btn primary start-big" id="start" data-t="download"></button>
           <div class="dl-summary" id="dl-summary">
             <div class="dl-summary-pills" id="dl-summary-pills"></div>
-            <button type="button" class="dl-summary-edit" id="dl-summary-edit" data-t="change"></button>
           </div>
           <p class="msg" id="add-msg" hidden></p>
           <details id="adv-box">
@@ -3467,7 +3459,6 @@ function renderLinkPreview() {
   box.hidden = true;
 }
 if ($("adv-box")) $("adv-box").open = !simpleMode;
-$("dl-summary-edit").onclick = function () { $("adv-box").open = !$("adv-box").open; };
 $("chip-pass").onclick = function () {
   passBoxOpen = true;
   renderPassBox();
