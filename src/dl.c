@@ -134,6 +134,7 @@ struct dl {
     int open;                   /* the user just gave this link: if it is a page, it is opened */
     int looked;                 /* a queued link was already looked at */
     long long size;
+    long long expected_size;    /* known size from Debrid metadata (-1 when unknown) */
     int ranges;
     char etag[128], lastmod[64];
     seg_t seg[MAX_SEG];
@@ -343,6 +344,7 @@ static void save_queue_locked(void)
         jb_printf(&b, ",\"conns\":%d,\"auto_conns\":%d,\"insecure\":%d,\"state\":\"%s\",\"size\":%lld,\"done\":%lld,\"error\":",
                   d->conns, d->auto_conns, d->insecure, k_state[st], d->size, d->done);
         jb_str(&b, d->error);
+        if (d->expected_size > 0) jb_printf(&b, ",\"expected_size\":%lld", d->expected_size);
         for (int k = 0; k < 4; k++) {
             if (!opt_of(d, k)[0]) continue;
             jb_printf(&b, ",\"%s\":", k_opt[k].key);
@@ -449,6 +451,7 @@ static void load_queue(void)
         if (d->conns > DL_MAX_CONNS) d->conns = DL_MAX_CONNS;
         d->insecure = json_bool(item, "insecure", 0);
         d->size = json_num(item, "size", -1);
+        d->expected_size = json_num(item, "expected_size", -1);
         d->done = json_num(item, "done", 0);
         json_str(item, "error", d->error, sizeof(d->error));
         d->cert_error = json_bool(item, "cert_error", 0);
@@ -1559,6 +1562,7 @@ static int probe_ex(const char *url, int insecure, const http_opts_t *opts, long
                 break;
             }
             append_skip_region(skip, sizeof(skip), chosen);
+            sleep_ms(1200);
             if (tb_file_link(url, link, HTTP_URL_MAX, err, sizeof(err)) != 1) {
                 log_line("dl: TorBox link refresh failed after CDN switch (%s)", err);
                 break;
@@ -1921,7 +1925,7 @@ static void run(dl_t *d)
     /* 1. Probe */
     int switched_cdn = 0;
     pthread_mutex_lock(&g_lock);
-    long long expect_size = d->nseg > 0 ? d->size : -1;
+    long long expect_size = d->nseg > 0 ? d->size : (d->expected_size > 0 ? d->expected_size : -1);
     pthread_mutex_unlock(&g_lock);
     if (!probe_ex(d->url, d->insecure, &d->opts, expect_size, d->link, d->final_url, &info, &switched_cdn)) {
         d->page_error = info.page;
@@ -1963,6 +1967,13 @@ static void run(dl_t *d)
         d->lastmod[0] = 0;
     }
     if (d->invalid_part || (!d->nseg && (d->done > 0 || exists(part)))) why = "missing or invalid progress data";
+    else if (d->nseg == 0 && d->expected_size > 0 && size > 0 && size != d->expected_size) {
+        char old_s[32], new_s[32];
+        gb(d->expected_size, old_s, sizeof(old_s));
+        gb(size, new_s, sizeof(new_s));
+        snprintf(size_msg, sizeof(size_msg), "the file size changed on the server (was %s, now %s)", old_s, new_s);
+        why = size_msg;
+    }
     else if (d->nseg > 0) {
         if (!exists(part)) why = "the temporary file is gone";
         else if (!ranges) why = "the server cannot resume";
@@ -2351,8 +2362,8 @@ void dl_stop(void)
     pthread_mutex_unlock(&g_lock);
 }
 
-int dl_add(const char *url, const char *dir, const char *name, int conns, int insecure, const http_opts_t *opts, char *err,
-           size_t errn)
+int dl_add_sized(const char *url, const char *dir, const char *name, long long expected_size, int conns, int insecure,
+                 const http_opts_t *opts, char *err, size_t errn)
 {
     char resolved[FS_PATH_MAX], where[300];
     struct stat st;
@@ -2401,6 +2412,7 @@ int dl_add(const char *url, const char *dir, const char *name, int conns, int in
     d->state = ST_QUEUED;
     d->open = 1;
     d->size = -1;
+    d->expected_size = expected_size > 0 ? expected_size : -1;
     d->fd = -1;
     int id = d->id;
     g_dirty = 1;
@@ -2410,6 +2422,12 @@ int dl_add(const char *url, const char *dir, const char *name, int conns, int in
     log_line("dl %d: added %s to %s, %d connection(s)%s%s", id, where, resolved, conns, auto_conns ? " (auto)" : "",
              opts ? ", with headers" : "");
     return id;
+}
+
+int dl_add(const char *url, const char *dir, const char *name, int conns, int insecure, const http_opts_t *opts, char *err,
+           size_t errn)
+{
+    return dl_add_sized(url, dir, name, -1, conns, insecure, opts, err, errn);
 }
 
 int dl_pause(int id)

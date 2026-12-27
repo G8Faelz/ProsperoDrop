@@ -763,7 +763,7 @@ static int add_files(int id, int web, const char *dir, int conns, int stream_mod
             }
             log_line("torbox %d: stream start failed (%s), falling back to disk download", id, serr);
         }
-        if (dl_add(url, dir, name, conns == DL_CONNS_AUTO ? DL_CONNS_AUTO : (conns > 0 ? conns : TB_CONNS), 1, NULL, err, errn)) added++;
+        if (dl_add_sized(url, dir, name, f->size, conns == DL_CONNS_AUTO ? DL_CONNS_AUTO : (conns > 0 ? conns : TB_CONNS), 1, NULL, err, errn)) added++;
     }
     log_line("torbox %d: %d of %d file(s) added to the downloads", id, added, n);
     return added;

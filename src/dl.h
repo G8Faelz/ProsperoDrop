@@ -21,6 +21,10 @@ void dl_stop(void);
 int dl_add(const char *url, const char *dir, const char *name, int conns, int insecure, const http_opts_t *opts, char *err,
            size_t errn);
 
+/* Like dl_add, also enforcing an expected byte size (e.g. from TorBox) before starting or resuming. */
+int dl_add_sized(const char *url, const char *dir, const char *name, long long expected_size, int conns, int insecure,
+                 const http_opts_t *opts, char *err, size_t errn);
+
 /* Pauses a running or queued download. Returns 1 on success. */
 int dl_pause(int id);
 

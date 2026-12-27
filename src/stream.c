@@ -1419,6 +1419,7 @@ static void *coord_thread(void *arg)
                 if (slen) skip_cdns[slen++] = ',';
                 memcpy(skip_cdns + slen, chosen, clen + 1);
             }
+            sleep_ms(1200);
             if (!resolve_upstream(stream_id, url, HTTP_URL_MAX, err, sizeof(err))) {
                 log_line("stream %d: resolve failed after CDN switch (%s)", stream_id, err[0] ? err : "unknown");
                 break;
@@ -2148,6 +2149,7 @@ int stream_fallback_disk(char *err, size_t errn)
 {
     char *url = malloc(HTTP_URL_MAX);
     char dir[FS_PATH_MAX], name[256];
+    long long exp_size = -1;
     int workers = 0;
     if (!url) {
         snprintf(err, errn, "out of memory");
@@ -2159,6 +2161,7 @@ int stream_fallback_disk(char *err, size_t errn)
         snprintf(url, HTTP_URL_MAX, "%s", g_st.orig_url);
         snprintf(dir, sizeof(dir), "%s", g_st.dir);
         snprintf(name, sizeof(name), "%s", g_st.name);
+        exp_size = g_st.size;
         workers = g_st.auto_conns ? DL_CONNS_AUTO : g_st.workers_n;
     }
     pthread_mutex_unlock(&g_lock);
@@ -2168,7 +2171,7 @@ int stream_fallback_disk(char *err, size_t errn)
         return 0;
     }
     stop_current_coord();
-    int id = dl_add(url, dir, name, DL_CONNS_AUTO, 1, NULL, err, errn);
+    int id = dl_add_sized(url, dir, name, exp_size, DL_CONNS_AUTO, 1, NULL, err, errn);
     free(url);
     if (!id) return 0;
     (void)workers;
