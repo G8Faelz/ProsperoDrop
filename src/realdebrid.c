@@ -1,4 +1,5 @@
 #include "realdebrid.h"
+#include "torbox.h"
 #include "dl.h"
 #include "fs.h"
 #include "http.h"
@@ -43,6 +44,7 @@ static const char *const k_state[] = { "adding", "waiting", "choose", "failed" }
 typedef struct {
     int used, id, state, tries, conns;
     int web;                     /* 1 = hoster link (unrestrict), 0 = magnet / .torrent */
+    int no_switch;               /* 1 when switched from TorBox (prevents loops) */
     int need_password;           /* 1 when Real-Debrid asked for a password */
     int finalizing;              /* 1 while compressing/uploading on Real-Debrid */
     int notified_proc;
@@ -443,7 +445,10 @@ static int queue_unrestricted_file(int job_id, const char *orig_link, const char
     }
     if (!rd_unrestrict(orig_link, password, dl_url, HTTP_URL_MAX, raw_name, sizeof(raw_name), &size, &err_code, err, errn)) {
         free(dl_url); free(target);
-        return (err_code == 20 || has_ci(err, "password")) ? -2 : 0;
+        if (err_code == 20 || has_ci(err, "password")) return -2;
+        if (err_code == 16 || err_code == 19 || err_code == 24 ||
+            has_ci(err, "hoster_unsupported") || has_ci(err, "hoster_unavailable")) return -3;
+        return 0;
     }
     if (raw_name[0]) fs_clean_name(raw_name, clean, sizeof(clean));
     if (!clean[0] && http_url_name(dl_url, raw_name, sizeof(raw_name))) fs_clean_name(raw_name, clean, sizeof(clean));
@@ -570,12 +575,13 @@ static void step_add(int id)
 {
     char *link = malloc(LINK_MAX);
     char pw[256] = "", dir[FS_PATH_MAX] = "", err[192] = "";
-    int web = 0, conns = 0;
+    int web = 0, conns = 0, no_switch = 0;
     if (!link) return;
     pthread_mutex_lock(&g_lock);
     rd_job_t *j = find_job(id);
     if (j) {
         web = j->web;
+        no_switch = j->no_switch;
         conns = j->conns;
         snprintf(link, LINK_MAX, "%s", j->link);
         snprintf(dir, sizeof(dir), "%s", j->dir);
@@ -591,6 +597,26 @@ static void step_add(int id)
 
     if (web) {
         int res = queue_unrestricted_file(id, link, pw, dir, conns, 1, err, sizeof(err));
+        if (res == -3 && !no_switch && settings_torbox_licensed()) {
+            char sw_err[192] = "";
+            int tid = tb_add_switched(link, dir, conns, pw, sw_err, sizeof(sw_err));
+            if (tid > 0) {
+                memset(pw, 0, sizeof(pw));
+                free(link);
+                pthread_mutex_lock(&g_lock);
+                j = find_job(id);
+                if (j) {
+                    memset(j->password, 0, sizeof(j->password));
+                    j->link[0] = 0;
+                    j->orig_link[0] = 0;
+                    j->used = 0;
+                    save_locked();
+                }
+                pthread_mutex_unlock(&g_lock);
+                log_line("realdebrid %d: %s — auto-switched to TorBox %d", id, err, tid);
+                return;
+            }
+        }
         memset(pw, 0, sizeof(pw));
         free(link);
         pthread_mutex_lock(&g_lock);
@@ -1106,7 +1132,7 @@ void rd_auth_json(jb_t *b)
     pthread_mutex_unlock(&g_lock);
 }
 
-int rd_add(const char *link, const char *dir, int conns, const char *password, char *err, size_t errn)
+static int rd_add_internal(const char *link, const char *dir, int conns, const char *password, int no_switch, char *err, size_t errn)
 {
     char resolved[FS_PATH_MAX], chk[8];
     struct stat st;
@@ -1142,6 +1168,7 @@ int rd_add(const char *link, const char *dir, int conns, const char *password, c
     j->state = J_ADDING;
     j->conns = conns == DL_CONNS_AUTO ? DL_CONNS_AUTO : (conns > 0 && conns <= DL_MAX_CONNS ? conns : RD_CONNS);
     j->web = web;
+    j->no_switch = no_switch ? 1 : 0;
     snprintf(j->dir, sizeof(j->dir), "%s", resolved);
     snprintf(j->link, sizeof(j->link), "%s", link);
     if (web) {
@@ -1157,6 +1184,16 @@ int rd_add(const char *link, const char *dir, int conns, const char *password, c
     pthread_mutex_unlock(&g_lock);
     log_line("realdebrid %d: %s added, to %s", id, web ? "a hoster link" : "a magnet link", resolved);
     return id;
+}
+
+int rd_add(const char *link, const char *dir, int conns, const char *password, char *err, size_t errn)
+{
+    return rd_add_internal(link, dir, conns, password, 0, err, errn);
+}
+
+int rd_add_switched(const char *link, const char *dir, int conns, const char *password, char *err, size_t errn)
+{
+    return rd_add_internal(link, dir, conns, password, 1, err, errn);
 }
 
 int rd_add_torrent_file(const char *name, const unsigned char *data, size_t len, const char *dir, int conns,
@@ -1333,6 +1370,48 @@ int rd_fallback_direct(int id, char *err, size_t errn)
     return 1;
 }
 
+int rd_switch_torbox(int id, char *err, size_t errn)
+{
+    char *url = malloc(LINK_MAX);
+    char dir[FS_PATH_MAX];
+    int conns = 0;
+    if (!url) {
+        snprintf(err, errn, "out of memory");
+        return 0;
+    }
+    pthread_mutex_lock(&g_lock);
+    rd_job_t *j = find_job(id);
+    int ok = j && j->web && j->state == J_FAILED && j->orig_link[0];
+    if (ok) {
+        snprintf(url, LINK_MAX, "%s", j->orig_link);
+        snprintf(dir, sizeof(dir), "%s", j->dir);
+        conns = j->conns;
+    } else {
+        snprintf(err, errn, "this link cannot be moved to TorBox");
+    }
+    pthread_mutex_unlock(&g_lock);
+    if (!ok) {
+        free(url);
+        return 0;
+    }
+    int tid = tb_add_switched(url, dir, conns, NULL, err, errn);
+    memset(url, 0, LINK_MAX);
+    free(url);
+    if (!tid) return 0;
+    pthread_mutex_lock(&g_lock);
+    j = find_job(id);
+    if (j) {
+        memset(j->password, 0, sizeof(j->password));
+        j->link[0] = 0;
+        j->orig_link[0] = 0;
+        j->used = 0;
+        save_locked();
+    }
+    pthread_mutex_unlock(&g_lock);
+    log_line("realdebrid %d: switched to TorBox job %d", id, tid);
+    return 1;
+}
+
 int rd_remove(int id)
 {
     pthread_mutex_lock(&g_lock);
@@ -1361,6 +1440,8 @@ int rd_is_active(void)
 
 void rd_json(jb_t *b)
 {
+    char tb_chk[8];
+    int has_tb = settings_torbox_key(tb_chk, sizeof(tb_chk));
     pthread_mutex_lock(&g_lock);
     jb_printf(b, "\"realdebrid\":[");
     int first = 1;
@@ -1369,9 +1450,11 @@ void rd_json(jb_t *b)
         if (!j->used) continue;
         jb_printf(b, "%s{\"id\":%d,\"name\":", first ? "" : ",", j->id);
         jb_str(b, j->name);
-        jb_printf(b, ",\"state\":\"%s\",\"progress\":%.3f,\"size\":%lld,\"speed\":%lld,\"finalizing\":%s,\"need_password\":%s,\"can_direct\":%s,\"rd_state\":",
+        jb_printf(b, ",\"state\":\"%s\",\"progress\":%.3f,\"size\":%lld,\"speed\":%lld,\"finalizing\":%s,\"need_password\":%s,\"can_direct\":%s,\"can_switch_tb\":%s,\"rd_state\":",
                   k_state[j->state], j->progress, j->size, j->speed, j->finalizing ? "true" : "false",
-                  j->need_password ? "true" : "false", (j->web && j->state == J_FAILED && j->orig_link[0]) ? "true" : "false");
+                  j->need_password ? "true" : "false",
+                  (j->web && j->state == J_FAILED && j->orig_link[0]) ? "true" : "false",
+                  (has_tb && j->web && j->state == J_FAILED && j->orig_link[0]) ? "true" : "false");
         jb_str(b, j->rd_state);
         jb_printf(b, ",\"error\":");
         jb_str(b, j->error);
@@ -1556,4 +1639,156 @@ int rd_file_link(const char *url, char *out, size_t n, char *err, size_t errn)
         return 1;
     }
     return -1;
+}
+
+/* ---------- live hoster status cache ---------- */
+#define RD_H_UP_MAX   420
+#define RD_H_DOWN_MAX 192
+#define RD_H_TTL_MS   (30LL * 60 * 1000)
+
+static pthread_mutex_t g_hlock = PTHREAD_MUTEX_INITIALIZER;
+static char g_h_up[RD_H_UP_MAX][64], g_h_down[RD_H_DOWN_MAX][64];
+static int g_h_nup, g_h_ndown;
+static long long g_h_fetched;
+
+static int rd_h_has(char list[][64], int count, const char *dom)
+{
+    for (int i = 0; i < count; i++)
+        if (!strcmp(list[i], dom)) return 1;
+    return 0;
+}
+
+static void rd_h_add_uniq(char list[][64], int *count, int max, const char *dom)
+{
+    char low[64];
+    size_t len = dom ? strlen(dom) : 0;
+    if (!len || len >= sizeof(low)) return;
+    for (size_t i = 0; i < len; i++) low[i] = (char)tolower((unsigned char)dom[i]);
+    low[len] = 0;
+    if (!strncmp(low, "www.", 4)) memmove(low, low + 4, strlen(low + 4) + 1);
+    if (rd_h_has(list, *count, low)) return;
+    if (*count < max) snprintf(list[(*count)++], 64, "%s", low);
+}
+
+static const char *skip_json_ws(const char *p)
+{
+    while (*p == ' ' || *p == '\t' || *p == '\r' || *p == '\n') p++;
+    return p;
+}
+
+static const char *skip_json_str(const char *p)
+{
+    if (*p != '"') return p;
+    p++;
+    while (*p) {
+        if (*p == '\\' && p[1]) { p += 2; continue; }
+        if (*p == '"') return p + 1;
+        p++;
+    }
+    return p;
+}
+
+static const char *skip_json_val(const char *p)
+{
+    p = skip_json_ws(p);
+    if (*p == '"') return skip_json_str(p);
+    if (*p == '{' || *p == '[') {
+        int depth = 1;
+        p++;
+        while (*p && depth > 0) {
+            if (*p == '"') { p = skip_json_str(p); continue; }
+            if (*p == '{' || *p == '[') depth++;
+            else if (*p == '}' || *p == ']') depth--;
+            p++;
+        }
+        return p;
+    }
+    while (*p && *p != ',' && *p != '}' && *p != ']') p++;
+    return p;
+}
+
+void rd_hosters_json(jb_t *b, int force_refresh)
+{
+    char chk[8];
+    if (!settings_rd_token(chk, sizeof(chk))) {
+        jb_printf(b, "{\"live\":false,\"up\":[],\"down\":[]}");
+        return;
+    }
+    pthread_mutex_lock(&g_hlock);
+    long long now = now_ms();
+    int stale = force_refresh || !g_h_fetched || (now - g_h_fetched > RD_H_TTL_MS);
+    if (stale) {
+        char *ans = malloc(ANSWER_MAX);
+        if (ans) {
+            int status = 0, got_any = 0;
+            char err[192] = "";
+            int new_up = 0, new_down = 0;
+            if (rd_call("GET", "/hosts/status", NULL, NULL, NULL, 0, ans, ANSWER_MAX, &status, err, sizeof(err)) &&
+                status >= 200 && status < 300) {
+                g_h_nup = 0;
+                g_h_ndown = 0;
+                const char *p = skip_json_ws(ans);
+                if (*p == '{') {
+                    p = skip_json_ws(p + 1);
+                    while (*p && *p != '}') {
+                        char dom[64] = "";
+                        if (*p != '"') break;
+                        json_str_at(p, dom, sizeof(dom));
+                        p = skip_json_ws(skip_json_str(p));
+                        if (*p != ':') break;
+                        p = skip_json_ws(p + 1);
+                        if (*p == '{' && dom[0]) {
+                            int sup = (int)json_num(p, "supported", 1);
+                            char st[32] = "";
+                            json_str(p, "status", st, sizeof(st));
+                            if (sup != 0 && !strcasecmp(st, "up"))
+                                rd_h_add_uniq(g_h_up, &g_h_nup, RD_H_UP_MAX, dom);
+                            else if (!strcasecmp(st, "down"))
+                                rd_h_add_uniq(g_h_down, &g_h_ndown, RD_H_DOWN_MAX, dom);
+                            got_any = 1;
+                        }
+                        p = skip_json_ws(skip_json_val(p));
+                        if (*p == ',') p = skip_json_ws(p + 1);
+                    }
+                }
+                new_up = g_h_nup;
+                new_down = g_h_ndown;
+            }
+            if (rd_call("GET", "/hosts/domains", NULL, NULL, NULL, 0, ans, ANSWER_MAX, &status, err, sizeof(err)) &&
+                status >= 200 && status < 300) {
+                const char *p = strchr(ans, '['), *item = NULL;
+                if (!got_any) { g_h_nup = 0; g_h_ndown = 0; }
+                while (p && (p = json_next(p, &item)) != NULL) {
+                    char dom[64] = "", low[64];
+                    if (!json_str_at(item, dom, sizeof(dom)) || !dom[0] || strlen(dom) >= sizeof(low)) continue;
+                    size_t len = strlen(dom);
+                    for (size_t i = 0; i < len; i++) low[i] = (char)tolower((unsigned char)dom[i]);
+                    low[len] = 0;
+                    if (!strncmp(low, "www.", 4)) memmove(low, low + 4, strlen(low + 4) + 1);
+                    if (!rd_h_has(g_h_down, g_h_ndown, low))
+                        rd_h_add_uniq(g_h_up, &g_h_nup, RD_H_UP_MAX, low);
+                }
+                got_any = 1;
+                new_up = g_h_nup;
+                new_down = g_h_ndown;
+            }
+            if (got_any) {
+                g_h_fetched = now;
+                log_line("realdebrid: hosters refreshed (%d up, %d down)", new_up, new_down);
+            }
+            free(ans);
+        }
+    }
+    jb_printf(b, "{\"live\":%s,\"up\":[", g_h_fetched ? "true" : "false");
+    for (int i = 0; i < g_h_nup; i++) {
+        if (i) jb_printf(b, ",");
+        jb_str(b, g_h_up[i]);
+    }
+    jb_printf(b, "],\"down\":[");
+    for (int i = 0; i < g_h_ndown; i++) {
+        if (i) jb_printf(b, ",");
+        jb_str(b, g_h_down[i]);
+    }
+    jb_printf(b, "]}");
+    pthread_mutex_unlock(&g_hlock);
 }

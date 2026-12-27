@@ -356,6 +356,9 @@ select {
 .dp-card b { font-size: 1.04em; color: #fff; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .dp-card small { color: var(--ink-dim); font-size: .82em; line-height: 1.35; }
 .dp-rec { font-size: .68em; font-weight: 700; text-transform: uppercase; padding: 2px 7px; border-radius: 999px; color: #6ee7b7; background: rgba(52, 211, 153, .16); border: 1px solid rgba(52, 211, 153, .4); }
+.dp-ok { font-size: .68em; font-weight: 700; text-transform: uppercase; padding: 2px 7px; border-radius: 999px; color: #7dd3fc; background: rgba(56, 189, 248, .14); border: 1px solid rgba(56, 189, 248, .35); }
+.dp-warn { font-size: .68em; font-weight: 700; text-transform: uppercase; padding: 2px 7px; border-radius: 999px; color: #fca5a5; background: rgba(248, 113, 113, .14); border: 1px solid rgba(248, 113, 113, .38); }
+.dp-card.dim { opacity: .72; border-color: rgba(248, 113, 113, .32); }
 .tb-head-btns { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
 .sum-pill.pw { color: #fde68a; background: rgba(251, 191, 36, .12); border-color: rgba(251, 191, 36, .3); }
 .sum-pill.warn { color: #fde68a; background: rgba(251, 191, 36, .12); border-color: rgba(251, 191, 36, .32); }
@@ -1722,6 +1725,7 @@ const I18N = {
     tb_lib_btn: "TorBox Library", tb_lib_title: "My TorBox files", tb_lib_loading: "Loading your TorBox files…", tb_lib_empty: "No files found in your TorBox account.", tb_lib_filter: "Filter by name…", tb_lib_web: "Web", tb_lib_torrent: "Torrent", tb_lib_ready: "Ready", tb_lib_caching: "Caching", tb_lib_dl: "Download to PS5", tb_lib_dl_sel: "Download selected", tb_lib_added: "{n} file(s) sent to Downloads.", tb_lib_files: "{n} file(s)",
     rd_use: "Use Real-Debrid for this link", rd_saved: "Real-Debrid is connected.", rd_saved_prem: "Real-Debrid Premium connected ({user} · {days} days left).", rd_saved_free: "Real-Debrid connected ({user}), but Premium is inactive or expired.", rd_default: "Use Real-Debrid by default", rd_remove_key: "Disconnect", rd_connect: "Connect with code", rd_hint: "Connect your Real-Debrid account for instant hoster links (280+ sites), magnet links, .torrent uploads, and direct 1× PKG streaming.", rd_auth_hint: "Open {url} on your phone or PC and enter this code (or scan the QR code):", rd_auth_open: "Authorize on Real-Debrid", rd_auth_wait: "Waiting for approval… {left}", rd_auth_done: "Real-Debrid connected.", rd_auth_or: "Or paste your private API token manually:", rd_token_open: "Open Real-Debrid API token", rd_key: "Private API token", rd_save: "Save token", rd_key_ok: "Real-Debrid token saved.", rd_need_key: "Connect TorBox or Real-Debrid first to download magnet links.", rd_connected_short: "Real-Debrid ✓", rd_lib_btn: "Real-Debrid Library", rd_lib_title: "My Real-Debrid files", rd_lib_loading: "Loading your Real-Debrid files…", rd_lib_empty: "No files found in your Real-Debrid account.", rd_lib_dl: "Download to PS5", rd_lib_install: "Install on PS5", rd_lib_added: "{n} file(s) sent to Downloads.", rd_st_adding: "Sending to Real-Debrid", rd_st_waiting: "In Real-Debrid", rd_st_choose: "Choose files", rd_st_failed: "Failed", rd_st_finalizing: "Processing on Real-Debrid", rd_magnet: "Magnet link", rd_no_prem_badge: "No Premium",
     debrid_pick_t: "Choose Debrid service", debrid_pick_desc: "Both TorBox and Real-Debrid are active with valid licenses. Where would you like to download from?", debrid_tb_sub: "Best for VikingFile, PixelDrain, Buzzheavier & CDN failover.", debrid_rd_sub: "Instant unrestrict for 280+ hosters (1Fichier, Rapidgator, Mega, MediaFire) & fast CDN.", debrid_rec: "Recommended", debrid_direct: "Download direct (no debrid)", debrid_lib_t: "Choose library",
+    adv_both_up: "{host} operating on TorBox and Real-Debrid (instant on Real-Debrid).", adv_tb_only: "{host} operating on TorBox (not supported on Real-Debrid).", adv_tb_rd_down: "{host} is offline on Real-Debrid — operating on TorBox.", adv_rd_only: "{host} operating on Real-Debrid (not supported on TorBox).", adv_rd_tb_down: "{host} is offline on TorBox — operating on Real-Debrid.", adv_both_down: "{host} is currently offline on both TorBox and Real-Debrid — will download directly.", adv_none_sup: "{host} is not supported by TorBox or Real-Debrid — will download directly.", adv_connect_tb: "Connect TorBox", adv_connect_rd: "Connect Real-Debrid", dp_up: "Online", dp_down: "Offline now", dp_nosup: "Not supported", tb_try_rd: "Try on Real-Debrid", rd_try_tb: "Try on TorBox",
     help_diag_title: "Updates & Live Log", help_diag_info: "Version v{version} (build {build}) · {platform} {fw}", help_log_show: "Show live log", help_log_hide: "Hide live log", help_log_filter: "Filter log lines…", help_log_auto: "Auto-update", help_log_copy: "Copy log",
     paste_btn: "Paste", link_ph: "Paste game link (.pkg, .rar, .zip, magnet…)", has_pass: "Password?", pass_set: "Password set", adv_options: "Advanced options", change: "Change",
     preview_pkg_auto: "PKG · Will download, install, and clean up automatically", preview_pkg_manual: "PKG · Ready to install after download",
@@ -1856,6 +1860,7 @@ const I18N = {
     tb_lib_btn: "Biblioteca TorBox", tb_lib_title: "Meus arquivos no TorBox", tb_lib_loading: "Carregando seus arquivos no TorBox…", tb_lib_empty: "Nenhum arquivo encontrado na sua conta do TorBox.", tb_lib_filter: "Filtrar por nome…", tb_lib_web: "Web", tb_lib_torrent: "Torrent", tb_lib_ready: "Pronto", tb_lib_caching: "Em cache", tb_lib_dl: "Baixar para o PS5", tb_lib_dl_sel: "Baixar selecionados", tb_lib_added: "{n} arquivo(s) enviado(s) para Downloads.", tb_lib_files: "{n} arquivo(s)",
     rd_use: "Usar Real-Debrid neste link", rd_saved: "Real-Debrid conectado.", rd_saved_prem: "Real-Debrid Premium conectado ({user} · {days} dias restantes).", rd_saved_free: "Real-Debrid conectado ({user}), mas o Premium está inativo ou expirado.", rd_default: "Usar Real-Debrid por padrão", rd_remove_key: "Desconectar", rd_connect: "Conectar com código", rd_hint: "Conecte sua conta Real-Debrid para liberar links instantâneos (280+ servidores), magnet links, arquivos .torrent e streaming direto 1× de PKG.", rd_auth_hint: "Abra {url} no celular ou PC e digite este código (ou escaneie o QR code):", rd_auth_open: "Autorizar no Real-Debrid", rd_auth_wait: "Aguardando aprovação… {left}", rd_auth_done: "Real-Debrid conectado.", rd_auth_or: "Ou cole seu token privado da API manualmente:", rd_token_open: "Abrir token da API Real-Debrid", rd_key: "Token privado da API", rd_save: "Salvar token", rd_key_ok: "Token do Real-Debrid salvo.", rd_need_key: "Conecte o TorBox ou o Real-Debrid primeiro para baixar links magnet.", rd_connected_short: "Real-Debrid ✓", rd_lib_btn: "Biblioteca Real-Debrid", rd_lib_title: "Meus arquivos no Real-Debrid", rd_lib_loading: "Carregando seus arquivos no Real-Debrid…", rd_lib_empty: "Nenhum arquivo encontrado na sua conta do Real-Debrid.", rd_lib_dl: "Baixar para o PS5", rd_lib_install: "Instalar no PS5", rd_lib_added: "{n} arquivo(s) enviado(s) para Downloads.", rd_st_adding: "Enviando para Real-Debrid", rd_st_waiting: "No Real-Debrid", rd_st_choose: "Escolher arquivos", rd_st_failed: "Falhou", rd_st_finalizing: "Processando no Real-Debrid", rd_magnet: "Link magnet", rd_no_prem_badge: "Sem Premium",
     debrid_pick_t: "Escolher serviço Debrid", debrid_pick_desc: "TorBox e Real-Debrid estão ativos com licença válida. Por qual deseja baixar?", debrid_tb_sub: "Melhor para VikingFile, PixelDrain, Buzzheavier e troca automática de CDN.", debrid_rd_sub: "Liberação instantânea em 280+ servidores (1Fichier, Rapidgator, Mega, MediaFire) e CDN rápida.", debrid_rec: "Recomendado", debrid_direct: "Baixar direto (sem debrid)", debrid_lib_t: "Escolher biblioteca",
+    adv_both_up: "{host} operando no TorBox e no Real-Debrid (instantâneo no Real-Debrid).", adv_tb_only: "{host} operando no TorBox (não suportado no Real-Debrid).", adv_tb_rd_down: "{host} fora do ar no Real-Debrid — operando no TorBox.", adv_rd_only: "{host} operando no Real-Debrid (não suportado no TorBox).", adv_rd_tb_down: "{host} fora do ar no TorBox — operando no Real-Debrid.", adv_both_down: "{host} fora do ar no TorBox e no Real-Debrid agora — vai baixar direto.", adv_none_sup: "{host} não é suportado no TorBox nem no Real-Debrid — vai baixar direto.", adv_connect_tb: "Conectar TorBox", adv_connect_rd: "Conectar Real-Debrid", dp_up: "Operando", dp_down: "Fora do ar", dp_nosup: "Não suportado", tb_try_rd: "Tentar no Real-Debrid", rd_try_tb: "Tentar no TorBox",
     help_diag_title: "Atualizações e Log ao vivo", help_diag_info: "Versão v{version} (build {build}) · {platform} {fw}", help_log_show: "Mostrar log ao vivo", help_log_hide: "Ocultar log ao vivo", help_log_filter: "Filtrar linhas do log…", help_log_auto: "Atualizar sozinho", help_log_copy: "Copiar log",
     paste_btn: "Colar", link_ph: "Cole o link do jogo (.pkg, .rar, .zip, magnet…)", has_pass: "Tem senha?", pass_set: "Senha definida", adv_options: "Opções avançadas", change: "Alterar",
     preview_pkg_auto: "PKG · Vai baixar, instalar e limpar sozinho", preview_pkg_manual: "PKG · Pronto para instalar após baixar",
@@ -1990,6 +1995,7 @@ const I18N = {
     tb_lib_btn: "Biblioteca TorBox", tb_lib_title: "Mis archivos en TorBox", tb_lib_loading: "Cargando tus archivos de TorBox…", tb_lib_empty: "No se encontraron archivos en tu cuenta de TorBox.", tb_lib_filter: "Filtrar por nombre…", tb_lib_web: "Web", tb_lib_torrent: "Torrent", tb_lib_ready: "Listo", tb_lib_caching: "En caché", tb_lib_dl: "Descargar a la PS5", tb_lib_dl_sel: "Descargar seleccionados", tb_lib_added: "{n} archivo(s) enviado(s) a Descargas.", tb_lib_files: "{n} archivo(s)",
     rd_use: "Usar Real-Debrid para este enlace", rd_saved: "Real-Debrid conectado.", rd_saved_prem: "Real-Debrid Premium conectado ({user} · {days} días restantes).", rd_saved_free: "Real-Debrid conectado ({user}), pero Premium está inactivo o vencido.", rd_default: "Usar Real-Debrid por defecto", rd_remove_key: "Desconectar", rd_connect: "Conectar con código", rd_hint: "Conecta tu cuenta Real-Debrid para enlaces instantáneos (280+ sitios), magnet, .torrent y streaming directo 1× de PKG.", rd_auth_hint: "Abre {url} en tu móvil o PC e introduce este código (o escanea el QR):", rd_auth_open: "Autorizar en Real-Debrid", rd_auth_wait: "Esperando aprobación… {left}", rd_auth_done: "Real-Debrid conectado.", rd_auth_or: "O pega tu token privado de API manualmente:", rd_token_open: "Abrir token de API Real-Debrid", rd_key: "Token privado de API", rd_save: "Guardar token", rd_key_ok: "Token de Real-Debrid guardado.", rd_need_key: "Conecta TorBox o Real-Debrid primero para descargar enlaces magnet.", rd_connected_short: "Real-Debrid ✓", rd_lib_btn: "Biblioteca Real-Debrid", rd_lib_title: "Mis archivos en Real-Debrid", rd_lib_loading: "Cargando tus archivos de Real-Debrid…", rd_lib_empty: "No se encontraron archivos en tu cuenta de Real-Debrid.", rd_lib_dl: "Descargar a la PS5", rd_lib_install: "Instalar en PS5", rd_lib_added: "{n} archivo(s) enviado(s) a Descargas.", rd_st_adding: "Enviando a Real-Debrid", rd_st_waiting: "En Real-Debrid", rd_st_choose: "Elegir archivos", rd_st_failed: "Falló", rd_st_finalizing: "Procesando en Real-Debrid", rd_magnet: "Enlace magnet", rd_no_prem_badge: "Sin Premium",
     debrid_pick_t: "Elegir servicio Debrid", debrid_pick_desc: "TorBox y Real-Debrid están activos con licencia válida. ¿Desde cuál quieres descargar?", debrid_tb_sub: "Mejor para VikingFile, PixelDrain, Buzzheavier y cambio automático de CDN.", debrid_rd_sub: "Desbloqueo instantáneo en 280+ servidores (1Fichier, Rapidgator, Mega, MediaFire).", debrid_rec: "Recomendado", debrid_direct: "Descargar directo (sin debrid)", debrid_lib_t: "Elegir biblioteca",
+    adv_both_up: "{host} operando en TorBox y Real-Debrid (instantáneo en Real-Debrid).", adv_tb_only: "{host} operando en TorBox (no soportado en Real-Debrid).", adv_tb_rd_down: "{host} fuera de línea en Real-Debrid — operando en TorBox.", adv_rd_only: "{host} operando en Real-Debrid (no soportado en TorBox).", adv_rd_tb_down: "{host} fuera de línea en TorBox — operando en Real-Debrid.", adv_both_down: "{host} fuera de línea en TorBox y Real-Debrid — descarga directa.", adv_none_sup: "{host} no soportado en TorBox ni Real-Debrid — descarga directa.", adv_connect_tb: "Conectar TorBox", adv_connect_rd: "Conectar Real-Debrid", dp_up: "Operativo", dp_down: "Fuera de línea", dp_nosup: "No soportado", tb_try_rd: "Probar en Real-Debrid", rd_try_tb: "Probar en TorBox",
     help_diag_title: "Actualizaciones y registro en vivo", help_diag_info: "Versión v{version} (build {build}) · {platform} {fw}", help_log_show: "Mostrar registro en vivo", help_log_hide: "Ocultar registro en vivo", help_log_filter: "Filtrar líneas…", help_log_auto: "Auto-actualizar", help_log_copy: "Copiar registro",
     paste_btn: "Pegar", link_ph: "Pega el enlace del juego (.pkg, .rar, .zip, magnet…)", has_pass: "¿Tiene contraseña?", pass_set: "Contraseña lista", adv_options: "Opciones avanzadas", change: "Cambiar",
     preview_pkg_auto: "PKG · Se descargará, instalará y limpiará solo", preview_pkg_manual: "PKG · Listo para instalar tras descargar",
@@ -2124,6 +2130,7 @@ const I18N = {
     tb_lib_btn: "Bibliothèque TorBox", tb_lib_title: "Mes fichiers TorBox", tb_lib_loading: "Chargement de vos fichiers TorBox…", tb_lib_empty: "Aucun fichier trouvé dans votre compte TorBox.", tb_lib_filter: "Filtrer par nom…", tb_lib_web: "Web", tb_lib_torrent: "Torrent", tb_lib_ready: "Prêt", tb_lib_caching: "En cache", tb_lib_dl: "Télécharger sur la PS5", tb_lib_dl_sel: "Télécharger la sélection", tb_lib_added: "{n} fichier(s) envoyé(s) vers Téléchargements.", tb_lib_files: "{n} fichier(s)",
     rd_use: "Utiliser Real-Debrid pour ce lien", rd_saved: "Real-Debrid connecté.", rd_saved_prem: "Real-Debrid Premium connecté ({user} · {days} jours restants).", rd_saved_free: "Real-Debrid connecté ({user}), mais Premium est inactif ou expiré.", rd_default: "Utiliser Real-Debrid par défaut", rd_remove_key: "Déconnecter", rd_connect: "Connecter avec un code", rd_hint: "Connectez votre compte Real-Debrid pour des liens instantanés (280+ sites), magnet, .torrent et streaming direct 1× de PKG.", rd_auth_hint: "Ouvrez {url} sur votre téléphone ou PC et saisissez ce code (ou scannez le QR) :", rd_auth_open: "Autoriser sur Real-Debrid", rd_auth_wait: "En attente d'approbation… {left}", rd_auth_done: "Real-Debrid connecté.", rd_auth_or: "Ou collez votre jeton d'API privé manuellement :", rd_token_open: "Ouvrir le jeton API Real-Debrid", rd_key: "Jeton API privé", rd_save: "Enregistrer", rd_key_ok: "Jeton Real-Debrid enregistré.", rd_need_key: "Connectez d'abord TorBox ou Real-Debrid pour les liens magnet.", rd_connected_short: "Real-Debrid ✓", rd_lib_btn: "Bibliothèque Real-Debrid", rd_lib_title: "Mes fichiers Real-Debrid", rd_lib_loading: "Chargement de vos fichiers Real-Debrid…", rd_lib_empty: "Aucun fichier trouvé dans votre compte Real-Debrid.", rd_lib_dl: "Télécharger sur la PS5", rd_lib_install: "Installer sur PS5", rd_lib_added: "{n} fichier(s) envoyé(s) vers Téléchargements.", rd_st_adding: "Envoi vers Real-Debrid", rd_st_waiting: "Dans Real-Debrid", rd_st_choose: "Choisir les fichiers", rd_st_failed: "Échec", rd_st_finalizing: "Traitement sur Real-Debrid", rd_magnet: "Lien magnet", rd_no_prem_badge: "Sans Premium",
     debrid_pick_t: "Choisir le service Debrid", debrid_pick_desc: "TorBox et Real-Debrid sont tous deux actifs avec une licence valide. Lequel utiliser ?", debrid_tb_sub: "Idéal pour VikingFile, PixelDrain, Buzzheavier et bascule CDN.", debrid_rd_sub: "Débridage instantané sur 280+ hébergeurs (1Fichier, Rapidgator, Mega, MediaFire).", debrid_rec: "Recommandé", debrid_direct: "Télécharger en direct (sans debrid)", debrid_lib_t: "Choisir la bibliothèque",
+    adv_both_up: "{host} actif sur TorBox et Real-Debrid (instantané sur Real-Debrid).", adv_tb_only: "{host} actif sur TorBox (non pris en charge sur Real-Debrid).", adv_tb_rd_down: "{host} hors ligne sur Real-Debrid — actif sur TorBox.", adv_rd_only: "{host} actif sur Real-Debrid (non pris en charge sur TorBox).", adv_rd_tb_down: "{host} hors ligne sur TorBox — actif sur Real-Debrid.", adv_both_down: "{host} hors ligne sur TorBox et Real-Debrid — téléchargement direct.", adv_none_sup: "{host} non pris en charge par TorBox ni Real-Debrid — téléchargement direct.", adv_connect_tb: "Connecter TorBox", adv_connect_rd: "Connecter Real-Debrid", dp_up: "En ligne", dp_down: "Hors ligne", dp_nosup: "Non supporté", tb_try_rd: "Essayer sur Real-Debrid", rd_try_tb: "Essayer sur TorBox",
     help_diag_title: "Mises à jour et journal en direct", help_diag_info: "Version v{version} (build {build}) · {platform} {fw}", help_log_show: "Afficher le journal en direct", help_log_hide: "Masquer le journal en direct", help_log_filter: "Filtrer les lignes…", help_log_auto: "Mise à jour auto", help_log_copy: "Copier le journal",
     paste_btn: "Coller", link_ph: "Collez le lien du jeu (.pkg, .rar, .zip, magnet…)", has_pass: "Mot de passe ?", pass_set: "Mot de passe défini", adv_options: "Options avancées", change: "Modifier",
     preview_pkg_auto: "PKG · Téléchargement, installation et nettoyage auto", preview_pkg_manual: "PKG · Prêt à installer après téléchargement",
@@ -2258,6 +2265,7 @@ const I18N = {
     tb_lib_btn: "TorBox-Bibliothek", tb_lib_title: "Meine TorBox-Dateien", tb_lib_loading: "Lade deine TorBox-Dateien…", tb_lib_empty: "Keine Dateien in deinem TorBox-Konto gefunden.", tb_lib_filter: "Nach Name filtern…", tb_lib_web: "Web", tb_lib_torrent: "Torrent", tb_lib_ready: "Bereit", tb_lib_caching: "Wird geladen", tb_lib_dl: "Auf PS5 laden", tb_lib_dl_sel: "Auswahl laden", tb_lib_added: "{n} Datei(en) an Downloads gesendet.", tb_lib_files: "{n} Datei(en)",
     rd_use: "Real-Debrid für diesen Link nutzen", rd_saved: "Real-Debrid verbunden.", rd_saved_prem: "Real-Debrid Premium verbunden ({user} · {days} Tage übrig).", rd_saved_free: "Real-Debrid verbunden ({user}), aber Premium ist inaktiv oder abgelaufen.", rd_default: "Real-Debrid standardmäßig nutzen", rd_remove_key: "Trennen", rd_connect: "Mit Code verbinden", rd_hint: "Verbinde dein Real-Debrid-Konto für Sofortlinks (280+ Hoster), Magnet-Links, .torrent-Uploads und direktes 1× PKG-Streaming.", rd_auth_hint: "Öffne {url} am Handy oder PC und gib diesen Code ein (oder scanne den QR-Code):", rd_auth_open: "Bei Real-Debrid autorisieren", rd_auth_wait: "Warte auf Bestätigung… {left}", rd_auth_done: "Real-Debrid verbunden.", rd_auth_or: "Oder füge deinen privaten API-Token manuell ein:", rd_token_open: "Real-Debrid-API-Token öffnen", rd_key: "Privater API-Token", rd_save: "Speichern", rd_key_ok: "Real-Debrid-Token gespeichert.", rd_need_key: "Verbinde zuerst TorBox oder Real-Debrid für Magnet-Links.", rd_connected_short: "Real-Debrid ✓", rd_lib_btn: "Real-Debrid-Bibliothek", rd_lib_title: "Meine Real-Debrid-Dateien", rd_lib_loading: "Lade deine Real-Debrid-Dateien…", rd_lib_empty: "Keine Dateien in deinem Real-Debrid-Konto gefunden.", rd_lib_dl: "Auf PS5 laden", rd_lib_install: "Auf PS5 installieren", rd_lib_added: "{n} Datei(en) an Downloads gesendet.", rd_st_adding: "Sende an Real-Debrid", rd_st_waiting: "In Real-Debrid", rd_st_choose: "Dateien wählen", rd_st_failed: "Fehlgeschlagen", rd_st_finalizing: "Verarbeitung bei Real-Debrid", rd_magnet: "Magnet-Link", rd_no_prem_badge: "Kein Premium",
     debrid_pick_t: "Debrid-Dienst wählen", debrid_pick_desc: "TorBox und Real-Debrid sind beide mit gültiger Lizenz aktiv. Worüber möchtest du laden?", debrid_tb_sub: "Ideal für VikingFile, PixelDrain, Buzzheavier und CDN-Failover.", debrid_rd_sub: "Sofort-Unrestrict für 280+ Hoster (1Fichier, Rapidgator, Mega, MediaFire).", debrid_rec: "Empfohlen", debrid_direct: "Direkt laden (ohne Debrid)", debrid_lib_t: "Bibliothek wählen",
+    adv_both_up: "{host} läuft über TorBox und Real-Debrid (sofort auf Real-Debrid).", adv_tb_only: "{host} läuft über TorBox (nicht bei Real-Debrid unterstützt).", adv_tb_rd_down: "{host} ist bei Real-Debrid offline — läuft über TorBox.", adv_rd_only: "{host} läuft über Real-Debrid (nicht bei TorBox unterstützt).", adv_rd_tb_down: "{host} ist bei TorBox offline — läuft über Real-Debrid.", adv_both_down: "{host} ist bei TorBox und Real-Debrid offline — direkter Download.", adv_none_sup: "{host} wird weder von TorBox noch Real-Debrid unterstützt — direkter Download.", adv_connect_tb: "TorBox verbinden", adv_connect_rd: "Real-Debrid verbinden", dp_up: "Online", dp_down: "Offline", dp_nosup: "Nicht unterstützt", tb_try_rd: "Auf Real-Debrid testen", rd_try_tb: "Auf TorBox testen",
     help_diag_title: "Updates & Live-Log", help_diag_info: "Version v{version} (Build {build}) · {platform} {fw}", help_log_show: "Live-Log anzeigen", help_log_hide: "Live-Log ausblenden", help_log_filter: "Zeilen filtern…", help_log_auto: "Auto-Aktualisierung", help_log_copy: "Log kopieren",
     paste_btn: "Einfügen", link_ph: "Spiel-Link einfügen (.pkg, .rar, .zip, magnet…)", has_pass: "Passwort?", pass_set: "Passwort gesetzt", adv_options: "Erweiterte Optionen", change: "Ändern",
     preview_pkg_auto: "PKG · Lädt, installiert und bereinigt automatisch", preview_pkg_manual: "PKG · Nach Download bereit zur Installation",
@@ -2392,6 +2400,7 @@ const I18N = {
     tb_lib_btn: "Библиотека TorBox", tb_lib_title: "Мои файлы в TorBox", tb_lib_loading: "Загрузка файлов из TorBox…", tb_lib_empty: "В вашем аккаунте TorBox файлы не найдены.", tb_lib_filter: "Фильтр по имени…", tb_lib_web: "Веб", tb_lib_torrent: "Торрент", tb_lib_ready: "Готово", tb_lib_caching: "Кэширование", tb_lib_dl: "Скачать на PS5", tb_lib_dl_sel: "Скачать выбранные", tb_lib_added: "Отправлено файлов в загрузки: {n}.", tb_lib_files: "файлов: {n}",
     rd_use: "Использовать Real-Debrid для этой ссылки", rd_saved: "Real-Debrid подключён.", rd_saved_prem: "Real-Debrid Premium подключён ({user} · осталось {days} дн.).", rd_saved_free: "Real-Debrid подключён ({user}), но Premium не активен или истёк.", rd_default: "Использовать Real-Debrid по умолчанию", rd_remove_key: "Отключить", rd_connect: "Подключить по коду", rd_hint: "Подключите Real-Debrid для мгновенных ссылок (280+ сайтов), magnet, .torrent и прямого стриминга PKG (1× места).", rd_auth_hint: "Откройте {url} на телефоне или ПК и введите код (или отсканируйте QR):", rd_auth_open: "Авторизовать в Real-Debrid", rd_auth_wait: "Ожидание подтверждения… {left}", rd_auth_done: "Real-Debrid подключён.", rd_auth_or: "Или вставьте приватный API-токен вручную:", rd_token_open: "Открыть API-токен Real-Debrid", rd_key: "Приватный API-токен", rd_save: "Сохранить", rd_key_ok: "Токен Real-Debrid сохранён.", rd_need_key: "Сначала подключите TorBox или Real-Debrid для magnet-ссылок.", rd_connected_short: "Real-Debrid ✓", rd_lib_btn: "Библиотека Real-Debrid", rd_lib_title: "Мои файлы в Real-Debrid", rd_lib_loading: "Загрузка файлов из Real-Debrid…", rd_lib_empty: "В вашем аккаунте Real-Debrid файлы не найдены.", rd_lib_dl: "Скачать на PS5", rd_lib_install: "Установить на PS5", rd_lib_added: "Отправлено файлов в загрузки: {n}.", rd_st_adding: "Отправка в Real-Debrid", rd_st_waiting: "В Real-Debrid", rd_st_choose: "Выбрать файлы", rd_st_failed: "Ошибка", rd_st_finalizing: "Обработка в Real-Debrid", rd_magnet: "Magnet-ссылка", rd_no_prem_badge: "Нет Premium",
     debrid_pick_t: "Выберите сервис Debrid", debrid_pick_desc: "TorBox и Real-Debrid активны с действующей лицензией. Через какой сервис скачать?", debrid_tb_sub: "Лучше для VikingFile, PixelDrain, Buzzheavier и автопереключения CDN.", debrid_rd_sub: "Мгновенная разблокировка 280+ хостингов (1Fichier, Rapidgator, Mega, MediaFire).", debrid_rec: "Рекомендуем", debrid_direct: "Скачать напрямую (без debrid)", debrid_lib_t: "Выберите библиотеку",
+    adv_both_up: "{host} работает на TorBox и Real-Debrid (мгновенно на Real-Debrid).", adv_tb_only: "{host} работает на TorBox (не поддерживается в Real-Debrid).", adv_tb_rd_down: "{host} не работает в Real-Debrid — доступен на TorBox.", adv_rd_only: "{host} работает на Real-Debrid (не поддерживается в TorBox).", adv_rd_tb_down: "{host} не работает в TorBox — доступен на Real-Debrid.", adv_both_down: "{host} сейчас недоступен в TorBox и Real-Debrid — прямая загрузка.", adv_none_sup: "{host} не поддерживается в TorBox и Real-Debrid — прямая загрузка.", adv_connect_tb: "Подключить TorBox", adv_connect_rd: "Подключить Real-Debrid", dp_up: "Онлайн", dp_down: "Недоступен", dp_nosup: "Не поддерживается", tb_try_rd: "Попробовать в Real-Debrid", rd_try_tb: "Попробовать в TorBox",
     help_diag_title: "Обновления и живой журнал", help_diag_info: "Версия v{version} (сборка {build}) · {platform} {fw}", help_log_show: "Показать журнал", help_log_hide: "Скрыть журнал", help_log_filter: "Фильтр строк…", help_log_auto: "Автообновление", help_log_copy: "Копировать журнал",
     paste_btn: "Вставить", link_ph: "Вставьте ссылку на игру (.pkg, .rar, .zip, magnet…)", has_pass: "Есть пароль?", pass_set: "Пароль задан", adv_options: "Доп. параметры", change: "Изменить",
     preview_pkg_auto: "PKG · Скачается, установится и очистится сам", preview_pkg_manual: "PKG · Можно установить после загрузки",
@@ -2526,6 +2535,7 @@ const I18N = {
     tb_lib_btn: "TorBox ライブラリ", tb_lib_title: "TorBox のファイル", tb_lib_loading: "TorBox のファイルを読み込み中…", tb_lib_empty: "TorBox アカウントにファイルが見つかりません。", tb_lib_filter: "名前で絞り込み…", tb_lib_web: "Web", tb_lib_torrent: "Torrent", tb_lib_ready: "準備完了", tb_lib_caching: "キャッシュ中", tb_lib_dl: "PS5 にダウンロード", tb_lib_dl_sel: "選択項目をダウンロード", tb_lib_added: "{n} 件のファイルをダウンロードに追加しました。", tb_lib_files: "{n} 個のファイル",
     rd_use: "このリンクで Real-Debrid を使用", rd_saved: "Real-Debrid 接続済み。", rd_saved_prem: "Real-Debrid Premium 接続済み（{user}・残り {days} 日）。", rd_saved_free: "Real-Debrid 接続済み（{user}）ですが、Premium が無効または期限切れです。", rd_default: "デフォルトで Real-Debrid を使用", rd_remove_key: "切断", rd_connect: "コードで接続", rd_hint: "Real-Debrid を接続すると、280+ サイトの即時リンク変換、magnet、.torrent、PKG ダイレクトストリーミング(1×容量)が使えます。", rd_auth_hint: "スマホか PC で {url} を開き、このコードを入力してください（QR も可）:", rd_auth_open: "Real-Debrid で承認", rd_auth_wait: "承認を待っています… {left}", rd_auth_done: "Real-Debrid に接続しました。", rd_auth_or: "またはプライベート API トークンを手動入力:", rd_token_open: "Real-Debrid API トークンを開く", rd_key: "プライベート API トークン", rd_save: "保存", rd_key_ok: "Real-Debrid トークンを保存しました。", rd_need_key: "magnet リンクには先に TorBox または Real-Debrid を接続してください。", rd_connected_short: "Real-Debrid ✓", rd_lib_btn: "Real-Debrid ライブラリ", rd_lib_title: "Real-Debrid のファイル", rd_lib_loading: "Real-Debrid のファイルを読み込み中…", rd_lib_empty: "Real-Debrid アカウントにファイルが見つかりません。", rd_lib_dl: "PS5 にダウンロード", rd_lib_install: "PS5 にインストール", rd_lib_added: "{n} 件のファイルをダウンロードに追加しました。", rd_st_adding: "Real-Debrid に送信中", rd_st_waiting: "Real-Debrid 内", rd_st_choose: "ファイルを選択", rd_st_failed: "失敗", rd_st_finalizing: "Real-Debrid で処理中", rd_magnet: "Magnet リンク", rd_no_prem_badge: "Premium なし",
     debrid_pick_t: "Debrid サービスを選択", debrid_pick_desc: "TorBox と Real-Debrid の両方が有効なライセンスで接続されています。どちらを使いますか？", debrid_tb_sub: "VikingFile・PixelDrain・Buzzheavier や CDN フェイルオーバーに最適。", debrid_rd_sub: "280+ ホスト（1Fichier・Rapidgator・Mega・MediaFire）を即時変換。", debrid_rec: "おすすめ", debrid_direct: "直接ダウンロード（debrid なし）", debrid_lib_t: "ライブラリを選択",
+    adv_both_up: "{host} は TorBox と Real-Debrid の両方で利用できます（Real-Debrid は即時）。", adv_tb_only: "{host} は TorBox で利用できます（Real-Debrid 非対応）。", adv_tb_rd_down: "{host} は Real-Debrid で障害中 — TorBox で利用できます。", adv_rd_only: "{host} は Real-Debrid で利用できます（TorBox 非対応）。", adv_rd_tb_down: "{host} は TorBox で障害中 — Real-Debrid で利用できます。", adv_both_down: "{host} は現在 TorBox・Real-Debrid 両方で障害中 — 直接ダウンロードします。", adv_none_sup: "{host} は TorBox・Real-Debrid 非対応 — 直接ダウンロードします。", adv_connect_tb: "TorBox を接続", adv_connect_rd: "Real-Debrid を接続", dp_up: "稼働中", dp_down: "障害中", dp_nosup: "非対応", tb_try_rd: "Real-Debrid で試す", rd_try_tb: "TorBox で試す",
     help_diag_title: "更新とライブログ", help_diag_info: "バージョン v{version} (build {build}) · {platform} {fw}", help_log_show: "ライブログを表示", help_log_hide: "ライブログを隠す", help_log_filter: "行を絞り込み…", help_log_auto: "自動更新", help_log_copy: "ログをコピー",
     paste_btn: "貼り付け", link_ph: "ゲームリンクを貼り付け (.pkg, .rar, .zip, magnet…)", has_pass: "パスワードあり?", pass_set: "パスワード設定済み", adv_options: "詳細オプション", change: "変更",
     preview_pkg_auto: "PKG · ダウンロード・インストール・削除を自動実行", preview_pkg_manual: "PKG · ダウンロード後にインストール可能",
@@ -3336,6 +3346,7 @@ async function poll() {
     if (!roots.length || dlEnded || exEnded || streamEnded || Date.now() - rootsLoadedAt > 15000) loadRoots().then(renderDlSpace);
     renderPhone();
     renderStream(); renderDownloads(); renderJob(); renderExNow(); renderRestHint(); renderSettings(); renderCatch(); renderTorbox(); renderRealDebrid(); renderUseTb(); renderUpdate(); renderSupportAsk(); renderHelpDiag();
+    syncDebridHostersIfNeeded();
     if (tab === "dl" || dlEnded || streamEnded || autoInst || arcAuto) loadHistory();
     if (tab === "dl" || exEnded || autoInst || arcAuto) loadExtractions();
     if (tab === "pkg") loadPkg();
@@ -3557,8 +3568,60 @@ function renderStepper(activeIdx) {
   return bar;
 }
 const NO_TB_HOST = /:\/\/(?:www\.)?(?:filekeeper\.net|mocha\.my)(?:\/|$|\?)/i;
-const TB_ONLY_HOST = /(vikingfile\.com|vik1ngf1le\.|vik1ngfile\.|vikingf1le\.|pixeldrain\.|buzzheavier\.|bzzhr\.)/i;
-const RD_STRONG_HOST = /(1fichier\.com|rapidgator\.|mega\.nz|mega\.co\.nz|mediafire\.com|ddownload\.com|katfile\.|nitroflare\.com|turbobit\.|send\.cm)/i;
+const BASE_TB_UP = ["1fichier.com","alterupload.com","desfichiers.com","desfichiers.net","dfichiers.com","cjoint.net","mesfichiers.org","piecejointe.net","pjointe.com","tenvoi.com","dl4free.com","megadl.fr","vikingfile.com","vik1ngf1le.online","vik1ngfile.online","vik1ngf1le.site","vik1ngfile.site","vikingf1le.us.to","vik1ngf1le.us.to","pixeldrain.com","pixeldrain.dev","pixeldrain.net","buzzheavier.com","bzzhr.to","bzzhr.co","mediafire.com","mega.nz","mega.io","mega.co.nz","gofile.io","datanodes.to","qiwi.gg","akirabox.to","akirabox.com","megaup.net","send.cm","send.now","turbobit.net","trbt.cc","mixdrop.ag","mixdrop.co","mixdrop.to","drive.google.com"];
+const BASE_TB_DOWN = ["rapidgator.net","rg.to","ddownload.com","ddl.to","nitroflare.com","nitro.download","katfile.com","katfile.cloud","katfile.online","katfile.biz","katfile.vip","katfile.space","clicknupload.click","clicknupload.com","clicknupload.org","clicknupload.cc","megadb.net","megadb.xyz","filecrypt.cc","filecrypt.co","terabox.com","teraboxapp.com","dailyuploads.net"];
+const BASE_RD_UP = ["1fichier.com","alterupload.com","desfichiers.com","dfichiers.com","dl4free.com","megadl.fr","rapidgator.net","rapidgator.asia","ddownload.com","katfile.com","katfile.cloud","katfile.co","katfile.online","katfile.space","katfile.vip","katfile.ws","nitroflare.com","mediafire.com","mega.nz","mega.co.nz","turbobit.net","turbobit.cc","turbobit.pw","turbobit5.net","turbobita.net","send.cm","clickndownload.link","clickndownload.name","clickndownload.org","clickndownload.space","clickndownload.xyz","mixdrop.ag","mixdrop.cfd","mixdrop.club","mixdrop.co","mixdrop.sx","mixdrop.to","usersdrive.com","drive.google.com","dropbox.com"];
+const KNOWN_NO_DEBRID = ["filekeeper.net","mocha.my"];
+const hostersLive = {
+  tbLive: false, tbUp: new Set(BASE_TB_UP), tbDown: new Set(BASE_TB_DOWN),
+  rdLive: false, rdUp: new Set(BASE_RD_UP), rdDown: new Set(),
+  lastConnKey: "", loading: false
+};
+function syncDebridHostersIfNeeded() {
+  const s = state && state.settings;
+  if (!s) return;
+  const key = (s.torbox ? "1" : "0") + (s.realdebrid ? "1" : "0");
+  if (key === "00" || key === hostersLive.lastConnKey || hostersLive.loading) return;
+  hostersLive.lastConnKey = key;
+  hostersLive.loading = true;
+  api("GET", "/api/debrid/hosters").then(function (res) {
+    if (res && res.torbox && res.torbox.live) {
+      hostersLive.tbLive = true;
+      hostersLive.tbUp = new Set(res.torbox.up || []);
+      hostersLive.tbDown = new Set(res.torbox.down || []);
+    }
+    if (res && res.realdebrid && res.realdebrid.live) {
+      hostersLive.rdLive = true;
+      hostersLive.rdUp = new Set(res.realdebrid.up || []);
+      hostersLive.rdDown = new Set(res.realdebrid.down || []);
+    }
+    renderLinkPreview();
+    renderUseTb();
+  }).catch(function () {}).finally(function () { hostersLive.loading = false; });
+}
+function domainStatus(dom, upSet, downSet) {
+  if (!dom) return "no";
+  const parts = dom.split(".");
+  for (let i = 0; i <= Math.max(0, parts.length - 2); i++) {
+    const sub = parts.slice(i).join(".");
+    if (downSet.has(sub)) return "down";
+    if (upSet.has(sub)) return "up";
+  }
+  return "no";
+}
+function hosterCheck(url) {
+  const out = { host: "", tb: "no", rd: "no", known: false };
+  if (!url || !/^https?:\/\//i.test(url)) return out;
+  const m = url.match(/^https?:\/\/(?:www\.)?([^\/?#:]+)/i);
+  if (!m) return out;
+  const host = m[1].toLowerCase();
+  out.host = host;
+  out.tb = domainStatus(host, hostersLive.tbUp, hostersLive.tbDown);
+  out.rd = domainStatus(host, hostersLive.rdUp, hostersLive.rdDown);
+  const noDeb = KNOWN_NO_DEBRID.some(function (d) { return host === d || host.endsWith("." + d); });
+  out.known = noDeb || out.tb !== "no" || out.rd !== "no";
+  return out;
+}
 function debridInfo() {
   const s = state && state.settings;
   const hasTb = !!(s && s.torbox), tbLic = !!(hasTb && s.torbox_licensed), tbDef = !!(hasTb && s.torbox_default);
@@ -3574,19 +3637,30 @@ async function pickDebridModal(sampleUrl, isTorrentFile, allowDirect) {
   let choice = null;
   const wrap = el("div");
   wrap.appendChild(el("p", "hint", t("debrid_pick_desc")));
-  const rec = !isTorrentFile && sampleUrl ? (TB_ONLY_HOST.test(sampleUrl) ? "tb" : RD_STRONG_HOST.test(sampleUrl) ? "rd" : "") : "";
+  const hc = !isTorrentFile ? hosterCheck(sampleUrl) : { host: "", tb: "up", rd: "up", known: false };
+  let rec = "";
+  if (!isTorrentFile && hc.known) {
+    if (hc.tb === "up" && hc.rd !== "up") rec = "tb";
+    else if (hc.rd === "up" && hc.tb !== "up") rec = "rd";
+  }
   const grid = el("div", "debrid-pick");
-  function mkCard(key, icon, title, sub) {
-    const b = el("button", "dp-card" + (rec === key ? " rec" : "")); b.type = "button";
+  function mkCard(key, icon, title, sub, st) {
+    const dim = !isTorrentFile && hc.known && st !== "up";
+    const b = el("button", "dp-card" + (rec === key ? " rec" : (dim ? " dim" : ""))); b.type = "button";
     const head = el("b", "", icon + " " + title);
     if (rec === key) head.appendChild(el("span", "dp-rec", t("debrid_rec")));
+    else if (!isTorrentFile && hc.known) {
+      if (st === "up") head.appendChild(el("span", "dp-ok", t("dp_up")));
+      else if (st === "down") head.appendChild(el("span", "dp-warn", t("dp_down")));
+      else head.appendChild(el("span", "dp-warn", t("dp_nosup")));
+    }
     b.appendChild(head);
     b.appendChild(el("small", "", sub));
     b.onclick = function () { choice = key; if (modalDone) modalDone(true); };
     return b;
   }
-  grid.appendChild(mkCard("tb", "⚡", "TorBox", t("debrid_tb_sub")));
-  grid.appendChild(mkCard("rd", "💎", "Real-Debrid", t("debrid_rd_sub")));
+  grid.appendChild(mkCard("tb", "⚡", "TorBox", t("debrid_tb_sub"), hc.tb));
+  grid.appendChild(mkCard("rd", "💎", "Real-Debrid", t("debrid_rd_sub"), hc.rd));
   wrap.appendChild(grid);
   if (allowDirect) {
     const acts = el("div", "actions");
@@ -3599,10 +3673,14 @@ async function pickDebridModal(sampleUrl, isTorrentFile, allowDirect) {
 }
 async function chooseDebridProvider(url, isTorrentFile, mustDebrid) {
   const di = debridInfo();
+  const hc = !isTorrentFile && !mustDebrid ? hosterCheck(url) : { known: false, tb: "up", rd: "up" };
   if (di.bothLicensed) {
+    if (!isTorrentFile && !mustDebrid && hc.known && hc.tb !== "up" && hc.rd !== "up" && tbUseOverride !== true && rdUseOverride !== true)
+      return "direct";
     const wantTb = isTorrentFile || mustDebrid || (!$("use-tb-row").hidden && $("use-tb").checked);
     const wantRd = isTorrentFile || mustDebrid || ($("use-rd-row") && !$("use-rd-row").hidden && $("use-rd").checked);
-    if (wantTb || wantRd) return await pickDebridModal(url, isTorrentFile, !isTorrentFile && !mustDebrid);
+    if (wantTb || wantRd || (hc.known && (hc.tb === "up" || hc.rd === "up")))
+      return await pickDebridModal(url, isTorrentFile, !isTorrentFile && !mustDebrid);
     return "direct";
   }
   if (isTorrentFile || mustDebrid) {
@@ -3642,19 +3720,42 @@ function renderLinkPreview() {
     return;
   }
   const clean = raw.split("?")[0].split("#")[0];
-  const s = state && state.settings, hasTb = !!(s && s.torbox);
+  const s = state && state.settings, hasTb = !!(s && s.torbox), hasRd = !!(s && s.realdebrid);
   const autoInst = !!(s && s.pkg_auto_install), autoArc = !!(s && s.arc_auto_extract);
-  if (hasTb && NO_TB_HOST.test(raw)) {
-    box.className = "link-preview warn";
-    box.appendChild(el("span", "", t("preview_hoster_notb")));
-    box.hidden = false;
-    return;
+  const hc = hosterCheck(raw);
+  function addConnBtn(cardId, labelKey) {
+    const cb = el("button", "btn small", t(labelKey)); cb.type = "button";
+    cb.onclick = function () { if ($(cardId)) { $(cardId).open = true; scrollToEl($(cardId)); } };
+    box.appendChild(cb);
   }
-  if (!hasTb && /(1fichier\.com|vikingfile\.com|vik1ngf1le\.|vik1ngfile\.|vikingf1le\.|gofile\.io|buzzheavier\.|akirabox\.|datanodes\.|rapidgator\.|turbobit\.|katfile\.|nitroflare\.)/i.test(raw)) {
+  if (hc.known) {
+    if (hc.tb === "up" && hc.rd === "up") {
+      box.className = "link-preview " + ((hasTb || hasRd) ? "ok" : "warn");
+      box.appendChild(el("span", "", t("adv_both_up", { host: hc.host })));
+      if (!hasRd) addConnBtn("rd-card", "adv_connect_rd");
+      else if (!hasTb) addConnBtn("tb-card", "adv_connect_tb");
+      box.hidden = false; return;
+    }
+    if (hc.tb === "up" && hc.rd !== "up") {
+      box.className = "link-preview " + (hasTb ? "ok" : "warn");
+      box.appendChild(el("span", "", t(hc.rd === "down" ? "adv_tb_rd_down" : "adv_tb_only", { host: hc.host })));
+      if (!hasTb) addConnBtn("tb-card", "adv_connect_tb");
+      box.hidden = false; return;
+    }
+    if (hc.rd === "up" && hc.tb !== "up") {
+      box.className = "link-preview " + (hasRd ? "ok" : "warn");
+      box.appendChild(el("span", "", t(hc.tb === "down" ? "adv_rd_tb_down" : "adv_rd_only", { host: hc.host })));
+      if (!hasRd) addConnBtn("rd-card", "adv_connect_rd");
+      box.hidden = false; return;
+    }
+    if (hc.tb === "down" && hc.rd === "down") {
+      box.className = "link-preview warn";
+      box.appendChild(el("span", "", t("adv_both_down", { host: hc.host })));
+      box.hidden = false; return;
+    }
     box.className = "link-preview warn";
-    box.appendChild(el("span", "", t("preview_hoster_tb")));
-    box.hidden = false;
-    return;
+    box.appendChild(el("span", "", t("adv_none_sup", { host: hc.host })));
+    box.hidden = false; return;
   }
   if (PKG.test(clean)) {
     box.className = "link-preview ok";
@@ -3982,17 +4083,19 @@ if ($("use-rd")) $("use-rd").onchange = function () { rdUseOverride = $("use-rd"
 function renderUseTb() {
   const s = state && state.settings, has = !!(s && s.torbox), hasRd = !!(s && s.realdebrid), url = $("url").value.trim();
   const magnet = linkMode === "single" && /^magnet:/i.test(url), isCurl = linkMode === "single" && /^curl(\.exe)?\s/i.test(url);
+  const hc = linkMode === "single" && !magnet && !isCurl ? hosterCheck(url) : { known: false, tb: "up", rd: "up" };
   $("use-tb-row").hidden = !has;
   $("use-tb").disabled = magnet || isCurl;
   if (magnet) $("use-tb").checked = has;
   else if (isCurl) $("use-tb").checked = false;
-  else if (NO_TB_HOST.test(url)) $("use-tb").checked = tbUseOverride === true;
+  else if (hc.known && hc.tb !== "up") $("use-tb").checked = tbUseOverride === true;
   else $("use-tb").checked = tbUseOverride !== null ? tbUseOverride : !!(s && s.torbox_default);
   if ($("use-rd-row")) {
     $("use-rd-row").hidden = !hasRd;
     $("use-rd").disabled = magnet || isCurl;
     if (magnet) $("use-rd").checked = hasRd;
     else if (isCurl) $("use-rd").checked = false;
+    else if (hc.known && hc.rd !== "up") $("use-rd").checked = rdUseOverride === true;
     else $("use-rd").checked = rdUseOverride !== null ? rdUseOverride : !!(s && s.realdebrid_default);
   }
   if ($("tb-lib-top")) $("tb-lib-top").hidden = !has;
@@ -4464,10 +4567,15 @@ function renderTorbox() {
         if (pw !== null && pw.length) act(function () { return api("POST", "/api/torbox/" + id + "/password", { password: pw }); });
       }, "primary"));
     }
+    if (j.state === "failed" && j.can_switch_rd) {
+      a.appendChild(actionBtn(t("tb_try_rd"), function () {
+        act(function () { return api("POST", "/api/torbox/" + id + "/switch"); });
+      }, "primary"));
+    }
     if (j.state === "failed" && j.can_direct) {
       a.appendChild(actionBtn(t("tb_direct_btn"), function () {
         act(function () { return api("POST", "/api/torbox/" + id + "/direct"); });
-      }, j.need_password ? "" : "primary"));
+      }, (j.need_password || j.can_switch_rd) ? "" : "primary"));
     }
     a.appendChild(actionBtn(t("tb_remove"), function () { act(function () { return api("DELETE", "/api/torbox/" + id); }); }));
     box.appendChild(a);
@@ -4698,10 +4806,15 @@ function renderRealDebrid() {
         if (pw !== null && pw.length) act(function () { return api("POST", "/api/realdebrid/" + id + "/password", { password: pw }); });
       }, "primary"));
     }
+    if (j.state === "failed" && j.can_switch_tb) {
+      a.appendChild(actionBtn(t("rd_try_tb"), function () {
+        act(function () { return api("POST", "/api/realdebrid/" + id + "/switch"); });
+      }, "primary"));
+    }
     if (j.state === "failed" && j.can_direct) {
       a.appendChild(actionBtn(t("tb_direct_btn"), function () {
         act(function () { return api("POST", "/api/realdebrid/" + id + "/direct"); });
-      }, j.need_password ? "" : "primary"));
+      }, (j.need_password || j.can_switch_tb) ? "" : "primary"));
     }
     a.appendChild(actionBtn(t("tb_remove"), function () { act(function () { return api("DELETE", "/api/realdebrid/" + id); }); }));
     box.appendChild(a);

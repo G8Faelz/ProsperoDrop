@@ -631,6 +631,8 @@ static void api_torbox(int fd, const char *method, const char *rest, const char 
             respond_result(fd, ok, err[0] ? err : "password is required");
         } else if (id > 0 && end && !strcmp(end, "/direct")) {
             respond_result(fd, tb_fallback_direct(id, err, sizeof(err)), err);
+        } else if (id > 0 && end && !strcmp(end, "/switch")) {
+            respond_result(fd, tb_switch_realdebrid(id, err, sizeof(err)), err);
         } else {
             respond(fd, 404, "text/plain", NULL, "not found", 9);
         }
@@ -721,6 +723,8 @@ static void api_realdebrid(int fd, const char *method, const char *rest, const c
             respond_result(fd, ok, err[0] ? err : "password is required");
         } else if (id > 0 && end && !strcmp(end, "/direct")) {
             respond_result(fd, rd_fallback_direct(id, err, sizeof(err)), err);
+        } else if (id > 0 && end && !strcmp(end, "/switch")) {
+            respond_result(fd, rd_switch_torbox(id, err, sizeof(err)), err);
         } else {
             respond(fd, 404, "text/plain", NULL, "not found", 9);
         }
@@ -866,6 +870,19 @@ static void handle(int fd)
         api_pkg(fd, method, target[8] ? target + 9 : "", body);
     } else if (!strncmp(target, "/api/catch", 10) && !strcmp(method, "POST")) {
         api_catch(fd, target + 10, body);
+    } else if (!strcmp(target, "/api/debrid/hosters") && !strcmp(method, "GET")) {
+        char ref_s[8] = "";
+        query_get(query, "refresh", ref_s, sizeof(ref_s));
+        int force = ref_s[0] == '1';
+        jb_t b;
+        jb_init(&b);
+        jb_printf(&b, "{\"ok\":true,\"torbox\":");
+        tb_hosters_json(&b, force);
+        jb_printf(&b, ",\"realdebrid\":");
+        rd_hosters_json(&b, force);
+        jb_printf(&b, "}");
+        respond_json(fd, 200, &b);
+        jb_free(&b);
     } else if (!strncmp(target, "/api/torbox", 11) && (target[11] == 0 || target[11] == '/')) {
         api_torbox(fd, method, target + 11, body);
     } else if (!strncmp(target, "/api/realdebrid", 15) && (target[15] == 0 || target[15] == '/')) {

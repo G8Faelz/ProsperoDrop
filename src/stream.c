@@ -29,11 +29,13 @@
 #define MIN_RING_SLOTS  16
 #define RING_CHUNK      (4 * 1024 * 1024)
 #define BATCH_CHUNKS_MAX 16
-#define MAX_WORKERS     8
+#define MAX_WORKERS     16
 #define AUTO_MAX_W      6
 #define AUTO_START_W    4
+#define RD_AUTO_START_W 8
+#define RD_AUTO_MAX_W   16
 #define AUTO_MIN_W      2
-#define AUTO_STEP_MS    12000
+#define AUTO_STEP_MS    8000
 #define MAX_CLIENTS     12
 #define MAX_TRIES       20
 #define TB_REFRESH_MS   (7LL * 60 * 1000)
@@ -1334,7 +1336,7 @@ static void *coord_thread(void *arg)
                 for (int i = 0; i < g_st.ring_n; i++) {
                     if (g_st.slots[i].state == SL_READY) ready_n++;
                 }
-                if (g_st.sent_bytes >= 128LL * 1024 * 1024 &&
+                if (g_st.sent_bytes >= 64LL * 1024 * 1024 &&
                     g_st.refused_429 == g_st.auto_refused_mark && g_st.target_workers < g_st.auto_cap &&
                     ready_n < g_st.ring_n - 12) {
                     step_from = g_st.target_workers;
@@ -1540,7 +1542,10 @@ int stream_start(const char *url, const char *fallback_dir, const char *name, lo
     else if (http_url_name(url, clean_name, sizeof(clean_name))) fs_clean_name(clean_name, clean_name, sizeof(clean_name));
 
     int is_auto = (conns == DL_CONNS_AUTO || conns <= 0);
-    int pool_n = is_auto ? MAX_WORKERS : (conns > MAX_WORKERS ? MAX_WORKERS : conns);
+    int is_tb = is_torbox_source(url);
+    int auto_start = is_tb ? AUTO_START_W : RD_AUTO_START_W;
+    int auto_cap = is_tb ? AUTO_MAX_W : RD_AUTO_MAX_W;
+    int pool_n = is_auto ? (is_tb ? 8 : MAX_WORKERS) : (conns > MAX_WORKERS ? MAX_WORKERS : conns);
     pthread_mutex_lock(&g_lock);
     int id = g_st.next_id++;
     g_st.id = id;
@@ -1548,8 +1553,8 @@ int stream_start(const char *url, const char *fallback_dir, const char *name, lo
     g_st.cancel = 0;
     g_st.auto_conns = is_auto;
     g_st.workers_n = pool_n;
-    g_st.target_workers = is_auto ? AUTO_START_W : pool_n;
-    g_st.auto_cap = AUTO_MAX_W;
+    g_st.target_workers = is_auto ? auto_start : pool_n;
+    g_st.auto_cap = auto_cap;
     g_st.refused_429 = 0;
     g_st.auto_refused_mark = 0;
     g_st.auto_next_ms = 0;

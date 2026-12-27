@@ -1,4 +1,5 @@
 #include "torbox.h"
+#include "realdebrid.h"
 #include "dl.h"
 #include "fs.h"
 #include "http.h"
@@ -38,6 +39,7 @@ static const char *const k_state[] = { "adding", "waiting", "choose", "failed" }
 typedef struct {
     int used, id, state, torrent_id, tries, conns;
     int web;                     /* a site's link (TorBox's web downloads), not a magnet link */
+    int no_switch;               /* 1 when switched from Real-Debrid (prevents loops) */
     int need_password;           /* 1 when TorBox asked for a password for this web link */
     int finalizing, wait_cache;  /* 1 while waiting for TorBox's CDN link after 100% */
     int notified_proc;           /* 1 once UI_TB_PROCESSING notification was shown */
@@ -749,12 +751,16 @@ static int add_files(int id, int web, const char *dir, int conns, int torrent_id
 static void step_add(int id, const char *key)
 {
     static char body[MAGNET_MAX + 1024], ans[SMALL_MAX], hash[64];
-    char pw[256] = "", err[192] = "";
-    int status = 0, torrent_id = 0, len = 0, web = 0;
+    char pw[256] = "", err[192] = "", orig[MAGNET_MAX] = "", dir[FS_PATH_MAX] = "";
+    int status = 0, torrent_id = 0, len = 0, web = 0, no_switch = 0, conns = 0;
     pthread_mutex_lock(&g_lock);
     job_t *j = find(id);
     if (j) {
         web = j->web;
+        no_switch = j->no_switch;
+        conns = j->conns;
+        snprintf(dir, sizeof(dir), "%s", j->dir);
+        snprintf(orig, sizeof(orig), "%s", j->orig_link);
         snprintf(pw, sizeof(pw), "%s", j->password);
         memset(j->password, 0, sizeof(j->password));
         if (web && pw[0]) {
@@ -778,6 +784,29 @@ static void step_add(int id, const char *key)
                         sizeof(ans), &status, err, sizeof(err));
     int ok = answered && tb_parse_created(ans, status, &torrent_id, hash, sizeof(hash), err, sizeof(err));
     memset(body, 0, sizeof(body));
+
+    int should_switch = (!ok && answered && web && !no_switch && orig[0] && settings_rd_licensed() &&
+                         (has_ci(err, "unsupported") || has_ci(err, "disabled") || has_ci(err, "offline") ||
+                          has_ci(err, "not supported") || has_ci(err, "hoster")));
+    if (should_switch) {
+        char sw_err[192] = "";
+        int rid = rd_add_switched(orig, dir, conns, pw, sw_err, sizeof(sw_err));
+        memset(pw, 0, sizeof(pw));
+        if (rid > 0) {
+            pthread_mutex_lock(&g_lock);
+            j = find(id);
+            if (j) {
+                memset(j->password, 0, sizeof(j->password));
+                j->link[0] = 0;
+                j->orig_link[0] = 0;
+                j->used = 0;
+                save_locked();
+            }
+            pthread_mutex_unlock(&g_lock);
+            log_line("torbox %d: hoster unavailable on TorBox (%s), auto-switched to Real-Debrid %d", id, err, rid);
+            return;
+        }
+    }
     memset(pw, 0, sizeof(pw));
     pthread_mutex_lock(&g_lock);
     j = find(id);
@@ -1143,7 +1172,7 @@ void tb_stop(void)
     pthread_mutex_unlock(&g_lock);
 }
 
-int tb_add(const char *link, const char *dir, int conns, const char *password, char *err, size_t errn)
+static int tb_add_internal(const char *link, const char *dir, int conns, const char *password, int no_switch, char *err, size_t errn)
 {
     char resolved[FS_PATH_MAX], key[SETTINGS_KEY_MAX];
     struct stat st;
@@ -1180,6 +1209,7 @@ int tb_add(const char *link, const char *dir, int conns, const char *password, c
     j->state = J_ADDING;
     j->conns = conns == DL_CONNS_AUTO ? DL_CONNS_AUTO : (conns > 0 && conns <= DL_MAX_CONNS ? conns : TB_CONNS);
     j->web = web;
+    j->no_switch = no_switch ? 1 : 0;
     snprintf(j->dir, sizeof(j->dir), "%s", resolved);
     if (web) {
         snprintf(j->orig_link, sizeof(j->orig_link), "%s", link);
@@ -1197,6 +1227,16 @@ int tb_add(const char *link, const char *dir, int conns, const char *password, c
     pthread_mutex_unlock(&g_lock);
     log_line("torbox %d: %s added, to %s", id, web ? "a site's link" : "a magnet link", resolved);
     return id;
+}
+
+int tb_add(const char *link, const char *dir, int conns, const char *password, char *err, size_t errn)
+{
+    return tb_add_internal(link, dir, conns, password, 0, err, errn);
+}
+
+int tb_add_switched(const char *link, const char *dir, int conns, const char *password, char *err, size_t errn)
+{
+    return tb_add_internal(link, dir, conns, password, 1, err, errn);
 }
 
 int tb_add_torrent_file(const char *name, const unsigned char *data, size_t len, const char *dir, int conns,
@@ -1391,6 +1431,48 @@ int tb_fallback_direct(int id, char *err, size_t errn)
     return 1;
 }
 
+int tb_switch_realdebrid(int id, char *err, size_t errn)
+{
+    char *url = malloc(MAGNET_MAX);
+    char dir[FS_PATH_MAX];
+    int conns = 0;
+    if (!url) {
+        snprintf(err, errn, "out of memory");
+        return 0;
+    }
+    pthread_mutex_lock(&g_lock);
+    job_t *j = find(id);
+    int ok = j && j->web && j->state == J_FAILED && j->orig_link[0];
+    if (ok) {
+        snprintf(url, MAGNET_MAX, "%s", j->orig_link);
+        snprintf(dir, sizeof(dir), "%s", j->dir);
+        conns = j->conns;
+    } else {
+        snprintf(err, errn, "this link cannot be moved to Real-Debrid");
+    }
+    pthread_mutex_unlock(&g_lock);
+    if (!ok) {
+        free(url);
+        return 0;
+    }
+    int rid = rd_add_switched(url, dir, conns, NULL, err, errn);
+    memset(url, 0, MAGNET_MAX);
+    free(url);
+    if (!rid) return 0;
+    pthread_mutex_lock(&g_lock);
+    j = find(id);
+    if (j) {
+        memset(j->password, 0, sizeof(j->password));
+        j->link[0] = 0;
+        j->orig_link[0] = 0;
+        j->used = 0;
+        save_locked();
+    }
+    pthread_mutex_unlock(&g_lock);
+    log_line("torbox %d: switched to Real-Debrid job %d", id, rid);
+    return 1;
+}
+
 int tb_remove(int id)
 {
     pthread_mutex_lock(&g_lock);
@@ -1418,6 +1500,8 @@ int tb_is_active(void)
 
 void tb_json(jb_t *b)
 {
+    char rd_chk[8];
+    int has_rd = settings_rd_token(rd_chk, sizeof(rd_chk));
     pthread_mutex_lock(&g_lock);
     jb_printf(b, "\"torbox\":[");
     int first = 1;
@@ -1426,9 +1510,11 @@ void tb_json(jb_t *b)
         if (!j->used) continue;
         jb_printf(b, "%s{\"id\":%d,\"name\":", first ? "" : ",", j->id);
         jb_str(b, j->name);
-        jb_printf(b, ",\"state\":\"%s\",\"progress\":%.3f,\"size\":%lld,\"speed\":%lld,\"finalizing\":%s,\"need_password\":%s,\"can_direct\":%s,\"tb_state\":",
+        jb_printf(b, ",\"state\":\"%s\",\"progress\":%.3f,\"size\":%lld,\"speed\":%lld,\"finalizing\":%s,\"need_password\":%s,\"can_direct\":%s,\"can_switch_rd\":%s,\"tb_state\":",
                   k_state[j->state], j->progress, j->size, j->speed, j->finalizing ? "true" : "false",
-                  j->need_password ? "true" : "false", (j->web && j->state == J_FAILED && j->orig_link[0]) ? "true" : "false");
+                  j->need_password ? "true" : "false",
+                  (j->web && j->state == J_FAILED && j->orig_link[0]) ? "true" : "false",
+                  (has_rd && j->web && j->state == J_FAILED && j->orig_link[0]) ? "true" : "false");
         jb_str(b, j->tb_state);
         jb_printf(b, ",\"error\":");
         jb_str(b, j->error);
@@ -1573,4 +1659,100 @@ int tb_library_download(const char *kind, int item_id, const int *file_ids, int 
     free(pick_ids);
     memset(key, 0, sizeof(key));
     return added;
+}
+
+/* ---------- live hoster status cache ---------- */
+#define TB_H_UP_MAX   384
+#define TB_H_DOWN_MAX 192
+#define TB_H_TTL_MS   (30LL * 60 * 1000)
+
+static pthread_mutex_t g_hlock = PTHREAD_MUTEX_INITIALIZER;
+static char g_h_up[TB_H_UP_MAX][64], g_h_down[TB_H_DOWN_MAX][64];
+static int g_h_nup, g_h_ndown;
+static long long g_h_fetched;
+
+static void tb_h_add_uniq(char list[][64], int *count, int max, const char *dom)
+{
+    char low[64];
+    size_t len = dom ? strlen(dom) : 0;
+    if (!len || len >= sizeof(low)) return;
+    for (size_t i = 0; i < len; i++) low[i] = (char)tolower((unsigned char)dom[i]);
+    low[len] = 0;
+    if (!strncmp(low, "www.", 4)) memmove(low, low + 4, strlen(low + 4) + 1);
+    for (int i = 0; i < *count; i++)
+        if (!strcmp(list[i], low)) return;
+    if (*count < max) snprintf(list[(*count)++], 64, "%s", low);
+}
+
+static void tb_h_add_with_mirrors(char list[][64], int *count, int max, const char *dom)
+{
+    tb_h_add_uniq(list, count, max, dom);
+    if (!strcasecmp(dom, "vikingfile.com")) {
+        static const char *const m[] = { "vik1ngf1le.online", "vik1ngfile.online", "vik1ngf1le.site",
+                                         "vik1ngfile.site", "vikingf1le.us.to", "vik1ngf1le.us.to" };
+        for (size_t i = 0; i < sizeof(m) / sizeof(m[0]); i++) tb_h_add_uniq(list, count, max, m[i]);
+    } else if (!strcasecmp(dom, "1fichier.com")) {
+        static const char *const m[] = { "alterupload.com", "desfichiers.com", "desfichiers.net",
+                                         "dfichiers.com", "megadl.fr", "dl4free.com" };
+        for (size_t i = 0; i < sizeof(m) / sizeof(m[0]); i++) tb_h_add_uniq(list, count, max, m[i]);
+    } else if (!strcasecmp(dom, "pixeldrain.com")) {
+        tb_h_add_uniq(list, count, max, "pixeldrain.dev");
+        tb_h_add_uniq(list, count, max, "pixeldrain.net");
+    } else if (!strcasecmp(dom, "buzzheavier.com")) {
+        tb_h_add_uniq(list, count, max, "bzzhr.to");
+        tb_h_add_uniq(list, count, max, "bzzhr.co");
+    }
+}
+
+void tb_hosters_json(jb_t *b, int force_refresh)
+{
+    char key[SETTINGS_KEY_MAX];
+    if (!settings_torbox_key(key, sizeof(key))) {
+        jb_printf(b, "{\"live\":false,\"up\":[],\"down\":[]}");
+        return;
+    }
+    pthread_mutex_lock(&g_hlock);
+    long long now = now_ms();
+    int stale = force_refresh || !g_h_fetched || (now - g_h_fetched > TB_H_TTL_MS);
+    if (stale) {
+        char *ans = malloc(ANSWER_MAX);
+        if (ans) {
+            int status = 0;
+            char err[192] = "";
+            const char *data = NULL, *item = NULL;
+            if (call("GET", "/webdl/hosters", key, NULL, NULL, 0, ans, ANSWER_MAX, &status, err, sizeof(err)) &&
+                tb_parse_answer(ans, status, &data, err, sizeof(err)) && data && *data == '[') {
+                g_h_nup = 0;
+                g_h_ndown = 0;
+                for (const char *p = data; (p = json_next(p, &item)) != NULL;) {
+                    if (*item != '{') continue;
+                    int up = json_bool(item, "status", 0);
+                    const char *dp = json_get(item, "domains"), *ditem = NULL;
+                    if (!dp || *dp != '[') continue;
+                    while ((dp = json_next(dp, &ditem)) != NULL) {
+                        char dom[64] = "";
+                        if (!json_str_at(ditem, dom, sizeof(dom)) || !dom[0]) continue;
+                        if (up) tb_h_add_with_mirrors(g_h_up, &g_h_nup, TB_H_UP_MAX, dom);
+                        else tb_h_add_with_mirrors(g_h_down, &g_h_ndown, TB_H_DOWN_MAX, dom);
+                    }
+                }
+                g_h_fetched = now;
+                log_line("torbox: hosters refreshed (%d up, %d down)", g_h_nup, g_h_ndown);
+            }
+            free(ans);
+        }
+    }
+    memset(key, 0, sizeof(key));
+    jb_printf(b, "{\"live\":%s,\"up\":[", g_h_fetched ? "true" : "false");
+    for (int i = 0; i < g_h_nup; i++) {
+        if (i) jb_printf(b, ",");
+        jb_str(b, g_h_up[i]);
+    }
+    jb_printf(b, "],\"down\":[");
+    for (int i = 0; i < g_h_ndown; i++) {
+        if (i) jb_printf(b, ",");
+        jb_str(b, g_h_down[i]);
+    }
+    jb_printf(b, "]}");
+    pthread_mutex_unlock(&g_hlock);
 }

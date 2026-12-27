@@ -24,6 +24,15 @@ void rd_stop(void);
  * Returns the job id, or 0 with err set. */
 int rd_add(const char *link, const char *dir, int conns, const char *password, char *err, size_t errn);
 
+/* Like rd_add, but disables automatic cross-debrid fallback to TorBox. */
+int rd_add_switched(const char *link, const char *dir, int conns, const char *password, char *err, size_t errn);
+
+/* Moves a failed Real-Debrid web link to TorBox. Returns 0 with err set. */
+int rd_switch_torbox(int id, char *err, size_t errn);
+
+/* Appends live Real-Debrid hoster status JSON object {"live":bool,"up":[...],"down":[...]} (30 min cache). */
+void rd_hosters_json(jb_t *b, int force_refresh);
+
 /* Uploads a raw .torrent file to Real-Debrid (PUT /torrents/addTorrent). Returns the job id, or 0 with err set. */
 int rd_add_torrent_file(const char *name, const unsigned char *data, size_t len, const char *dir, int conns,
                         char *err, size_t errn);

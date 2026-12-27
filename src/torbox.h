@@ -41,6 +41,15 @@ void tb_stop(void);
  * with conns connections each (0 for automatic, capped at TorBox's 4) when they are ready. Returns its id, or 0 with err set. */
 int tb_add(const char *link, const char *dir, int conns, const char *password, char *err, size_t errn);
 
+/* Like tb_add, but disables automatic cross-debrid fallback to Real-Debrid. */
+int tb_add_switched(const char *link, const char *dir, int conns, const char *password, char *err, size_t errn);
+
+/* Moves a failed TorBox web download to Real-Debrid. Returns 0 with err set. */
+int tb_switch_realdebrid(int id, char *err, size_t errn);
+
+/* Appends live TorBox hoster status JSON object {"live":bool,"up":[...],"down":[...]} (30 min cache). */
+void tb_hosters_json(jb_t *b, int force_refresh);
+
 /* Uploads a raw .torrent file to TorBox; its files go to dir with conns connections each. Returns job id, or 0 with err set. */
 int tb_add_torrent_file(const char *name, const unsigned char *data, size_t len, const char *dir, int conns,
                         char *err, size_t errn);
