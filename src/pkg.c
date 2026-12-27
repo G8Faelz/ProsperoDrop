@@ -1052,6 +1052,13 @@ static int is_pkg_name(const char *name)
     return dot && (!strcasecmp(dot, ".pkg") || !strcasecmp(dot, ".fpkg"));
 }
 
+static int (*g_skip)(const char *path);
+
+void pkg_set_skip(int (*skip)(const char *path))
+{
+    g_skip = skip;
+}
+
 static void scan_dir(const char *dir, int depth, int *left)
 {
     DIR *d = opendir(dir);
@@ -1069,6 +1076,7 @@ static void scan_dir(const char *dir, int depth, int *left)
         } else if (S_ISREG(st.st_mode) && is_pkg_name(e->d_name)) {
             pkg_info_t info;
             if (!pkg_read(path, &info, err, sizeof(err))) continue;
+            if (g_skip && g_skip(path)) continue;
             pthread_mutex_lock(&g_lock);
             if (g_nfound < MAX_FOUND) {
                 snprintf(g_found[g_nfound].path, FS_PATH_MAX, "%s", path);

@@ -32,6 +32,8 @@ static char g_roots[MAX_ROOTS][FS_PATH_MAX];
 static int g_nroots = -1;
 static int (*g_busy)(const char *path);
 static void (*g_changed)(const char *from, const char *to);
+static int (*g_let_go)(const char *path);
+static void (*g_let_go_end)(int token);
 
 void fs_set_roots(const char *const *roots, int n)
 {
@@ -47,6 +49,22 @@ void fs_set_busy_check(int (*busy)(const char *path))
 void fs_set_changed(void (*changed)(const char *from, const char *to))
 {
     g_changed = changed;
+}
+
+void fs_set_let_go(int (*let_go)(const char *path), void (*end)(int token))
+{
+    g_let_go = let_go;
+    g_let_go_end = end;
+}
+
+static int let_go(const char *path)
+{
+    return g_let_go ? g_let_go(path) : 0;
+}
+
+static void let_go_end(int token)
+{
+    if (g_let_go_end) g_let_go_end(token);
 }
 
 void fs_tell_changed(const char *from, const char *to)
@@ -271,11 +289,18 @@ int fs_rename(const char *path, const char *name, char *err, size_t errn)
         snprintf(err, errn, "a file or folder with that name exists");
         return 0;
     }
-    if (rename(src, dst) != 0) {
-        snprintf(err, errn, "%s", strerror(errno));
+    int token = let_go(src);
+    if (token < 0) {
+        snprintf(err, errn, "a torrent is using it");
         return 0;
     }
-    fs_tell_changed(src, dst);
+    int done = rename(src, dst) == 0, why = errno;
+    if (done) fs_tell_changed(src, dst);
+    let_go_end(token);
+    if (!done) {
+        snprintf(err, errn, "%s", strerror(why));
+        return 0;
+    }
     log_line("fs: renamed %s to %s", src, name);
     return 1;
 }
@@ -476,9 +501,16 @@ static void *job_main(void *arg)
     }
     for (int i = 0; ok && g_job.op != JOB_EXTRACT && i < g_job.n && !g_job.cancel; i++) {
         const char *src = g_job.paths[i];
+        int token = g_job.op == JOB_COPY ? 0 : let_go(src);
+        if (token < 0) {
+            job_fail("a torrent is using %s%s", src, "");
+            ok = 0;
+            continue;
+        }
         if (g_job.op == JOB_DELETE) {
             ok = remove_tree(src, 1);
             if (ok) fs_tell_changed(src, NULL);
+            let_go_end(token);
             continue;
         }
         const char *base = strrchr(src, '/') + 1;
@@ -490,6 +522,7 @@ static void *job_main(void *arg)
             if (rename(src, dst) == 0) {
                 job_add_done(measure(dst, 0));
                 fs_tell_changed(src, dst);
+                let_go_end(token);
                 continue;
             }
         }
@@ -500,6 +533,7 @@ static void *job_main(void *arg)
             fs_tell_changed(src, dst);
             g_job.ncreated--;  /* the copy is now the only one: keep it */
         }
+        let_go_end(token);
     }
     if (g_job.cancel && g_job.op != JOB_DELETE && g_job.op != JOB_EXTRACT)
         for (int i = 0; i < g_job.ncreated; i++) remove_tree(g_job.created[i], 0);

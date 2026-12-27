@@ -48,6 +48,9 @@ int pkg_poll_url(const char *content_id, char *status, size_t stn, long long *go
 /* Called after a package file is deleted on completion (same callback as fs_set_changed). */
 void pkg_set_changed(void (*fn)(const char *from, const char *to));
 
+/* Tells who knows the packages that are not whole yet: the search leaves them out. */
+void pkg_set_skip(int (*skip)(const char *path));
+
 /* Looks for packages on the drives, in the background. */
 void pkg_scan(void);
 
