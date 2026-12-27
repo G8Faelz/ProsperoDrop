@@ -89,6 +89,12 @@ int settings_pkg_stream_install(void);
 /* Changes and saves whether direct .pkg/.fpkg links use streaming install. */
 void settings_set_pkg_stream_install(int on);
 
+/* 1 when automatic startup/periodic GitHub update checks are enabled (default 1). */
+int settings_auto_update_check(void);
+
+/* Changes and saves whether automatic update checks are enabled. */
+void settings_set_auto_update_check(int on);
+
 /* 1 when the page should ask for support: after `downloads` finished downloads, and not before the date last set. now in seconds. */
 int settings_support_due(int downloads, long long now);
 

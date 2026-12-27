@@ -41,6 +41,9 @@ void tb_stop(void);
  * with conns connections each (0 for automatic, capped at TorBox's 4) when they are ready. Returns its id, or 0 with err set. */
 int tb_add(const char *link, const char *dir, int conns, const char *password, char *err, size_t errn);
 
+/* Like tb_add, with explicit stream_mode (-1 = default setting, 0 = traditional disk, 1 = direct stream). */
+int tb_add_mode(const char *link, const char *dir, int conns, const char *password, int stream_mode, char *err, size_t errn);
+
 /* Like tb_add, but disables automatic cross-debrid fallback to Real-Debrid. */
 int tb_add_switched(const char *link, const char *dir, int conns, const char *password, char *err, size_t errn);
 

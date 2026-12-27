@@ -559,7 +559,8 @@ static void api_torbox(int fd, const char *method, const char *rest, const char 
         int ok = (json_str(body, "link", magnet, sizeof(magnet)) || json_str(body, "magnet", magnet, sizeof(magnet))) &&
                  json_str(body, "dir", dir, sizeof(dir));
         json_str(body, "password", pw, sizeof(pw));
-        respond_result(fd, ok && tb_add(magnet, dir, (int)json_num(body, "connections", 0), pw, err, sizeof(err)), err[0] ? err : "link and dir are required");
+        int sm = json_get(body, "stream") != NULL ? (json_bool(body, "stream", 1) ? 1 : 0) : -1;
+        respond_result(fd, ok && tb_add_mode(magnet, dir, (int)json_num(body, "connections", 0), pw, sm, err, sizeof(err)), err[0] ? err : "link and dir are required");
         memset(magnet, 0, sizeof(magnet));
         memset(pw, 0, sizeof(pw));
     } else if (!strcmp(rest, "/torrent") && !strcmp(method, "POST")) {
@@ -654,7 +655,8 @@ static void api_realdebrid(int fd, const char *method, const char *rest, const c
         int ok = (json_str(body, "link", link, sizeof(link)) || json_str(body, "magnet", link, sizeof(link))) &&
                  json_str(body, "dir", dir, sizeof(dir));
         json_str(body, "password", pw, sizeof(pw));
-        respond_result(fd, ok && rd_add(link, dir, (int)json_num(body, "connections", 0), pw, err, sizeof(err)),
+        int sm = json_get(body, "stream") != NULL ? (json_bool(body, "stream", 1) ? 1 : 0) : -1;
+        respond_result(fd, ok && rd_add_mode(link, dir, (int)json_num(body, "connections", 0), pw, sm, err, sizeof(err)),
                        err[0] ? err : "link and dir are required");
         memset(link, 0, sizeof(link));
         memset(pw, 0, sizeof(pw));
@@ -918,13 +920,15 @@ static void handle(int fd)
         int has_aex = json_get(body, "arc_auto_extract") != NULL;
         int has_adel = json_get(body, "arc_auto_delete") != NULL;
         int has_strm = json_get(body, "pkg_stream_install") != NULL;
+        int has_upd = json_get(body, "auto_update_check") != NULL;
         if (has_limit) settings_set_limit(json_num(body, "limit", 0));
         if (has_del) settings_set_pkg_auto_delete(json_bool(body, "pkg_auto_delete", 0));
         if (has_inst) settings_set_pkg_auto_install(json_bool(body, "pkg_auto_install", 0));
         if (has_aex) settings_set_arc_auto_extract(json_bool(body, "arc_auto_extract", 0));
         if (has_adel) settings_set_arc_auto_delete(json_bool(body, "arc_auto_delete", 0));
         if (has_strm) settings_set_pkg_stream_install(json_bool(body, "pkg_stream_install", 0));
-        respond_result(fd, has_limit || has_del || has_inst || has_aex || has_adel || has_strm, "setting is required");
+        if (has_upd) settings_set_auto_update_check(json_bool(body, "auto_update_check", 1));
+        respond_result(fd, has_limit || has_del || has_inst || has_aex || has_adel || has_strm || has_upd, "setting is required");
     } else if (!strcmp(target, "/api/support") && !strcmp(method, "POST")) {
         char action[16] = "";
         json_str(body, "action", action, sizeof(action));

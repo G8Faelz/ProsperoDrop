@@ -38,6 +38,7 @@ static const char *const k_state[] = { "adding", "waiting", "choose", "failed" }
 
 typedef struct {
     int used, id, state, torrent_id, tries, conns;
+    int stream_mode;             /* -1 = follow setting, 0 = disk download, 1 = direct stream */
     int web;                     /* a site's link (TorBox's web downloads), not a magnet link */
     int no_switch;               /* 1 when switched from Real-Debrid (prevents loops) */
     int need_password;           /* 1 when TorBox asked for a password for this web link */
@@ -647,8 +648,8 @@ static void save_locked(void)
         if (!j->used) continue;
         /* The files are asked for again after a restart */
         int st = j->state == J_CHOOSE ? J_WAITING : j->state;
-        jb_printf(&b, "%s{\"id\":%d,\"torrent_id\":%d,\"conns\":%d,\"state\":\"%s\",\"hash\":", first ? "" : ",", j->id, j->torrent_id,
-                  j->conns, k_state[st]);
+        jb_printf(&b, "%s{\"id\":%d,\"torrent_id\":%d,\"conns\":%d,\"stream_mode\":%d,\"state\":\"%s\",\"hash\":", first ? "" : ",", j->id, j->torrent_id,
+                  j->conns, j->stream_mode, k_state[st]);
         jb_str(&b, j->hash);
         jb_printf(&b, ",\"name\":");
         jb_str(&b, j->name);
@@ -685,6 +686,7 @@ static void load(void)
             j->id = (int)json_num(item, "id", 0);
             j->torrent_id = (int)json_num(item, "torrent_id", 0);
             j->conns = (int)json_num(item, "conns", TB_CONNS);
+            j->stream_mode = (int)json_num(item, "stream_mode", -1);
             json_str(item, "hash", j->hash, sizeof(j->hash));
             json_str(item, "name", j->name, sizeof(j->name));
             json_str(item, "dir", j->dir, sizeof(j->dir));
@@ -718,11 +720,12 @@ static void fail_locked(job_t *j, const char *msg)
 }
 
 /* Each file a download of its own. Returns how many were added; err says why one was not. */
-static int add_files(int id, int web, const char *dir, int conns, int torrent_id, const tb_file_t *files, const int *ids, int n, char *err,
+static int add_files(int id, int web, const char *dir, int conns, int stream_mode, int torrent_id, const tb_file_t *files, const int *ids, int n, char *err,
                      size_t errn)
 {
     char url[512], name[256];
     int added = 0;
+    int want_stream = (stream_mode < 0) ? settings_pkg_stream_install() : (stream_mode > 0);
     for (int i = 0; i < n; i++) {
         const tb_file_t *f = NULL;
         for (int k = 0; k < TB_MAX_FILES && !f; k++)
@@ -731,7 +734,7 @@ static int add_files(int id, int web, const char *dir, int conns, int torrent_id
         if (web) snprintf(url, sizeof(url), "%s/webdl/requestdl?web_id=%d&file_id=%d", api_base(), torrent_id, f->id);
         else snprintf(url, sizeof(url), "%s/torrents/requestdl?torrent_id=%d&file_id=%d", api_base(), torrent_id, f->id);
         fs_clean_name(f->name, name, sizeof(name));
-        if (n == 1 && settings_pkg_stream_install() && stream_is_pkg_name(name) && !stream_is_active()) {
+        if (n == 1 && want_stream && stream_is_pkg_name(name) && !stream_is_active()) {
             char serr[192] = "";
             if (stream_start(url, dir, name, f->size, conns == DL_CONNS_AUTO ? 0 : conns, serr, sizeof(serr))) {
                 log_line("torbox %d: started direct streaming install for %s", id, name);
@@ -854,7 +857,7 @@ static void step_follow(int id, const char *key)
     static int ids[TB_MAX_FILES];
     char err[192] = "", dir[FS_PATH_MAX];
     const char *data = NULL, *obj;
-    int status = 0, torrent_id, conns = 0, web;
+    int status = 0, torrent_id, conns = 0, stream_mode = -1, web;
     pthread_mutex_lock(&g_lock);
     job_t *j = find(id);
     torrent_id = j ? j->torrent_id : 0;
@@ -940,6 +943,7 @@ static void step_follow(int id, const char *key)
         snprintf(dir, sizeof(dir), "%s", j->dir);
         torrent_id = j->torrent_id;
         conns = j->conns;
+        stream_mode = j->stream_mode;
     }
     pthread_mutex_unlock(&g_lock);
 
@@ -947,7 +951,7 @@ static void step_follow(int id, const char *key)
 
     /* One file: no question */
     if (!one) return;
-    int added = add_files(id, web, dir, conns, torrent_id, files, ids, 1, err, sizeof(err));
+    int added = add_files(id, web, dir, conns, stream_mode, torrent_id, files, ids, 1, err, sizeof(err));
     pthread_mutex_lock(&g_lock);
     j = find(id);
     if (j && added) {
@@ -1172,7 +1176,7 @@ void tb_stop(void)
     pthread_mutex_unlock(&g_lock);
 }
 
-static int tb_add_internal(const char *link, const char *dir, int conns, const char *password, int no_switch, char *err, size_t errn)
+static int tb_add_internal(const char *link, const char *dir, int conns, const char *password, int no_switch, int stream_mode, char *err, size_t errn)
 {
     char resolved[FS_PATH_MAX], key[SETTINGS_KEY_MAX];
     struct stat st;
@@ -1208,6 +1212,7 @@ static int tb_add_internal(const char *link, const char *dir, int conns, const c
     j->id = g_next_id++;
     j->state = J_ADDING;
     j->conns = conns == DL_CONNS_AUTO ? DL_CONNS_AUTO : (conns > 0 && conns <= DL_MAX_CONNS ? conns : TB_CONNS);
+    j->stream_mode = stream_mode;
     j->web = web;
     j->no_switch = no_switch ? 1 : 0;
     snprintf(j->dir, sizeof(j->dir), "%s", resolved);
@@ -1231,12 +1236,17 @@ static int tb_add_internal(const char *link, const char *dir, int conns, const c
 
 int tb_add(const char *link, const char *dir, int conns, const char *password, char *err, size_t errn)
 {
-    return tb_add_internal(link, dir, conns, password, 0, err, errn);
+    return tb_add_internal(link, dir, conns, password, 0, -1, err, errn);
+}
+
+int tb_add_mode(const char *link, const char *dir, int conns, const char *password, int stream_mode, char *err, size_t errn)
+{
+    return tb_add_internal(link, dir, conns, password, 0, stream_mode, err, errn);
 }
 
 int tb_add_switched(const char *link, const char *dir, int conns, const char *password, char *err, size_t errn)
 {
-    return tb_add_internal(link, dir, conns, password, 1, err, errn);
+    return tb_add_internal(link, dir, conns, password, 1, -1, err, errn);
 }
 
 int tb_add_torrent_file(const char *name, const unsigned char *data, size_t len, const char *dir, int conns,
@@ -1312,6 +1322,7 @@ int tb_add_torrent_file(const char *name, const unsigned char *data, size_t len,
     j->used = 1;
     j->id = g_next_id++;
     j->state = J_WAITING;
+    j->stream_mode = -1;
     j->torrent_id = torrent_id;
     j->conns = conns == DL_CONNS_AUTO ? DL_CONNS_AUTO : (conns > 0 && conns <= DL_MAX_CONNS ? conns : TB_CONNS);
     j->web = 0;
@@ -1332,7 +1343,7 @@ int tb_pick(int id, const int *ids, int n, char *err, size_t errn)
 {
     static tb_file_t files[TB_MAX_FILES];
     char dir[FS_PATH_MAX];
-    int torrent_id = 0, conns = 0, web = 0;
+    int torrent_id = 0, conns = 0, stream_mode = -1, web = 0;
     pthread_mutex_lock(&g_lock);
     job_t *j = find(id);
     int ok = j && j->state == J_CHOOSE;
@@ -1341,6 +1352,7 @@ int tb_pick(int id, const int *ids, int n, char *err, size_t errn)
         snprintf(dir, sizeof(dir), "%s", j->dir);
         torrent_id = j->torrent_id;
         conns = j->conns;
+        stream_mode = j->stream_mode;
         web = j->web;
     }
     pthread_mutex_unlock(&g_lock);
@@ -1352,7 +1364,7 @@ int tb_pick(int id, const int *ids, int n, char *err, size_t errn)
         snprintf(err, errn, "no file was chosen");
         return 0;
     }
-    int added = add_files(id, web, dir, conns, torrent_id, files, ids, n, err, errn);
+    int added = add_files(id, web, dir, conns, stream_mode, torrent_id, files, ids, n, err, errn);
     pthread_mutex_lock(&g_lock);
     j = find(id);
     if (j && added) {
@@ -1651,7 +1663,7 @@ int tb_library_download(const char *kind, int item_id, const int *file_ids, int 
         } else {
             for (int i = 0; i < t->nfile && npick < TB_MAX_FILES; i++) pick_ids[npick++] = t->file[i].id;
         }
-        added = add_files(0, web, resolved, conns, t->id, t->file, pick_ids, npick, err, errn);
+        added = add_files(0, web, resolved, conns, -1, t->id, t->file, pick_ids, npick, err, errn);
         if (!added && !err[0]) snprintf(err, errn, "no matching file was found");
     }
     free(ans);

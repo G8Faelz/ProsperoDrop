@@ -1,6 +1,7 @@
 #include "update.h"
 #include "http.h"
 #include "log.h"
+#include "settings.h"
 #include "ui_text.h"
 #include "util.h"
 #include "version.h"
@@ -432,9 +433,13 @@ static void *loop(void *arg)
     while (!__atomic_load_n(&g_stop, __ATOMIC_RELAXED)) {
         sleep_ms(1000);
         long long now = now_ms();
-        if (now >= next_check || __atomic_exchange_n(&g_check_now, 0, __ATOMIC_RELAXED)) {
+        int manual = __atomic_exchange_n(&g_check_now, 0, __ATOMIC_RELAXED);
+        if (manual || (now >= next_check && settings_auto_update_check())) {
             next_check = now + CHECK_EVERY_S * 1000LL;
             check();
+        } else if (now >= next_check) {
+            next_check = now + CHECK_EVERY_S * 1000LL;
+            log_line("update: automatic check skipped (disabled in settings)");
         }
         if (__atomic_exchange_n(&g_install_now, 0, __ATOMIC_RELAXED)) install();
     }

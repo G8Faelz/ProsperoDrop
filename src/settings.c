@@ -36,6 +36,7 @@ static int g_pkg_auto_install;        /* 1 when finished PKG downloads auto-inst
 static int g_arc_auto_extract;        /* 1 when finished archive downloads auto-extract after a countdown */
 static int g_arc_auto_delete;         /* 1 when extracted archives default to auto-delete */
 static int g_pkg_stream_install;      /* 1 when direct .pkg/.fpkg links stream straight to the PS5 installer */
+static int g_auto_update_check;       /* 1 when automatic startup/periodic GitHub update checks run */
 static long long g_support_after;     /* seconds: the support balloon waits until then */
 
 /* secret: the file, with the key; otherwise /api/state, which only says whether there is one */
@@ -69,12 +70,13 @@ static void body_locked(jb_t *b, int secret)
         if (g_rd_expires > 0) jb_printf(b, ",\"rd_expires_at\":%lld", g_rd_expires);
     }
     if (secret) {
-        jb_printf(b, ",\"torbox_default\":%s,\"rd_default\":%s,\"pkg_auto_delete\":%s,\"pkg_auto_install\":%s,\"arc_auto_extract\":%s,\"arc_auto_delete\":%s,\"pkg_stream_install\":%s,\"support_after\":%lld",
+        jb_printf(b, ",\"torbox_default\":%s,\"rd_default\":%s,\"pkg_auto_delete\":%s,\"pkg_auto_install\":%s,\"arc_auto_extract\":%s,\"arc_auto_delete\":%s,\"pkg_stream_install\":%s,\"auto_update_check\":%s,\"support_after\":%lld",
                   (g_key[0] && g_tb_default) ? "true" : "false",
                   (g_rd_token[0] && g_rd_default) ? "true" : "false",
                   g_pkg_auto_delete ? "true" : "false",
                   g_pkg_auto_install ? "true" : "false", g_arc_auto_extract ? "true" : "false",
-                  g_arc_auto_delete ? "true" : "false", g_pkg_stream_install ? "true" : "false", g_support_after);
+                  g_arc_auto_delete ? "true" : "false", g_pkg_stream_install ? "true" : "false",
+                  g_auto_update_check ? "true" : "false", g_support_after);
     } else {
         jb_printf(b, ",\"torbox\":%s,\"torbox_default\":%s,\"torbox_licensed\":%s,\"realdebrid\":%s,\"realdebrid_default\":%s,\"realdebrid_licensed\":%s,\"realdebrid_days\":%d,\"realdebrid_user\":",
                   g_key[0] ? "true" : "false",
@@ -85,10 +87,10 @@ static void body_locked(jb_t *b, int secret)
                   (g_rd_token[0] && g_rd_licensed) ? "true" : "false",
                   g_rd_token[0] ? g_rd_days : 0);
         jb_str(b, g_rd_token[0] ? g_rd_user : "");
-        jb_printf(b, ",\"pkg_auto_delete\":%s,\"pkg_auto_install\":%s,\"arc_auto_extract\":%s,\"arc_auto_delete\":%s,\"pkg_stream_install\":%s",
+        jb_printf(b, ",\"pkg_auto_delete\":%s,\"pkg_auto_install\":%s,\"arc_auto_extract\":%s,\"arc_auto_delete\":%s,\"pkg_stream_install\":%s,\"auto_update_check\":%s",
                   g_pkg_auto_delete ? "true" : "false", g_pkg_auto_install ? "true" : "false",
                   g_arc_auto_extract ? "true" : "false", g_arc_auto_delete ? "true" : "false",
-                  g_pkg_stream_install ? "true" : "false");
+                  g_pkg_stream_install ? "true" : "false", g_auto_update_check ? "true" : "false");
     }
     jb_printf(b, "}");
 }
@@ -138,6 +140,7 @@ void settings_init(const char *state_dir)
     g_arc_auto_extract = 1;
     g_arc_auto_delete = 1;
     g_pkg_stream_install = 1;
+    g_auto_update_check = 1;
     g_support_after = 0;
     FILE *f = fopen(g_file, "rb");
     if (f) {
@@ -160,6 +163,7 @@ void settings_init(const char *state_dir)
         g_arc_auto_extract = json_bool(buf, "arc_auto_extract", 1);
         g_arc_auto_delete = json_bool(buf, "arc_auto_delete", 1);
         g_pkg_stream_install = json_bool(buf, "pkg_stream_install", 1);
+        g_auto_update_check = json_bool(buf, "auto_update_check", 1);
         g_support_after = json_num(buf, "support_after", 0);
         for (p = json_get(buf, "favorites"); p && g_nfav < FAV_MAX && (p = json_next(p, &item)) != NULL;)
             if (json_str_at(item, g_fav[g_nfav], FS_PATH_MAX)) g_nfav++;
@@ -434,6 +438,24 @@ void settings_set_pkg_stream_install(int on)
     int saved = g_pkg_stream_install;
     pthread_mutex_unlock(&g_lock);
     log_line("settings: PKG stream install %s", saved ? "on" : "off");
+}
+
+int settings_auto_update_check(void)
+{
+    pthread_mutex_lock(&g_lock);
+    int on = g_auto_update_check;
+    pthread_mutex_unlock(&g_lock);
+    return on;
+}
+
+void settings_set_auto_update_check(int on)
+{
+    pthread_mutex_lock(&g_lock);
+    g_auto_update_check = on ? 1 : 0;
+    save_locked();
+    int saved = g_auto_update_check;
+    pthread_mutex_unlock(&g_lock);
+    log_line("settings: automatic update check %s", saved ? "on" : "off");
 }
 
 int settings_support_due(int downloads, long long now)
