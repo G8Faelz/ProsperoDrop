@@ -384,6 +384,21 @@ details[open] > summary .chev { transform: rotate(90deg); opacity: 1; }
 .dl-tech[open] > summary { color: var(--ink-dim); margin-bottom: 8px; }
 
 .hint { color: var(--ink-dim); font-size: .85em; margin: 5px 0 0; }
+.hist-meta {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px;
+  margin: 8px 0 4px; font-size: .86em; color: var(--ink-dim);
+  font-variant-numeric: tabular-nums;
+}
+.hm-item { display: inline-flex; align-items: baseline; gap: 5px; }
+.hm-val { color: var(--ps-cyan); font-weight: 600; }
+.hm-mode {
+  display: inline-flex; align-items: center; padding: 2px 9px; border-radius: 999px;
+  font-size: .88em; font-weight: 600; color: var(--ps-cyan);
+  background: rgba(255, 255, 255, .05); border: 1px solid var(--line-bright, rgba(56, 189, 248, .28));
+}
+[data-theme="prospero"] .hm-mode {
+  background: rgba(56, 189, 248, .10); border-color: rgba(56, 189, 248, .32);
+}
 .msg { margin: 10px 0 0; font-size: .9em; }
 .msg.bad, .err { color: var(--bad); }
 .msg.ok { color: var(--ok); }
@@ -1541,6 +1556,7 @@ const I18N = {
     phone_3: "Press Download. The PS5 does the rest.", phone_or: "or go to", phone_on: "✓ Phone connected. Paste the link there.", by_hand: "Type with the controller",
     history: "Download history", no_history: "Finished and cancelled downloads show up here.",
     h_done: "on the PS5", h_missing: "not found", h_deleted: "deleted", h_cancelled: "cancelled", h_installed: "installed", h_took: "took {time}",
+    h_size: "Size", h_inst_time: "Install time", h_time: "Duration", h_inst_date: "Install date", h_date: "Date", h_loc: "Location", dur_h: "{n} h", dur_m: "{n} min", dur_s: "{n} s",
     move: "Move", delete_file: "Delete file", forget: "Remove from history",
     extract: "Extract", extract_t: "Extract \"{name}\"", extract_to: "Choose the folder to extract into.", extract_dest: "Will extract into:",
     subfolder: "Put everything in a new subfolder: {name}", exists: "\"{name}\" already exists in this folder. Nothing was extracted. Choose another folder or use a new subfolder.",
@@ -1672,6 +1688,7 @@ const I18N = {
     phone_3: "Aperte Baixar. O PS5 faz o resto.", phone_or: "ou acesse", phone_on: "✓ Celular conectado. Cole o link por lá.", by_hand: "Digitar com o controle",
     history: "Histórico de downloads", no_history: "Downloads concluídos e cancelados aparecem aqui.",
     h_done: "no PS5", h_missing: "não encontrado", h_deleted: "excluído", h_cancelled: "cancelado", h_installed: "instalado", h_took: "levou {time}",
+    h_size: "Tamanho", h_inst_time: "Tempo de instalação", h_time: "Duração", h_inst_date: "Data de instalação", h_date: "Data", h_loc: "Local", dur_h: "{n} h", dur_m: "{n} min", dur_s: "{n} s",
     move: "Mover", delete_file: "Excluir arquivo", forget: "Tirar do histórico",
     extract: "Extrair", extract_t: "Extrair \"{name}\"", extract_to: "Escolha a pasta para onde extrair.", extract_dest: "Vai extrair em:",
     subfolder: "Colocar tudo numa subpasta nova: {name}", exists: "\"{name}\" já existe nesta pasta. Nada foi extraído. Escolha outra pasta ou use uma subpasta nova.",
@@ -1803,6 +1820,7 @@ const I18N = {
     phone_3: "Pulsa Descargar. La PS5 hace el resto.", phone_or: "o entra en", phone_on: "✓ Móvil conectado. Pega el enlace allí.", by_hand: "Escribir con el mando",
     history: "Historial de descargas", no_history: "Las descargas terminadas y canceladas aparecen aquí.",
     h_done: "en la PS5", h_missing: "no encontrado", h_deleted: "borrado", h_cancelled: "cancelado", h_installed: "instalado", h_took: "tardó {time}",
+    h_size: "Tamaño", h_inst_time: "Tiempo de instalación", h_time: "Duración", h_inst_date: "Fecha de instalación", h_date: "Fecha", h_loc: "Ubicación", dur_h: "{n} h", dur_m: "{n} min", dur_s: "{n} s",
     move: "Mover", delete_file: "Borrar archivo", forget: "Quitar del historial",
     extract: "Extraer", extract_t: "Extraer \"{name}\"", extract_to: "Elige la carpeta donde extraer.", extract_dest: "Se extraerá en:",
     subfolder: "Poner todo en una subcarpeta nueva: {name}", exists: "\"{name}\" ya existe en esta carpeta. No se extrajo nada. Elige otra carpeta o usa una subcarpeta nueva.",
@@ -1934,6 +1952,7 @@ const I18N = {
     phone_3: "Appuyez sur Télécharger. La PS5 fait le reste.", phone_or: "ou allez sur", phone_on: "✓ Téléphone connecté. Collez le lien là-bas.", by_hand: "Saisir avec la manette",
     history: "Historique des téléchargements", no_history: "Les téléchargements terminés et annulés apparaissent ici.",
     h_done: "sur la PS5", h_missing: "introuvable", h_deleted: "supprimé", h_cancelled: "annulé", h_installed: "installé", h_took: "durée {time}",
+    h_size: "Taille", h_inst_time: "Temps d'installation", h_time: "Durée", h_inst_date: "Date d'installation", h_date: "Date", h_loc: "Emplacement", dur_h: "{n} h", dur_m: "{n} min", dur_s: "{n} s",
     move: "Déplacer", delete_file: "Supprimer le fichier", forget: "Retirer de l'historique",
     extract: "Extraire", extract_t: "Extraire \"{name}\"", extract_to: "Choisissez le dossier où extraire.", extract_dest: "Sera extrait dans :",
     subfolder: "Tout mettre dans un nouveau sous-dossier : {name}", exists: "\"{name}\" existe déjà dans ce dossier. Rien n'a été extrait. Choisissez un autre dossier ou utilisez un nouveau sous-dossier.",
@@ -2065,6 +2084,7 @@ const I18N = {
     phone_3: "Tippe auf Herunterladen. Die PS5 erledigt den Rest.", phone_or: "oder öffne", phone_on: "✓ Handy verbunden. Füge den Link dort ein.", by_hand: "Mit dem Controller tippen",
     history: "Download-Verlauf", no_history: "Fertige und abgebrochene Downloads erscheinen hier.",
     h_done: "auf der PS5", h_missing: "nicht gefunden", h_deleted: "gelöscht", h_cancelled: "abgebrochen", h_installed: "installiert", h_took: "dauerte {time}",
+    h_size: "Größe", h_inst_time: "Installationsdauer", h_time: "Dauer", h_inst_date: "Installationsdatum", h_date: "Datum", h_loc: "Ort", dur_h: "{n} Std.", dur_m: "{n} Min.", dur_s: "{n} Sek.",
     move: "Verschieben", delete_file: "Datei löschen", forget: "Aus dem Verlauf entfernen",
     extract: "Entpacken", extract_t: "\"{name}\" entpacken", extract_to: "Wähle den Ordner zum Entpacken.", extract_dest: "Wird entpackt nach:",
     subfolder: "Alles in einen neuen Unterordner legen: {name}", exists: "\"{name}\" gibt es in diesem Ordner schon. Es wurde nichts entpackt. Wähle einen anderen Ordner oder nutze einen neuen Unterordner.",
@@ -2196,6 +2216,7 @@ const I18N = {
     phone_3: "Нажмите Скачать. Остальное сделает PS5.", phone_or: "или откройте", phone_on: "✓ Телефон подключён. Вставьте ссылку там.", by_hand: "Ввести с геймпада",
     history: "История загрузок", no_history: "Здесь появятся завершённые и отменённые загрузки.",
     h_done: "на PS5", h_missing: "не найден", h_deleted: "удалён", h_cancelled: "отменён", h_installed: "установлено", h_took: "заняло {time}",
+    h_size: "Размер", h_inst_time: "Время установки", h_time: "Длительность", h_inst_date: "Дата установки", h_date: "Дата", h_loc: "Папка", dur_h: "{n} ч", dur_m: "{n} мин", dur_s: "{n} с",
     move: "Переместить", delete_file: "Удалить файл", forget: "Убрать из истории",
     extract: "Распаковать", extract_t: "Распаковать \"{name}\"", extract_to: "Выберите папку для распаковки.", extract_dest: "Будет распаковано в:",
     subfolder: "Положить всё в новую подпапку: {name}", exists: "\"{name}\" уже есть в этой папке. Ничего не распаковано. Выберите другую папку или новую подпапку.",
@@ -2327,6 +2348,7 @@ const I18N = {
     phone_3: "ダウンロードを押せば、あとは PS5 が行います。", phone_or: "または次を開く:", phone_on: "✓ スマホが接続されました。そちらにリンクを貼り付けてください。", by_hand: "コントローラーで入力",
     history: "ダウンロード履歴", no_history: "完了またはキャンセルしたダウンロードがここに表示されます。",
     h_done: "PS5 内", h_missing: "見つかりません", h_deleted: "削除済み", h_cancelled: "キャンセル済み", h_installed: "インストール済み", h_took: "所要 {time}",
+    h_size: "サイズ", h_inst_time: "インストール時間", h_time: "所要時間", h_inst_date: "インストール日時", h_date: "日時", h_loc: "保存先", dur_h: "{n}時間", dur_m: "{n}分", dur_s: "{n}秒",
     move: "移動", delete_file: "ファイルを削除", forget: "履歴から削除",
     extract: "展開", extract_t: "\"{name}\" を展開", extract_to: "展開先のフォルダーを選んでください。", extract_dest: "展開先:",
     subfolder: "すべて新しいサブフォルダーに入れる: {name}", exists: "\"{name}\" はこのフォルダーにすでにあります。何も展開していません。別のフォルダーか新しいサブフォルダーを選んでください。",
@@ -2493,6 +2515,16 @@ function fmtTime(s) {
   if (s === undefined || s < 0) return "–";
   const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = Math.floor(s % 60);
   return (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + String(x).padStart(2, "0");
+}
+function fmtDur(s) {
+  if (s === undefined || s < 0) return "–";
+  const total = Math.floor(s);
+  const h = Math.floor(total / 3600), m = Math.floor((total % 3600) / 60), x = total % 60;
+  const p = [];
+  if (h > 0) p.push(t("dur_h", { n: h }));
+  if (m > 0 || (h > 0 && x > 0)) p.push(t("dur_m", { n: m }));
+  if (x > 0 || !p.length) p.push(t("dur_s", { n: x }));
+  return p.join(" ");
 }
 function fmtDate(t) { const d = new Date(t * 1000); return d.toLocaleDateString() + " " + d.toLocaleTimeString().slice(0, 5); }
 
@@ -3862,7 +3894,7 @@ function renderStream() {
   } else {
     const parts = [t("strm_" + s.state)];
     if (s.size > 0) parts.push(fmtBytes(s.size));
-    if (s.state === "done" && s.elapsed > 0) parts.push(t("h_took", { time: fmtTime(s.elapsed) }));
+    if (s.state === "done" && s.elapsed > 0) parts.push(t("h_took", { time: fmtDur(s.elapsed) }));
     v.doneMetaEl.textContent = parts.join(" · ");
   }
   v.bufSt.val.textContent = s.buf_mb > 0 ? s.buf_mb + " MB" : "—";
@@ -4364,12 +4396,20 @@ function renderHistory() {
     const box = el("div", "dl"), title = el("div", "name", h.name), dir = parentOf(h.path), a = el("div", "actions");
     title.appendChild(el("span", "badge " + (h.state === "installed" ? "done" : h.state), t("h_" + h.state)));
     box.appendChild(title);
-    const metaParts = [];
-    if (h.size > 0) metaParts.push(fmtBytes(h.size));
-    if (h.elapsed > 0) metaParts.push(t("h_took", { time: fmtTime(h.elapsed) }));
-    metaParts.push(fmtDate(h.time));
-    metaParts.push(h.state === "installed" ? t("strm_badge") : (h.path ? placeText(dir) : ""));
-    box.appendChild(el("p", "hint", metaParts.filter(Boolean).join(" · ")));
+    const isInst = h.state === "installed";
+    const meta = el("div", "hist-meta");
+    function addMeta(label, val) {
+      const item = el("span", "hm-item");
+      item.appendChild(el("span", "", label + ":"));
+      item.appendChild(el("strong", "hm-val", val));
+      meta.appendChild(item);
+    }
+    if (h.size > 0) addMeta(t("h_size"), fmtBytes(h.size));
+    if (h.elapsed > 0) addMeta(t(isInst ? "h_inst_time" : "h_time"), fmtDur(h.elapsed));
+    if (h.time > 0) addMeta(t(isInst ? "h_inst_date" : "h_date"), fmtDate(h.time));
+    if (isInst) meta.appendChild(el("span", "hm-mode", t("strm_badge")));
+    else if (h.path) addMeta(t("h_loc"), placeText(dir));
+    box.appendChild(meta);
     if (h.state === "done") {
       a.appendChild(actionBtn(t("open_folder"), function () { showTab("fs"); openFolder(dir); }));
       if (PKG.test(h.name)) a.appendChild(actionBtn(t("install"), function () { installPkgs([h.path]); }, "primary"));
