@@ -17,6 +17,7 @@
 #include <string.h>
 #include <strings.h>
 #include <sys/stat.h>
+#include <time.h>
 
 /* TorBox downloads the torrent, or the file of a site's link, on its servers; the files then come from
  * TorBox over HTTPS, with the usual engine. Only api.torbox.app and the file links it gives are asked, with the user's key. */
@@ -392,8 +393,23 @@ int tb_check_key(const char *key, char *err, size_t errn)
         int sub = json_bool(data, "is_subscribed", 0);
         int plan = (int)json_num(data, "plan", 0);
         int licensed = (sub || plan > 0) ? 1 : 0;
-        settings_set_torbox_licensed(licensed);
-        log_line("torbox: plan=%d is_subscribed=%d licensed=%d", plan, sub, licensed);
+        const char *plan_name = plan == 1 ? "Essential" : plan == 2 ? "Pro" : plan == 3 ? "Standard" : (licensed ? "Premium" : "Free");
+        int days = 0, yy = 0, mm = 0, dd = 0;
+        char exp[48] = "";
+        if (json_str(data, "premium_expires_at", exp, sizeof(exp)) &&
+            sscanf(exp, "%d-%d-%d", &yy, &mm, &dd) == 3 &&
+            yy >= 2020 && mm >= 1 && mm <= 12 && dd >= 1 && dd <= 31) {
+            struct tm tm;
+            memset(&tm, 0, sizeof(tm));
+            tm.tm_year = yy - 1900;
+            tm.tm_mon = mm - 1;
+            tm.tm_mday = dd;
+            time_t exp_t = mktime(&tm);
+            long long diff = (long long)exp_t - (long long)time(NULL);
+            if (diff > 0) days = (int)((diff + 86399) / 86400);
+        }
+        settings_set_torbox_info(licensed, plan_name, days);
+        log_line("torbox: plan=%d (%s) is_subscribed=%d licensed=%d days=%d", plan, plan_name, sub, licensed, days);
     }
     if (!ok && (status == 401 || status == 403)) snprintf(err, errn, "TorBox did not accept this key");
     free(out);
@@ -1250,7 +1266,7 @@ int tb_add_switched(const char *link, const char *dir, int conns, const char *pa
 }
 
 int tb_add_torrent_file(const char *name, const unsigned char *data, size_t len, const char *dir, int conns,
-                        char *err, size_t errn)
+                        int stream_mode, char *err, size_t errn)
 {
     char key[SETTINGS_KEY_MAX], resolved[FS_PATH_MAX], clean[256] = "upload.torrent", hash[64] = "";
     struct stat st;
@@ -1322,7 +1338,7 @@ int tb_add_torrent_file(const char *name, const unsigned char *data, size_t len,
     j->used = 1;
     j->id = g_next_id++;
     j->state = J_WAITING;
-    j->stream_mode = -1;
+    j->stream_mode = stream_mode;
     j->torrent_id = torrent_id;
     j->conns = conns == DL_CONNS_AUTO ? DL_CONNS_AUTO : (conns > 0 && conns <= DL_MAX_CONNS ? conns : TB_CONNS);
     j->web = 0;
@@ -1611,7 +1627,7 @@ int tb_library_json(jb_t *b, char *err, size_t errn)
 }
 
 int tb_library_download(const char *kind, int item_id, const int *file_ids, int nfiles, const char *dir, int conns,
-                        char *err, size_t errn)
+                        int stream_mode, char *err, size_t errn)
 {
     char key[SETTINGS_KEY_MAX], resolved[FS_PATH_MAX], path[128];
     struct stat st;
@@ -1663,7 +1679,7 @@ int tb_library_download(const char *kind, int item_id, const int *file_ids, int 
         } else {
             for (int i = 0; i < t->nfile && npick < TB_MAX_FILES; i++) pick_ids[npick++] = t->file[i].id;
         }
-        added = add_files(0, web, resolved, conns, -1, t->id, t->file, pick_ids, npick, err, errn);
+        added = add_files(0, web, resolved, conns, stream_mode, t->id, t->file, pick_ids, npick, err, errn);
         if (!added && !err[0]) snprintf(err, errn, "no matching file was found");
     }
     free(ans);

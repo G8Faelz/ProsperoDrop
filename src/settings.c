@@ -22,6 +22,8 @@ static long long g_limit;
 static char g_key[SETTINGS_KEY_MAX];  /* the TorBox key: saved, never sent to the page */
 static int g_tb_default;              /* 1 when pasted links go through TorBox by default */
 static int g_tb_licensed;             /* 1 when the saved TorBox account has a valid plan */
+static char g_tb_plan[24];            /* TorBox plan label (display only) */
+static int g_tb_days;                 /* TorBox remaining days (display only) */
 static char g_rd_token[SETTINGS_RD_TOKEN_MAX];   /* Real-Debrid access/private token: never sent to the page */
 static char g_rd_refresh[SETTINGS_RD_TOKEN_MAX]; /* Real-Debrid OAuth refresh token: never sent to the page */
 static char g_rd_cid[128];                       /* Real-Debrid OAuth client_id */
@@ -78,10 +80,13 @@ static void body_locked(jb_t *b, int secret)
                   g_arc_auto_delete ? "true" : "false", g_pkg_stream_install ? "true" : "false",
                   g_auto_update_check ? "true" : "false", g_support_after);
     } else {
-        jb_printf(b, ",\"torbox\":%s,\"torbox_default\":%s,\"torbox_licensed\":%s,\"realdebrid\":%s,\"realdebrid_default\":%s,\"realdebrid_licensed\":%s,\"realdebrid_days\":%d,\"realdebrid_user\":",
+        jb_printf(b, ",\"torbox\":%s,\"torbox_default\":%s,\"torbox_licensed\":%s,\"torbox_days\":%d,\"torbox_plan\":",
                   g_key[0] ? "true" : "false",
                   (g_key[0] && g_tb_default) ? "true" : "false",
                   (g_key[0] && g_tb_licensed) ? "true" : "false",
+                  g_key[0] ? g_tb_days : 0);
+        jb_str(b, g_key[0] ? g_tb_plan : "");
+        jb_printf(b, ",\"realdebrid\":%s,\"realdebrid_default\":%s,\"realdebrid_licensed\":%s,\"realdebrid_days\":%d,\"realdebrid_user\":",
                   g_rd_token[0] ? "true" : "false",
                   (g_rd_token[0] && g_rd_default) ? "true" : "false",
                   (g_rd_token[0] && g_rd_licensed) ? "true" : "false",
@@ -126,6 +131,8 @@ void settings_init(const char *state_dir)
     g_key[0] = 0;
     g_tb_default = 0;
     g_tb_licensed = 0;
+    g_tb_plan[0] = 0;
+    g_tb_days = 0;
     g_rd_token[0] = 0;
     g_rd_refresh[0] = 0;
     g_rd_cid[0] = 0;
@@ -248,6 +255,8 @@ void settings_set_torbox_key(const char *key)
     if (!key[0]) {
         g_tb_default = 0;
         g_tb_licensed = 0;
+        g_tb_plan[0] = 0;
+        g_tb_days = 0;
     }
     save_locked();
     pthread_mutex_unlock(&g_lock);
@@ -258,6 +267,17 @@ void settings_set_torbox_licensed(int licensed)
 {
     pthread_mutex_lock(&g_lock);
     g_tb_licensed = (g_key[0] && licensed) ? 1 : 0;
+    pthread_mutex_unlock(&g_lock);
+}
+
+void settings_set_torbox_info(int licensed, const char *plan, int days)
+{
+    pthread_mutex_lock(&g_lock);
+    if (g_key[0]) {
+        g_tb_licensed = licensed ? 1 : 0;
+        snprintf(g_tb_plan, sizeof(g_tb_plan), "%s", plan ? plan : "");
+        g_tb_days = days > 0 ? days : 0;
+    }
     pthread_mutex_unlock(&g_lock);
 }
 

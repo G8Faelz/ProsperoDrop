@@ -38,7 +38,7 @@ void rd_hosters_json(jb_t *b, int force_refresh);
 
 /* Uploads a raw .torrent file to Real-Debrid (PUT /torrents/addTorrent). Returns the job id, or 0 with err set. */
 int rd_add_torrent_file(const char *name, const unsigned char *data, size_t len, const char *dir, int conns,
-                        char *err, size_t errn);
+                        int stream_mode, char *err, size_t errn);
 
 /* Validates token via GET /rest/1.0/user and updates license/days/username in settings. Returns 0 with err set. */
 int rd_check_key(const char *token, char *err, size_t errn);
@@ -75,7 +75,7 @@ int rd_library_json(jb_t *b, char *err, size_t errn);
 
 /* Queues a Real-Debrid library item (kind "torrent" or "download") into streaming or disk downloads.
  * Returns how many files were added, or 0 with err set. */
-int rd_library_download(const char *kind, const char *item_id, const char *dir, int conns, char *err, size_t errn);
+int rd_library_download(const char *kind, const char *item_id, const char *dir, int conns, int stream_mode, char *err, size_t errn);
 
 /* For a sentinel URL produced by this module: asks Real-Debrid to unrestrict it now.
  * Returns 1 with out set, -1 with err set on failure, 0 for any other URL. */

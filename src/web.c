@@ -569,7 +569,8 @@ static void api_torbox(int fd, const char *method, const char *rest, const char 
         size_t raw_len = 0;
         int ok = json_str(body, "dir", dir, sizeof(dir)) && b64_decode_json_str(body, "data", &raw, &raw_len);
         json_str(body, "name", name, sizeof(name));
-        int id = ok ? tb_add_torrent_file(name, raw, raw_len, dir, (int)json_num(body, "connections", 0), err, sizeof(err)) : 0;
+        int sm = json_get(body, "stream") != NULL ? (json_bool(body, "stream", 1) ? 1 : 0) : -1;
+        int id = ok ? tb_add_torrent_file(name, raw, raw_len, dir, (int)json_num(body, "connections", 0), sm, err, sizeof(err)) : 0;
         free(raw);
         respond_result(fd, id > 0, err[0] ? err : "name, data and dir are required");
     } else if (!strcmp(rest, "/key") && !strcmp(method, "POST")) {
@@ -606,8 +607,9 @@ static void api_torbox(int fd, const char *method, const char *rest, const char 
         if (p && *p != '[') p = NULL;
         while (p && n < TB_MAX_FILES && (p = json_next(p, &item)) != NULL) ids[n++] = atoi(item);
         int ok = json_str(body, "kind", kind, sizeof(kind)) && json_str(body, "dir", dir, sizeof(dir));
+        int sm = json_get(body, "stream") != NULL ? (json_bool(body, "stream", 1) ? 1 : 0) : -1;
         int added = ok ? tb_library_download(kind, (int)json_num(body, "id", 0), n > 0 ? ids : NULL, n, dir,
-                                             (int)json_num(body, "connections", 0), err, sizeof(err)) : 0;
+                                             (int)json_num(body, "connections", 0), sm, err, sizeof(err)) : 0;
         if (added > 0) {
             jb_t b;
             jb_init(&b);
@@ -666,7 +668,8 @@ static void api_realdebrid(int fd, const char *method, const char *rest, const c
         size_t raw_len = 0;
         int ok = json_str(body, "dir", dir, sizeof(dir)) && b64_decode_json_str(body, "data", &raw, &raw_len);
         json_str(body, "name", name, sizeof(name));
-        int id = ok ? rd_add_torrent_file(name, raw, raw_len, dir, (int)json_num(body, "connections", 0), err, sizeof(err)) : 0;
+        int sm = json_get(body, "stream") != NULL ? (json_bool(body, "stream", 1) ? 1 : 0) : -1;
+        int id = ok ? rd_add_torrent_file(name, raw, raw_len, dir, (int)json_num(body, "connections", 0), sm, err, sizeof(err)) : 0;
         free(raw);
         respond_result(fd, id > 0, err[0] ? err : "name, data and dir are required");
     } else if (!strcmp(rest, "/key") && !strcmp(method, "POST")) {
@@ -700,7 +703,8 @@ static void api_realdebrid(int fd, const char *method, const char *rest, const c
         char kind[16] = "", item_id[64] = "";
         int ok = json_str(body, "kind", kind, sizeof(kind)) && json_str(body, "id", item_id, sizeof(item_id)) &&
                  json_str(body, "dir", dir, sizeof(dir));
-        int added = ok ? rd_library_download(kind, item_id, dir, (int)json_num(body, "connections", 0), err, sizeof(err)) : 0;
+        int sm = json_get(body, "stream") != NULL ? (json_bool(body, "stream", 1) ? 1 : 0) : -1;
+        int added = ok ? rd_library_download(kind, item_id, dir, (int)json_num(body, "connections", 0), sm, err, sizeof(err)) : 0;
         if (added > 0) {
             jb_t b;
             jb_init(&b);

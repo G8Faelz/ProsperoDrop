@@ -41,6 +41,9 @@ void settings_set_torbox_default(int on);
 /* Updates whether the saved TorBox account has an active paid subscription/plan. */
 void settings_set_torbox_licensed(int licensed);
 
+/* Updates TorBox display info (plan name and remaining days, display-only, never secret). */
+void settings_set_torbox_info(int licensed, const char *plan, int days);
+
 /* 1 when a TorBox key is saved and has an active paid subscription/plan. */
 int settings_torbox_licensed(void);
 

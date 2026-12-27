@@ -1257,7 +1257,7 @@ int rd_add_switched(const char *link, const char *dir, int conns, const char *pa
 }
 
 int rd_add_torrent_file(const char *name, const unsigned char *data, size_t len, const char *dir, int conns,
-                        char *err, size_t errn)
+                        int stream_mode, char *err, size_t errn)
 {
     char resolved[FS_PATH_MAX], clean[256] = "upload.torrent", chk[8];
     struct stat st;
@@ -1311,7 +1311,7 @@ int rd_add_torrent_file(const char *name, const unsigned char *data, size_t len,
     j->used = 1;
     j->id = g_next_id++;
     j->state = J_WAITING;
-    j->stream_mode = -1;
+    j->stream_mode = stream_mode;
     j->web = 0;
     j->conns = conns == DL_CONNS_AUTO ? DL_CONNS_AUTO : (conns > 0 && conns <= DL_MAX_CONNS ? conns : RD_CONNS);
     snprintf(j->rd_id, sizeof(j->rd_id), "%s", rd_id);
@@ -1601,7 +1601,7 @@ int rd_library_json(jb_t *b, char *err, size_t errn)
     return 1;
 }
 
-int rd_library_download(const char *kind, const char *item_id, const char *dir, int conns, char *err, size_t errn)
+int rd_library_download(const char *kind, const char *item_id, const char *dir, int conns, int stream_mode, char *err, size_t errn)
 {
     char resolved[FS_PATH_MAX], chk[8];
     struct stat st;
@@ -1635,7 +1635,8 @@ int rd_library_download(const char *kind, const char *item_id, const char *dir, 
                 found = 1;
                 char *orig = malloc(LINK_MAX);
                 if (orig && json_str(item, "link", orig, LINK_MAX) && orig[0]) {
-                    added = queue_unrestricted_file(0, orig, NULL, resolved, conns, 1, err, errn) == 1 ? 1 : 0;
+                    int allow_sm = stream_mode == 0 ? 0 : (stream_mode == 1 ? 2 : 1);
+                    added = queue_unrestricted_file(0, orig, NULL, resolved, conns, allow_sm, err, errn) == 1 ? 1 : 0;
                 } else {
                     snprintf(err, errn, "this item has no valid link");
                 }
@@ -1661,7 +1662,8 @@ int rd_library_download(const char *kind, const char *item_id, const char *dir, 
         if (ok && !strcmp(t->status, "downloaded") && t->nlinks > 0) {
             for (int i = 0; i < t->nlinks; i++) {
                 char qerr[192] = "";
-                if (queue_unrestricted_file(0, t->links[i], NULL, resolved, conns, t->nlinks == 1, qerr, sizeof(qerr)) == 1)
+                int allow_sm = (t->nlinks == 1) ? (stream_mode == 0 ? 0 : (stream_mode == 1 ? 2 : 1)) : 0;
+                if (queue_unrestricted_file(0, t->links[i], NULL, resolved, conns, allow_sm, qerr, sizeof(qerr)) == 1)
                     added++;
                 else if (!err[0])
                     snprintf(err, errn, "%s", qerr);
