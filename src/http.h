@@ -28,6 +28,7 @@ typedef struct {
     int page;                /* it is a web page, not a file */
     int typed;               /* the server said what kind of content it is */
     int cert_error;          /* the server's certificate was not trusted */
+    int cache_warming;       /* 1 when CDN reports cache warming (partial/unstable size) */
     char error[192];         /* why it failed, without the URL */
 } http_info_t;
 

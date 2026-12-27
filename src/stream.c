@@ -1377,23 +1377,76 @@ static void *coord_thread(void *arg)
     size = g_st.size;
     snprintf(name, sizeof(name), "%s", g_st.name);
     workers_n = g_st.workers_n;
+    int is_tb_src = is_torbox_source(g_st.orig_url);
     pthread_mutex_unlock(&g_lock);
 
-    /* Probe file size & range support */
+    /* Probe file size & range support; failover TorBox CDN if edge cache is warming or size drifts */
     http_info_t info;
-    http_conn_t *pc = http_get(url, 0, 0, 1, NULL, NULL, &info, NULL, 0);
-    if (!pc) {
+    http_conn_t *pc = NULL;
+    int ok_range = 0;
+    long long expect_size = size;
+    char skip_cdns[128] = "";
+    for (int attempt = 0; ; attempt++) {
+        memset(&info, 0, sizeof(info));
+        pc = http_get(url, 0, 0, 1, NULL, NULL, &info, NULL, 0);
+        if (!pc) {
+            pthread_mutex_lock(&g_lock);
+            if (g_st.id == stream_id) {
+                snprintf(g_st.error, sizeof(g_st.error), "%s", info.error[0] ? info.error : "no answer from server");
+                g_st.state = ST_FAILED;
+                g_st.can_fallback = 1;
+            }
+            pthread_mutex_unlock(&g_lock);
+            free(url);
+            return NULL;
+        }
+        ok_range = info.status == 206 && info.range_total > 0;
+        int bad_cdn = info.cache_warming || (expect_size > 0 && ok_range && info.range_total != expect_size);
+        if (is_tb_src && bad_cdn && attempt < 2) {
+            char fhost[128] = "", chosen[16] = "", ferr[192] = "";
+            host_from_url(url, fhost, sizeof(fhost));
+            log_line("stream %d: TorBox CDN %s %s (got %lld, expect %lld), switching CDN (%d/2)",
+                     stream_id, fhost[0] ? fhost : "cdn", info.cache_warming ? "cache warming" : "size mismatch",
+                     ok_range ? info.range_total : -1LL, expect_size, attempt + 1);
+            http_close(pc);
+            pc = NULL;
+            if (!tb_failover_cdn(fhost, skip_cdns, chosen, sizeof(chosen), ferr, sizeof(ferr))) {
+                log_line("stream %d: TorBox CDN failover failed (%s)", stream_id, ferr[0] ? ferr : "no alternative");
+                break;
+            }
+            size_t slen = strlen(skip_cdns), clen = strlen(chosen);
+            if (clen > 0 && slen + (slen ? 1 : 0) + clen + 1 < sizeof(skip_cdns)) {
+                if (slen) skip_cdns[slen++] = ',';
+                memcpy(skip_cdns + slen, chosen, clen + 1);
+            }
+            if (!resolve_upstream(stream_id, url, HTTP_URL_MAX, err, sizeof(err))) {
+                log_line("stream %d: resolve failed after CDN switch (%s)", stream_id, err[0] ? err : "unknown");
+                break;
+            }
+            continue;
+        }
+        break;
+    }
+    if (!pc || info.cache_warming || (expect_size > 0 && ok_range && info.range_total != expect_size)) {
+        if (pc) http_close(pc);
+        free(url);
         pthread_mutex_lock(&g_lock);
         if (g_st.id == stream_id) {
-            snprintf(g_st.error, sizeof(g_st.error), "%s", info.error[0] ? info.error : "no answer from server");
+            if (info.cache_warming) {
+                snprintf(g_st.error, sizeof(g_st.error), "cdn cache warming: server returned incomplete size");
+            } else if (expect_size > 0 && ok_range && info.range_total != expect_size) {
+                snprintf(g_st.error, sizeof(g_st.error),
+                         "resume blocked: the file size changed on the server (was %.2f GB, now %.2f GB)",
+                         expect_size / (1024.0 * 1024.0 * 1024.0), info.range_total / (1024.0 * 1024.0 * 1024.0));
+            } else {
+                snprintf(g_st.error, sizeof(g_st.error), "cdn cache warming: server returned incomplete size");
+            }
             g_st.state = ST_FAILED;
             g_st.can_fallback = 1;
         }
         pthread_mutex_unlock(&g_lock);
-        free(url);
         return NULL;
     }
-    int ok_range = info.status == 206 && info.range_total > 0;
     if (ok_range) size = info.range_total;
     if (!name[0] && info.filename[0]) fs_clean_name(info.filename, name, sizeof(name));
     http_close(pc);

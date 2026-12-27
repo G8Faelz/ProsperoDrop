@@ -275,6 +275,9 @@ static void read_info(const char *hdrs, size_t len, http_info_t *info)
     http_header(hdrs, len, "Last-Modified", info->last_modified, sizeof(info->last_modified));
     if (http_header(hdrs, len, "Content-Disposition", v, sizeof(v)))
         http_disposition_name(v, info->filename, sizeof(info->filename));
+    if ((http_header(hdrs, len, "X-Range-Cache", v, sizeof(v)) && !strcasecmp(v, "warming")) ||
+        (http_header(hdrs, len, "X-Head-Cache", v, sizeof(v)) && !strcasecmp(v, "warming")))
+        info->cache_warming = 1;
 }
 
 #define REUSE_SESS_FAILS   3

@@ -1489,11 +1489,37 @@ static void finish_stopped(dl_t *d, int stop)
     log_line("dl %d: %s at %lld of %lld", d->id, stop == STOP_PAUSE ? "paused" : "stopped for shutdown", d->done, d->size);
 }
 
-/* Asks for one byte, to learn the size, whether ranges work, and where redirects end. link is the file's own link,
- * which a site's page link leads to: another place each time, so it is looked up at every start. 0 on an error. */
-static int probe(const char *url, int insecure, const http_opts_t *opts, char *link, char *final_url, http_info_t *info)
+static void append_skip_region(char *csv, size_t n, const char *reg)
 {
-    char err[192];
+    if (!reg || !reg[0] || !n) return;
+    size_t len = strlen(reg);
+    for (const char *p = csv; *p;) {
+        size_t tok = strcspn(p, ",");
+        if (tok == len && !strncasecmp(p, reg, len)) return;
+        p += tok + (p[tok] == ',' ? 1 : 0);
+    }
+    size_t cur = strlen(csv);
+    if (cur + (cur ? 1 : 0) + len + 1 > n) return;
+    if (cur) csv[cur++] = ',';
+    memcpy(csv + cur, reg, len);
+    csv[cur + len] = 0;
+}
+
+static long long probed_total_size(const http_info_t *info)
+{
+    if (info->status == 206 && info->range_total > 0) return info->range_total;
+    if (info->status == 200) return info->length;
+    return -1;
+}
+
+/* Asks for one byte, to learn the size, whether ranges work, and where redirects end. link is the file's own link,
+ * which a site's page link leads to: another place each time, so it is looked up at every start.
+ * For TorBox-managed links, switches CDN automatically up to 2 times when the edge reports warming cache or a size mismatch. */
+static int probe_ex(const char *url, int insecure, const http_opts_t *opts, long long expect_size,
+                    char *link, char *final_url, http_info_t *info, int *switched_cdn)
+{
+    char err[192], skip[128] = "", fhost[256] = "", chosen[32] = "", ferr[192] = "", where[300];
+    if (switched_cdn) *switched_cdn = 0;
     int tb = tb_file_link(url, link, HTTP_URL_MAX, err, sizeof(err));
     if (tb < 0) {
         memset(info, 0, sizeof(*info));
@@ -1507,15 +1533,55 @@ static int probe(const char *url, int insecure, const http_opts_t *opts, char *l
         return 0;
     }
     if (!tb && !rd && !resolve_link(url, insecure, opts, link, HTTP_URL_MAX)) snprintf(link, HTTP_URL_MAX, "%s", url);
-    http_conn_t *c = http_get(link, 0, 0, insecure, opts, url, info, final_url, HTTP_URL_MAX);
-    if (!c) return 0;
-    if (!info->typed && info->status == 200) {
-        char head[256];
-        int n = http_read(c, head, sizeof(head));
-        info->page = n > 0 && http_looks_like_page(head, (size_t)n);
+
+    for (int attempt = 0; ; attempt++) {
+        memset(info, 0, sizeof(*info));
+        if (final_url) final_url[0] = 0;
+        http_conn_t *c = http_get(link, 0, 0, insecure, opts, url, info, final_url, HTTP_URL_MAX);
+        if (!c) return 0;
+        if (!info->typed && info->status == 200) {
+            char head[256];
+            int n = http_read(c, head, sizeof(head));
+            info->page = n > 0 && http_looks_like_page(head, (size_t)n);
+        }
+        http_close(c);
+
+        long long sz = probed_total_size(info);
+        int bad_cdn = info->cache_warming || (expect_size > 0 && sz > 0 && sz != expect_size);
+        if (tb == 1 && bad_cdn && attempt < 2) {
+            const char *src = (final_url && final_url[0]) ? final_url : link;
+            host_of(src, fhost, sizeof(fhost));
+            log_line("dl: TorBox CDN %s %s (got %lld, expect %lld), switching CDN (%d/2)",
+                     fhost[0] ? fhost : "cdn", info->cache_warming ? "cache warming" : "size mismatch",
+                     sz, expect_size, attempt + 1);
+            if (!tb_failover_cdn(fhost, skip, chosen, sizeof(chosen), ferr, sizeof(ferr))) {
+                log_line("dl: TorBox CDN failover failed (%s)", ferr[0] ? ferr : "no alternative");
+                break;
+            }
+            append_skip_region(skip, sizeof(skip), chosen);
+            if (tb_file_link(url, link, HTTP_URL_MAX, err, sizeof(err)) != 1) {
+                log_line("dl: TorBox link refresh failed after CDN switch (%s)", err);
+                break;
+            }
+            if (switched_cdn) *switched_cdn = 1;
+            log_line("dl: TorBox CDN failover (%s -> %s), re-probing", fhost[0] ? fhost : "auto", chosen);
+            continue;
+        }
+        break;
     }
-    http_close(c);
+
+    if (info->cache_warming) {
+        http_url_for_log((final_url && final_url[0]) ? final_url : link, where, sizeof(where));
+        log_line("dl: refusing download from warming CDN cache (%s)", where);
+        snprintf(info->error, sizeof(info->error), "cdn cache warming: server returned incomplete size");
+        return 0;
+    }
     return 1;
+}
+
+static int probe(const char *url, int insecure, const http_opts_t *opts, char *link, char *final_url, http_info_t *info)
+{
+    return probe_ex(url, insecure, opts, -1, link, final_url, info, NULL);
 }
 
 /* A link given while another download runs is looked at right away, so that a page opens without waiting in line */
@@ -1562,14 +1628,19 @@ static int refresh_link(dl_t *d)
     static char link[HTTP_URL_MAX], final_url[HTTP_URL_MAX];
     char where[300];
     http_info_t info;
-    if (d->stop || !probe(d->url, d->insecure, &d->opts, link, final_url, &info) || info.page) return 0;
+    int switched_cdn = 0;
+    if (d->stop || !probe_ex(d->url, d->insecure, &d->opts, d->size, link, final_url, &info, &switched_cdn) || info.page) return 0;
     long long size = info.status == 206 && info.range_total > 0 ? info.range_total : -1;
-    if (size != d->size || (d->etag[0] && info.etag[0] && strcmp(d->etag, info.etag)) ||
-        (!d->etag[0] && d->lastmod[0] && info.last_modified[0] && strcmp(d->lastmod, info.last_modified))) {
+    if (size != d->size || (!switched_cdn && ((d->etag[0] && info.etag[0] && strcmp(d->etag, info.etag)) ||
+        (!d->etag[0] && d->lastmod[0] && info.last_modified[0] && strcmp(d->lastmod, info.last_modified))))) {
         log_line("dl %d: refreshed link did not match the original size or validator", d->id);
         return 0;
     }
     pthread_mutex_lock(&g_lock);
+    if (switched_cdn) {
+        snprintf(d->etag, sizeof(d->etag), "%s", info.etag);
+        snprintf(d->lastmod, sizeof(d->lastmod), "%s", info.last_modified);
+    }
     snprintf(d->link, sizeof(d->link), "%s", link);
     snprintf(d->final_url, sizeof(d->final_url), "%s", final_url);
     pthread_mutex_unlock(&g_lock);
@@ -1848,7 +1919,11 @@ static void run(dl_t *d)
              d->insecure ? ", certificate not checked" : "");
 
     /* 1. Probe */
-    if (!probe(d->url, d->insecure, &d->opts, d->link, d->final_url, &info)) {
+    int switched_cdn = 0;
+    pthread_mutex_lock(&g_lock);
+    long long expect_size = d->nseg > 0 ? d->size : -1;
+    pthread_mutex_unlock(&g_lock);
+    if (!probe_ex(d->url, d->insecure, &d->opts, expect_size, d->link, d->final_url, &info, &switched_cdn)) {
         d->page_error = info.page;
         if (d->stop) finish_stopped(d, d->stop);
         else fail(d, info.error, info.cert_error);
@@ -1881,12 +1956,23 @@ static void run(dl_t *d)
     char part[FS_PATH_MAX + 300];
     part_path(d, part, sizeof(part), ".part");
     const char *why = NULL;
+    char size_msg[192] = "";
     pthread_mutex_lock(&g_lock);
+    if (switched_cdn && d->nseg > 0 && d->size == size) {
+        d->etag[0] = 0;
+        d->lastmod[0] = 0;
+    }
     if (d->invalid_part || (!d->nseg && (d->done > 0 || exists(part)))) why = "missing or invalid progress data";
     else if (d->nseg > 0) {
         if (!exists(part)) why = "the temporary file is gone";
         else if (!ranges) why = "the server cannot resume";
-        else if (d->size != size) why = "the file size changed on the server";
+        else if (d->size != size) {
+            char old_s[32], new_s[32];
+            gb(d->size, old_s, sizeof(old_s));
+            gb(size > 0 ? size : 0, new_s, sizeof(new_s));
+            snprintf(size_msg, sizeof(size_msg), "the file size changed on the server (was %s, now %s)", old_s, new_s);
+            why = size_msg;
+        }
         else if (d->etag[0] && info.etag[0] && strcmp(d->etag, info.etag)) why = "the file changed on the server (ETag)";
         else if (!d->etag[0] && d->lastmod[0] && info.last_modified[0] && strcmp(d->lastmod, info.last_modified))
             why = "the file changed on the server (Last-Modified)";
