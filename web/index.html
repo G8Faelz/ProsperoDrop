@@ -873,17 +873,26 @@ footer .support-foot { color: #f9a8d4; }
   .bar-actions { top: 100px; }
   #job { top: 104px; }
 }
+@keyframes navSwipeHint {
+  0%, 100% { transform: translateX(0); }
+  45% { transform: translateX(-18px); }
+  70% { transform: translateX(0); }
+}
 @media (max-width: 680px) {
   nav {
-    display: flex; justify-content: flex-start; gap: 4px;
+    position: relative; display: flex; justify-content: flex-start; gap: 4px;
     overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none;
     padding: 4px;
+    -webkit-mask-image: linear-gradient(90deg, #000 0%, #000 88%, transparent 100%);
+    mask-image: linear-gradient(90deg, #000 0%, #000 88%, transparent 100%);
   }
+  nav.nav-scrolled { -webkit-mask-image: none; mask-image: none; }
   nav::-webkit-scrollbar { display: none; }
   nav button, [data-theme="prospero"] nav button {
     flex: 0 0 auto; flex-direction: row; gap: 5px;
     padding: 7px 11px; font-size: .8em; line-height: 1.2; white-space: nowrap;
   }
+  nav.nav-hint button { animation: navSwipeHint 1.5s ease-in-out 0.9s 2; }
   nav button span { overflow: visible; text-overflow: clip; max-width: none; }
 }
 @media (max-width: 640px) {
@@ -891,9 +900,14 @@ footer .support-foot { color: #f9a8d4; }
   .support-btn { padding: 5px 9px; font-size: .8em; }
   .support-btn [data-t] { display: none; }
   .head-right { gap: 6px; }
-  .brand { gap: 8px; min-width: 0; }
-  .logo { width: 36px; height: 36px; border-radius: 9px; flex: none; }
-  header h1 { font-size: 1.04em; letter-spacing: -.01em; white-space: nowrap; }
+  .brand { gap: 9px; min-width: 0; }
+  .logo { width: 38px; height: 38px; border-radius: 9px; flex: none; }
+  header h1 { font-size: 1.22em; font-weight: 800; letter-spacing: -.015em; line-height: 1.1; white-space: nowrap; }
+}
+@media (max-width: 390px) {
+  header h1 { font-size: 1.08em; }
+}
+@media (max-width: 640px) {
   .tb-dot-btn { padding: 4px 7px; }
   .lang-sel { padding: 5px 22px 5px 8px; font-size: .78em; }
   main { padding: 14px 12px 40px; }
@@ -4932,6 +4946,26 @@ $("tab-saved").onclick = function () { showTab("saved"); };
 $("tab-fs").onclick = function () { showTab("fs"); };
 $("tab-pkg").onclick = function () { showTab("pkg"); };
 $("tab-help").onclick = function () { showTab("help"); };
+(function initMobileNavHint() {
+  const nav = document.querySelector("header nav");
+  if (!nav) return;
+  function updateMask() {
+    const atEnd = nav.scrollLeft + nav.clientWidth >= nav.scrollWidth - 4;
+    nav.classList.toggle("nav-scrolled", atEnd || nav.scrollWidth <= nav.clientWidth + 4);
+  }
+  if (!store("pdrop.nav_swiped") && nav.scrollWidth > nav.clientWidth + 4) {
+    nav.classList.add("nav-hint");
+  }
+  updateMask();
+  nav.addEventListener("scroll", function () {
+    updateMask();
+    if (nav.scrollLeft > 8 && nav.classList.contains("nav-hint")) {
+      nav.classList.remove("nav-hint");
+      store("pdrop.nav_swiped", "1");
+    }
+  }, { passive: true });
+  window.addEventListener("resize", updateMask, { passive: true });
+})();
 $("show-log").onclick = function () { showTab("log"); window.scrollTo(0, 0); };
 function cdSec(key, def) {
   const s = state && state.settings;
