@@ -503,6 +503,27 @@ details[open] > summary .chev { transform: rotate(90deg); opacity: 1; }
 .msg { margin: 10px 0 0; font-size: .9em; }
 .msg.bad, .err { color: var(--bad); }
 .msg.ok { color: var(--ok); }
+@keyframes msgPop {
+  0% { transform: scale(.98); opacity: .75; }
+  45% { transform: scale(1.015); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+#add-msg {
+  margin: 12px 0 2px; padding: 11px 14px; border-radius: 10px;
+  font-size: .95em; font-weight: 600; line-height: 1.4;
+  border: 1px solid rgba(255, 255, 255, .14); border-left-width: 4px;
+}
+#add-msg.bad {
+  background: rgba(248, 113, 113, .14); border-color: rgba(248, 113, 113, .45);
+  border-left-color: var(--bad); color: #fecaca;
+}
+#add-msg.ok {
+  background: rgba(52, 211, 153, .12); border-color: rgba(52, 211, 153, .40);
+  border-left-color: var(--ok); color: #a7f3d0;
+}
+#add-msg.pop { animation: msgPop .32s ease-out; }
+[data-theme="light"] #add-msg.bad { background: #fef2f2; color: #991b1b; border-color: #fca5a5; border-left-color: #dc2626; }
+[data-theme="light"] #add-msg.ok { background: #ecfdf5; color: #065f46; border-color: #6ee7b7; border-left-color: #059669; }
 .room .bar { margin: 14px 0 12px; }
 .room-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .room-grid > div { display: flex; flex-direction: column; gap: 2px; }
@@ -1629,6 +1650,7 @@ main #page-fs { max-width: none; min-height: 70vh; padding-bottom: 24px; }
             </div>
             <input type="text" id="tb-pass" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
           </div>
+          <p class="msg" id="add-msg" hidden role="alert"></p>
           <div class="es-btn-stack">
             <button type="button" class="btn primary start-big" id="es-wizard-btn" data-t="es_wizard_btn"></button>
             <button type="button" class="btn sec-dl" id="es-installed-btn" data-t="es_installed_btn"></button>
@@ -1637,7 +1659,6 @@ main #page-fs { max-width: none; min-height: 70vh; padding-bottom: 24px; }
           <div class="dl-summary" id="dl-summary">
             <div class="dl-summary-pills" id="dl-summary-pills"></div>
           </div>
-          <p class="msg" id="add-msg" hidden></p>
           <details id="adv-box">
             <summary><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg><span data-t="adv_options"></span></summary>
             <div class="adv-body">
@@ -2025,7 +2046,7 @@ const I18N = {
     strm_probing: "Connecting", strm_streaming: "Download + Install", strm_done: "Ready to play!", strm_failed: "Failed", strm_cancelled: "Cancelled",
     strm_ram_buf: "RAM buffer", strm_installed: "Installed", strm_retries: "Retries", strm_retry: "Verify & retry", strm_fallback: "Download to disk", strm_delete: "Delete", strm_route: "Route", src_rd_cloud: "Real-Debrid · Cloud", src_rd_cf: "Real-Debrid · Cloudflare", src_rd_hoster: "Real-Debrid · Hoster", src_torbox: "TorBox", src_direct: "Direct", bn_ps5: "PS5 SSD limit", bn_net: "Network/CDN limit",
     es_title: "Easy Setup",
-    es_sub: "Paste the game (Base) link below. Next you can add an Update and DLCs, check everything first, and install in order automatically.",
+    es_sub: "Choose how to download: Easy Setup (Base + Update + DLC), Update/DLC for an installed game, or just this single link.",
     es_wizard_btn: "Easy Setup (Base + Update + DLC)",
     es_single_btn: "Download just this link",
     es_skip: "Skip",
@@ -2098,7 +2119,8 @@ const I18N = {
     rep_copied: "Report copied!",
     rep_manual_t: "Copy issue report",
     rep_manual_hint: "Select and copy the text below to paste into a GitHub Issue or community chat.",
-    es_need_base: "Paste the Base game link first.",
+    es_need_base: "Paste the game link above first — or use \"Update / DLC for installed game\".",
+    es_dlc_installed: "This DLC is already installed on the PS5",
     es_empty_list: "Keep at least one link in the queue.",
     es_installed_btn: "Update / DLC for installed game",
     es_gal_t: "Choose an installed game",
@@ -2281,7 +2303,7 @@ const I18N = {
     strm_probing: "Conectando", strm_streaming: "Baixando + Instalando", strm_done: "Pronto para jogar!", strm_failed: "Falhou", strm_cancelled: "Cancelado",
     strm_ram_buf: "Buffer RAM", strm_installed: "Instalado", strm_retries: "Retentativas", strm_retry: "Verificar e tentar novamente", strm_fallback: "Baixar no disco", strm_delete: "Excluir", strm_route: "Rota / Servidor", src_rd_cloud: "Real-Debrid · Nuvem", src_rd_cf: "Real-Debrid · Cloudflare", src_rd_hoster: "Real-Debrid · Hoster", src_torbox: "TorBox", src_direct: "Direto", bn_ps5: "Limite: PS5 SSD", bn_net: "Limite: Rede/CDN",
     es_title: "Easy Setup",
-    es_sub: "Cole o link do jogo (Base) abaixo. Depois você pode adicionar Update e DLCs, verificar tudo antes e instalar na ordem automaticamente.",
+    es_sub: "Escolha como baixar: Easy Setup (Base + Update + DLC), Update/DLC de um jogo instalado, ou só este link individual.",
     es_wizard_btn: "Easy Setup (Base + Update + DLC)",
     es_single_btn: "Baixar só este link",
     es_skip: "Pular",
@@ -2354,7 +2376,8 @@ const I18N = {
     rep_copied: "Relatório copiado!",
     rep_manual_t: "Copiar relatório do erro",
     rep_manual_hint: "Selecione e copie o texto abaixo para colar numa issue do GitHub ou na comunidade.",
-    es_need_base: "Cole primeiro o link da Base.",
+    es_need_base: "Cole o link do jogo acima primeiro — ou use \"Update / DLC de jogo instalado\".",
+    es_dlc_installed: "Esta DLC já está instalada no PS5",
     es_empty_list: "Deixe pelo menos um link na fila.",
     es_installed_btn: "Update / DLC para jogo instalado",
     es_gal_t: "Escolha um jogo instalado",
@@ -2537,7 +2560,7 @@ const I18N = {
     strm_probing: "Conectando", strm_streaming: "Descargando + Instalando", strm_done: "¡Listo para jugar!", strm_failed: "Falló", strm_cancelled: "Cancelado",
     strm_ram_buf: "Búfer RAM", strm_installed: "Instalado", strm_retries: "Reintentos", strm_retry: "Verificar y reintentar", strm_fallback: "Descargar al disco", strm_delete: "Eliminar", strm_route: "Ruta / Servidor", src_rd_cloud: "Real-Debrid · Nube", src_rd_cf: "Real-Debrid · Cloudflare", src_rd_hoster: "Real-Debrid · Servidor", src_torbox: "TorBox", src_direct: "Directo", bn_ps5: "Límite: SSD PS5", bn_net: "Límite: Red/CDN",
     es_title: "Easy Setup",
-    es_sub: "Pega el enlace del juego (Base) abajo. Luego podrás añadir Update y DLCs, verificar todo antes e instalar en orden automáticamente.",
+    es_sub: "Elige cómo descargar: Easy Setup (Base + Update + DLC), Update/DLC de un juego instalado, o solo este enlace.",
     es_wizard_btn: "Easy Setup (Base + Update + DLC)",
     es_single_btn: "Descargar solo este enlace",
     es_skip: "Saltar",
@@ -2610,7 +2633,8 @@ const I18N = {
     rep_copied: "¡Informe copiado!",
     rep_manual_t: "Copiar informe",
     rep_manual_hint: "Selecciona y copia el texto para pegarlo en un Issue de GitHub o la comunidad.",
-    es_need_base: "Pega primero el enlace Base.",
+    es_need_base: "Pega primero el enlace del juego arriba — o usa \"Update / DLC de juego instalado\".",
+    es_dlc_installed: "Este DLC ya está instalado en la PS5",
     es_empty_list: "Mantén al menos un enlace en la cola.",
     es_installed_btn: "Update / DLC para juego instalado",
     es_gal_t: "Elige un juego instalado",
@@ -2793,7 +2817,7 @@ const I18N = {
     strm_probing: "Connexion", strm_streaming: "Téléchargement + Install", strm_done: "Prêt à jouer !", strm_failed: "Échec", strm_cancelled: "Annulé",
     strm_ram_buf: "Tampon RAM", strm_installed: "Installé", strm_retries: "Tentatives", strm_retry: "Vérifier et réessayer", strm_fallback: "Télécharger sur le disque", strm_delete: "Supprimer", strm_route: "Route / Serveur", src_rd_cloud: "Real-Debrid · Cloud", src_rd_cf: "Real-Debrid · Cloudflare", src_rd_hoster: "Real-Debrid · Hébergeur", src_torbox: "TorBox", src_direct: "Direct", bn_ps5: "Limite : SSD PS5", bn_net: "Limite : Réseau/CDN",
     es_title: "Easy Setup",
-    es_sub: "Collez le lien du jeu (Base) ci-dessous. Ajoutez ensuite Mise à jour et DLC, vérifiez tout avant et installez dans l'ordre automatiquement.",
+    es_sub: "Choisissez le mode : Easy Setup (Base + Mise à jour + DLC), Mise à jour/DLC d'un jeu installé, ou ce lien seul.",
     es_wizard_btn: "Easy Setup (Base + Update + DLC)",
     es_single_btn: "Télécharger ce lien seul",
     es_skip: "Passer",
@@ -2866,7 +2890,8 @@ const I18N = {
     rep_copied: "Rapport copié !",
     rep_manual_t: "Copier le rapport",
     rep_manual_hint: "Sélectionnez et copiez le texte ci-dessous pour une issue GitHub.",
-    es_need_base: "Collez d'abord le lien Base.",
+    es_need_base: "Collez d'abord le lien du jeu ci-dessus — ou utilisez \"Mise à jour / DLC d'un jeu installé\".",
+    es_dlc_installed: "Ce DLC est déjà installé sur la PS5",
     es_empty_list: "Gardez au moins un lien dans la file.",
     es_installed_btn: "Mise à jour / DLC pour jeu installé",
     es_gal_t: "Choisir un jeu installé",
@@ -3049,7 +3074,7 @@ const I18N = {
     strm_probing: "Verbinde", strm_streaming: "Laden + Installieren", strm_done: "Spielbereit!", strm_failed: "Fehlgeschlagen", strm_cancelled: "Abgebrochen",
     strm_ram_buf: "RAM-Puffer", strm_installed: "Installiert", strm_retries: "Wiederholungen", strm_retry: "Prüfen & wiederholen", strm_fallback: "Auf Festplatte laden", strm_delete: "Entfernen", strm_route: "Route / Server", src_rd_cloud: "Real-Debrid · Cloud", src_rd_cf: "Real-Debrid · Cloudflare", src_rd_hoster: "Real-Debrid · Hoster", src_torbox: "TorBox", src_direct: "Direkt", bn_ps5: "Limit: PS5-SSD", bn_net: "Limit: Netz/CDN",
     es_title: "Easy Setup",
-    es_sub: "Spiel-Link (Base) unten einfügen. Danach optional Update und DLCs hinzufügen, prüfen und automatisch der Reihe nach installieren.",
+    es_sub: "Modus wählen: Easy Setup (Base + Update + DLC), Update/DLC für ein installiertes Spiel oder nur diesen einzelnen Link.",
     es_wizard_btn: "Easy Setup (Base + Update + DLC)",
     es_single_btn: "Nur diesen Link laden",
     es_skip: "Überspringen",
@@ -3122,7 +3147,8 @@ const I18N = {
     rep_copied: "Bericht kopiert!",
     rep_manual_t: "Bericht kopieren",
     rep_manual_hint: "Text unten markieren und in ein GitHub-Issue kopieren.",
-    es_need_base: "Bitte zuerst den Base-Link einfügen.",
+    es_need_base: "Bitte zuerst oben einen Spiel-Link einfügen — oder \"Update / DLC für installiertes Spiel\" nutzen.",
+    es_dlc_installed: "Dieser DLC ist bereits auf der PS5 installiert",
     es_empty_list: "Mindestens einen Link behalten.",
     es_installed_btn: "Update / DLC für installiertes Spiel",
     es_gal_t: "Installiertes Spiel wählen",
@@ -3305,7 +3331,7 @@ const I18N = {
     strm_probing: "Подключение", strm_streaming: "Загрузка + Установка", strm_done: "Готово к игре!", strm_failed: "Ошибка", strm_cancelled: "Отменено",
     strm_ram_buf: "Буфер RAM", strm_installed: "Установлено", strm_retries: "Повторы", strm_retry: "Проверить и повторить", strm_fallback: "Скачать на диск", strm_delete: "Удалить", strm_route: "Маршрут / Сервер", src_rd_cloud: "Real-Debrid · Облако", src_rd_cf: "Real-Debrid · Cloudflare", src_rd_hoster: "Real-Debrid · Хостер", src_torbox: "TorBox", src_direct: "Прямой", bn_ps5: "Лимит: SSD PS5", bn_net: "Лимит: Сеть/CDN",
     es_title: "Easy Setup",
-    es_sub: "Вставьте ссылку на игру (Base) ниже. Затем можно добавить Update и DLC, проверить всё заранее и установить по порядку автоматически.",
+    es_sub: "Выберите способ: Easy Setup (Base + Update + DLC), Update/DLC для установленной игры или только эта ссылка.",
     es_wizard_btn: "Easy Setup (Base + Update + DLC)",
     es_single_btn: "Скачать только эту ссылку",
     es_skip: "Пропустить",
@@ -3378,7 +3404,8 @@ const I18N = {
     rep_copied: "Отчёт скопирован!",
     rep_manual_t: "Скопировать отчёт",
     rep_manual_hint: "Выделите и скопируйте текст для GitHub Issue.",
-    es_need_base: "Сначала вставьте ссылку Base.",
+    es_need_base: "Сначала вставьте ссылку на игру выше — или выберите «Update / DLC для установленной игры».",
+    es_dlc_installed: "Это DLC уже установлено на PS5",
     es_empty_list: "Оставьте хотя бы одну ссылку.",
     es_installed_btn: "Update / DLC для установленной игры",
     es_gal_t: "Выберите установленную игру",
@@ -3561,7 +3588,7 @@ const I18N = {
     strm_probing: "接続中", strm_streaming: "DL + インストール中", strm_done: "プレイ準備完了！", strm_failed: "失敗", strm_cancelled: "キャンセル",
     strm_ram_buf: "RAM バッファ", strm_installed: "インストール済み", strm_retries: "再試行", strm_retry: "検証して再試行", strm_fallback: "ディスクにダウンロード", strm_delete: "削除", strm_route: "経路 / サーバー", src_rd_cloud: "Real-Debrid · クラウド", src_rd_cf: "Real-Debrid · Cloudflare", src_rd_hoster: "Real-Debrid · ホスター", src_torbox: "TorBox", src_direct: "直接", bn_ps5: "制限: PS5 SSD", bn_net: "制限: 回線/CDN",
     es_title: "Easy Setup",
-    es_sub: "ゲーム本体（Base）のリンクを貼り付けてください。次に Update と DLC を追加し、事前チェック後に自動で順番にインストールします。",
+    es_sub: "ダウンロード方法を選択: Easy Setup（Base + Update + DLC）、インストール済みゲームの Update/DLC、またはこのリンクのみ。",
     es_wizard_btn: "Easy Setup（Base + Update + DLC）",
     es_single_btn: "このリンクだけダウンロード",
     es_skip: "スキップ",
@@ -3634,7 +3661,8 @@ const I18N = {
     rep_copied: "コピーしました！",
     rep_manual_t: "レポートをコピー",
     rep_manual_hint: "下のテキストを選択して GitHub Issue に貼り付けてください。",
-    es_need_base: "まず Base リンクを貼り付けてください。",
+    es_need_base: "先に上のリンク欄へ貼り付けてください — または「インストール済みゲームの Update / DLC」を使ってください。",
+    es_dlc_installed: "この DLC は既に PS5 にインストール済です",
     es_empty_list: "少なくとも1つのリンクを残してください。",
     es_installed_btn: "インストール済みゲームの Update / DLC",
     es_gal_t: "インストール済みのゲームを選択",
@@ -4617,7 +4645,7 @@ function renderSettings() {
 $("limit").onchange = function () { const v = $("limit").value; act(function () { return api("POST", "/api/settings", { limit: Math.round(Number(v) * 125000) }); }); };
 
 /* ---------- downloads ---------- */
-let dlFolder = store("ps5dm.folder") || "/data", rootsLoadedAt = 0;
+let dlFolder = store("ps5dm.folder") || "/data/homebrew", rootsLoadedAt = 0;
 function rootFor(path) {
   if (!path || !roots.length) return null;
   let best = null;
@@ -4737,7 +4765,17 @@ function readLink(text) {
   if (/\s/.test(text)) throw new Error(t("one_link"));
   return { url: text };
 }
-function addMsg(text, bad) { const m = $("add-msg"); m.hidden = !text; m.textContent = bad ? errText(text) : text || ""; m.className = "msg " + (bad ? "bad" : "ok"); }
+function addMsg(text, bad) {
+  const m = $("add-msg");
+  m.hidden = !text;
+  m.textContent = bad ? errText(text) : text || "";
+  m.className = "msg " + (bad ? "bad" : "ok");
+  if (text && bad) {
+    void m.offsetWidth;
+    m.classList.add("pop");
+    try { m.scrollIntoView({ behavior: "smooth", block: "nearest" }); } catch (e) {}
+  }
+}
 let simpleMode = store("ps5dm.simple") !== "0";
 function setSimpleMode(on) {
   simpleMode = !!on;
@@ -7411,6 +7449,7 @@ function reviewPkgs(pkgs, errors) {
       ol.appendChild(li);
       order.push(c.path);
       if (c.kind === "game" && c.installed) warns.push(t("rv_installed", { name: name, version: c.installed_version ? " (v" + c.installed_version + ")" : "" }));
+      if (c.kind === "dlc" && c.dlc_installed) warns.push(t("es_dlc_installed"));
     });
     if (!hasGame && !first.installed && first.kind !== "game") warns.push(t("rv_no_base", { name: name }));
     card.appendChild(ol); node.appendChild(card);
@@ -8166,6 +8205,9 @@ function renderPcBadges(box, r, baseCtx) {
   } else if (baseTid && r.compat === "warn" && !r.title_id) {
     box.appendChild(el("span", "pc-badge pc-warn", t("es_compat_unverified")));
   }
+  if (r.already_installed) {
+    box.appendChild(el("span", "pc-badge pc-warn", t("es_dlc_installed")));
+  }
   if (r.version_cmp === "newer" && baseVer && r.version) {
     box.appendChild(el("span", "pc-badge pc-ok", t("es_ver_newer", { base: baseVer, got: r.version })));
   } else if (r.version_cmp === "same" && r.version) {
@@ -8334,7 +8376,7 @@ async function openEasySetupConfirm(items, installedGame) {
         else unknownCnt++;
         if (pr.file_kind === "archive") hasArc = true;
         const isBad = pr.file_kind === "invalid" || pr.title_mismatch || pr.region_mismatch || pr.compat === "bad" || (pr.fw_checked && !pr.fw_ok);
-        const isWarn = !isBad && (!pr.probed || pr.compat === "warn" || pr.version_cmp === "same" || pr.version_cmp === "older");
+        const isWarn = !isBad && (!pr.probed || pr.already_installed || pr.compat === "warn" || pr.version_cmp === "same" || pr.version_cmp === "older");
         const card = el("div", "es-rev-item" + (isBad ? " bad" : (isWarn ? " warn" : "")));
         const top = el("div", "es-row-title");
         top.appendChild(el("span", "es-role " + it.role, t("es_role_" + it.role)));
@@ -8352,6 +8394,9 @@ async function openEasySetupConfirm(items, installedGame) {
         }
         if (pr.fw_checked && !pr.fw_ok) {
           card.appendChild(el("div", "es-rev-warn", t("pc_fw_bad", { fw: pr.min_fw, ps5: pr.console_fw || "?" })));
+        }
+        if (pr.already_installed) {
+          card.appendChild(el("div", "es-rev-warn", t("es_dlc_installed")));
         }
         if (pr.version_cmp === "same" && pr.version) {
           card.appendChild(el("div", "es-rev-warn", t("es_ver_same", { got: pr.version })));
@@ -8715,7 +8760,7 @@ showFolder();
 if (!store("ps5dm.folder")) {
   api("GET", "/api/fs/list?path=%2Fdata%2Fhomebrew").then(function () {
     dlFolder = "/data/homebrew"; showFolder();
-  }).catch(function () { /* keep /data */ });
+  }).catch(function () { dlFolder = "/data"; showFolder(); });
 }
 poll();
 /* Every second, visible or not: the PS5's browser may call a page on screen hidden, which froze
