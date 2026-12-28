@@ -522,6 +522,30 @@ details[open] > summary .chev { transform: rotate(90deg); opacity: 1; }
   border-left-color: var(--ok); color: #a7f3d0;
 }
 #add-msg.pop { animation: msgPop .32s ease-out; }
+@keyframes toastIn {
+  from { opacity: 0; transform: translate(-50%, -14px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
+.toast-bar {
+  position: fixed; top: 76px; left: 50%; transform: translateX(-50%); z-index: 95;
+  display: flex; align-items: center; gap: 12px; max-width: min(560px, calc(100vw - 24px));
+  padding: 12px 16px; border-radius: 14px; font-size: .96em; font-weight: 600; line-height: 1.4;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, .55); border: 1px solid rgba(255, 255, 255, .18);
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  animation: toastIn .24s ease-out;
+}
+.toast-bar[hidden] { display: none !important; }
+.toast-bar.bad {
+  background: rgba(127, 29, 29, .95); border-color: rgba(248, 113, 113, .65); color: #fef2f2;
+}
+.toast-bar.ok {
+  background: rgba(6, 78, 59, .95); border-color: rgba(52, 211, 153, .60); color: #ecfdf5;
+}
+.toast-bar .toast-x {
+  background: transparent; border: none; color: inherit; font-size: 1.3em; line-height: 1;
+  cursor: pointer; padding: 2px 6px; opacity: .8; flex: none;
+}
+.toast-bar .toast-x:hover { opacity: 1; }
 [data-theme="light"] #add-msg.bad { background: #fef2f2; color: #991b1b; border-color: #fca5a5; border-left-color: #dc2626; }
 [data-theme="light"] #add-msg.ok { background: #ecfdf5; color: #065f46; border-color: #6ee7b7; border-left-color: #059669; }
 .room .bar { margin: 14px 0 12px; }
@@ -1588,6 +1612,7 @@ main #page-fs { max-width: none; min-height: 70vh; padding-bottom: 24px; }
 </header>
 <div class="upd-toast upd-banner" id="upd-bar" role="status" hidden><span class="upd-pill" data-t="upd_badge"></span><p id="upd-text"></p><button class="btn primary" id="upd-go" data-t="upd_now"></button><button class="x" id="upd-x" type="button" aria-label="Close">×</button></div>
 <div class="upd-toast love" id="sup-bar" role="status" hidden><p data-t="sup_text"></p><button class="btn primary small" id="sup-go" data-t="support_btn"></button><button class="x" id="sup-x" type="button" aria-label="Close">×</button></div>
+<div id="toast-bar" class="toast-bar" hidden role="alert"><span id="toast-txt"></span><button type="button" class="toast-x" id="toast-x" aria-label="Close">×</button></div>
 <main>
   <div class="card" id="job" hidden>
     <div class="row"><div class="grow" id="job-text"></div><button class="btn small danger" id="job-cancel" data-t="cancel"></button><button class="x" id="job-x" type="button" aria-label="Close">×</button></div>
@@ -2166,6 +2191,12 @@ const I18N = {
     es_prov_ad_rec: "AllDebrid (subscribed — recommended)",
     adv_connect_ad: "Connect AllDebrid",
     adv_ad_only: "{host} is supported by AllDebrid.",
+    es_interrupted: "Interrupted before finishing — click Resume to continue.",
+    es_mag_tor_tab: "Magnet added to Torrents tab — select files there, then press Skip to continue.",
+    es_already_installed: "Already installed on the PS5",
+    pc_single_warn_t: "Check before downloading",
+    pc_already_inst_body: "This content is already installed on your PS5. Do you want to download and install it again?",
+    pc_continue_anyway: "Continue anyway",
     es_empty_list: "Keep at least one link in the queue.",
     es_installed_btn: "Update / DLC for installed game",
     es_gal_t: "Choose an installed game",
@@ -2461,6 +2492,12 @@ const I18N = {
     es_prov_ad_rec: "AllDebrid (assinatura ativa — recomendado)",
     adv_connect_ad: "Conectar AllDebrid",
     adv_ad_only: "{host} está operando no AllDebrid.",
+    es_interrupted: "Interrompido antes de concluir — clique em Retomar para continuar.",
+    es_mag_tor_tab: "Magnet enviado para a aba Torrents — escolha os arquivos lá e clique em Pular.",
+    es_already_installed: "Já instalado no PS5",
+    pc_single_warn_t: "Aviso antes de baixar",
+    pc_already_inst_body: "Este conteúdo já está instalado no seu PS5. Deseja baixar e instalar novamente?",
+    pc_continue_anyway: "Continuar mesmo assim",
     es_empty_list: "Deixe pelo menos um link na fila.",
     es_installed_btn: "Update / DLC para jogo instalado",
     es_gal_t: "Escolha um jogo instalado",
@@ -2756,6 +2793,12 @@ const I18N = {
     es_prov_ad_rec: "AllDebrid (suscrito — recomendado)",
     adv_connect_ad: "Conectar AllDebrid",
     adv_ad_only: "{host} funciona en AllDebrid.",
+    es_interrupted: "Interrumpido antes de terminar — pulsa Reanudar para continuar.",
+    es_mag_tor_tab: "Magnet añadido en Torrents — elige los archivos allí y pulsa Omitir.",
+    es_already_installed: "Ya instalado en la PS5",
+    pc_single_warn_t: "Aviso antes de descargar",
+    pc_already_inst_body: "Este contenido ya está instalado en tu PS5. ¿Quieres descargarlo e instalarlo de nuevo?",
+    pc_continue_anyway: "Continuar igualmente",
     es_empty_list: "Mantén al menos un enlace en la cola.",
     es_installed_btn: "Update / DLC para juego instalado",
     es_gal_t: "Elige un juego instalado",
@@ -3051,6 +3094,12 @@ const I18N = {
     es_prov_ad_rec: "AllDebrid (abonné — recommandé)",
     adv_connect_ad: "Connecter AllDebrid",
     adv_ad_only: "{host} est supporté par AllDebrid.",
+    es_interrupted: "Interrompu avant la fin — cliquez sur Reprendre pour continuer.",
+    es_mag_tor_tab: "Magnet ajouté dans Torrents — choisissez les fichiers là-bas puis Passer.",
+    es_already_installed: "Déjà installé sur la PS5",
+    pc_single_warn_t: "Vérification avant téléchargement",
+    pc_already_inst_body: "Ce contenu est déjà installé sur votre PS5. Voulez-vous le télécharger et le réinstaller ?",
+    pc_continue_anyway: "Continuer quand même",
     es_empty_list: "Gardez au moins un lien dans la file.",
     es_installed_btn: "Mise à jour / DLC pour jeu installé",
     es_gal_t: "Choisir un jeu installé",
@@ -3346,6 +3395,12 @@ const I18N = {
     es_prov_ad_rec: "AllDebrid (aktiv — empfohlen)",
     adv_connect_ad: "AllDebrid verbinden",
     adv_ad_only: "{host} wird von AllDebrid unterstützt.",
+    es_interrupted: "Vor Abschluss unterbrochen — zum Fortsetzen auf Fortfahren klicken.",
+    es_mag_tor_tab: "Magnet im Torrents-Tab hinzugefügt — Dateien dort wählen und Überspringen klicken.",
+    es_already_installed: "Bereits auf der PS5 installiert",
+    pc_single_warn_t: "Hinweis vor dem Download",
+    pc_already_inst_body: "Dieser Inhalt ist bereits auf deiner PS5 installiert. Trotzdem erneut laden und installieren?",
+    pc_continue_anyway: "Trotzdem fortfahren",
     es_empty_list: "Mindestens einen Link behalten.",
     es_installed_btn: "Update / DLC für installiertes Spiel",
     es_gal_t: "Installiertes Spiel wählen",
@@ -3641,6 +3696,12 @@ const I18N = {
     es_prov_ad_rec: "AllDebrid (подписка — реком.)",
     adv_connect_ad: "Подключить AllDebrid",
     adv_ad_only: "{host} поддерживается в AllDebrid.",
+    es_interrupted: "Прервано до завершения — нажмите Продолжить.",
+    es_mag_tor_tab: "Magnet добавлен во вкладку Торренты — выберите файлы там и нажмите Пропустить.",
+    es_already_installed: "Уже установлено на PS5",
+    pc_single_warn_t: "Проверка перед загрузкой",
+    pc_already_inst_body: "Этот контент уже установлен на PS5. Скачать и установить снова?",
+    pc_continue_anyway: "Всё равно продолжить",
     es_empty_list: "Оставьте хотя бы одну ссылку.",
     es_installed_btn: "Update / DLC для установленной игры",
     es_gal_t: "Выберите установленную игру",
@@ -3936,6 +3997,12 @@ const I18N = {
     es_prov_ad_rec: "AllDebrid（加入中 — 推奨）",
     adv_connect_ad: "AllDebrid を接続",
     adv_ad_only: "{host} は AllDebrid に対応しています。",
+    es_interrupted: "完了前に中断されました — 再開をクリックしてください。",
+    es_mag_tor_tab: "トレントタブに追加しました — そこでファイルを選び、スキップを押してください。",
+    es_already_installed: "PS5 にインストール済み",
+    pc_single_warn_t: "ダウンロード前の確認",
+    pc_already_inst_body: "このコンテンツは既に PS5 にインストールされています。もう一度ダウンロードしてインストールしますか？",
+    pc_continue_anyway: "そのまま続行",
     es_empty_list: "少なくとも1つのリンクを残してください。",
     es_installed_btn: "インストール済みゲームの Update / DLC",
     es_gal_t: "インストール済みのゲームを選択",
@@ -5064,16 +5131,19 @@ function readLink(text) {
   if (/\s/.test(text)) throw new Error(t("one_link"));
   return { url: text };
 }
+let toastTimer = null;
+if ($("toast-x")) $("toast-x").onclick = function () { if ($("toast-bar")) $("toast-bar").hidden = true; clearTimeout(toastTimer); };
 function addMsg(text, bad) {
-  const m = $("add-msg");
-  m.hidden = !text;
-  m.textContent = bad ? errText(text) : text || "";
-  m.className = "msg " + (bad ? "bad" : "ok");
-  if (text && bad) {
-    void m.offsetWidth;
-    m.classList.add("pop");
-    try { m.scrollIntoView({ behavior: "smooth", block: "nearest" }); } catch (e) {}
-  }
+  const m = $("add-msg"), bar = $("toast-bar"), txt = $("toast-txt");
+  const msg = bad ? errText(text) : (text || "");
+  if (m) { m.hidden = true; m.textContent = ""; }
+  if (!bar || !txt) return;
+  clearTimeout(toastTimer);
+  if (!msg) { bar.hidden = true; return; }
+  txt.textContent = (bad ? "⚠ " : "✓ ") + msg;
+  bar.className = "toast-bar " + (bad ? "bad" : "ok");
+  bar.hidden = false;
+  toastTimer = setTimeout(function () { bar.hidden = true; }, bad ? 5500 : 3800);
 }
 let simpleMode = store("ps5dm.simple") !== "0";
 function setSimpleMode(on) {
@@ -5880,6 +5950,26 @@ $("start").onclick = async function () {
     return;
   }
   let prov = "direct", installMode = null;
+  if (!isCurl && !magnet && !torLink) {
+    try {
+      const pwChk = $("tb-pass") ? $("tb-pass").value.trim() : "";
+      const pcResp = await api("POST", "/api/precheck", { items: [{ url: url, role: "base", password: pwChk }] });
+      const pr = pcResp && pcResp.items && pcResp.items[0] ? pcResp.items[0] : null;
+      if (pr && (pr.already_installed || pr.file_kind === "invalid" || (pr.fw_checked && !pr.fw_ok))) {
+        const warns = [];
+        if (pr.already_installed) warns.push(t("pc_already_inst_body"));
+        if (pr.file_kind === "invalid") warns.push(t("pc_invalid"));
+        if (pr.fw_checked && !pr.fw_ok) warns.push(t("pc_fw_bad", { fw: pr.min_fw, ps5: pr.console_fw || "?" }));
+        const go = await modal({
+          title: t("pc_single_warn_t"),
+          text: warns.join("\n\n"),
+          yes: t("pc_continue_anyway"),
+          no: t("cancel")
+        });
+        if (!go) return;
+      }
+    } catch (e) { /* never block download if precheck fails */ }
+  }
   if (!isCurl) {
     prov = await chooseDebridProvider(url, false, magnet);
     if (!prov) return;
@@ -8151,7 +8241,10 @@ const ERR_EXACT = [
   [/^the archive was not found in the allowed drives$/, "e_arc_not_found"],
   [/^the download is no longer in the TorBox account$/, "tb_gone"],
   [/^the torrent is no longer in the TorBox account$/, "tb_gone"],
-  [/^the code expired/, "tb_auth_expired"]
+  [/^the code expired/, "tb_auth_expired"],
+  [/^DLC already installed on PS5$/i, "es_dlc_installed"],
+  [/^Interrupted before finishing/i, "es_interrupted"],
+  [/^Magnet added to Torrents tab/i, "es_mag_tor_tab"]
 ];
 /* ctx "extract" says the space was asked for by an extraction */
 function errText(s, ctx) {
@@ -9324,7 +9417,7 @@ function renderEasySetup() {
     if (it.title_id) title.appendChild(el("span", "pc-badge", it.title_id));
     if (it.size > 0) title.appendChild(el("span", "hint", fmtBytes(it.size)));
     main.appendChild(title);
-    if (it.error) main.appendChild(el("div", "es-rev-warn", it.error));
+    if (it.error) main.appendChild(el("div", "es-rev-warn", errText(it.error)));
     row.appendChild(main);
     const bCls = it.state === "done" ? "done" : (it.state === "paused_error" ? "failed" : (it.state === "pending" || it.state === "skipped" ? "paused" : "running"));
     row.appendChild(el("span", "badge " + bCls, t("es_ei_" + it.state)));
