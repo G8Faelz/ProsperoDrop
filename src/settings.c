@@ -33,6 +33,12 @@ static int g_rd_default;                         /* 1 when pasted links go throu
 static int g_rd_licensed;                        /* 1 when Real-Debrid account is Premium */
 static int g_rd_days;                            /* remaining Premium days */
 static char g_rd_user[64];                       /* Real-Debrid username (display only) */
+static char g_ad_key[SETTINGS_KEY_MAX];          /* AllDebrid API key: never sent to the page */
+static int g_ad_default;                         /* 1 when pasted links go through AllDebrid by default */
+static int g_ad_licensed;                        /* 1 when AllDebrid account is Premium */
+static int g_ad_days;                            /* remaining AllDebrid Premium days */
+static char g_ad_user[64];                       /* AllDebrid username (display only) */
+static int g_history_days = 3;                   /* auto-clean history older than N days (0 = never) */
 static int g_pkg_auto_delete;         /* 1 when installed PKGs default to auto-delete */
 static int g_pkg_auto_install;        /* 1 when finished PKG downloads auto-install after a countdown */
 static int g_arc_auto_extract;        /* 1 when finished archive downloads auto-extract after a countdown */
@@ -49,6 +55,11 @@ static long long g_support_after;     /* seconds: the support balloon waits unti
 static int clamp_cd(int v)
 {
     return v <= 0 ? 0 : (v > 30 ? 30 : v);
+}
+
+static int clamp_days(int v)
+{
+    return v <= 0 ? 0 : (v > 365 ? 365 : v);
 }
 
 /* secret: the file, with the key; otherwise /api/state, which only says whether there is one */
@@ -81,10 +92,16 @@ static void body_locked(jb_t *b, int secret)
         }
         if (g_rd_expires > 0) jb_printf(b, ",\"rd_expires_at\":%lld", g_rd_expires);
     }
+    if (secret && g_ad_key[0]) {
+        jb_printf(b, ",\"ad_key\":");
+        jb_str(b, g_ad_key);
+    }
     if (secret) {
-        jb_printf(b, ",\"torbox_default\":%s,\"rd_default\":%s,\"pkg_auto_delete\":%s,\"pkg_auto_install\":%s,\"arc_auto_extract\":%s,\"arc_auto_delete\":%s,\"pkg_stream_install\":%s,\"auto_update_check\":%s,\"beta_updates\":%s,\"cd_debrid\":%d,\"cd_mode\":%d,\"cd_torrent\":%d,\"cd_action\":%d,\"support_after\":%lld",
+        jb_printf(b, ",\"torbox_default\":%s,\"rd_default\":%s,\"ad_default\":%s,\"history_days\":%d,\"pkg_auto_delete\":%s,\"pkg_auto_install\":%s,\"arc_auto_extract\":%s,\"arc_auto_delete\":%s,\"pkg_stream_install\":%s,\"auto_update_check\":%s,\"beta_updates\":%s,\"cd_debrid\":%d,\"cd_mode\":%d,\"cd_torrent\":%d,\"cd_action\":%d,\"support_after\":%lld",
                   (g_key[0] && g_tb_default) ? "true" : "false",
                   (g_rd_token[0] && g_rd_default) ? "true" : "false",
+                  (g_ad_key[0] && g_ad_default) ? "true" : "false",
+                  g_history_days,
                   g_pkg_auto_delete ? "true" : "false",
                   g_pkg_auto_install ? "true" : "false", g_arc_auto_extract ? "true" : "false",
                   g_arc_auto_delete ? "true" : "false", g_pkg_stream_install ? "true" : "false",
@@ -103,7 +120,14 @@ static void body_locked(jb_t *b, int secret)
                   (g_rd_token[0] && g_rd_licensed) ? "true" : "false",
                   g_rd_token[0] ? g_rd_days : 0);
         jb_str(b, g_rd_token[0] ? g_rd_user : "");
-        jb_printf(b, ",\"pkg_auto_delete\":%s,\"pkg_auto_install\":%s,\"arc_auto_extract\":%s,\"arc_auto_delete\":%s,\"pkg_stream_install\":%s,\"auto_update_check\":%s,\"beta_updates\":%s,\"cd_debrid\":%d,\"cd_mode\":%d,\"cd_torrent\":%d,\"cd_action\":%d",
+        jb_printf(b, ",\"alldebrid\":%s,\"alldebrid_default\":%s,\"alldebrid_licensed\":%s,\"alldebrid_days\":%d,\"alldebrid_user\":",
+                  g_ad_key[0] ? "true" : "false",
+                  (g_ad_key[0] && g_ad_default) ? "true" : "false",
+                  (g_ad_key[0] && g_ad_licensed) ? "true" : "false",
+                  g_ad_key[0] ? g_ad_days : 0);
+        jb_str(b, g_ad_key[0] ? g_ad_user : "");
+        jb_printf(b, ",\"history_days\":%d,\"pkg_auto_delete\":%s,\"pkg_auto_install\":%s,\"arc_auto_extract\":%s,\"arc_auto_delete\":%s,\"pkg_stream_install\":%s,\"auto_update_check\":%s,\"beta_updates\":%s,\"cd_debrid\":%d,\"cd_mode\":%d,\"cd_torrent\":%d,\"cd_action\":%d",
+                  g_history_days,
                   g_pkg_auto_delete ? "true" : "false", g_pkg_auto_install ? "true" : "false",
                   g_arc_auto_extract ? "true" : "false", g_arc_auto_delete ? "true" : "false",
                   g_pkg_stream_install ? "true" : "false", g_auto_update_check ? "true" : "false",
@@ -155,6 +179,12 @@ void settings_init(const char *state_dir)
     g_rd_licensed = 0;
     g_rd_days = 0;
     g_rd_user[0] = 0;
+    g_ad_key[0] = 0;
+    g_ad_default = 0;
+    g_ad_licensed = 0;
+    g_ad_days = 0;
+    g_ad_user[0] = 0;
+    g_history_days = 3;
     g_pkg_auto_delete = 1;
     g_pkg_auto_install = 1;
     g_arc_auto_extract = 1;
@@ -183,6 +213,9 @@ void settings_init(const char *state_dir)
         json_str(buf, "rd_client_secret", g_rd_csec, sizeof(g_rd_csec));
         g_rd_expires = json_num(buf, "rd_expires_at", 0);
         g_rd_default = g_rd_token[0] && json_bool(buf, "rd_default", 0);
+        json_str(buf, "ad_key", g_ad_key, sizeof(g_ad_key));
+        g_ad_default = g_ad_key[0] && json_bool(buf, "ad_default", 0);
+        g_history_days = clamp_days((int)json_num(buf, "history_days", 3));
         g_pkg_auto_delete = json_bool(buf, "pkg_auto_delete", 1);
         g_pkg_auto_install = json_bool(buf, "pkg_auto_install", 1);
         g_arc_auto_extract = json_bool(buf, "arc_auto_extract", 1);
@@ -199,8 +232,9 @@ void settings_init(const char *state_dir)
             if (json_str_at(item, g_fav[g_nfav], FS_PATH_MAX)) g_nfav++;
     }
     pthread_mutex_unlock(&g_lock);
-    log_line("settings: limit %lld bytes/s, %d favourite folder(s), TorBox key %s, Real-Debrid %s",
-             g_limit, g_nfav, g_key[0] ? "saved" : "none", g_rd_token[0] ? "saved" : "none");
+    log_line("settings: limit %lld bytes/s, %d favourite folder(s), TorBox key %s, Real-Debrid %s, AllDebrid %s, history %d d",
+             g_limit, g_nfav, g_key[0] ? "saved" : "none", g_rd_token[0] ? "saved" : "none",
+             g_ad_key[0] ? "saved" : "none", g_history_days);
 }
 
 long long settings_limit(void)
@@ -397,6 +431,84 @@ int settings_rd_licensed(void)
     int ok = g_rd_token[0] && g_rd_licensed;
     pthread_mutex_unlock(&g_lock);
     return ok;
+}
+
+int settings_ad_key(char *out, size_t n)
+{
+    pthread_mutex_lock(&g_lock);
+    snprintf(out, n, "%s", g_ad_key);
+    int have = g_ad_key[0] != 0;
+    pthread_mutex_unlock(&g_lock);
+    return have;
+}
+
+void settings_set_ad_key(const char *key)
+{
+    pthread_mutex_lock(&g_lock);
+    snprintf(g_ad_key, sizeof(g_ad_key), "%s", key ? key : "");
+    if (!g_ad_key[0]) {
+        g_ad_default = 0;
+        g_ad_licensed = 0;
+        g_ad_days = 0;
+        g_ad_user[0] = 0;
+    }
+    save_locked();
+    int have = g_ad_key[0] != 0;
+    pthread_mutex_unlock(&g_lock);
+    log_line("settings: AllDebrid key %s", have ? "saved" : "removed");
+}
+
+int settings_ad_default(void)
+{
+    pthread_mutex_lock(&g_lock);
+    int on = g_ad_key[0] && g_ad_default;
+    pthread_mutex_unlock(&g_lock);
+    return on;
+}
+
+void settings_set_ad_default(int on)
+{
+    pthread_mutex_lock(&g_lock);
+    g_ad_default = (on && g_ad_key[0]) ? 1 : 0;
+    save_locked();
+    int saved = g_ad_default;
+    pthread_mutex_unlock(&g_lock);
+    log_line("settings: AllDebrid default %s", saved ? "on" : "off");
+}
+
+void settings_set_ad_license(int licensed, int days, const char *user)
+{
+    pthread_mutex_lock(&g_lock);
+    g_ad_licensed = (g_ad_key[0] && licensed) ? 1 : 0;
+    g_ad_days = (g_ad_key[0] && days > 0) ? days : 0;
+    snprintf(g_ad_user, sizeof(g_ad_user), "%s", (g_ad_key[0] && user) ? user : "");
+    pthread_mutex_unlock(&g_lock);
+}
+
+int settings_ad_licensed(void)
+{
+    pthread_mutex_lock(&g_lock);
+    int ok = g_ad_key[0] && g_ad_licensed;
+    pthread_mutex_unlock(&g_lock);
+    return ok;
+}
+
+int settings_history_days(void)
+{
+    pthread_mutex_lock(&g_lock);
+    int d = g_history_days;
+    pthread_mutex_unlock(&g_lock);
+    return d;
+}
+
+void settings_set_history_days(int days)
+{
+    pthread_mutex_lock(&g_lock);
+    g_history_days = clamp_days(days);
+    save_locked();
+    int saved = g_history_days;
+    pthread_mutex_unlock(&g_lock);
+    log_line("settings: history retention = %d day(s)", saved);
 }
 
 int settings_torbox_default(void)

@@ -18,6 +18,7 @@
 #include "stream.h"
 #include "torbox.h"
 #include "torrent.h"
+#include "alldebrid.h"
 #include "realdebrid.h"
 #include "ui_text.h"
 #include "util.h"
@@ -220,6 +221,10 @@ static void send_state(int fd, const char *head)
     rd_auth_json(&b);
     jb_printf(&b, ",");
     rd_info_json(&b);
+    jb_printf(&b, ",");
+    ad_json(&b);
+    jb_printf(&b, ",");
+    ad_auth_json(&b);
     jb_printf(&b, ",");
     upd_json(&b);
     jb_printf(&b, ",");
@@ -773,6 +778,104 @@ static void api_realdebrid(int fd, const char *method, const char *rest, const c
     }
 }
 
+static void api_alldebrid(int fd, const char *method, const char *rest, const char *body)
+{
+    static char link[4096];
+    char err[192] = "", dir[FS_PATH_MAX], key[SETTINGS_KEY_MAX] = "";
+    if (!rest[0] && !strcmp(method, "POST")) {
+        char pw[256] = "";
+        int ok = (json_str(body, "link", link, sizeof(link)) || json_str(body, "magnet", link, sizeof(link))) &&
+                 json_str(body, "dir", dir, sizeof(dir));
+        json_str(body, "password", pw, sizeof(pw));
+        int sm = json_get(body, "stream") != NULL ? (json_bool(body, "stream", 1) ? 1 : 0) : -1;
+        respond_result(fd, ok && ad_add_mode(link, dir, (int)json_num(body, "connections", 0), pw, sm, err, sizeof(err)),
+                       err[0] ? err : "link and dir are required");
+        memset(link, 0, sizeof(link));
+        memset(pw, 0, sizeof(pw));
+    } else if (!strcmp(rest, "/torrent") && !strcmp(method, "POST")) {
+        char name[256] = "upload.torrent";
+        unsigned char *raw = NULL;
+        size_t raw_len = 0;
+        int ok = json_str(body, "dir", dir, sizeof(dir)) && b64_decode_json_str(body, "data", &raw, &raw_len);
+        json_str(body, "name", name, sizeof(name));
+        int sm = json_get(body, "stream") != NULL ? (json_bool(body, "stream", 1) ? 1 : 0) : -1;
+        int id = ok ? ad_add_torrent_file(name, raw, raw_len, dir, (int)json_num(body, "connections", 0), sm, err, sizeof(err)) : 0;
+        free(raw);
+        respond_result(fd, id > 0, err[0] ? err : "name, data and dir are required");
+    } else if (!strcmp(rest, "/key") && !strcmp(method, "POST")) {
+        int ok = json_str(body, "key", key, sizeof(key));
+        if (ok && !key[0]) {
+            settings_set_ad_key("");
+        } else if (ok && (ok = ad_check_key(key, err, sizeof(err))) != 0) {
+            settings_set_ad_key(key);
+            settings_set_ad_default(1);
+            ad_check_key(key, err, sizeof(err));
+            ad_auth_cancel();
+        }
+        respond_result(fd, ok, err[0] ? err : "key is required");
+        memset(key, 0, sizeof(key));
+    } else if (!strcmp(rest, "/auth/start") && !strcmp(method, "POST")) {
+        respond_result(fd, ad_auth_start(err, sizeof(err)), err);
+    } else if (!strcmp(rest, "/auth/cancel") && !strcmp(method, "POST")) {
+        ad_auth_cancel();
+        respond_result(fd, 1, NULL);
+    } else if (!strcmp(rest, "/default") && !strcmp(method, "POST")) {
+        int ok = json_get(body, "on") != NULL;
+        if (ok) settings_set_ad_default(json_bool(body, "on", 0));
+        respond_result(fd, ok, "on is required");
+    } else if (!strcmp(rest, "/library") && !strcmp(method, "GET")) {
+        jb_t b;
+        jb_init(&b);
+        if (ad_library_json(&b, err, sizeof(err))) respond_json(fd, 200, &b);
+        else respond_result(fd, 0, err);
+        jb_free(&b);
+    } else if (!strcmp(rest, "/library/download") && !strcmp(method, "POST")) {
+        char kind[16] = "", item_id[1024] = "";
+        int ok = json_str(body, "kind", kind, sizeof(kind)) && json_str(body, "id", item_id, sizeof(item_id)) &&
+                 json_str(body, "dir", dir, sizeof(dir));
+        int sm = json_get(body, "stream") != NULL ? (json_bool(body, "stream", 1) ? 1 : 0) : -1;
+        int added = ok ? ad_library_download(kind, item_id, dir, (int)json_num(body, "connections", 0), sm, err, sizeof(err)) : 0;
+        if (added > 0) {
+            jb_t b;
+            jb_init(&b);
+            jb_printf(&b, "{\"ok\":true,\"added\":%d}", added);
+            respond_json(fd, 200, &b);
+            jb_free(&b);
+        } else {
+            respond_result(fd, 0, err[0] ? err : "kind, id and dir are required");
+        }
+    } else if (!strcmp(rest, "/library/delete") && !strcmp(method, "POST")) {
+        char kind[16] = "", item_id[1024] = "";
+        int ok = json_str(body, "kind", kind, sizeof(kind)) && json_str(body, "id", item_id, sizeof(item_id)) &&
+                 ad_library_delete(kind, item_id, err, sizeof(err));
+        respond_result(fd, ok, err[0] ? err : "kind and id are required");
+    } else if (!strcmp(rest, "/pick") && !strcmp(method, "POST")) {
+        static int ids[AD_MAX_FILES];
+        int n = 0;
+        const char *item;
+        const char *p = json_get(body, "files");
+        if (p && *p != '[') p = NULL;
+        while (p && n < AD_MAX_FILES && (p = json_next(p, &item)) != NULL) ids[n++] = atoi(item);
+        respond_result(fd, ad_pick((int)json_num(body, "id", 0), ids, n, err, sizeof(err)), err);
+    } else if (rest[0] == '/' && !strcmp(method, "POST")) {
+        char *end = NULL, pw[256] = "";
+        int id = (int)strtol(rest + 1, &end, 10);
+        if (id > 0 && end && !strcmp(end, "/password")) {
+            int ok = json_str(body, "password", pw, sizeof(pw)) && ad_retry_password(id, pw, err, sizeof(err));
+            memset(pw, 0, sizeof(pw));
+            respond_result(fd, ok, err[0] ? err : "password is required");
+        } else if (id > 0 && end && !strcmp(end, "/direct")) {
+            respond_result(fd, ad_fallback_direct(id, err, sizeof(err)), err);
+        } else {
+            respond(fd, 404, "text/plain", NULL, "not found", 9);
+        }
+    } else if (rest[0] == '/' && !strcmp(method, "DELETE")) {
+        respond_result(fd, ad_remove(atoi(rest + 1)), "no such link");
+    } else {
+        respond(fd, 404, "text/plain", NULL, "not found", 9);
+    }
+}
+
 static int torrent_files(const char *body, int *ids)
 {
     const char *item, *p = json_get(body, "files");
@@ -990,6 +1093,8 @@ static void handle(int fd)
         tb_hosters_json(&b, force);
         jb_printf(&b, ",\"realdebrid\":");
         rd_hosters_json(&b, force);
+        jb_printf(&b, ",\"alldebrid\":");
+        ad_hosters_json(&b, force);
         jb_printf(&b, "}");
         respond_json(fd, 200, &b);
         jb_free(&b);
@@ -999,6 +1104,8 @@ static void handle(int fd)
         api_torrents(fd, method, target[13] ? target + 14 : "", query, body, body_len);
     } else if (!strncmp(target, "/api/realdebrid", 15) && (target[15] == 0 || target[15] == '/')) {
         api_realdebrid(fd, method, target + 15, body);
+    } else if (!strncmp(target, "/api/alldebrid", 14) && (target[14] == 0 || target[14] == '/')) {
+        api_alldebrid(fd, method, target + 14, body);
     } else if (!strncmp(target, "/api/fs/", 8)) {
         api_fs(fd, method, target + 8, query, body);
     } else if (!strcmp(target, "/api/stream") && !strcmp(method, "POST")) {
@@ -1071,6 +1178,7 @@ static void handle(int fd)
         int has_cd_mode = json_get(body, "cd_mode") != NULL;
         int has_cd_tor = json_get(body, "cd_torrent") != NULL;
         int has_cd_act = json_get(body, "cd_action") != NULL;
+        int has_hdays = json_get(body, "history_days") != NULL;
         if (has_limit) settings_set_limit(json_num(body, "limit", 0));
         if (has_del) settings_set_pkg_auto_delete(json_bool(body, "pkg_auto_delete", 0));
         if (has_inst) settings_set_pkg_auto_install(json_bool(body, "pkg_auto_install", 0));
@@ -1083,7 +1191,16 @@ static void handle(int fd)
         if (has_cd_mode) settings_set_cd_mode((int)json_num(body, "cd_mode", 5));
         if (has_cd_tor) settings_set_cd_torrent((int)json_num(body, "cd_torrent", 3));
         if (has_cd_act) settings_set_cd_action((int)json_num(body, "cd_action", 3));
-        respond_result(fd, has_limit || has_del || has_inst || has_aex || has_adel || has_strm || has_upd || has_beta || has_cd_deb || has_cd_mode || has_cd_tor || has_cd_act, "setting is required");
+        if (has_hdays) {
+            int hd = (int)json_num(body, "history_days", 3);
+            settings_set_history_days(hd);
+            if (hd > 0) {
+                history_prune(hd);
+                exhist_prune(hd);
+                pkg_prune(hd);
+            }
+        }
+        respond_result(fd, has_limit || has_del || has_inst || has_aex || has_adel || has_strm || has_upd || has_beta || has_cd_deb || has_cd_mode || has_cd_tor || has_cd_act || has_hdays, "setting is required");
     } else if (!strcmp(target, "/api/support") && !strcmp(method, "POST")) {
         char action[16] = "";
         json_str(body, "action", action, sizeof(action));

@@ -5,6 +5,7 @@
 #include "log.h"
 #include "resolve.h"
 #include "settings.h"
+#include "alldebrid.h"
 #include "torbox.h"
 #include "realdebrid.h"
 #include "ui_text.h"
@@ -1549,7 +1550,13 @@ static int probe_ex(const char *url, int insecure, const http_opts_t *opts, long
         snprintf(info->error, sizeof(info->error), "%s", err);
         return 0;
     }
-    if (!tb && !rd && !resolve_link(url, insecure, opts, link, HTTP_URL_MAX)) snprintf(link, HTTP_URL_MAX, "%s", url);
+    int ad = (!tb && !rd) ? ad_file_link(url, link, HTTP_URL_MAX, err, sizeof(err)) : 0;
+    if (ad < 0) {
+        memset(info, 0, sizeof(*info));
+        snprintf(info->error, sizeof(info->error), "%s", err);
+        return 0;
+    }
+    if (!tb && !rd && !ad && !resolve_link(url, insecure, opts, link, HTTP_URL_MAX)) snprintf(link, HTTP_URL_MAX, "%s", url);
 
     for (int attempt = 0; ; attempt++) {
         memset(info, 0, sizeof(*info));
@@ -2631,6 +2638,8 @@ int dl_switch_provider(int id, const char *target_provider, const char *replacem
     int resolved = 0;
     if (!strcmp(prov, "realdebrid")) {
         resolved = rd_resolve_direct(source, password, new_url, HTTP_URL_MAX, &new_size, err, errn);
+    } else if (!strcmp(prov, "alldebrid")) {
+        resolved = ad_resolve_direct(source, password, new_url, HTTP_URL_MAX, &new_size, err, errn);
     } else if (!strcmp(prov, "torbox")) {
         resolved = tb_resolve_direct(source, password, new_url, HTTP_URL_MAX, &new_size, err, errn);
     } else if (!strcmp(prov, "direct")) {
@@ -2795,7 +2804,7 @@ void dl_state_json(jb_t *b)
         jb_printf(b, ",\"dir\":");
         jb_str(b, d->dir);
         jb_printf(b, ",\"provider\":");
-        jb_str(b, d->provider[0] ? d->provider : (is_torbox_host(d->url) ? "torbox" : (strstr(d->url, "real-debrid.com") ? "realdebrid" : "direct")));
+        jb_str(b, d->provider[0] ? d->provider : (is_torbox_host(d->url) ? "torbox" : (strstr(d->url, "real-debrid.com") ? "realdebrid" : (strstr(d->url, "alldebrid.com") ? "alldebrid" : "direct"))));
         jb_printf(b, ",\"has_orig\":%s,\"managed\":%s", d->orig_url[0] ? "true" : "false", d->managed ? "true" : "false");
         jb_printf(b,
                   ",\"state\":\"%s\",\"size\":%lld,\"done\":%lld,\"speed\":%.0f,\"write_speed\":%.0f,\"avg\":%.0f,\"eta\":%lld,\"conns\":%d,\"auto_conns\":%s,"

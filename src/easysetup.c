@@ -1,3 +1,4 @@
+#include "alldebrid.h"
 #include "easysetup.h"
 #include "dl.h"
 #include "exhistory.h"
@@ -54,7 +55,7 @@ typedef struct {
     char provider[16];       /* "auto", "torbox", "realdebrid", "direct", "torrent" */
     int state;
     char error[192];
-    int dl_id, tb_id, rd_id, tor_id, used_stream;
+    int dl_id, tb_id, rd_id, ad_id, tor_id, used_stream;
     char file_path[FS_PATH_MAX];
     char pkg_path[FS_PATH_MAX];
     char extract_dir[FS_PATH_MAX];
@@ -121,8 +122,8 @@ static void save_locked(void)
         jb_str(&b, it->provider);
         jb_printf(&b, ",\"state\":\"%s\",\"error\":", k_ei_state[it->state]);
         jb_str(&b, it->error);
-        jb_printf(&b, ",\"dl_id\":%d,\"tb_id\":%d,\"rd_id\":%d,\"tor_id\":%d,\"used_stream\":%s,\"file_path\":",
-                  it->dl_id, it->tb_id, it->rd_id, it->tor_id, it->used_stream ? "true" : "false");
+        jb_printf(&b, ",\"dl_id\":%d,\"tb_id\":%d,\"rd_id\":%d,\"ad_id\":%d,\"tor_id\":%d,\"used_stream\":%s,\"file_path\":",
+                  it->dl_id, it->tb_id, it->rd_id, it->ad_id, it->tor_id, it->used_stream ? "true" : "false");
         jb_str(&b, it->file_path);
         jb_printf(&b, ",\"pkg_path\":"); jb_str(&b, it->pkg_path);
         jb_printf(&b, "}");
@@ -180,6 +181,7 @@ static void load_locked(void)
         it->dl_id = (int)json_num(item, "dl_id", 0);
         it->tb_id = (int)json_num(item, "tb_id", 0);
         it->rd_id = (int)json_num(item, "rd_id", 0);
+        it->ad_id = (int)json_num(item, "ad_id", 0);
         it->tor_id = (int)json_num(item, "tor_id", 0);
         it->used_stream = json_bool(item, "used_stream", 0);
         json_str(item, "file_path", it->file_path, sizeof(it->file_path));
@@ -190,7 +192,7 @@ static void load_locked(void)
         if (it->state == EI_DOWNLOADING || it->state == EI_EXTRACTING || it->state == EI_INSTALLING) {
             int keep_stream = (it->state == EI_DOWNLOADING && it->used_stream);
             it->state = EI_PAUSED_ERR;
-            it->dl_id = it->tb_id = it->rd_id = it->tor_id = 0;
+            it->dl_id = it->tb_id = it->rd_id = it->ad_id = it->tor_id = 0;
             it->used_stream = keep_stream;
             snprintf(it->error, sizeof(it->error), "Interrupted before finishing — click Resume to continue");
             g_es->state = ES_PAUSED_ERR;
@@ -229,24 +231,30 @@ static void choose_provider(const char *pref, const char *url, char *out, size_t
     int is_mag = !strncasecmp(url, "magnet:?", 8);
     int tb = settings_torbox_licensed();
     int rd = settings_rd_licensed();
+    int ad = settings_ad_licensed();
     if (pref && strcmp(pref, "auto") != 0 && pref[0]) {
         if (!strcmp(pref, "torbox") && tb) { snprintf(out, n, "torbox"); return; }
         if (!strcmp(pref, "realdebrid") && rd) { snprintf(out, n, "realdebrid"); return; }
+        if (!strcmp(pref, "alldebrid") && ad) { snprintf(out, n, "alldebrid"); return; }
         if (!strcmp(pref, "direct") && !is_mag) { snprintf(out, n, "direct"); return; }
     }
     if (is_mag) {
         if (tb && settings_torbox_default()) snprintf(out, n, "torbox");
         else if (rd && settings_rd_default()) snprintf(out, n, "realdebrid");
+        else if (ad && settings_ad_default()) snprintf(out, n, "alldebrid");
         else if (tb) snprintf(out, n, "torbox");
         else if (rd) snprintf(out, n, "realdebrid");
+        else if (ad) snprintf(out, n, "alldebrid");
         else snprintf(out, n, "torrent");
         return;
     }
     if (is_hoster_url(url)) {
         if (tb && settings_torbox_default()) snprintf(out, n, "torbox");
         else if (rd && settings_rd_default()) snprintf(out, n, "realdebrid");
+        else if (ad && settings_ad_default()) snprintf(out, n, "alldebrid");
         else if (tb) snprintf(out, n, "torbox");
         else if (rd) snprintf(out, n, "realdebrid");
+        else if (ad) snprintf(out, n, "alldebrid");
         else snprintf(out, n, "direct");
         return;
     }
@@ -274,13 +282,13 @@ static void start_item(int idx)
     snprintf(name, sizeof(name), "%s", it->name);
     snprintf(prov_pref, sizeof(prov_pref), "%s", it->provider[0] ? it->provider : g_es->provider);
     known_size = it->size;
-    it->dl_id = it->tb_id = it->rd_id = it->tor_id = it->used_stream = 0;
+    it->dl_id = it->tb_id = it->rd_id = it->ad_id = it->tor_id = it->used_stream = 0;
     it->file_path[0] = it->pkg_path[0] = it->error[0] = 0;
     pthread_mutex_unlock(&g_lock);
 
     choose_provider(prov_pref, url, prov, sizeof(prov));
     int want_stream = settings_pkg_stream_install();
-    int started = 0, dl_id = 0, tb_id = 0, rd_id = 0, tor_id = 0, used_stream = 0;
+    int started = 0, dl_id = 0, tb_id = 0, rd_id = 0, ad_id = 0, tor_id = 0, used_stream = 0;
 
     if (!strcmp(prov, "torbox")) {
         tb_id = tb_add_managed(url, dir, DL_CONNS_AUTO, pw, -1, err, sizeof(err));
@@ -288,6 +296,9 @@ static void start_item(int idx)
     } else if (!strcmp(prov, "realdebrid")) {
         rd_id = rd_add_managed(url, dir, DL_CONNS_AUTO, pw, -1, err, sizeof(err));
         started = rd_id > 0;
+    } else if (!strcmp(prov, "alldebrid")) {
+        ad_id = ad_add_managed(url, dir, DL_CONNS_AUTO, pw, -1, err, sizeof(err));
+        started = ad_id > 0;
     } else if (!strcmp(prov, "torrent")) {
         tor_id = tor_add_link(url, dir, err, sizeof(err));
         if (tor_id > 0) {
@@ -331,13 +342,14 @@ static void start_item(int idx)
         it->dl_id = dl_id;
         it->tb_id = tb_id;
         it->rd_id = rd_id;
+        it->ad_id = ad_id;
         it->tor_id = tor_id;
         it->used_stream = used_stream;
         it->state = EI_DOWNLOADING;
         g_es->current = idx;
         save_locked();
-        log_line("easysetup: started item %d (%s) via %s (dl=%d tb=%d rd=%d stream=%d)",
-                 idx, it->role, prov, dl_id, tb_id, rd_id, used_stream);
+        log_line("easysetup: started item %d (%s) via %s (dl=%d tb=%d rd=%d ad=%d stream=%d)",
+                 idx, it->role, prov, dl_id, tb_id, rd_id, ad_id, used_stream);
     }
     pthread_mutex_unlock(&g_lock);
 }
@@ -364,7 +376,7 @@ static int skip_if_dlc_installed(const char *pkg_path)
 static void tick(void)
 {
     int idx = -1, state = EI_PENDING;
-    int dl_id = 0, tb_id = 0, rd_id = 0, used_stream = 0;
+    int dl_id = 0, tb_id = 0, rd_id = 0, ad_id = 0, used_stream = 0;
     char dir[FS_PATH_MAX] = "", file_path[FS_PATH_MAX] = "", pkg_path[FS_PATH_MAX] = "", pw[256] = "";
 
     pthread_mutex_lock(&g_lock);
@@ -393,6 +405,7 @@ static void tick(void)
     dl_id = it->dl_id;
     tb_id = it->tb_id;
     rd_id = it->rd_id;
+    ad_id = it->ad_id;
     used_stream = it->used_stream;
     snprintf(dir, sizeof(dir), "%s", g_es->dir);
     snprintf(file_path, sizeof(file_path), "%s", it->file_path);
@@ -439,6 +452,29 @@ static void tick(void)
                 if (!strcmp(st, "failed")) {
                     pthread_mutex_lock(&g_lock);
                     if (g_es && idx < g_es->n) pause_err_locked(&g_es->items[idx], err[0] ? err : "Real-Debrid failed");
+                    pthread_mutex_unlock(&g_lock);
+                    memset(pw, 0, sizeof(pw));
+                    return;
+                }
+                if (!strcmp(st, "handed_off")) {
+                    pthread_mutex_lock(&g_lock);
+                    if (g_es && idx < g_es->n) {
+                        g_es->items[idx].dl_id = new_dl;
+                        g_es->items[idx].used_stream = new_st;
+                        save_locked();
+                    }
+                    pthread_mutex_unlock(&g_lock);
+                }
+            }
+            memset(pw, 0, sizeof(pw));
+            return;
+        }
+        if (ad_id > 0 && dl_id == 0 && !used_stream) {
+            int new_dl = 0, new_st = 0;
+            if (ad_get_status(ad_id, st, sizeof(st), &new_dl, &new_st, err, sizeof(err))) {
+                if (!strcmp(st, "failed")) {
+                    pthread_mutex_lock(&g_lock);
+                    if (g_es && idx < g_es->n) pause_err_locked(&g_es->items[idx], err[0] ? err : "AllDebrid failed");
                     pthread_mutex_unlock(&g_lock);
                     memset(pw, 0, sizeof(pw));
                     return;
@@ -714,10 +750,11 @@ void easysetup_stop(void)
     pthread_mutex_unlock(&g_lock);
 }
 
-static void cleanup_handles(int tb_id, int rd_id, int dl_id, int clear_stream, int force_dl_remove)
+static void cleanup_handles(int tb_id, int rd_id, int ad_id, int dl_id, int clear_stream, int force_dl_remove)
 {
     if (tb_id > 0) tb_remove(tb_id);
     if (rd_id > 0) rd_remove(rd_id);
+    if (ad_id > 0) ad_remove(ad_id);
     if (dl_id > 0) {
         char st[32] = "";
         if (dl_get_status(dl_id, st, sizeof(st), NULL, 0, NULL, 0)) {
@@ -780,7 +817,7 @@ int easysetup_start(const char *body, char *err, size_t errn)
         return 0;
     }
 
-    int old_tb[ES_MAX_ITEMS], old_rd[ES_MAX_ITEMS], old_dl[ES_MAX_ITEMS], old_st[ES_MAX_ITEMS], old_n = 0;
+    int old_tb[ES_MAX_ITEMS], old_rd[ES_MAX_ITEMS], old_ad[ES_MAX_ITEMS], old_dl[ES_MAX_ITEMS], old_st[ES_MAX_ITEMS], old_n = 0;
     int count = next->n;
     pthread_mutex_lock(&g_lock);
     if (g_es) {
@@ -788,6 +825,7 @@ int easysetup_start(const char *body, char *err, size_t errn)
         for (int i = 0; i < old_n; i++) {
             old_tb[i] = g_es->items[i].tb_id;
             old_rd[i] = g_es->items[i].rd_id;
+            old_ad[i] = g_es->items[i].ad_id;
             old_dl[i] = g_es->items[i].dl_id;
             old_st[i] = g_es->items[i].used_stream;
         }
@@ -797,14 +835,14 @@ int easysetup_start(const char *body, char *err, size_t errn)
     pthread_mutex_unlock(&g_lock);
     free(next);
     for (int i = 0; i < old_n; i++)
-        cleanup_handles(old_tb[i], old_rd[i], old_dl[i], old_st[i], 0);
+        cleanup_handles(old_tb[i], old_rd[i], old_ad[i], old_dl[i], old_st[i], 0);
     log_line("easysetup: started queue with %d item(s) into %s", count, resolved);
     return 1;
 }
 
 int easysetup_retry(char *err, size_t errn)
 {
-    int tb_id = 0, rd_id = 0, dl_id = 0, used_stream = 0, idx = -1;
+    int tb_id = 0, rd_id = 0, ad_id = 0, dl_id = 0, used_stream = 0, idx = -1;
     pthread_mutex_lock(&g_lock);
     if (!g_es || g_es->n == 0) {
         pthread_mutex_unlock(&g_lock);
@@ -824,6 +862,7 @@ int easysetup_retry(char *err, size_t errn)
     }
     tb_id = g_es->items[idx].tb_id;
     rd_id = g_es->items[idx].rd_id;
+    ad_id = g_es->items[idx].ad_id;
     dl_id = g_es->items[idx].dl_id;
     used_stream = g_es->items[idx].used_stream;
     pthread_mutex_unlock(&g_lock);
@@ -837,13 +876,13 @@ int easysetup_retry(char *err, size_t errn)
                 if (g_es && idx < g_es->n) {
                     g_es->items[idx].state = EI_DOWNLOADING;
                     g_es->items[idx].error[0] = 0;
-                    g_es->items[idx].tb_id = g_es->items[idx].rd_id = g_es->items[idx].dl_id = 0;
+                    g_es->items[idx].tb_id = g_es->items[idx].rd_id = g_es->items[idx].ad_id = g_es->items[idx].dl_id = 0;
                     g_es->current = idx;
                     g_es->state = ES_RUNNING;
                     save_locked();
                 }
                 pthread_mutex_unlock(&g_lock);
-                cleanup_handles(tb_id, rd_id, dl_id, 0, 0);
+                cleanup_handles(tb_id, rd_id, ad_id, dl_id, 0, 0);
                 log_line("easysetup: resumed paused direct stream for item %d", idx);
                 return 1;
             }
@@ -851,7 +890,7 @@ int easysetup_retry(char *err, size_t errn)
         }
     }
 
-    cleanup_handles(tb_id, rd_id, dl_id, used_stream, 0);
+    cleanup_handles(tb_id, rd_id, ad_id, dl_id, used_stream, 0);
 
     pthread_mutex_lock(&g_lock);
     if (!g_es || idx >= g_es->n) {
@@ -862,7 +901,7 @@ int easysetup_retry(char *err, size_t errn)
     es_item_t *it = &g_es->items[idx];
     it->state = EI_PENDING;
     it->error[0] = 0;
-    it->dl_id = it->tb_id = it->rd_id = it->tor_id = it->used_stream = 0;
+    it->dl_id = it->tb_id = it->rd_id = it->ad_id = it->tor_id = it->used_stream = 0;
     g_es->current = idx;
     g_es->state = ES_RUNNING;
     save_locked();
@@ -881,7 +920,7 @@ int easysetup_replace(int index, const char *url, const char *password, char *er
         snprintf(err, errn, "link must start with http://, https:// or magnet:?");
         return 0;
     }
-    int old_tb = 0, old_rd = 0, old_dl = 0, old_st = 0, idx = -1;
+    int old_tb = 0, old_rd = 0, old_ad = 0, old_dl = 0, old_st = 0, idx = -1;
     char role[12] = "";
     pthread_mutex_lock(&g_lock);
     if (!g_es || g_es->n == 0) {
@@ -898,6 +937,7 @@ int easysetup_replace(int index, const char *url, const char *password, char *er
     es_item_t *it = &g_es->items[idx];
     old_tb = it->tb_id;
     old_rd = it->rd_id;
+    old_ad = it->ad_id;
     old_dl = it->dl_id;
     old_st = it->used_stream;
     snprintf(role, sizeof(role), "%s", it->role);
@@ -906,20 +946,20 @@ int easysetup_replace(int index, const char *url, const char *password, char *er
     else it->password[0] = 0;
     it->state = EI_PENDING;
     it->error[0] = 0;
-    it->dl_id = it->tb_id = it->rd_id = it->tor_id = it->used_stream = 0;
+    it->dl_id = it->tb_id = it->rd_id = it->ad_id = it->tor_id = it->used_stream = 0;
     it->file_path[0] = it->pkg_path[0] = 0;
     g_es->current = idx;
     g_es->state = ES_RUNNING;
     save_locked();
     pthread_mutex_unlock(&g_lock);
-    cleanup_handles(old_tb, old_rd, old_dl, old_st, 1);
+    cleanup_handles(old_tb, old_rd, old_ad, old_dl, old_st, 1);
     log_line("easysetup: replaced link for item %d (%s)", idx, role);
     return 1;
 }
 
 int easysetup_skip(char *err, size_t errn)
 {
-    int old_tb = 0, old_rd = 0, old_dl = 0, old_st = 0, idx = -1;
+    int old_tb = 0, old_rd = 0, old_ad = 0, old_dl = 0, old_st = 0, idx = -1;
     char role[12] = "";
     pthread_mutex_lock(&g_lock);
     if (!g_es || g_es->n == 0) {
@@ -941,24 +981,25 @@ int easysetup_skip(char *err, size_t errn)
     es_item_t *it = &g_es->items[idx];
     old_tb = it->tb_id;
     old_rd = it->rd_id;
+    old_ad = it->ad_id;
     old_dl = it->dl_id;
     old_st = it->used_stream;
     snprintf(role, sizeof(role), "%s", it->role);
     it->state = EI_SKIPPED;
     it->error[0] = 0;
-    it->dl_id = it->tb_id = it->rd_id = it->tor_id = it->used_stream = 0;
+    it->dl_id = it->tb_id = it->rd_id = it->ad_id = it->tor_id = it->used_stream = 0;
     memset(it->password, 0, sizeof(it->password));
     g_es->state = ES_RUNNING;
     save_locked();
     pthread_mutex_unlock(&g_lock);
-    cleanup_handles(old_tb, old_rd, old_dl, old_st, 1);
+    cleanup_handles(old_tb, old_rd, old_ad, old_dl, old_st, 1);
     log_line("easysetup: skipped item %d (%s)", idx, role);
     return 1;
 }
 
 int easysetup_clear(char *err, size_t errn)
 {
-    int old_tb[ES_MAX_ITEMS], old_rd[ES_MAX_ITEMS], old_dl[ES_MAX_ITEMS], old_st[ES_MAX_ITEMS], old_n = 0;
+    int old_tb[ES_MAX_ITEMS], old_rd[ES_MAX_ITEMS], old_ad[ES_MAX_ITEMS], old_dl[ES_MAX_ITEMS], old_st[ES_MAX_ITEMS], old_n = 0;
     (void)err;
     (void)errn;
     pthread_mutex_lock(&g_lock);
@@ -967,6 +1008,7 @@ int easysetup_clear(char *err, size_t errn)
         for (int i = 0; i < old_n; i++) {
             old_tb[i] = g_es->items[i].tb_id;
             old_rd[i] = g_es->items[i].rd_id;
+            old_ad[i] = g_es->items[i].ad_id;
             old_dl[i] = g_es->items[i].dl_id;
             old_st[i] = g_es->items[i].used_stream;
             memset(g_es->items[i].password, 0, sizeof(g_es->items[i].password));
@@ -977,7 +1019,7 @@ int easysetup_clear(char *err, size_t errn)
     }
     pthread_mutex_unlock(&g_lock);
     for (int i = 0; i < old_n; i++)
-        cleanup_handles(old_tb[i], old_rd[i], old_dl[i], old_st[i], 0);
+        cleanup_handles(old_tb[i], old_rd[i], old_ad[i], old_dl[i], old_st[i], 0);
     return 1;
 }
 

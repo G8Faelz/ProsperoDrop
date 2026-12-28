@@ -71,6 +71,30 @@ void settings_set_rd_license(int licensed, int days, const char *user);
 /* 1 when a Real-Debrid token is saved and the account is Premium. */
 int settings_rd_licensed(void);
 
+/* Copies the AllDebrid API key ("" for none). Returns 1 when there is one. */
+int settings_ad_key(char *out, size_t n);
+
+/* Saves the AllDebrid API key; "" disconnects and clears defaults. */
+void settings_set_ad_key(const char *key);
+
+/* 1 when pasted links use AllDebrid by default. */
+int settings_ad_default(void);
+
+/* Changes and saves whether pasted links use AllDebrid by default. */
+void settings_set_ad_default(int on);
+
+/* Updates whether the saved AllDebrid account is Premium (licensed), days left, and username. */
+void settings_set_ad_license(int licensed, int days, const char *user);
+
+/* 1 when an AllDebrid key is saved and the account is Premium. */
+int settings_ad_licensed(void);
+
+/* Number of days to keep download/extraction/install history (0 = never auto-clean, default 3). */
+int settings_history_days(void);
+
+/* Changes and saves history retention days (clamped 0..365). */
+void settings_set_history_days(int days);
+
 /* 1 when PKG files should default to auto-delete after installation completes. */
 int settings_pkg_auto_delete(void);
 

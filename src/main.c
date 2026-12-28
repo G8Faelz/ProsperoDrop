@@ -1,3 +1,4 @@
+#include "alldebrid.h"
 #include "catch.h"
 #include "dl.h"
 #include "easysetup.h"
@@ -132,7 +133,7 @@ static void path_changed(const char *from, const char *to)
 /* An update waits while the console works */
 static int console_busy(void)
 {
-    return dl_is_active() || fs_job_running() || pkg_is_active() || stream_is_active() || easysetup_is_active() || catch_is_active() || tb_is_active() || rd_is_active() || tor_is_active();
+    return dl_is_active() || fs_job_running() || pkg_is_active() || stream_is_active() || easysetup_is_active() || catch_is_active() || tb_is_active() || rd_is_active() || ad_is_active() || tor_is_active();
 }
 
 static int busy_path(const char *path)
@@ -202,7 +203,14 @@ int main(void)
     if (!pkg_init(STATE_DIR)) log_line("main: the package installer did not start");
     if (!tb_init(STATE_DIR)) log_line("main: TorBox did not start");
     if (!rd_init(STATE_DIR)) log_line("main: Real-Debrid did not start");
+    if (!ad_init(STATE_DIR)) log_line("main: AllDebrid did not start");
     if (!tor_init(STATE_DIR, dl_speed)) log_line("main: native torrents did not start");
+    int keep_days = settings_history_days();
+    if (keep_days > 0) {
+        history_prune(keep_days);
+        exhist_prune(keep_days);
+        pkg_prune(keep_days);
+    }
     if (!stream_init(PSDM_STREAM_PORT, STATE_DIR)) log_line("main: direct streaming proxy did not start");
     if (!easysetup_init(STATE_DIR)) log_line("main: Easy Setup did not start");
     log_step("starting the page");
@@ -213,7 +221,7 @@ int main(void)
     log_step("running");
     log_line("main: started");
 
-    long long last = now_ms(), awake = 0;
+    long long last = now_ms(), awake = 0, last_prune = now_ms();
     int replaced = 0;
     while (g_running && !web_exit_requested()) {
         if (access(STOP_FLAG, F_OK) == 0) {
@@ -230,6 +238,15 @@ int main(void)
             tor_woke();
         }
         last = now;
+        if (now - last_prune >= 3600000LL) {
+            last_prune = now;
+            int pd = settings_history_days();
+            if (pd > 0) {
+                history_prune(pd);
+                exhist_prune(pd);
+                pkg_prune(pd);
+            }
+        }
         dl_set_reserved(tor_is_active() ? settings_limit() / 10 : 0);
         if (now - awake >= AWAKE_MS && (console_busy() || tor_wants_awake())) {
             awake = now;
@@ -246,6 +263,7 @@ int main(void)
     tor_stop();
     tb_stop();
     rd_stop();
+    ad_stop();
     dl_stop();
     fs_stop();
     pkg_stop();

@@ -1,4 +1,5 @@
 #include "precheck.h"
+#include "alldebrid.h"
 #include "http.h"
 #include "log.h"
 #include "pkg.h"
@@ -325,11 +326,24 @@ void precheck_url(const char *url, const char *password, precheck_info_t *out)
     final_url[0] = 0;
 
     long long rd_size = 0;
+    int db_ok = 0;
     if (!is_direct_candidate(url) && settings_rd_licensed()) {
         char rerr[192] = "";
         char *resolved = malloc(HTTP_URL_MAX);
         if (resolved) {
             if (rd_resolve_direct(url, password, resolved, HTTP_URL_MAX, &rd_size, rerr, sizeof(rerr))) {
+                snprintf(probe_url, HTTP_URL_MAX, "%s", resolved);
+                if (rd_size > 0) out->size = rd_size;
+                db_ok = 1;
+            }
+            free(resolved);
+        }
+    }
+    if (!db_ok && !is_direct_candidate(url) && settings_ad_licensed()) {
+        char aerr[192] = "";
+        char *resolved = malloc(HTTP_URL_MAX);
+        if (resolved) {
+            if (ad_resolve_direct(url, password, resolved, HTTP_URL_MAX, &rd_size, aerr, sizeof(aerr))) {
                 snprintf(probe_url, HTTP_URL_MAX, "%s", resolved);
                 if (rd_size > 0) out->size = rd_size;
             }

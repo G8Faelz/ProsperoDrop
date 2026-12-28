@@ -6,6 +6,7 @@
 #include "log.h"
 #include "pkg.h"
 #include "torbox.h"
+#include "alldebrid.h"
 #include "realdebrid.h"
 #include "ui_text.h"
 #include "util.h"
@@ -319,6 +320,17 @@ static int is_rd_host(const char *host)
     return strstr(host, "real-debrid.com") != NULL || strstr(host, "rdeb.io") != NULL;
 }
 
+static int is_ad_source(const char *url)
+{
+    return url && strstr(url, "/psdm_unlock?") != NULL;
+}
+
+static int is_ad_host(const char *host)
+{
+    if (!host || !host[0]) return 0;
+    return strstr(host, "alldebrid.com") != NULL || strstr(host, "debrid.it") != NULL;
+}
+
 static void host_from_url(const char *url, char *out, size_t n);
 
 static void record_upstream_route(int stream_id, const char *orig, const char *active)
@@ -333,6 +345,8 @@ static void record_upstream_route(int stream_id, const char *orig, const char *a
         if (strstr(h, "rdeb.io") != NULL) snprintf(kind, sizeof(kind), "rd_cf");
         else if (is_cloud) snprintf(kind, sizeof(kind), "rd_cloud");
         else snprintf(kind, sizeof(kind), "rd_hoster");
+    } else if (is_ad_source(orig) || is_ad_host(h)) {
+        snprintf(kind, sizeof(kind), "alldebrid");
     }
     pthread_mutex_lock(&g_lock);
     if (g_st.id == stream_id) {
@@ -377,6 +391,20 @@ static int resolve_upstream(int stream_id, char *out, size_t n, char *err, size_
     }
     if (is_rd_source(orig)) {
         int r = rd_file_link(orig, out, n, err, errn);
+        if (r == 1) {
+            pthread_mutex_lock(&g_lock);
+            if (g_st.id == stream_id) {
+                snprintf(g_st.active_url, sizeof(g_st.active_url), "%s", out);
+                g_st.last_refresh_ms = now_ms();
+            }
+            pthread_mutex_unlock(&g_lock);
+            record_upstream_route(stream_id, orig, out);
+            return 1;
+        }
+        return 0;
+    }
+    if (is_ad_source(orig)) {
+        int r = ad_file_link(orig, out, n, err, errn);
         if (r == 1) {
             pthread_mutex_lock(&g_lock);
             if (g_st.id == stream_id) {
@@ -575,7 +603,7 @@ static int fetch_range_exact(int stream_id, long long start, long long end, unsi
     pthread_mutex_lock(&g_lock);
     snprintf(url, HTTP_URL_MAX, "%s", g_st.active_url);
     int is_tb = is_torbox_source(g_st.orig_url);
-    int is_debrid = is_tb || is_rd_source(g_st.orig_url);
+    int is_debrid = is_tb || is_rd_source(g_st.orig_url) || is_ad_source(g_st.orig_url);
     pthread_mutex_unlock(&g_lock);
 
     int ok = 0;
@@ -658,7 +686,7 @@ static int fetch_batch_into_slots(http_sess_t *sess, int stream_id, int w_idx, l
     }
     pthread_mutex_lock(&g_lock);
     int is_tb = is_torbox_source(g_st.orig_url);
-    int is_debrid = is_tb || is_rd_source(g_st.orig_url);
+    int is_debrid = is_tb || is_rd_source(g_st.orig_url) || is_ad_source(g_st.orig_url);
     snprintf(url, HTTP_URL_MAX, "%s", g_st.active_url);
     pthread_mutex_unlock(&g_lock);
 
