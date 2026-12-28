@@ -1429,7 +1429,8 @@ static void *coord_thread(void *arg)
             return NULL;
         }
         ok_range = info.status == 206 && info.range_total > 0;
-        int bad_cdn = info.cache_warming || (expect_size > 0 && ok_range && info.range_total != expect_size);
+        int truncated = is_tb_src && expect_size > 0 && ok_range && info.range_total < expect_size - (1024LL * 1024);
+        int bad_cdn = info.cache_warming || truncated;
         if (is_tb_src && bad_cdn && attempt < 2) {
             char fhost[128] = "", chosen[16] = "", ferr[192] = "";
             host_from_url(url, fhost, sizeof(fhost));
@@ -1456,14 +1457,15 @@ static void *coord_thread(void *arg)
         }
         break;
     }
-    if (!pc || info.cache_warming || (expect_size > 0 && ok_range && info.range_total != expect_size)) {
+    int truncated = is_tb_src && expect_size > 0 && ok_range && info.range_total < expect_size - (1024LL * 1024);
+    if (!pc || info.cache_warming || truncated) {
         if (pc) http_close(pc);
         free(url);
         pthread_mutex_lock(&g_lock);
         if (g_st.id == stream_id) {
             if (info.cache_warming) {
                 snprintf(g_st.error, sizeof(g_st.error), "cdn cache warming: server returned incomplete size");
-            } else if (expect_size > 0 && ok_range && info.range_total != expect_size) {
+            } else if (truncated) {
                 snprintf(g_st.error, sizeof(g_st.error),
                          "resume blocked: the file size changed on the server (was %.2f GB, now %.2f GB)",
                          expect_size / (1024.0 * 1024.0 * 1024.0), info.range_total / (1024.0 * 1024.0 * 1024.0));
@@ -1475,6 +1477,10 @@ static void *coord_thread(void *arg)
         }
         pthread_mutex_unlock(&g_lock);
         return NULL;
+    }
+    if (expect_size > 0 && ok_range && info.range_total != expect_size) {
+        log_line("stream %d: server size %lld differs from expected %lld, using server size",
+                 stream_id, info.range_total, expect_size);
     }
     if (ok_range) size = info.range_total;
     if (!name[0] && info.filename[0]) fs_clean_name(info.filename, name, sizeof(name));

@@ -1571,7 +1571,7 @@ static int probe_ex(const char *url, int insecure, const http_opts_t *opts, long
         http_close(c);
 
         long long sz = probed_total_size(info);
-        int bad_cdn = info->cache_warming || (expect_size > 0 && sz > 0 && sz != expect_size);
+        int bad_cdn = info->cache_warming || (expect_size > 0 && sz > 0 && sz < expect_size - (1024LL * 1024));
         if (tb == 1 && bad_cdn && attempt < 2) {
             const char *src = (final_url && final_url[0]) ? final_url : link;
             host_of(src, fhost, sizeof(fhost));
@@ -1980,6 +1980,9 @@ static void run(dl_t *d)
     }
     char part[FS_PATH_MAX + 300];
     part_path(d, part, sizeof(part), ".part");
+    char part_json[FS_PATH_MAX + 300];
+    part_path(d, part_json, sizeof(part_json), ".part.json");
+    int is_tb = is_torbox_host(d->url) || is_torbox_host(d->link) || is_torbox_host(d->final_url);
     const char *why = NULL;
     char size_msg[192] = "";
     pthread_mutex_lock(&g_lock);
@@ -1987,18 +1990,44 @@ static void run(dl_t *d)
         d->etag[0] = 0;
         d->lastmod[0] = 0;
     }
+    if (!d->nseg && d->done == 0 && exists(part)) {
+        struct stat pst;
+        if (stat(part, &pst) == 0 && pst.st_size == 0) {
+            unlink(part);
+            log_line("dl %d: removed stale 0-byte .part before fresh start", d->id);
+        }
+    }
+    if (d->nseg > 0 && d->done == 0) {
+        int mismatch = !exists(part) || !ranges || d->size != size ||
+                       (d->etag[0] && info.etag[0] && strcmp(d->etag, info.etag)) ||
+                       (!d->etag[0] && d->lastmod[0] && info.last_modified[0] && strcmp(d->lastmod, info.last_modified));
+        if (mismatch) {
+            log_line("dl %d: resetting 0-byte download (old size %lld, new size %lld)", d->id, d->size, size);
+            d->nseg = 0;
+            d->done = 0;
+            d->invalid_part = 0;
+            d->etag[0] = 0;
+            d->lastmod[0] = 0;
+            unlink(part);
+            unlink(part_json);
+        }
+    }
     if (d->invalid_part || (!d->nseg && (d->done > 0 || exists(part)))) why = "missing or invalid progress data";
     else if (d->nseg == 0 && d->expected_size > 0 && size > 0 && size != d->expected_size) {
-        char old_s[32], new_s[32];
-        gb(d->expected_size, old_s, sizeof(old_s));
-        gb(size, new_s, sizeof(new_s));
-        snprintf(size_msg, sizeof(size_msg), "the file size changed on the server (was %s, now %s)", old_s, new_s);
-        why = size_msg;
+        if (is_tb && size < d->expected_size - (1024LL * 1024)) {
+            char old_s[32], new_s[32];
+            gb(d->expected_size, old_s, sizeof(old_s));
+            gb(size, new_s, sizeof(new_s));
+            snprintf(size_msg, sizeof(size_msg), "the file size changed on the server (was %s, now %s)", old_s, new_s);
+            why = size_msg;
+        } else {
+            log_line("dl %d: server size %lld differs from expected %lld, using server size", d->id, size, d->expected_size);
+        }
     }
     else if (d->nseg > 0) {
         if (!exists(part)) why = "the temporary file is gone";
         else if (!ranges) why = "the server cannot resume";
-        else if (d->size != size) {
+        else if (d->done > 0 && d->size != size) {
             char old_s[32], new_s[32];
             gb(d->size, old_s, sizeof(old_s));
             gb(size > 0 ? size : 0, new_s, sizeof(new_s));
