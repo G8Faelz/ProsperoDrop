@@ -4906,7 +4906,33 @@ function renderSaved() {
 
 /* ---------- report to the developer (SPECS "Reports") ---------- */
 const ISSUES_URL = "https://github.com/G8Faelz/ProsperoDrop/issues/new";
-const REPORT_LOG_MAX = 200 * 1024;
+const REPORT_LOG_MAX = 64 * 1024;
+const GITHUB_BODY_MAX = 60000;
+function trimLogForGithub(rawLog, budget) {
+  let s = String(rawLog || "");
+  if (!s) return "";
+  const now = new Date();
+  const today = now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0") + "-" + String(now.getDate()).padStart(2, "0");
+  const sep = "==================================================";
+  const parts = s.split(sep);
+  if (parts.length > 1) {
+    let pickIdx = -1;
+    for (let i = 1; i < parts.length; i++) {
+      if (parts[i].indexOf(today) >= 0) { pickIdx = i; break; }
+    }
+    if (pickIdx < 0) pickIdx = parts.length - 1;
+    s = sep + parts.slice(pickIdx).join(sep);
+  }
+  const lim = Math.max(4000, budget || 48000);
+  if (s.length > lim) {
+    const note = "... (earlier log lines trimmed to fit GitHub's 65,536-character limit)\n";
+    let tail = s.slice(s.length - (lim - note.length));
+    const nl = tail.indexOf("\n");
+    if (nl > 0 && nl < 400) tail = tail.slice(nl + 1);
+    s = note + tail;
+  }
+  return s;
+}
 /* Links lose what comes after "?" or "#": it often carries a token */
 function noQuery(v) {
   if (typeof v !== "string") return v;
@@ -4973,7 +4999,8 @@ async function sendReport() {
   try {
     diag = await reportDiagnostics();
     log = await reportLog();
-    const full = (message.trim() ? "Message: " + message.trim() + "\n\n" : "") + diag.text + "\n\n" + log;
+    const head = (message.trim() ? "Message: " + message.trim() + "\n\n" : "") + diag.text + "\n\n";
+    const full = head + trimLogForGithub(log, GITHUB_BODY_MAX - head.length);
     ok = await copyText(full);
   } catch (e) { ok = false; }
   const box = el("div", "support-way"), q = el("div", "qr");

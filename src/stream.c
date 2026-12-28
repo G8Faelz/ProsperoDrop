@@ -759,6 +759,7 @@ static int fetch_batch_into_slots(http_sess_t *sess, int stream_id, int w_idx, l
     long long batch_end = base + (long long)n_batch * RING_CHUNK - 1;
     if (batch_end >= file_size) batch_end = file_size - 1;
 
+    int orig_n_batch = n_batch;
     int done_k = 0, tries = 0;
     while (done_k < n_batch && tries < MAX_TRIES) {
         if (__atomic_load_n(&g_st.slots[slot_ids[done_k]].state, __ATOMIC_ACQUIRE) != SL_FETCHING) {
@@ -921,7 +922,7 @@ static int fetch_batch_into_slots(http_sess_t *sess, int stream_id, int w_idx, l
         }
     }
     free(url);
-    return done_k;
+    return (done_k >= n_batch) ? orig_n_batch : done_k;
 }
 
 static long long diff_ll(long long a, long long b)
