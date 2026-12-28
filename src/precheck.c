@@ -140,8 +140,18 @@ static void parse_param_json(const char *s, precheck_info_t *out, int *has_base_
 {
     const char *p = strchr(s, '{');
     if (!p) return;
-    const char *name = strstr(s, "\"titleName\"");
-    if (name && (name = strchr(name + 11, '"')) != NULL) json_str_at(name, out->name, sizeof(out->name));
+    const char *lp = json_get(p, "localizedParameters");
+    if (lp) {
+        static const char *const k_langs[] = { "en-US", "pt-BR", "en-GB", "es-ES", "es-419", "fr-FR", "de-DE" };
+        for (size_t i = 0; i < sizeof(k_langs) / sizeof(k_langs[0]) && !out->name[0]; i++) {
+            const char *lo = json_get(lp, k_langs[i]);
+            if (lo) json_str(lo, "titleName", out->name, sizeof(out->name));
+        }
+    }
+    if (!out->name[0]) {
+        const char *name = strstr(s, "\"titleName\"");
+        if (name && (name = strchr(name + 11, '"')) != NULL) json_str_at(name, out->name, sizeof(out->name));
+    }
     json_str(p, "titleId", out->title_id, sizeof(out->title_id));
     json_str(p, "contentVersion", out->version, sizeof(out->version));
     if (json_get(p, "applicationDrmType") || json_get(p, "applicationCategoryType")) *has_base_meta = 1;

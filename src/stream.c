@@ -1414,9 +1414,12 @@ static void *coord_thread(void *arg)
     int ok_range = 0;
     long long expect_size = size;
     char skip_cdns[128] = "";
+    char *final_url = malloc(HTTP_URL_MAX);
+    if (final_url) final_url[0] = 0;
     for (int attempt = 0; ; attempt++) {
         memset(&info, 0, sizeof(info));
-        pc = http_get(url, 0, 0, 1, NULL, NULL, &info, NULL, 0);
+        if (final_url) final_url[0] = 0;
+        pc = http_get(url, 0, 0, 1, NULL, NULL, &info, final_url, final_url ? HTTP_URL_MAX : 0);
         if (!pc) {
             pthread_mutex_lock(&g_lock);
             if (g_st.id == stream_id) {
@@ -1425,6 +1428,7 @@ static void *coord_thread(void *arg)
                 g_st.can_fallback = 1;
             }
             pthread_mutex_unlock(&g_lock);
+            free(final_url);
             free(url);
             return NULL;
         }
@@ -1460,6 +1464,7 @@ static void *coord_thread(void *arg)
     int truncated = is_tb_src && expect_size > 0 && ok_range && info.range_total < expect_size - (1024LL * 1024);
     if (!pc || info.cache_warming || truncated) {
         if (pc) http_close(pc);
+        free(final_url);
         free(url);
         pthread_mutex_lock(&g_lock);
         if (g_st.id == stream_id) {
@@ -1485,6 +1490,16 @@ static void *coord_thread(void *arg)
     if (ok_range) size = info.range_total;
     if (!name[0] && info.filename[0]) fs_clean_name(info.filename, name, sizeof(name));
     http_close(pc);
+    /* Pin post-redirect final URL (e.g. AllDebrid 301 -> edge CDN) so workers reuse keep-alive sockets */
+    if (final_url && final_url[0] && strcmp(final_url, url) != 0) {
+        char fhost[128] = "";
+        host_from_url(final_url, fhost, sizeof(fhost));
+        pthread_mutex_lock(&g_lock);
+        if (g_st.id == stream_id) snprintf(g_st.active_url, sizeof(g_st.active_url), "%s", final_url);
+        pthread_mutex_unlock(&g_lock);
+        log_line("stream %d: pinned post-redirect CDN host %s", stream_id, fhost[0] ? fhost : "cdn");
+    }
+    free(final_url);
     free(url);
 
     if (!ok_range || size <= 0) {

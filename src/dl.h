@@ -52,6 +52,9 @@ void dl_set_managed(int id, int managed);
 int dl_switch_provider(int id, const char *target_provider, const char *replacement_url, const char *password,
                        char *err, size_t errn);
 
+/* Adjusts connection count live on a running/queued/paused download (0 = Auto, 1..DL_MAX_CONNS = manual). */
+int dl_set_conns(int id, int conns);
+
 /* Reads a download's state, final path (dir/name), and error message. Returns 1 if found. */
 int dl_get_status(int id, char *state_out, size_t sn, char *path_out, size_t pn, char *err_out, size_t en);
 

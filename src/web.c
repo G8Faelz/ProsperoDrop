@@ -417,6 +417,9 @@ static void api_downloads(int fd, const char *method, const char *rest, const ch
         int ok = dl_switch_provider(id, prov, url[0] ? url : NULL, pw[0] ? pw : NULL, err, sizeof(err));
         memset(pw, 0, sizeof(pw));
         respond_result(fd, ok, err[0] ? err : "could not switch provider");
+    } else if (!strcmp(action, "/conns")) {
+        int c = (int)json_num(body, "connections", 0);
+        respond_result(fd, dl_set_conns(id, c), "download not found");
     } else {
         respond(fd, 404, "text/plain", NULL, "not found", 9);
     }

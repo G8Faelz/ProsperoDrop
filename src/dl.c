@@ -129,7 +129,7 @@ struct dl {
     char name[256];
     http_opts_t opts;           /* never logged nor shown; forgotten when the file is complete */
     int conns, auto_conns, insecure, managed;
-    int auto_cap, target_conns;
+    int auto_cap, target_conns, req_conns;
     int state;
     char error[192];
     int cert_error;
@@ -458,6 +458,7 @@ static void load_queue(void)
             continue;
         json_str(item, "name", d->name, sizeof(d->name));
         d->auto_conns = json_bool(item, "auto_conns", 0);
+        d->req_conns = -1;
         d->conns = (int)json_num(item, "conns", d->auto_conns ? AUTO_START_CONNS : DEFAULT_CONNS);
         if (d->conns <= 0) d->conns = d->auto_conns ? AUTO_START_CONNS : DEFAULT_CONNS;
         if (d->conns > DL_MAX_CONNS) d->conns = DL_MAX_CONNS;
@@ -2186,8 +2187,18 @@ static void run(dl_t *d)
                 minute_write_ms = d->write_ms;
                 minute_idle_ms = idle_total;
             }
+            int req_c = d->req_conns;
+            if (req_c >= 0) d->req_conns = -1;
             pthread_mutex_unlock(&g_lock);
-            if (ac.enabled && alive > 0 && !d->stop) {
+            if (req_c >= 0 && alive > 0 && !d->stop && d->ranges) {
+                if (req_c == 0) {
+                    auto_init(&ac, d, now);
+                } else {
+                    ac.enabled = 0;
+                    scale_workers(d, req_c);
+                    nworkers = req_c;
+                }
+            } else if (ac.enabled && alive > 0 && !d->stop) {
                 const char *why = NULL;
                 int next = auto_tick(&ac, d, alive, now, &why);
                 if (next > 0) {
@@ -2458,6 +2469,7 @@ int dl_add_sized(const char *url, const char *dir, const char *name, long long e
     if (opts) d->opts = *opts;
     d->conns = conns;
     d->auto_conns = auto_conns;
+    d->req_conns = -1;
     d->insecure = insecure;
     d->state = ST_QUEUED;
     d->open = 1;
@@ -2625,6 +2637,30 @@ int dl_get_status(int id, char *state_out, size_t sn, char *path_out, size_t pn,
     }
     pthread_mutex_unlock(&g_lock);
     return found;
+}
+
+int dl_set_conns(int id, int conns)
+{
+    pthread_mutex_lock(&g_lock);
+    dl_t *d = find(id);
+    if (!d) {
+        pthread_mutex_unlock(&g_lock);
+        return 0;
+    }
+    if (conns <= 0) {
+        d->auto_conns = 1;
+        d->req_conns = 0;
+        log_line("dl %d: connections set to auto", id);
+    } else {
+        if (conns > DL_MAX_CONNS) conns = DL_MAX_CONNS;
+        d->auto_conns = 0;
+        d->conns = conns;
+        d->req_conns = conns;
+        log_line("dl %d: connections set manually to %d", id, conns);
+    }
+    save_queue_locked();
+    pthread_mutex_unlock(&g_lock);
+    return 1;
 }
 
 int dl_switch_provider(int id, const char *target_provider, const char *replacement_url, const char *password,

@@ -56,6 +56,7 @@ typedef struct {
     int state;
     char error[192];
     int dl_id, tb_id, rd_id, ad_id, tor_id, used_stream;
+    int tried_mask;          /* bitmask: 1=torbox, 2=realdebrid, 4=alldebrid */
     char file_path[FS_PATH_MAX];
     char pkg_path[FS_PATH_MAX];
     char extract_dir[FS_PATH_MAX];
@@ -336,6 +337,9 @@ static void start_item(int idx)
     }
     it = &g_es->items[idx];
     snprintf(it->provider, sizeof(it->provider), "%s", prov);
+    if (!strcmp(prov, "torbox")) it->tried_mask |= 1;
+    else if (!strcmp(prov, "realdebrid")) it->tried_mask |= 2;
+    else if (!strcmp(prov, "alldebrid")) it->tried_mask |= 4;
     if (!started) {
         pause_err_locked(it, err[0] ? err : "could not start item download");
     } else {
@@ -371,6 +375,28 @@ static int skip_if_dlc_installed(const char *pkg_path)
         return 1;
     }
     return 0;
+}
+
+static int try_failover_debrid_locked(es_item_t *it, int idx, const char *failed_prov)
+{
+    if (!it || !failed_prov) return 0;
+    if (!strcmp(failed_prov, "torbox")) it->tried_mask |= 1;
+    else if (!strcmp(failed_prov, "realdebrid")) it->tried_mask |= 2;
+    else if (!strcmp(failed_prov, "alldebrid")) it->tried_mask |= 4;
+
+    const char *next = NULL;
+    if (!(it->tried_mask & 2) && settings_rd_licensed()) next = "realdebrid";
+    else if (!(it->tried_mask & 1) && settings_torbox_licensed()) next = "torbox";
+    else if (!(it->tried_mask & 4) && settings_ad_licensed()) next = "alldebrid";
+    if (!next) return 0;
+
+    log_line("easysetup: auto-failover item %d (%s) from %s -> %s", idx, it->role, failed_prov, next);
+    snprintf(it->provider, sizeof(it->provider), "%s", next);
+    it->dl_id = it->tb_id = it->rd_id = it->ad_id = it->tor_id = it->used_stream = 0;
+    it->error[0] = 0;
+    it->state = EI_PENDING;
+    save_locked();
+    return 1;
 }
 
 static void tick(void)
@@ -428,7 +454,10 @@ static void tick(void)
             if (tb_get_status(tb_id, st, sizeof(st), &new_dl, &new_st, err, sizeof(err))) {
                 if (!strcmp(st, "failed")) {
                     pthread_mutex_lock(&g_lock);
-                    if (g_es && idx < g_es->n) pause_err_locked(&g_es->items[idx], err[0] ? err : "TorBox failed");
+                    if (g_es && idx < g_es->n) {
+                        if (!try_failover_debrid_locked(&g_es->items[idx], idx, "torbox"))
+                            pause_err_locked(&g_es->items[idx], err[0] ? err : "TorBox failed");
+                    }
                     pthread_mutex_unlock(&g_lock);
                     memset(pw, 0, sizeof(pw));
                     return;
@@ -451,7 +480,10 @@ static void tick(void)
             if (rd_get_status(rd_id, st, sizeof(st), &new_dl, &new_st, err, sizeof(err))) {
                 if (!strcmp(st, "failed")) {
                     pthread_mutex_lock(&g_lock);
-                    if (g_es && idx < g_es->n) pause_err_locked(&g_es->items[idx], err[0] ? err : "Real-Debrid failed");
+                    if (g_es && idx < g_es->n) {
+                        if (!try_failover_debrid_locked(&g_es->items[idx], idx, "realdebrid"))
+                            pause_err_locked(&g_es->items[idx], err[0] ? err : "Real-Debrid failed");
+                    }
                     pthread_mutex_unlock(&g_lock);
                     memset(pw, 0, sizeof(pw));
                     return;
@@ -474,7 +506,10 @@ static void tick(void)
             if (ad_get_status(ad_id, st, sizeof(st), &new_dl, &new_st, err, sizeof(err))) {
                 if (!strcmp(st, "failed")) {
                     pthread_mutex_lock(&g_lock);
-                    if (g_es && idx < g_es->n) pause_err_locked(&g_es->items[idx], err[0] ? err : "AllDebrid failed");
+                    if (g_es && idx < g_es->n) {
+                        if (!try_failover_debrid_locked(&g_es->items[idx], idx, "alldebrid"))
+                            pause_err_locked(&g_es->items[idx], err[0] ? err : "AllDebrid failed");
+                    }
                     pthread_mutex_unlock(&g_lock);
                     memset(pw, 0, sizeof(pw));
                     return;
