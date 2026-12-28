@@ -1392,6 +1392,55 @@ main #page-fs { max-width: none; min-height: 70vh; padding-bottom: 24px; }
   .card, .dl, .btn, nav button.sel, .bar, .badge { border: 1px solid CanvasText; }
   .bar > div { background: Highlight; }
 }
+
+/* ---------- Easy Setup, Pre-check, Cross-Provider & Copy Report ---------- */
+.es-head-sub { font-size: .86em; color: var(--muted); margin: -6px 0 12px; line-height: 1.4; }
+.es-btn-stack { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+.es-btn-stack .btn.sec-dl { width: 100%; justify-content: center; }
+.pc-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 8px 0 2px; padding: 8px 10px;
+  border-radius: 10px; background: color-mix(in srgb, var(--card-2, var(--bg)) 80%, transparent);
+  border: 1px solid var(--line); font-size: .82em; }
+.pc-badge { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px;
+  font-weight: 600; font-size: .92em; background: color-mix(in srgb, var(--muted) 16%, transparent); color: var(--text); }
+.pc-ok { background: color-mix(in srgb, #10b981 18%, transparent); color: #34d399; border: 1px solid color-mix(in srgb, #10b981 35%, transparent); }
+.pc-warn { background: color-mix(in srgb, #f59e0b 18%, transparent); color: #fbbf24; border: 1px solid color-mix(in srgb, #f59e0b 35%, transparent); }
+.pc-bad { background: color-mix(in srgb, #ef4444 18%, transparent); color: #f87171; border: 1px solid color-mix(in srgb, #ef4444 35%, transparent); }
+.es-card { border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--line)); border-radius: 14px;
+  padding: 14px; margin-bottom: 14px; background: color-mix(in srgb, var(--accent) 6%, var(--card)); }
+.es-card.es-err { border-color: color-mix(in srgb, #ef4444 55%, var(--line)); background: color-mix(in srgb, #ef4444 6%, var(--card)); }
+.es-card.es-done { border-color: color-mix(in srgb, #10b981 55%, var(--line)); background: color-mix(in srgb, #10b981 6%, var(--card)); }
+.es-card-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+.es-card-head h3 { margin: 0; font-size: 1em; flex: 1; }
+.es-row { display: flex; align-items: flex-start; gap: 10px; padding: 8px 10px; border-radius: 10px;
+  background: color-mix(in srgb, var(--bg) 55%, transparent); border: 1px solid var(--line); margin-bottom: 6px; }
+.es-row-main { flex: 1; min-width: 0; }
+.es-row-title { font-weight: 600; word-break: break-word; font-size: .92em; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.es-row-meta { font-size: .8em; color: var(--muted); margin-top: 2px; word-break: break-word; }
+.es-role { font-size: .72em; font-weight: 700; text-transform: uppercase; letter-spacing: .04em;
+  padding: 2px 7px; border-radius: 6px; background: color-mix(in srgb, var(--accent) 20%, transparent); color: var(--accent); }
+.es-role.update { background: color-mix(in srgb, #a855f7 20%, transparent); color: #c084fc; }
+.es-role.dlc { background: color-mix(in srgb, #10b981 20%, transparent); color: #34d399; }
+.es-rev-list { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; max-height: 52vh; overflow: auto; }
+.es-rev-item { border: 1px solid var(--line); border-radius: 10px; padding: 10px; background: color-mix(in srgb, var(--bg) 45%, transparent); }
+.es-rev-item.bad { border-color: color-mix(in srgb, #ef4444 55%, var(--line)); }
+.es-rev-item.warn { border-color: color-mix(in srgb, #f59e0b 55%, var(--line)); }
+.es-rev-badges { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+.es-rev-warn { font-size: .82em; color: #f87171; margin-top: 6px; font-weight: 600; }
+.es-rev-warn.amber { color: #fbbf24; }
+.es-rev-acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.es-space-box { margin-top: 12px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--accent) 8%, transparent); font-size: .9em; display: flex; flex-direction: column; gap: 4px; }
+.es-space-box.bad { border-color: color-mix(in srgb, #ef4444 55%, var(--line)); background: color-mix(in srgb, #ef4444 10%, transparent); color: #fca5a5; }
+.es-space-box.ok { border-color: color-mix(in srgb, #10b981 45%, var(--line)); background: color-mix(in srgb, #10b981 8%, transparent); }
+.es-wiz-fields { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+.es-wiz-fields textarea, .es-wiz-fields input { width: 100%; box-sizing: border-box; }
+.es-prov-row { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: .88em; }
+.es-prov-row select { flex: 1; }
+.es-report-box { width: 100%; min-height: 170px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .82em; }
+@media (max-width: 560px) {
+  .es-row { flex-direction: column; }
+  .es-prov-row { flex-direction: column; align-items: stretch; }
+}
 </style>
 </head>
 <body>
@@ -1486,7 +1535,8 @@ main #page-fs { max-width: none; min-height: 70vh; padding-bottom: 24px; }
     <div class="dl-grid" id="dl-grid">
       <div class="dl-side" id="dl-side">
         <div class="card" id="new-card">
-          <h2 data-t="new_download"></h2>
+          <h2 data-t="es_title"></h2>
+          <p class="es-head-sub" data-t="es_sub"></p>
           <div id="single-box">
             <div class="field-head">
               <label for="url" data-t="link"></label>
@@ -1506,8 +1556,13 @@ main #page-fs { max-width: none; min-height: 70vh; padding-bottom: 24px; }
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
                 <span data-t="tb_torrent_btn"></span>
               </button>
+              <button type="button" class="link-chip" id="chip-precheck">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+                <span data-t="pc_btn"></span>
+              </button>
               <input type="file" id="torrent-file" accept=".torrent,application/x-bittorrent" hidden>
             </div>
+            <div class="pc-strip" id="pc-single" hidden></div>
           </div>
           <div class="pass-box" id="pass-box" hidden>
             <div class="pass-box-head">
@@ -1516,7 +1571,10 @@ main #page-fs { max-width: none; min-height: 70vh; padding-bottom: 24px; }
             </div>
             <input type="text" id="tb-pass" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
           </div>
-          <button class="btn primary start-big" id="start" data-t="download"></button>
+          <div class="es-btn-stack">
+            <button type="button" class="btn primary start-big" id="es-wizard-btn" data-t="es_wizard_btn"></button>
+            <button type="button" class="btn sec-dl" id="start" data-t="es_single_btn"></button>
+          </div>
           <div class="dl-summary" id="dl-summary">
             <div class="dl-summary-pills" id="dl-summary-pills"></div>
           </div>
@@ -1581,6 +1639,7 @@ main #page-fs { max-width: none; min-height: 70vh; padding-bottom: 24px; }
             </div>
           </div>
           <p class="rest-hint" id="rest-hint" data-t="rest_hint" hidden></p>
+          <div id="es-box"></div>
           <div id="stream-box"></div>
           <div id="tb-list"></div>
           <div id="rd-list"></div>
@@ -1711,6 +1770,7 @@ main #page-fs { max-width: none; min-height: 70vh; padding-bottom: 24px; }
       <div class="help-diag-head">
         <span class="hint grow" id="help-diag-info" style="margin:0"></span>
         <button type="button" class="btn small primary" id="help-upd-check" data-t="upd_check"></button>
+        <button type="button" class="btn small" id="help-copy-report" data-t="rep_btn"></button>
         <button type="button" class="btn small" id="help-log-toggle" data-t="help_log_show"></button>
       </div>
       <p class="msg" id="help-upd-msg" hidden></p>
@@ -1905,6 +1965,82 @@ const I18N = {
     preview_pkg_stream: "PKG · Direct streaming install (1× space, no temp file)", strm_badge: "Direct stream · 1× space",
     strm_probing: "Connecting", strm_streaming: "Download + Install", strm_done: "Ready to play!", strm_failed: "Failed", strm_cancelled: "Cancelled",
     strm_ram_buf: "RAM buffer", strm_installed: "Installed", strm_retries: "Retries", strm_retry: "Verify & retry", strm_fallback: "Download to disk", strm_delete: "Delete", strm_route: "Route", src_rd_cloud: "Real-Debrid · Cloud", src_rd_cf: "Real-Debrid · Cloudflare", src_rd_hoster: "Real-Debrid · Hoster", src_torbox: "TorBox", src_direct: "Direct", bn_ps5: "PS5 SSD limit", bn_net: "Network/CDN limit",
+    es_title: "Easy Setup",
+    es_sub: "Paste the game (Base) link below. Next you can add an Update and DLCs, check everything first, and install in order automatically.",
+    es_wizard_btn: "Easy Setup (Base + Update + DLC)",
+    es_single_btn: "Download just this link",
+    es_skip: "Skip",
+    es_next: "Continue",
+    es_review_btn: "Review & verify",
+    es_start_btn: "Start & walk away",
+    es_step_upd_t: "Add an Update?",
+    es_step_upd_sub: "Optional. If this game has an update, paste the link below. Otherwise click Skip.",
+    es_step_upd_ph: "Paste the update link (optional)",
+    es_step_pw_ph: "Password (optional)",
+    es_step_dlc_t: "Add DLCs?",
+    es_step_dlc_sub: "Optional. Paste one or more DLC links, one per line. For different passwords per line use: link | password",
+    es_step_dlc_ph: "https://... (one per line)",
+    es_step_dlc_pw: "Shared password for lines without | password (optional)",
+    es_rev_t: "Confirm Easy Setup",
+    es_rev_checking: "Checking links (headers only, nothing downloaded)...",
+    es_rev_note: "Everything installs one by one (Base -> Update -> DLC) and deletes each temporary file after installing.",
+    es_rev_swap: "Change link",
+    es_rev_rm: "Remove",
+    es_rev_prov: "Provider:",
+    es_rev_prov_auto: "Automatic",
+    es_rev_prov_direct: "Direct link",
+    es_role_base: "Base",
+    es_role_update: "Update",
+    es_role_dlc: "DLC",
+    es_space_sum: "{n} item(s) · Total: {total} · Peak SSD: {peak}",
+    es_space_ok: "Free space OK ({free} free)",
+    es_space_low: "Not enough free space — need {need} more free",
+    es_space_unk: "Could not estimate all sizes (archives/hosters). Free now: {free}",
+    es_space_arc_note: "Includes archive item(s): peak space may be higher during extraction.",
+    es_card_t: "Easy Setup Queue",
+    es_st_running: "running",
+    es_st_paused_error: "paused — error",
+    es_st_done: "completed",
+    es_ei_pending: "waiting",
+    es_ei_downloading: "downloading",
+    es_ei_extracting: "extracting",
+    es_ei_installing: "installing",
+    es_ei_done: "installed",
+    es_ei_paused_error: "paused (error)",
+    es_ei_skipped: "skipped",
+    es_err_safe: "Already-installed items stay safe. Choose how to continue:",
+    es_retry: "Resume / retry",
+    es_replace: "Replace link",
+    es_skip_next: "Skip & continue",
+    es_clear: "Cancel queue",
+    es_close: "Close",
+    es_done_msg: "All Easy Setup items have been processed!",
+    es_started: "Easy Setup started!",
+    es_replace_t: "Replace link for {role}",
+    es_replace_pw: "New password (leave empty if none)",
+    pc_btn: "Check link",
+    pc_checking: "Checking link headers...",
+    pc_valid: "Valid PKG",
+    pc_invalid: "Invalid / fake PKG!",
+    pc_archive: "Archive (extract + install)",
+    pc_unverified: "Could not verify — you decide",
+    pc_fw_ok: "FW {fw} OK",
+    pc_fw_bad: "Requires FW {fw} (your PS5 is {ps5})!",
+    pc_tid_mismatch: "Different game! Title ID {got} does not match Base {base}.",
+    pc_region: "Region {reg}",
+    pc_ver: "v{ver}",
+    sw_to_rd: "Resume on Real-Debrid (same byte)",
+    sw_to_tb: "Resume on TorBox (same byte)",
+    sw_mirror: "Switch provider / mirror",
+    sw_mirror_t: "Switch link (resume from same byte)",
+    sw_mirror_hint: "Paste another link for the exact same file. We verify the byte size before resuming so your progress stays safe.",
+    sw_ok: "Switched provider — resuming from the same byte!",
+    rep_btn: "Copy report",
+    rep_copied: "Report copied!",
+    rep_manual_t: "Copy issue report",
+    rep_manual_hint: "Select and copy the text below to paste into a GitHub Issue or community chat.",
+    es_need_base: "Paste the Base game link first.",
+    es_empty_list: "Keep at least one link in the queue.",
     lang_name: "English",
   },
   pt: {
@@ -2057,6 +2193,82 @@ const I18N = {
     preview_pkg_stream: "PKG · Instalação direta por streaming (1× espaço, sem arquivo temporário)", strm_badge: "Streaming direto · 1× espaço",
     strm_probing: "Conectando", strm_streaming: "Baixando + Instalando", strm_done: "Pronto para jogar!", strm_failed: "Falhou", strm_cancelled: "Cancelado",
     strm_ram_buf: "Buffer RAM", strm_installed: "Instalado", strm_retries: "Retentativas", strm_retry: "Verificar e tentar novamente", strm_fallback: "Baixar no disco", strm_delete: "Excluir", strm_route: "Rota / Servidor", src_rd_cloud: "Real-Debrid · Nuvem", src_rd_cf: "Real-Debrid · Cloudflare", src_rd_hoster: "Real-Debrid · Hoster", src_torbox: "TorBox", src_direct: "Direto", bn_ps5: "Limite: PS5 SSD", bn_net: "Limite: Rede/CDN",
+    es_title: "Easy Setup",
+    es_sub: "Cole o link do jogo (Base) abaixo. Depois você pode adicionar Update e DLCs, verificar tudo antes e instalar na ordem automaticamente.",
+    es_wizard_btn: "Easy Setup (Base + Update + DLC)",
+    es_single_btn: "Baixar só este link",
+    es_skip: "Pular",
+    es_next: "Continuar",
+    es_review_btn: "Revisar e verificar",
+    es_start_btn: "Iniciar e esquecer",
+    es_step_upd_t: "Quer adicionar o Update?",
+    es_step_upd_sub: "Opcional. Se o jogo tiver atualização, cole o link abaixo. Senão, clique em Pular.",
+    es_step_upd_ph: "Cole o link do update (opcional)",
+    es_step_pw_ph: "Senha (opcional)",
+    es_step_dlc_t: "Quer adicionar DLCs?",
+    es_step_dlc_sub: "Opcional. Cole um ou vários links de DLC, um por linha. Para senhas diferentes por linha use: link | senha",
+    es_step_dlc_ph: "https://... (um por linha)",
+    es_step_dlc_pw: "Senha padrão para linhas sem | senha (opcional)",
+    es_rev_t: "Confirmar Easy Setup",
+    es_rev_checking: "Verificando links (só cabeçalho, sem baixar o arquivo)...",
+    es_rev_note: "Tudo é instalado um por um (Base -> Update -> DLC) apagando o temporário após cada instalação.",
+    es_rev_swap: "Trocar link",
+    es_rev_rm: "Remover",
+    es_rev_prov: "Provedor:",
+    es_rev_prov_auto: "Automático",
+    es_rev_prov_direct: "Link direto",
+    es_role_base: "Base",
+    es_role_update: "Update",
+    es_role_dlc: "DLC",
+    es_space_sum: "{n} item(ns) · Total: {total} · Pico no SSD: {peak}",
+    es_space_ok: "Espaço livre OK ({free} livres)",
+    es_space_low: "Espaço insuficiente — faltam {need} livres",
+    es_space_unk: "Não foi possível medir todos os tamanhos (arquivos/hosters). Livre agora: {free}",
+    es_space_arc_note: "Contém arquivo compactado: o pico pode ser maior durante a extração.",
+    es_card_t: "Fila Easy Setup",
+    es_st_running: "em andamento",
+    es_st_paused_error: "pausado — erro",
+    es_st_done: "concluído",
+    es_ei_pending: "aguardando",
+    es_ei_downloading: "baixando",
+    es_ei_extracting: "extraindo",
+    es_ei_installing: "instalando",
+    es_ei_done: "instalado",
+    es_ei_paused_error: "pausado (erro)",
+    es_ei_skipped: "pulado",
+    es_err_safe: "O que já foi instalado continua seguro. Escolha como continuar:",
+    es_retry: "Continuar / tentar de novo",
+    es_replace: "Trocar link",
+    es_skip_next: "Pular e continuar",
+    es_clear: "Cancelar fila",
+    es_close: "Fechar",
+    es_done_msg: "Todos os itens do Easy Setup foram processados!",
+    es_started: "Easy Setup iniciado!",
+    es_replace_t: "Trocar link de {role}",
+    es_replace_pw: "Nova senha (deixe vazio se não tiver)",
+    pc_btn: "Verificar link",
+    pc_checking: "Verificando cabeçalho do link...",
+    pc_valid: "PKG válido",
+    pc_invalid: "PKG inválido / fake!",
+    pc_archive: "Compactado (extrai + instala)",
+    pc_unverified: "Não foi possível verificar — você decide",
+    pc_fw_ok: "FW {fw} OK",
+    pc_fw_bad: "Requer FW {fw} (seu PS5 está na {ps5})!",
+    pc_tid_mismatch: "Outro jogo! Title ID {got} não bate com a Base {base}.",
+    pc_region: "Região {reg}",
+    pc_ver: "v{ver}",
+    sw_to_rd: "Continuar no Real-Debrid (mesmo byte)",
+    sw_to_tb: "Continuar no TorBox (mesmo byte)",
+    sw_mirror: "Trocar provedor / mirror",
+    sw_mirror_t: "Trocar link (retomar do mesmo byte)",
+    sw_mirror_hint: "Cole outro link exatamente do mesmo arquivo. Validamos o tamanho em bytes antes de retomar para proteger seu progresso.",
+    sw_ok: "Provedor trocado — retomando do mesmo byte!",
+    rep_btn: "Copiar relatório",
+    rep_copied: "Relatório copiado!",
+    rep_manual_t: "Copiar relatório do erro",
+    rep_manual_hint: "Selecione e copie o texto abaixo para colar numa issue do GitHub ou na comunidade.",
+    es_need_base: "Cole primeiro o link da Base.",
+    es_empty_list: "Deixe pelo menos um link na fila.",
     lang_name: "Português",
   },
   es: {
@@ -2209,6 +2421,82 @@ const I18N = {
     preview_pkg_stream: "PKG · Instalación directa por streaming (1× espacio)", strm_badge: "Streaming directo · 1× espacio",
     strm_probing: "Conectando", strm_streaming: "Descargando + Instalando", strm_done: "¡Listo para jugar!", strm_failed: "Falló", strm_cancelled: "Cancelado",
     strm_ram_buf: "Búfer RAM", strm_installed: "Instalado", strm_retries: "Reintentos", strm_retry: "Verificar y reintentar", strm_fallback: "Descargar al disco", strm_delete: "Eliminar", strm_route: "Ruta / Servidor", src_rd_cloud: "Real-Debrid · Nube", src_rd_cf: "Real-Debrid · Cloudflare", src_rd_hoster: "Real-Debrid · Servidor", src_torbox: "TorBox", src_direct: "Directo", bn_ps5: "Límite: SSD PS5", bn_net: "Límite: Red/CDN",
+    es_title: "Easy Setup",
+    es_sub: "Pega el enlace del juego (Base) abajo. Luego podrás añadir Update y DLCs, verificar todo antes e instalar en orden automáticamente.",
+    es_wizard_btn: "Easy Setup (Base + Update + DLC)",
+    es_single_btn: "Descargar solo este enlace",
+    es_skip: "Saltar",
+    es_next: "Continuar",
+    es_review_btn: "Revisar y verificar",
+    es_start_btn: "Iniciar y olvidarse",
+    es_step_upd_t: "¿Añadir el Update?",
+    es_step_upd_sub: "Opcional. Si el juego tiene actualización, pega el enlace abajo. Si no, pulsa Saltar.",
+    es_step_upd_ph: "Pega el enlace del update (opcional)",
+    es_step_pw_ph: "Contraseña (opcional)",
+    es_step_dlc_t: "¿Añadir DLCs?",
+    es_step_dlc_sub: "Opcional. Pega uno o varios enlaces de DLC, uno por línea. Para contraseñas distintas usa: enlace | contraseña",
+    es_step_dlc_ph: "https://... (uno por línea)",
+    es_step_dlc_pw: "Contraseña común para líneas sin | contraseña (opcional)",
+    es_rev_t: "Confirmar Easy Setup",
+    es_rev_checking: "Verificando enlaces (solo cabeceras, sin descargar)...",
+    es_rev_note: "Todo se instala uno por uno (Base -> Update -> DLC) borrando el archivo temporal tras cada instalación.",
+    es_rev_swap: "Cambiar enlace",
+    es_rev_rm: "Quitar",
+    es_rev_prov: "Proveedor:",
+    es_rev_prov_auto: "Automático",
+    es_rev_prov_direct: "Enlace directo",
+    es_role_base: "Base",
+    es_role_update: "Update",
+    es_role_dlc: "DLC",
+    es_space_sum: "{n} ítem(s) · Total: {total} · Pico SSD: {peak}",
+    es_space_ok: "Espacio libre OK ({free} libres)",
+    es_space_low: "Espacio insuficiente — faltan {need} libres",
+    es_space_unk: "No se pudieron medir todos los tamaños. Libre ahora: {free}",
+    es_space_arc_note: "Incluye archivo comprimido: el pico puede ser mayor al extraer.",
+    es_card_t: "Cola Easy Setup",
+    es_st_running: "en curso",
+    es_st_paused_error: "pausado — error",
+    es_st_done: "completado",
+    es_ei_pending: "en espera",
+    es_ei_downloading: "descargando",
+    es_ei_extracting: "extrayendo",
+    es_ei_installing: "instalando",
+    es_ei_done: "instalado",
+    es_ei_paused_error: "pausado (error)",
+    es_ei_skipped: "saltado",
+    es_err_safe: "Lo ya instalado sigue seguro. Elige cómo continuar:",
+    es_retry: "Reanudar / reintentar",
+    es_replace: "Cambiar enlace",
+    es_skip_next: "Saltar y continuar",
+    es_clear: "Cancelar cola",
+    es_close: "Cerrar",
+    es_done_msg: "¡Todos los elementos de Easy Setup fueron procesados!",
+    es_started: "¡Easy Setup iniciado!",
+    es_replace_t: "Cambiar enlace de {role}",
+    es_replace_pw: "Nueva contraseña (vacío si no tiene)",
+    pc_btn: "Verificar enlace",
+    pc_checking: "Verificando cabeceras del enlace...",
+    pc_valid: "PKG válido",
+    pc_invalid: "¡PKG inválido / falso!",
+    pc_archive: "Comprimido (extrae + instala)",
+    pc_unverified: "No se pudo verificar — tú decides",
+    pc_fw_ok: "FW {fw} OK",
+    pc_fw_bad: "¡Requiere FW {fw} (tu PS5 tiene {ps5})!",
+    pc_tid_mismatch: "¡Otro juego! Title ID {got} no coincide con Base {base}.",
+    pc_region: "Región {reg}",
+    pc_ver: "v{ver}",
+    sw_to_rd: "Reanudar en Real-Debrid (mismo byte)",
+    sw_to_tb: "Reanudar en TorBox (mismo byte)",
+    sw_mirror: "Cambiar proveedor / mirror",
+    sw_mirror_t: "Cambiar enlace (mismo byte)",
+    sw_mirror_hint: "Pega otro enlace del mismo archivo exacto. Verificamos el tamaño antes de reanudar.",
+    sw_ok: "Proveedor cambiado — ¡reanudando desde el mismo byte!",
+    rep_btn: "Copiar informe",
+    rep_copied: "¡Informe copiado!",
+    rep_manual_t: "Copiar informe",
+    rep_manual_hint: "Selecciona y copia el texto para pegarlo en un Issue de GitHub o la comunidad.",
+    es_need_base: "Pega primero el enlace Base.",
+    es_empty_list: "Mantén al menos un enlace en la cola.",
     lang_name: "Español",
   },
   fr: {
@@ -2361,6 +2649,82 @@ const I18N = {
     preview_pkg_stream: "PKG · Installation directe en streaming (1× espace)", strm_badge: "Streaming direct · 1× espace",
     strm_probing: "Connexion", strm_streaming: "Téléchargement + Install", strm_done: "Prêt à jouer !", strm_failed: "Échec", strm_cancelled: "Annulé",
     strm_ram_buf: "Tampon RAM", strm_installed: "Installé", strm_retries: "Tentatives", strm_retry: "Vérifier et réessayer", strm_fallback: "Télécharger sur le disque", strm_delete: "Supprimer", strm_route: "Route / Serveur", src_rd_cloud: "Real-Debrid · Cloud", src_rd_cf: "Real-Debrid · Cloudflare", src_rd_hoster: "Real-Debrid · Hébergeur", src_torbox: "TorBox", src_direct: "Direct", bn_ps5: "Limite : SSD PS5", bn_net: "Limite : Réseau/CDN",
+    es_title: "Easy Setup",
+    es_sub: "Collez le lien du jeu (Base) ci-dessous. Ajoutez ensuite Mise à jour et DLC, vérifiez tout avant et installez dans l'ordre automatiquement.",
+    es_wizard_btn: "Easy Setup (Base + Update + DLC)",
+    es_single_btn: "Télécharger ce lien seul",
+    es_skip: "Passer",
+    es_next: "Continuer",
+    es_review_btn: "Vérifier et confirmer",
+    es_start_btn: "Démarrer et laisser faire",
+    es_step_upd_t: "Ajouter une mise à jour ?",
+    es_step_upd_sub: "Optionnel. Collez le lien de la mise à jour ci-dessous, sinon cliquez sur Passer.",
+    es_step_upd_ph: "Lien de la mise à jour (optionnel)",
+    es_step_pw_ph: "Mot de passe (optionnel)",
+    es_step_dlc_t: "Ajouter des DLC ?",
+    es_step_dlc_sub: "Optionnel. Collez un ou plusieurs liens DLC, un par ligne. Pour un mot de passe différent : lien | mot de passe",
+    es_step_dlc_ph: "https://... (un par ligne)",
+    es_step_dlc_pw: "Mot de passe commun (optionnel)",
+    es_rev_t: "Confirmer Easy Setup",
+    es_rev_checking: "Vérification des liens (en-têtes uniquement)...",
+    es_rev_note: "Installation séquentielle (Base -> Update -> DLC) avec suppression temporaire après chaque étape.",
+    es_rev_swap: "Changer",
+    es_rev_rm: "Retirer",
+    es_rev_prov: "Service :",
+    es_rev_prov_auto: "Automatique",
+    es_rev_prov_direct: "Lien direct",
+    es_role_base: "Base",
+    es_role_update: "Update",
+    es_role_dlc: "DLC",
+    es_space_sum: "{n} élément(s) · Total : {total} · Pic SSD : {peak}",
+    es_space_ok: "Espace libre OK ({free} libres)",
+    es_space_low: "Espace insuffisant — il manque {need}",
+    es_space_unk: "Impossible de mesurer toutes les tailles. Libre : {free}",
+    es_space_arc_note: "Contient une archive : le pic peut être plus élevé lors de l'extraction.",
+    es_card_t: "File Easy Setup",
+    es_st_running: "en cours",
+    es_st_paused_error: "en pause — erreur",
+    es_st_done: "terminé",
+    es_ei_pending: "en attente",
+    es_ei_downloading: "téléchargement",
+    es_ei_extracting: "extraction",
+    es_ei_installing: "installation",
+    es_ei_done: "installé",
+    es_ei_paused_error: "en pause (erreur)",
+    es_ei_skipped: "passé",
+    es_err_safe: "Les éléments déjà installés restent intacts. Choisissez :",
+    es_retry: "Reprendre / réessayer",
+    es_replace: "Remplacer le lien",
+    es_skip_next: "Passer et continuer",
+    es_clear: "Annuler la file",
+    es_close: "Fermer",
+    es_done_msg: "Tous les éléments Easy Setup ont été traités !",
+    es_started: "Easy Setup démarré !",
+    es_replace_t: "Remplacer le lien ({role})",
+    es_replace_pw: "Nouveau mot de passe (optionnel)",
+    pc_btn: "Vérifier",
+    pc_checking: "Vérification des en-têtes...",
+    pc_valid: "PKG valide",
+    pc_invalid: "PKG invalide / faux !",
+    pc_archive: "Archive (extraction + install)",
+    pc_unverified: "Impossible de vérifier — à vous de décider",
+    pc_fw_ok: "FW {fw} OK",
+    pc_fw_bad: "Requiert FW {fw} (PS5 en {ps5}) !",
+    pc_tid_mismatch: "Autre jeu ! Title ID {got} ≠ Base {base}.",
+    pc_region: "Région {reg}",
+    pc_ver: "v{ver}",
+    sw_to_rd: "Reprendre via Real-Debrid (même octet)",
+    sw_to_tb: "Reprendre via TorBox (même octet)",
+    sw_mirror: "Changer de service / miroir",
+    sw_mirror_t: "Changer de lien (même octet)",
+    sw_mirror_hint: "Collez un autre lien pour exactement le même fichier. La taille est vérifiée avant reprise.",
+    sw_ok: "Service changé — reprise au même octet !",
+    rep_btn: "Copier le rapport",
+    rep_copied: "Rapport copié !",
+    rep_manual_t: "Copier le rapport",
+    rep_manual_hint: "Sélectionnez et copiez le texte ci-dessous pour une issue GitHub.",
+    es_need_base: "Collez d'abord le lien Base.",
+    es_empty_list: "Gardez au moins un lien dans la file.",
     lang_name: "Français",
   },
   de: {
@@ -2513,6 +2877,82 @@ const I18N = {
     preview_pkg_stream: "PKG · Direkte Streaming-Installation (1× Speicher)", strm_badge: "Direkt-Stream · 1× Speicher",
     strm_probing: "Verbinde", strm_streaming: "Laden + Installieren", strm_done: "Spielbereit!", strm_failed: "Fehlgeschlagen", strm_cancelled: "Abgebrochen",
     strm_ram_buf: "RAM-Puffer", strm_installed: "Installiert", strm_retries: "Wiederholungen", strm_retry: "Prüfen & wiederholen", strm_fallback: "Auf Festplatte laden", strm_delete: "Entfernen", strm_route: "Route / Server", src_rd_cloud: "Real-Debrid · Cloud", src_rd_cf: "Real-Debrid · Cloudflare", src_rd_hoster: "Real-Debrid · Hoster", src_torbox: "TorBox", src_direct: "Direkt", bn_ps5: "Limit: PS5-SSD", bn_net: "Limit: Netz/CDN",
+    es_title: "Easy Setup",
+    es_sub: "Spiel-Link (Base) unten einfügen. Danach optional Update und DLCs hinzufügen, prüfen und automatisch der Reihe nach installieren.",
+    es_wizard_btn: "Easy Setup (Base + Update + DLC)",
+    es_single_btn: "Nur diesen Link laden",
+    es_skip: "Überspringen",
+    es_next: "Weiter",
+    es_review_btn: "Prüfen & bestätigen",
+    es_start_btn: "Starten & laufen lassen",
+    es_step_upd_t: "Update hinzufügen?",
+    es_step_upd_sub: "Optional. Falls es ein Update gibt, Link unten einfügen. Sonst auf Überspringen klicken.",
+    es_step_upd_ph: "Update-Link (optional)",
+    es_step_pw_ph: "Passwort (optional)",
+    es_step_dlc_t: "DLCs hinzufügen?",
+    es_step_dlc_sub: "Optional. Ein oder mehrere DLC-Links, einer pro Zeile. Unterschiedliche Passwörter: Link | Passwort",
+    es_step_dlc_ph: "https://... (einer pro Zeile)",
+    es_step_dlc_pw: "Gemeinsames Passwort (optional)",
+    es_rev_t: "Easy Setup bestätigen",
+    es_rev_checking: "Links werden geprüft (nur Header, kein Download)...",
+    es_rev_note: "Alles wird nacheinander installiert (Base -> Update -> DLC) und danach temporär gelöscht.",
+    es_rev_swap: "Ändern",
+    es_rev_rm: "Entfernen",
+    es_rev_prov: "Anbieter:",
+    es_rev_prov_auto: "Automatisch",
+    es_rev_prov_direct: "Direktlink",
+    es_role_base: "Base",
+    es_role_update: "Update",
+    es_role_dlc: "DLC",
+    es_space_sum: "{n} Datei(en) · Gesamt: {total} · Peak SSD: {peak}",
+    es_space_ok: "Freier Speicher OK ({free} frei)",
+    es_space_low: "Zu wenig Speicher — es fehlen {need}",
+    es_space_unk: "Nicht alle Größen bekannt. Frei: {free}",
+    es_space_arc_note: "Enthält Archive: beim Entpacken wird ggf. mehr Platz benötigt.",
+    es_card_t: "Easy Setup Warteschlange",
+    es_st_running: "läuft",
+    es_st_paused_error: "pausiert — Fehler",
+    es_st_done: "fertig",
+    es_ei_pending: "wartet",
+    es_ei_downloading: "lädt",
+    es_ei_extracting: "entpackt",
+    es_ei_installing: "installiert",
+    es_ei_done: "installiert",
+    es_ei_paused_error: "pausiert (Fehler)",
+    es_ei_skipped: "übersprungen",
+    es_err_safe: "Bereits installierte Inhalte bleiben erhalten. Weiter:",
+    es_retry: "Fortsetzen / erneut",
+    es_replace: "Link ersetzen",
+    es_skip_next: "Überspringen & weiter",
+    es_clear: "Warteschlange abbrechen",
+    es_close: "Schließen",
+    es_done_msg: "Alle Easy Setup Elemente wurden abgeschlossen!",
+    es_started: "Easy Setup gestartet!",
+    es_replace_t: "Link ersetzen ({role})",
+    es_replace_pw: "Neues Passwort (optional)",
+    pc_btn: "Prüfen",
+    pc_checking: "Prüfe Link-Header...",
+    pc_valid: "Gültiges PKG",
+    pc_invalid: "Ungültiges / Fake-PKG!",
+    pc_archive: "Archiv (entpacken + installieren)",
+    pc_unverified: "Nicht prüfbar — deine Entscheidung",
+    pc_fw_ok: "FW {fw} OK",
+    pc_fw_bad: "Benötigt FW {fw} (PS5: {ps5})!",
+    pc_tid_mismatch: "Anderes Spiel! Title ID {got} ≠ Base {base}.",
+    pc_region: "Region {reg}",
+    pc_ver: "v{ver}",
+    sw_to_rd: "Über Real-Debrid fortsetzen (gleiches Byte)",
+    sw_to_tb: "Über TorBox fortsetzen (gleiches Byte)",
+    sw_mirror: "Anbieter / Mirror wechseln",
+    sw_mirror_t: "Link wechseln (gleiches Byte)",
+    sw_mirror_hint: "Anderen Link derselben Datei einfügen. Größe wird vor dem Fortsetzen geprüft.",
+    sw_ok: "Anbieter gewechselt — geht ab demselben Byte weiter!",
+    rep_btn: "Bericht kopieren",
+    rep_copied: "Bericht kopiert!",
+    rep_manual_t: "Bericht kopieren",
+    rep_manual_hint: "Text unten markieren und in ein GitHub-Issue kopieren.",
+    es_need_base: "Bitte zuerst den Base-Link einfügen.",
+    es_empty_list: "Mindestens einen Link behalten.",
     lang_name: "Deutsch",
   },
   ru: {
@@ -2665,6 +3105,82 @@ const I18N = {
     preview_pkg_stream: "PKG · Прямая потоковая установка (1× места)", strm_badge: "Прямой поток · 1× места",
     strm_probing: "Подключение", strm_streaming: "Загрузка + Установка", strm_done: "Готово к игре!", strm_failed: "Ошибка", strm_cancelled: "Отменено",
     strm_ram_buf: "Буфер RAM", strm_installed: "Установлено", strm_retries: "Повторы", strm_retry: "Проверить и повторить", strm_fallback: "Скачать на диск", strm_delete: "Удалить", strm_route: "Маршрут / Сервер", src_rd_cloud: "Real-Debrid · Облако", src_rd_cf: "Real-Debrid · Cloudflare", src_rd_hoster: "Real-Debrid · Хостер", src_torbox: "TorBox", src_direct: "Прямой", bn_ps5: "Лимит: SSD PS5", bn_net: "Лимит: Сеть/CDN",
+    es_title: "Easy Setup",
+    es_sub: "Вставьте ссылку на игру (Base) ниже. Затем можно добавить Update и DLC, проверить всё заранее и установить по порядку автоматически.",
+    es_wizard_btn: "Easy Setup (Base + Update + DLC)",
+    es_single_btn: "Скачать только эту ссылку",
+    es_skip: "Пропустить",
+    es_next: "Далее",
+    es_review_btn: "Проверить и подтвердить",
+    es_start_btn: "Запустить и забыть",
+    es_step_upd_t: "Добавить Update?",
+    es_step_upd_sub: "Необязательно. Если есть обновление, вставьте ссылку ниже. Иначе нажмите Пропустить.",
+    es_step_upd_ph: "Ссылка на обновление (необязательно)",
+    es_step_pw_ph: "Пароль (необязательно)",
+    es_step_dlc_t: "Добавить DLC?",
+    es_step_dlc_sub: "Необязательно. Вставьте одну или несколько ссылок DLC, по одной в строке. Разные пароли: ссылка | пароль",
+    es_step_dlc_ph: "https://... (по одной в строке)",
+    es_step_dlc_pw: "Общий пароль (необязательно)",
+    es_rev_t: "Подтверждение Easy Setup",
+    es_rev_checking: "Проверка ссылок (только заголовки, без скачивания)...",
+    es_rev_note: "Всё ставится по очереди (Base -> Update -> DLC), временные файлы удаляются после установки.",
+    es_rev_swap: "Заменить",
+    es_rev_rm: "Удалить",
+    es_rev_prov: "Сервис:",
+    es_rev_prov_auto: "Авто",
+    es_rev_prov_direct: "Прямая ссылка",
+    es_role_base: "Base",
+    es_role_update: "Update",
+    es_role_dlc: "DLC",
+    es_space_sum: "{n} шт. · Всего: {total} · Пик SSD: {peak}",
+    es_space_ok: "Места достаточно ({free} свободно)",
+    es_space_low: "Недостаточно места — не хватает {need}",
+    es_space_unk: "Не все размеры известны. Свободно: {free}",
+    es_space_arc_note: "Есть архивы: при распаковке пик может быть больше.",
+    es_card_t: "Очередь Easy Setup",
+    es_st_running: "выполняется",
+    es_st_paused_error: "пауза — ошибка",
+    es_st_done: "готово",
+    es_ei_pending: "ожидает",
+    es_ei_downloading: "скачивается",
+    es_ei_extracting: "распаковка",
+    es_ei_installing: "установка",
+    es_ei_done: "установлено",
+    es_ei_paused_error: "пауза (ошибка)",
+    es_ei_skipped: "пропущено",
+    es_err_safe: "Уже установленные файлы в безопасности. Выберите действие:",
+    es_retry: "Продолжить / повтор",
+    es_replace: "Заменить ссылку",
+    es_skip_next: "Пропустить и далее",
+    es_clear: "Отменить очередь",
+    es_close: "Закрыть",
+    es_done_msg: "Все элементы Easy Setup завершены!",
+    es_started: "Easy Setup запущен!",
+    es_replace_t: "Заменить ссылку ({role})",
+    es_replace_pw: "Новый пароль (необязательно)",
+    pc_btn: "Проверить",
+    pc_checking: "Проверка заголовков...",
+    pc_valid: "PKG валиден",
+    pc_invalid: "Неверный / фейк PKG!",
+    pc_archive: "Архив (распаковка + установка)",
+    pc_unverified: "Не удалось проверить — решать вам",
+    pc_fw_ok: "FW {fw} OK",
+    pc_fw_bad: "Нужна FW {fw} (PS5: {ps5})!",
+    pc_tid_mismatch: "Другая игра! Title ID {got} ≠ Base {base}.",
+    pc_region: "Регион {reg}",
+    pc_ver: "v{ver}",
+    sw_to_rd: "Продолжить в Real-Debrid (с того же байта)",
+    sw_to_tb: "Продолжить в TorBox (с того же байта)",
+    sw_mirror: "Сменить сервис / зеркало",
+    sw_mirror_t: "Сменить ссылку (с того же байта)",
+    sw_mirror_hint: "Вставьте другую ссылку на тот же файл. Размер проверяется перед продолжением.",
+    sw_ok: "Сервис переключён — продолжаем с того же байта!",
+    rep_btn: "Скопировать отчёт",
+    rep_copied: "Отчёт скопирован!",
+    rep_manual_t: "Скопировать отчёт",
+    rep_manual_hint: "Выделите и скопируйте текст для GitHub Issue.",
+    es_need_base: "Сначала вставьте ссылку Base.",
+    es_empty_list: "Оставьте хотя бы одну ссылку.",
     lang_name: "Русский",
   },
   ja: {
@@ -2817,6 +3333,82 @@ const I18N = {
     preview_pkg_stream: "PKG · ダイレクトストリーミングインストール (1×容量)", strm_badge: "ダイレクトストリーム · 1×容量",
     strm_probing: "接続中", strm_streaming: "DL + インストール中", strm_done: "プレイ準備完了！", strm_failed: "失敗", strm_cancelled: "キャンセル",
     strm_ram_buf: "RAM バッファ", strm_installed: "インストール済み", strm_retries: "再試行", strm_retry: "検証して再試行", strm_fallback: "ディスクにダウンロード", strm_delete: "削除", strm_route: "経路 / サーバー", src_rd_cloud: "Real-Debrid · クラウド", src_rd_cf: "Real-Debrid · Cloudflare", src_rd_hoster: "Real-Debrid · ホスター", src_torbox: "TorBox", src_direct: "直接", bn_ps5: "制限: PS5 SSD", bn_net: "制限: 回線/CDN",
+    es_title: "Easy Setup",
+    es_sub: "ゲーム本体（Base）のリンクを貼り付けてください。次に Update と DLC を追加し、事前チェック後に自動で順番にインストールします。",
+    es_wizard_btn: "Easy Setup（Base + Update + DLC）",
+    es_single_btn: "このリンクだけダウンロード",
+    es_skip: "スキップ",
+    es_next: "次へ",
+    es_review_btn: "確認してチェック",
+    es_start_btn: "開始しておまかせ",
+    es_step_upd_t: "Update を追加しますか？",
+    es_step_upd_sub: "任意です。アップデートがあれば下に貼り付けてください。なければスキップを押してください。",
+    es_step_upd_ph: "アップデートリンク（任意）",
+    es_step_pw_ph: "パスワード（任意）",
+    es_step_dlc_t: "DLC を追加しますか？",
+    es_step_dlc_sub: "任意です。1行に1つずつ貼り付けてください。個別パスワードは「リンク | パスワード」形式に対応。",
+    es_step_dlc_ph: "https://...（1行1リンク）",
+    es_step_dlc_pw: "共通パスワード（任意）",
+    es_rev_t: "Easy Setup の確認",
+    es_rev_checking: "リンクを事前確認中（ヘッダーのみ、ダウンロードなし）...",
+    es_rev_note: "Base -> Update -> DLC の順に1つずつインストールし、完了後に一時ファイルを削除します。",
+    es_rev_swap: "変更",
+    es_rev_rm: "削除",
+    es_rev_prov: "プロバイダ:",
+    es_rev_prov_auto: "自動",
+    es_rev_prov_direct: "直接リンク",
+    es_role_base: "Base",
+    es_role_update: "Update",
+    es_role_dlc: "DLC",
+    es_space_sum: "{n} 件 · 合計: {total} · 最大SSD使用: {peak}",
+    es_space_ok: "空き容量 OK（残り {free}）",
+    es_space_low: "空き容量不足 — あと {need} 必要",
+    es_space_unk: "一部サイズを確認できませんでした。空き容量: {free}",
+    es_space_arc_note: "書庫ファイルを含むため展開時にさらに容量が必要な場合があります。",
+    es_card_t: "Easy Setup キュー",
+    es_st_running: "実行中",
+    es_st_paused_error: "一時停止（エラー）",
+    es_st_done: "完了",
+    es_ei_pending: "待機中",
+    es_ei_downloading: "ダウンロード中",
+    es_ei_extracting: "展開中",
+    es_ei_installing: "インストール中",
+    es_ei_done: "インストール済",
+    es_ei_paused_error: "停止（エラー）",
+    es_ei_skipped: "スキップ済",
+    es_err_safe: "インストール済みの項目は保持されます。操作を選んでください：",
+    es_retry: "再開 / リトライ",
+    es_replace: "リンク変更",
+    es_skip_next: "スキップして続行",
+    es_clear: "キューを中止",
+    es_close: "閉じる",
+    es_done_msg: "Easy Setup のすべての項目が完了しました！",
+    es_started: "Easy Setup を開始しました！",
+    es_replace_t: "{role} のリンクを変更",
+    es_replace_pw: "新しいパスワード（任意）",
+    pc_btn: "事前確認",
+    pc_checking: "ヘッダーを確認中...",
+    pc_valid: "有効な PKG",
+    pc_invalid: "無効 / 偽の PKG!",
+    pc_archive: "書庫（展開 + インストール）",
+    pc_unverified: "確認不可 — ユーザー判断",
+    pc_fw_ok: "FW {fw} OK",
+    pc_fw_bad: "必要 FW {fw}（本体: {ps5}）!",
+    pc_tid_mismatch: "別ゲーム! Title ID {got} が Base {base} と不一致。",
+    pc_region: "リージョン {reg}",
+    pc_ver: "v{ver}",
+    sw_to_rd: "Real-Debrid で再開（同じ位置から）",
+    sw_to_tb: "TorBox で再開（同じ位置から）",
+    sw_mirror: "プロバイダ / ミラー切替",
+    sw_mirror_t: "リンク切替（同じ位置から再開）",
+    sw_mirror_hint: "同一ファイルの別リンクを貼り付けてください。サイズ確認後に続きから再開します。",
+    sw_ok: "切替完了 — 同じバイト位置から再開します！",
+    rep_btn: "レポートをコピー",
+    rep_copied: "コピーしました！",
+    rep_manual_t: "レポートをコピー",
+    rep_manual_hint: "下のテキストを選択して GitHub Issue に貼り付けてください。",
+    es_need_base: "まず Base リンクを貼り付けてください。",
+    es_empty_list: "少なくとも1つのリンクを残してください。",
     lang_name: "日本語",
   },
 };
@@ -3698,7 +4290,7 @@ async function poll() {
     lastStreamActive = streamOn;
     if (!roots.length || dlEnded || exEnded || streamEnded || Date.now() - rootsLoadedAt > 15000) loadRoots().then(renderDlSpace);
     renderPhone();
-    renderStream(); renderDownloads(); renderJob(); renderExNow(); renderRestHint(); renderSettings(); renderCatch(); renderTorbox(); renderRealDebrid(); renderUseTb(); renderTorrents(); renderUpdate(); renderSupportAsk(); renderHelpDiag();
+    renderEasySetup(); renderStream(); renderDownloads(); renderJob(); renderExNow(); renderRestHint(); renderSettings(); renderCatch(); renderTorbox(); renderRealDebrid(); renderUseTb(); renderTorrents(); renderUpdate(); renderSupportAsk(); renderHelpDiag();
     if (!initialDlScroll) {
       initialDlScroll = true;
       if (tab === "dl" && !pkgOn && (($("phone-card") && !$("phone-card").hidden) || dlOn)) {
@@ -4842,6 +5434,7 @@ function renderStream() {
     if (s.state === "failed" || s.state === "cancelled") {
       acts.appendChild(actionBtn(t("strm_retry"), function () { act(function () { return api("POST", "/api/stream/retry"); }); }, "primary"));
       if (s.can_fallback) acts.appendChild(actionBtn(t("strm_fallback"), function () { act(function () { return api("POST", "/api/stream/fallback"); }); }));
+      acts.appendChild(actionBtn(t("rep_btn"), function (ev) { copyIssueReport({ provider: s.source_kind || "direct", speed: s.net_speed || s.speed || 0, stage: "Direct Stream · " + (s.name || "PKG"), error: s.error || s.state }, ev && ev.currentTarget); }));
       acts.appendChild(actionBtn(t("strm_delete"), function () { act(function () { return api("POST", "/api/stream/clear"); }); }, "danger"));
     }
     if (s.state === "done") {
@@ -4950,7 +5543,8 @@ function renderDownloads() {
   }
   const okKey = items.map(function (d) {
     const page = d.state === "failed" && pageOpen(d.id);
-    return d.id + "|" + d.state + "|" + dlStageKind(d.name) + "|" + lang + "|" + simpleMode + "|" + (page ? 1 : 0) + "|" + (d.error || "") + "|" + (d.cert_error ? 1 : 0) + "|" + (d.page_error ? 1 : 0) + "|" + (d.ranges ? 1 : 0) + "|" + (d.host || "");
+    const hasTb = !!(state && state.settings && state.settings.torbox), hasRd = !!(state && state.settings && state.settings.realdebrid);
+    return d.id + "|" + d.state + "|" + dlStageKind(d.name) + "|" + lang + "|" + simpleMode + "|" + (page ? 1 : 0) + "|" + (d.error || "") + "|" + (d.cert_error ? 1 : 0) + "|" + (d.page_error ? 1 : 0) + "|" + (d.ranges ? 1 : 0) + "|" + (d.host || "") + "|" + (d.provider || "") + "|" + (d.done > 0 ? 1 : 0) + "|" + (hasTb ? 1 : 0) + "|" + (hasRd ? 1 : 0);
   }).join(";");
   if (okKey !== dlOrderKey) {
     dlOrderKey = okKey; dlViews = {}; list.innerHTML = "";
@@ -5001,6 +5595,22 @@ function renderDownloads() {
       if (d.state === "failed" && d.page_error && !page) a.appendChild(actionBtn(t("open_page"), function () { openPage(id); }, "primary"));
       if (d.state === "failed" && !page) a.appendChild(actionBtn(t("retry"), function () { act(function () { return api("POST", "/api/downloads/" + id + "/retry", {}); }); }, (d.page_error || canForceResume) ? "" : "primary"));
       if (canForceResume) a.appendChild(actionBtn(t("btn_force_resume"), function () { act(function () { return api("POST", "/api/downloads/" + id + "/retry", { force: true }); }); }, "primary"));
+      const canSwitch = (d.state === "paused" || (d.state === "failed" && !page)) && d.done > 0;
+      if (canSwitch && state && state.settings && state.settings.realdebrid && d.provider !== "realdebrid") {
+        a.appendChild(actionBtn(t("sw_to_rd"), function () { switchDlProvider(id, "realdebrid"); }));
+      }
+      if (canSwitch && state && state.settings && state.settings.torbox && d.provider !== "torbox") {
+        a.appendChild(actionBtn(t("sw_to_tb"), function () { switchDlProvider(id, "torbox"); }));
+      }
+      if (canSwitch) {
+        a.appendChild(actionBtn(t("sw_mirror"), async function () {
+          const url = await modal({ title: t("sw_mirror_t"), input: "", multiline: true, hint: t("sw_mirror_hint"), yes: t("save") });
+          if (url && url.trim()) switchDlProvider(id, "direct", url.trim());
+        }));
+      }
+      if (d.state === "failed" && !page) {
+        a.appendChild(actionBtn(t("rep_btn"), function (ev) { copyIssueReport({ provider: d.provider || d.host || "direct", speed: d.avg || d.speed || 0, stage: "Download · " + (d.name || d.host || "#" + id), error: d.error || "failed" }, ev && ev.currentTarget); }));
+      }
       if (d.state === "paused" || (d.state === "failed" && !page)) a.appendChild(actionBtn(t("new_link"), async function () {
         const url = await modal({ title: t("new_link_t", { name: d.name || d.host }), input: "", multiline: true, hint: t("new_link_hint"), yes: t("save") });
         if (url && url.trim()) act(function () { return api("POST", "/api/downloads/" + id + "/url", readLink(url.trim())); });
@@ -6163,7 +6773,7 @@ async function loadHistory() {
   if (now !== historyShown) { historyShown = now; renderHistory(); }
   const autoInst = !!(state && state.settings && state.settings.pkg_auto_install);
   const arcAuto = !!(state && state.settings && state.settings.arc_auto_extract);
-  if (freshPkg && !modalDone && (autoInst || !(state && state.pkg_active))) {
+  if (freshPkg && !modalDone && !(state && state.easysetup && state.easysetup.state === "running") && (autoInst || !(state && state.pkg_active))) {
     const actCd = cdSec("cd_action", 3);
     if (autoInst && actCd > 0) {
       const node = el("div"), cd = el("p");
@@ -6183,7 +6793,7 @@ async function loadHistory() {
     }
     return;
   }
-  if (arcAuto && !modalDone && !(state && state.job && state.job.state === "running")) {
+  if (arcAuto && !modalDone && !(state && state.easysetup && state.easysetup.state === "running") && !(state && state.job && state.job.state === "running")) {
     const keys = Object.keys(pendingAutoArcs);
     for (let i = 0; i < keys.length; i++) {
       const sk = keys[i], arc = pendingAutoArcs[sk];
@@ -6269,7 +6879,7 @@ async function loadExtractions() {
   }
   const now = JSON.stringify(exData);
   if (now !== exShown) { exShown = now; renderExtractions(); }
-  if (freshEx && !modalDone) {
+  if (freshEx && !modalDone && !(state && state.easysetup && state.easysetup.state === "running")) {
     const autoInst = !!(state && state.settings && state.settings.pkg_auto_install), actCd = cdSec("cd_action", 3);
     if (autoInst && actCd > 0) {
       const node = el("div"), cd = el("p");
@@ -7130,6 +7740,456 @@ $("exit").onclick = async function () {
   try { await api("POST", "/api/exit"); } catch (e) { /* it may close first */ }
   await modal({ title: t("stopped"), no: null });
 };
+
+
+/* ---------- Copy issue-ready report, Pre-check, Cross-provider & Easy Setup ---------- */
+function scrubReportUrl(s) {
+  return String(s || "").replace(/(https?:\/\/[^\s?#]+)[?#][^\s]*/gi, "$1").trim();
+}
+function buildIssueReport(ctx) {
+  ctx = ctx || {};
+  const ver = state ? ("v" + (state.version || "?") + " (build " + (state.build || "?") + ")") : "?";
+  const fw = state && state.firmware ? state.firmware : "?";
+  const prov = ctx.provider || (state && state.settings && state.settings.torbox ? "TorBox" : (state && state.settings && state.settings.realdebrid ? "Real-Debrid" : "Direct"));
+  const spd = ctx.speed > 0 ? fmtSpeed(ctx.speed) : "—";
+  const lines = [
+    "**ProsperoDrop PS5 Report**",
+    "- **Version:** " + ver,
+    "- **PS5 Firmware:** " + fw,
+    "- **Provider:** " + prov,
+    "- **Speed:** " + spd,
+    "- **Stage / Item:** " + (ctx.stage || "General")
+  ];
+  if (ctx.error) lines.push("- **Error:** " + scrubReportUrl(ctx.error));
+  return lines.join("\n");
+}
+async function copyIssueReport(ctx, btnEl) {
+  const txt = buildIssueReport(ctx);
+  const ok = await copyText(txt);
+  if (ok) {
+    if (btnEl) {
+      const old = btnEl.textContent;
+      btnEl.textContent = t("rep_copied");
+      setTimeout(function () { btnEl.textContent = old; }, 2000);
+    }
+    return true;
+  }
+  const ta = el("textarea", "es-report-box");
+  ta.value = txt;
+  ta.readOnly = true;
+  setTimeout(function () { ta.focus(); ta.select(); }, 60);
+  await modal({ title: t("rep_manual_t"), text: t("rep_manual_hint"), node: ta, yes: t("es_close"), no: null });
+  return false;
+}
+if ($("help-copy-report")) {
+  $("help-copy-report").onclick = function () {
+    const active = state && state.stream && state.stream.state !== "none" ? state.stream : null;
+    const dl = state && state.downloads ? state.downloads.find(function (x) { return x.state === "running" || x.state === "failed"; }) : null;
+    copyIssueReport({
+      provider: active ? (active.source_kind || "direct") : (dl ? (dl.provider || "direct") : ""),
+      speed: active ? (active.net_speed || active.speed || 0) : (dl ? (dl.speed || dl.avg || 0) : 0),
+      stage: active ? ("Direct Stream · " + active.name) : (dl ? ("Download · " + dl.name) : "Diagnostics"),
+      error: active ? active.error : (dl ? dl.error : "")
+    }, $("help-copy-report"));
+  };
+}
+async function switchDlProvider(id, provider, replacementUrl) {
+  try {
+    const payload = { provider: provider };
+    if (replacementUrl) payload.url = replacementUrl;
+    await api("POST", "/api/downloads/" + id + "/switch-provider", payload);
+    addMsg(t("sw_ok"), false);
+    setTimeout(function () { addMsg(""); }, 3500);
+    await poll();
+  } catch (e) {
+    addMsg(e.message, true);
+    await modal({ title: t("sw_mirror_t"), text: e.message, yes: t("es_close"), no: null });
+  }
+}
+
+/* ---------- Single-link Pre-check ---------- */
+let pcTimer = null, pcSeq = 0;
+function renderPcBadges(box, r, baseTid) {
+  box.innerHTML = "";
+  if (!r) { box.hidden = true; return; }
+  box.hidden = false;
+  if (!r.probed) {
+    box.appendChild(el("span", "pc-badge pc-warn", t("pc_unverified")));
+    if (r.note) box.appendChild(el("span", "hint", r.note));
+    return;
+  }
+  if (r.file_kind === "archive") {
+    box.appendChild(el("span", "pc-badge pc-ok", t("pc_archive")));
+  } else if (r.file_kind === "invalid" || !r.pkg_valid) {
+    box.appendChild(el("span", "pc-badge pc-bad", t("pc_invalid")));
+  } else {
+    box.appendChild(el("span", "pc-badge pc-ok", t("pc_valid")));
+    if (r.pkg_type) box.appendChild(el("span", "pc-badge", t("es_role_" + r.pkg_type)));
+  }
+  if (r.title_id) box.appendChild(el("span", "pc-badge", r.title_id));
+  if (r.region) box.appendChild(el("span", "pc-badge", t("pc_region", { reg: r.region })));
+  if (r.version) box.appendChild(el("span", "pc-badge", t("pc_ver", { ver: r.version })));
+  if (r.size > 0) box.appendChild(el("span", "pc-badge", fmtBytes(r.size)));
+  if (r.fw_checked) {
+    box.appendChild(el("span", "pc-badge " + (r.fw_ok ? "pc-ok" : "pc-bad"),
+      r.fw_ok ? t("pc_fw_ok", { fw: r.min_fw }) : t("pc_fw_bad", { fw: r.min_fw, ps5: r.console_fw || "?" })));
+  }
+  if (baseTid && r.title_mismatch) {
+    box.appendChild(el("span", "pc-badge pc-bad", t("pc_tid_mismatch", { got: r.title_id, base: baseTid })));
+  }
+}
+async function runSinglePrecheck(manual) {
+  const box = $("pc-single"); if (!box) return;
+  const raw = ($("url").value || "").trim();
+  if (!raw || !/^https?:\/\//i.test(raw)) { box.hidden = true; return; }
+  const clean = raw.split("?")[0].split("#")[0];
+  if (!manual && !/\.(pkg|fpkg)$/i.test(clean)) return;
+  const my = ++pcSeq;
+  box.hidden = false;
+  box.innerHTML = "";
+  box.appendChild(el("span", "hint", t("pc_checking")));
+  try {
+    const pw = $("tb-pass") ? $("tb-pass").value.trim() : "";
+    const resp = await api("POST", "/api/precheck", { items: [{ url: raw, role: "base", password: pw }] });
+    if (my !== pcSeq) return;
+    renderPcBadges(box, resp && resp.items && resp.items[0] ? resp.items[0] : null, "");
+  } catch (e) {
+    if (my !== pcSeq) return;
+    box.innerHTML = "";
+    box.appendChild(el("span", "pc-badge pc-warn", t("pc_unverified")));
+  }
+}
+if ($("chip-precheck")) $("chip-precheck").onclick = function () { runSinglePrecheck(true); };
+$("url").addEventListener("input", function () {
+  clearTimeout(pcTimer);
+  const v = ($("url").value || "").trim();
+  if (!v) { if ($("pc-single")) $("pc-single").hidden = true; return; }
+  pcTimer = setTimeout(function () { runSinglePrecheck(false); }, 900);
+});
+
+/* ---------- Easy Setup Guided Wizard ---------- */
+function parseDlcLines(text, defaultPw) {
+  const out = [];
+  String(text || "").split(/\r?\n/).forEach(function (line) {
+    const s = line.trim();
+    if (!s) return;
+    const bar = s.indexOf("|");
+    let url = s, pw = defaultPw || "";
+    if (bar > 0) {
+      url = s.slice(0, bar).trim();
+      pw = s.slice(bar + 1).trim();
+    }
+    if (/^(https?:\/\/|magnet:\?)/i.test(url)) out.push({ role: "dlc", url: url, password: pw });
+  });
+  return out;
+}
+function esWizardModal(opts) {
+  return new Promise(function (resolve) {
+    const wrap = el("div", "es-wiz-fields");
+    if (opts.sub) wrap.appendChild(el("p", "hint", opts.sub));
+    const urlEl = opts.multi ? el("textarea") : el("textarea");
+    urlEl.rows = opts.multi ? 5 : 2;
+    urlEl.placeholder = opts.urlPh || "";
+    urlEl.value = opts.urlVal || "";
+    urlEl.spellcheck = false;
+    wrap.appendChild(urlEl);
+    const pwEl = el("input");
+    pwEl.type = "text";
+    pwEl.placeholder = opts.pwPh || "";
+    pwEl.value = opts.pwVal || "";
+    pwEl.autocomplete = "off";
+    wrap.appendChild(pwEl);
+    const acts = el("div", "actions");
+    acts.style.marginTop = "12px";
+    const backBtn = actionBtn(t("back"), function () { done({ act: "back" }); });
+    const skipBtn = actionBtn(t("es_skip"), function () { done({ act: "skip" }); });
+    const nextBtn = actionBtn(opts.nextLabel || t("es_next"), function () { done({ act: "next", url: urlEl.value.trim(), pw: pwEl.value.trim() }); }, "primary");
+    acts.appendChild(backBtn); acts.appendChild(skipBtn); acts.appendChild(nextBtn);
+    wrap.appendChild(acts);
+    let closed = false;
+    function done(res) {
+      if (closed) return;
+      closed = true;
+      $("modal").hidden = true;
+      modalDone = null;
+      resolve(res);
+    }
+    $("modal-title").textContent = opts.title;
+    const body = $("modal-body"); body.innerHTML = ""; body.appendChild(wrap);
+    $("modal-yes").hidden = true;
+    $("modal-no").hidden = true;
+    $("modal").hidden = false;
+    $("modal").firstElementChild.classList.add("wide");
+    modalDone = function () { done({ act: "back" }); };
+    setTimeout(function () { urlEl.focus(); }, 60);
+  });
+}
+async function openEasySetupConfirm(items) {
+  let list = items.slice();
+  let probes = [];
+  let baseTid = "";
+  let provChoice = "auto";
+  async function runProbes() {
+    const resp = await api("POST", "/api/precheck", {
+      items: list.map(function (x) { return { url: x.url, role: x.role, password: x.password || "" }; })
+    });
+    probes = resp && resp.items ? resp.items : [];
+    baseTid = resp && resp.base_title_id ? resp.base_title_id : "";
+  }
+  while (true) {
+    if (!list.length) { addMsg(t("es_empty_list"), true); return; }
+    const waitNode = el("p", "hint", t("es_rev_checking"));
+    $("modal-title").textContent = t("es_rev_t");
+    $("modal-body").innerHTML = ""; $("modal-body").appendChild(waitNode);
+    $("modal-yes").hidden = true; $("modal-no").hidden = true;
+    $("modal").hidden = false; $("modal").firstElementChild.classList.add("wide");
+    try { await runProbes(); } catch (e) { probes = []; baseTid = ""; }
+    $("modal").hidden = true;
+
+    const result = await new Promise(function (resolve) {
+      const wrap = el("div");
+      wrap.appendChild(el("p", "hint", t("es_rev_note")));
+      const revList = el("div", "es-rev-list");
+      let total = 0, peak = 0, unknownCnt = 0, hasArc = false;
+      list.forEach(function (it, idx) {
+        const pr = probes[idx] || {};
+        if (pr.size > 0) { total += pr.size; if (pr.size > peak) peak = pr.size; }
+        else unknownCnt++;
+        if (pr.file_kind === "archive") hasArc = true;
+        const card = el("div", "es-rev-item" + ((pr.file_kind === "invalid" || pr.title_mismatch || (pr.fw_checked && !pr.fw_ok)) ? " bad" : (!pr.probed ? " warn" : "")));
+        const top = el("div", "es-row-title");
+        top.appendChild(el("span", "es-role " + it.role, t("es_role_" + it.role)));
+        const displayName = pr.name || pr.filename || scrubReportUrl(it.url).slice(0, 72);
+        top.appendChild(el("span", "", (idx + 1) + ". " + displayName));
+        card.appendChild(top);
+        const badges = el("div", "es-rev-badges");
+        renderPcBadges(badges, pr, baseTid);
+        card.appendChild(badges);
+        if (pr.title_mismatch && baseTid) {
+          card.appendChild(el("div", "es-rev-warn", t("pc_tid_mismatch", { got: pr.title_id, base: baseTid })));
+        }
+        if (pr.fw_checked && !pr.fw_ok) {
+          card.appendChild(el("div", "es-rev-warn", t("pc_fw_bad", { fw: pr.min_fw, ps5: pr.console_fw || "?" })));
+        }
+        const acts = el("div", "es-rev-acts");
+        acts.appendChild(actionBtn(t("es_rev_swap"), function () { done({ act: "swap", idx: idx }); }));
+        if (list.length > 1) acts.appendChild(actionBtn(t("es_rev_rm"), function () { done({ act: "rm", idx: idx }); }, "danger"));
+        card.appendChild(acts);
+        revList.appendChild(card);
+      });
+      wrap.appendChild(revList);
+
+      const freeB = freeBytesFor(dlFolder);
+      const spBox = el("div", "es-space-box" + (freeB > 0 && peak > 0 ? (freeB >= peak ? " ok" : " bad") : ""));
+      spBox.appendChild(el("strong", "", t("es_space_sum", {
+        n: list.length,
+        total: total > 0 ? fmtBytes(total) : "?",
+        peak: peak > 0 ? fmtBytes(peak) : "?"
+      })));
+      if (freeB >= 0 && peak > 0) {
+        if (freeB >= peak) spBox.appendChild(el("span", "", t("es_space_ok", { free: fmtBytes(freeB) })));
+        else spBox.appendChild(el("span", "", t("es_space_low", { need: fmtBytes(peak - freeB) })));
+      }
+      if (unknownCnt > 0 && freeB >= 0) {
+        spBox.appendChild(el("span", "hint", t("es_space_unk", { free: fmtBytes(freeB) })));
+      }
+      if (hasArc) spBox.appendChild(el("span", "hint", t("es_space_arc_note")));
+      wrap.appendChild(spBox);
+
+      const hasTb = !!(state && state.settings && state.settings.torbox);
+      const hasRd = !!(state && state.settings && state.settings.realdebrid);
+      if (hasTb || hasRd) {
+        const prRow = el("div", "es-prov-row");
+        prRow.appendChild(el("label", "", t("es_rev_prov")));
+        const sel = el("select");
+        sel.appendChild(new Option(t("es_rev_prov_auto"), "auto"));
+        if (hasTb) sel.appendChild(new Option("TorBox", "torbox"));
+        if (hasRd) sel.appendChild(new Option("Real-Debrid", "realdebrid"));
+        sel.appendChild(new Option(t("es_rev_prov_direct"), "direct"));
+        sel.value = provChoice;
+        sel.onchange = function () { provChoice = sel.value; };
+        prRow.appendChild(sel);
+        wrap.appendChild(prRow);
+      }
+
+      const foot = el("div", "actions"); foot.style.marginTop = "14px";
+      foot.appendChild(actionBtn(t("back"), function () { done({ act: "back" }); }));
+      foot.appendChild(actionBtn(t("es_start_btn"), function () { done({ act: "start" }); }, "primary"));
+      wrap.appendChild(foot);
+
+      let closed = false;
+      function done(r) { if (closed) return; closed = true; $("modal").hidden = true; modalDone = null; resolve(r); }
+      $("modal-title").textContent = t("es_rev_t");
+      $("modal-body").innerHTML = ""; $("modal-body").appendChild(wrap);
+      $("modal-yes").hidden = true; $("modal-no").hidden = true;
+      $("modal").hidden = false; $("modal").firstElementChild.classList.add("wide");
+      modalDone = function () { done({ act: "back" }); };
+    });
+
+    if (result.act === "back") return;
+    if (result.act === "rm") { list.splice(result.idx, 1); continue; }
+    if (result.act === "swap") {
+      const it = list[result.idx];
+      const sw = await esWizardModal({
+        title: t("es_replace_t", { role: t("es_role_" + it.role) }),
+        urlVal: it.url,
+        pwVal: it.password || "",
+        pwPh: t("es_replace_pw"),
+        nextLabel: t("save")
+      });
+      if (sw.act === "next" && sw.url) {
+        list[result.idx].url = sw.url;
+        list[result.idx].password = sw.pw || "";
+      }
+      continue;
+    }
+    if (result.act === "start") {
+      const payload = {
+        dir: dlFolder,
+        provider: provChoice,
+        items: list.map(function (it, idx) {
+          const pr = probes[idx] || {};
+          return {
+            role: it.role,
+            url: it.url,
+            password: it.password || "",
+            name: pr.name || pr.filename || "",
+            title_id: pr.title_id || "",
+            version: pr.version || "",
+            region: pr.region || "",
+            size: pr.size > 0 ? pr.size : -1
+          };
+        })
+      };
+      try {
+        await api("POST", "/api/easysetup", payload);
+        $("url").value = ""; autoSizeUrl();
+        if ($("tb-pass")) $("tb-pass").value = "";
+        passBoxOpen = false; renderPassBox();
+        if ($("pc-single")) $("pc-single").hidden = true;
+        addMsg(t("es_started"), false);
+        setTimeout(function () { addMsg(""); }, 3500);
+        await poll();
+        scrollToEl($("es-box") || $("dl-card"));
+      } catch (e) { addMsg(e.message, true); }
+      return;
+    }
+  }
+}
+async function openEasySetupWizard() {
+  const baseUrl = ($("url").value || "").trim();
+  if (!baseUrl) { addMsg(t("es_need_base"), true); return; }
+  if (!dlFolder) { addMsg(t("need_folder"), true); return; }
+  const basePw = $("tb-pass") ? $("tb-pass").value.trim() : "";
+  let updUrl = "", updPw = "", dlcText = "", dlcPw = "";
+  let step = 2;
+  while (step >= 2 && step <= 3) {
+    if (step === 2) {
+      const r = await esWizardModal({
+        title: t("es_step_upd_t"),
+        sub: t("es_step_upd_sub"),
+        urlPh: t("es_step_upd_ph"),
+        pwPh: t("es_step_pw_ph"),
+        urlVal: updUrl,
+        pwVal: updPw
+      });
+      if (r.act === "back") return;
+      if (r.act === "skip") { updUrl = ""; updPw = ""; step = 3; }
+      else { updUrl = r.url; updPw = r.pw; step = 3; }
+    } else if (step === 3) {
+      const r = await esWizardModal({
+        title: t("es_step_dlc_t"),
+        sub: t("es_step_dlc_sub"),
+        urlPh: t("es_step_dlc_ph"),
+        pwPh: t("es_step_dlc_pw"),
+        urlVal: dlcText,
+        pwVal: dlcPw,
+        multi: true,
+        nextLabel: t("es_review_btn")
+      });
+      if (r.act === "back") { step = 2; }
+      else if (r.act === "skip") { dlcText = ""; dlcPw = ""; step = 4; }
+      else { dlcText = r.url; dlcPw = r.pw; step = 4; }
+    }
+  }
+  const items = [{ role: "base", url: baseUrl, password: basePw }];
+  if (updUrl) items.push({ role: "update", url: updUrl, password: updPw });
+  parseDlcLines(dlcText, dlcPw).forEach(function (d) { items.push(d); });
+  await openEasySetupConfirm(items);
+}
+if ($("es-wizard-btn")) $("es-wizard-btn").onclick = openEasySetupWizard;
+
+/* ---------- Active Easy Setup Progress Card ---------- */
+let esShownKey = "";
+function renderEasySetup() {
+  const box = $("es-box"); if (!box) return;
+  const es = state && state.easysetup;
+  if (!es || !es.items || !es.items.length) {
+    if (esShownKey !== "") { esShownKey = ""; box.innerHTML = ""; }
+    return;
+  }
+  const key = JSON.stringify([es.state, es.current, es.provider, lang, es.items]);
+  if (key === esShownKey) return;
+  esShownKey = key;
+  box.innerHTML = "";
+  const card = el("div", "es-card" + (es.state === "paused_error" ? " es-err" : (es.state === "done" ? " es-done" : "")));
+  const head = el("div", "es-card-head");
+  head.appendChild(el("h3", "", t("es_card_t")));
+  head.appendChild(el("span", "badge " + (es.state === "done" ? "done" : (es.state === "paused_error" ? "failed" : "running")), t("es_st_" + es.state)));
+  card.appendChild(head);
+  let failedItem = null;
+  es.items.forEach(function (it) {
+    if (it.state === "paused_error" && !failedItem) failedItem = it;
+    const row = el("div", "es-row");
+    const main = el("div", "es-row-main");
+    const title = el("div", "es-row-title");
+    title.appendChild(el("span", "es-role " + it.role, t("es_role_" + it.role)));
+    title.appendChild(el("span", "", it.name || (t("es_role_" + it.role) + " #" + (it.index + 1))));
+    if (it.title_id) title.appendChild(el("span", "pc-badge", it.title_id));
+    if (it.size > 0) title.appendChild(el("span", "hint", fmtBytes(it.size)));
+    main.appendChild(title);
+    if (it.error) main.appendChild(el("div", "es-rev-warn", it.error));
+    row.appendChild(main);
+    const bCls = it.state === "done" ? "done" : (it.state === "paused_error" ? "failed" : (it.state === "pending" || it.state === "skipped" ? "paused" : "running"));
+    row.appendChild(el("span", "badge " + bCls, t("es_ei_" + it.state)));
+    card.appendChild(row);
+  });
+  const acts = el("div", "actions");
+  if (es.state === "paused_error") {
+    card.appendChild(el("p", "hint", t("es_err_safe")));
+    acts.appendChild(actionBtn(t("es_retry"), function () { act(function () { return api("POST", "/api/easysetup/retry"); }); }, "primary"));
+    if (failedItem) {
+      acts.appendChild(actionBtn(t("es_replace"), async function () {
+        const sw = await esWizardModal({
+          title: t("es_replace_t", { role: t("es_role_" + failedItem.role) }),
+          urlPh: t("link"),
+          pwPh: t("es_replace_pw"),
+          nextLabel: t("save")
+        });
+        if (sw.act === "next" && sw.url) {
+          act(function () { return api("POST", "/api/easysetup/replace", { index: failedItem.index, url: sw.url, password: sw.pw || "" }); });
+        }
+      }));
+    }
+    acts.appendChild(actionBtn(t("es_skip_next"), function () { act(function () { return api("POST", "/api/easysetup/skip"); }); }));
+    acts.appendChild(actionBtn(t("rep_btn"), function (ev) {
+      copyIssueReport({
+        provider: failedItem ? (failedItem.provider || es.provider) : es.provider,
+        speed: 0,
+        stage: "Easy Setup · " + (failedItem ? (t("es_role_" + failedItem.role) + " (" + (failedItem.title_id || failedItem.name || "#" + (failedItem.index + 1)) + ")") : "Queue"),
+        error: failedItem ? failedItem.error : "paused"
+      }, ev && ev.currentTarget);
+    }));
+    acts.appendChild(actionBtn(t("es_clear"), function () { act(function () { return api("DELETE", "/api/easysetup"); }); }, "danger"));
+  } else if (es.state === "done") {
+    card.appendChild(el("p", "msg ok", t("es_done_msg")));
+    acts.appendChild(actionBtn(t("es_close"), function () { act(function () { return api("DELETE", "/api/easysetup"); }); }, "primary"));
+  } else {
+    acts.appendChild(actionBtn(t("es_clear"), function () { act(function () { return api("DELETE", "/api/easysetup"); }); }, "danger"));
+  }
+  card.appendChild(acts);
+  box.appendChild(card);
+}
 
 applyLang();
 showFolder();
