@@ -500,8 +500,18 @@ static void api_pkg(int fd, const char *method, const char *rest, const char *bo
     } else if (strcmp(method, "POST") != 0) {
         respond(fd, 400, "text/plain", NULL, "use POST", 8);
     } else if (!strcmp(rest, "install")) {
-        int ok = json_str(body, "path", path, sizeof(path)) && pkg_install(path, json_bool(body, "delete_after", 0), err, sizeof(err));
-        respond_result(fd, ok, err[0] ? err : "path is required");
+        int skipped = 0;
+        int ok = json_str(body, "path", path, sizeof(path)) &&
+                 pkg_install_ex(path, json_bool(body, "delete_after", 0), json_bool(body, "skip_installed", 0), &skipped, err, sizeof(err));
+        if (ok && skipped) {
+            jb_t b;
+            jb_init(&b);
+            jb_printf(&b, "{\"ok\":true,\"skipped\":true}");
+            respond_json(fd, 200, &b);
+            jb_free(&b);
+        } else {
+            respond_result(fd, ok, err[0] ? err : "path is required");
+        }
     } else if (!strcmp(rest, "check")) {
         jb_t b;
         jb_init(&b);

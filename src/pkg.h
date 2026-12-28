@@ -59,6 +59,10 @@ int pkg_check(const char *path, jb_t *b, char *err, size_t errn);
 /* Queues a package for the PS5's own installer. delete_after=1 removes the file after completion. Returns 0 with err set. */
 int pkg_install(const char *path, int delete_after, char *err, size_t errn);
 
+/* Like pkg_install; when skip_installed=1 and path is an already-installed DLC, deletes it (if delete_after)
+ * and sets *skipped_out=1 without reinstalling. */
+int pkg_install_ex(const char *path, int delete_after, int skip_installed, int *skipped_out, char *err, size_t errn);
+
 /* Submits an HTTP package URI (or pkg.json manifest) straight to sceAppInstUtilInstallByPackage.
  * Checks 1x free space before submitting. Returns 1 with content_id set, or 0 with err set. */
 int pkg_install_url(const char *uri, const char *name, long long size, char *content_id, size_t cidn, char *err, size_t errn);

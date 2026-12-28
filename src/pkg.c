@@ -1394,16 +1394,30 @@ int pkg_check(const char *path, jb_t *b, char *err, size_t errn)
     return 1;
 }
 
-int pkg_install(const char *path, int delete_after, char *err, size_t errn)
+int pkg_install_ex(const char *path, int delete_after, int skip_installed, int *skipped_out, char *err, size_t errn)
 {
     char real[FS_PATH_MAX];
     pkg_info_t info;
     struct stat st;
+    if (skipped_out) *skipped_out = 0;
     if (!fs_resolve(path, real, sizeof(real)) || stat(real, &st) != 0 || !S_ISREG(st.st_mode)) {
         snprintf(err, errn, "the package was not found in the allowed drives");
         return 0;
     }
     if (!pkg_read(real, &info, err, errn)) return 0;
+    if (skip_installed && !strcmp(info.kind, "dlc") && info.title_id[0] && info.content_id[0] &&
+        pkg_is_content_installed(info.title_id, info.content_id)) {
+        const char *base = strrchr(real, '/');
+        base = base ? base + 1 : real;
+        log_line("pkg: skipping already-installed DLC %s (%s)", base, info.content_id);
+        if (delete_after && unlink(real) == 0) {
+            log_line("pkg: deleted skipped DLC %s", base);
+            if (g_changed) g_changed(real, NULL);
+        }
+        notify_ps5(ui_text(UI_DLC_SKIPPED), info.name[0] ? info.name : base);
+        if (skipped_out) *skipped_out = 1;
+        return 1;
+    }
     if (!room_for(info.size, err, errn)) {
         log_line("pkg: %s refused: %s", strrchr(real, '/') + 1, err);
         return 0;
@@ -1437,6 +1451,11 @@ int pkg_install(const char *path, int delete_after, char *err, size_t errn)
     }
     pthread_mutex_unlock(&g_lock);
     return ok;
+}
+
+int pkg_install(const char *path, int delete_after, char *err, size_t errn)
+{
+    return pkg_install_ex(path, delete_after, 0, NULL, err, errn);
 }
 
 int pkg_prune(int max_days)

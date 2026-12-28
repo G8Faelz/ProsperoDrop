@@ -3,6 +3,7 @@
 #include "exhistory.h"
 #include "fs.h"
 #include "log.h"
+#include "pkg.h"
 #include "ui_text.h"
 
 #include <archive.h>
@@ -346,13 +347,32 @@ static void note_pkg(const char *inner)
 }
 
 /* One that only waits for its password is not an extraction that ended */
-static void record(int ok, const char *out)
+static __attribute__((noinline)) void record(int ok, const char *out)
 {
     char code[20], error[192];
     if (!ok && g_asks_password) return;
     fs_job_failure(code, sizeof(code), error, sizeof(error));
     exhist_t e = { g_req.path, out, ok ? "done" : fs_job_cancelled() ? "cancelled" : "failed", code, error, g_pkg, ok ? g_npkg : 0, g_req.managed };
     exhist_add(&e);
+    if (ok && g_npkg > 0) {
+        struct stat st;
+        long long arc_sz = stat(g_req.path, &st) == 0 ? (long long)st.st_size : 0;
+        char tid[16] = "", kind[16] = "", ver[24] = "";
+        char cids[EXHIST_PKGS][49];
+        int nc = 0;
+        char full[OUT_MAX];
+        for (int k = 0; k < g_npkg && k < EXHIST_PKGS; k++) {
+            pkg_info_t pi;
+            char pe[128] = "";
+            snprintf(full, sizeof(full), "%s/%s", out, g_pkg[k]);
+            if (!pkg_read(full, &pi, pe, sizeof(pe))) continue;
+            if (!tid[0] && pi.title_id[0]) snprintf(tid, sizeof(tid), "%s", pi.title_id);
+            if (!kind[0] && pi.kind[0]) snprintf(kind, sizeof(kind), "%s", pi.kind);
+            if (!ver[0] && pi.version[0]) snprintf(ver, sizeof(ver), "%s", pi.version);
+            if (pi.content_id[0]) snprintf(cids[nc++], sizeof(cids[0]), "%s", pi.content_id);
+        }
+        if (tid[0]) pkg_record_installed_link("", g_req.path, arc_sz, tid, kind, ver, cids, nc);
+    }
 }
 
 static __attribute__((noinline)) int run(arc_t *a, const char *tmp)
