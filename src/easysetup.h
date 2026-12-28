@@ -34,6 +34,9 @@ int easysetup_switch_provider(const char *provider, char *err, size_t errn);
 /* Cancels/clears the Easy Setup queue UI state. Installed games stay installed. */
 int easysetup_clear(char *err, size_t errn);
 
+/* If Easy Setup currently owns dl_id (or the active stream when is_stream=1), cancels/clears the queue too. Returns 1 if owned. */
+int easysetup_cancel_if_owned(int dl_id, int is_stream);
+
 /* 1 while Easy Setup is actively running a step. */
 int easysetup_is_active(void);
 

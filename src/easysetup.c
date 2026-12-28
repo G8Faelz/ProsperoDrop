@@ -950,6 +950,7 @@ static void cleanup_handles(int tb_id, int rd_id, int ad_id, int dl_id, int clea
     }
     if (clear_stream) {
         char serr[64] = "";
+        if (force_dl_remove) stream_cancel(serr, sizeof(serr));
         stream_clear(serr, sizeof(serr));
     }
 }
@@ -1372,7 +1373,27 @@ int easysetup_clear(char *err, size_t errn)
     }
     pthread_mutex_unlock(&g_lock);
     for (int i = 0; i < old_n; i++)
-        cleanup_handles(old_tb[i], old_rd[i], old_ad[i], old_dl[i], old_st[i], 0);
+        cleanup_handles(old_tb[i], old_rd[i], old_ad[i], old_dl[i], old_st[i], 1);
+    return 1;
+}
+
+int easysetup_cancel_if_owned(int dl_id, int is_stream)
+{
+    int owned = 0;
+    pthread_mutex_lock(&g_lock);
+    if (g_es && (g_es->state == ES_RUNNING || g_es->state == ES_PAUSED_ERR)) {
+        for (int i = 0; i < g_es->n; i++) {
+            const es_item_t *it = &g_es->items[i];
+            if (it->state == EI_DONE || it->state == EI_SKIPPED) continue;
+            if (is_stream && it->used_stream) { owned = 1; break; }
+            if (dl_id > 0 && it->dl_id == dl_id) { owned = 1; break; }
+        }
+    }
+    pthread_mutex_unlock(&g_lock);
+    if (!owned) return 0;
+    char err[64] = "";
+    easysetup_clear(err, sizeof(err));
+    log_line("easysetup: cancelled queue because user cancelled owned %s", is_stream ? "stream" : "download");
     return 1;
 }
 

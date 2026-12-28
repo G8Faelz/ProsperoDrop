@@ -393,7 +393,9 @@ static void api_downloads(int fd, const char *method, const char *rest, const ch
     int id = atoi(rest);
     const char *action = strchr(rest, '/');
     if (!strcmp(method, "DELETE") && !action) {
-        respond_result(fd, dl_remove(id), "no such download");
+        int ok = dl_remove(id);
+        easysetup_cancel_if_owned(id, 0);
+        respond_result(fd, ok, "no such download");
     } else if (strcmp(method, "POST") != 0 || !action) {
         respond(fd, 404, "text/plain", NULL, "not found", 9);
     } else if (!strcmp(action, "/pause")) {
@@ -1133,7 +1135,13 @@ static void handle(int fd)
                        serr[0] ? serr : "url and dir are required");
     } else if (!strcmp(target, "/api/stream/cancel") && !strcmp(method, "POST")) {
         char serr[192] = "";
-        respond_result(fd, stream_cancel(serr, sizeof(serr)), serr);
+        int ok = stream_cancel(serr, sizeof(serr));
+        if (ok) {
+            easysetup_cancel_if_owned(0, 1);
+            char cerr[64] = "";
+            stream_clear(cerr, sizeof(cerr));
+        }
+        respond_result(fd, ok, serr);
     } else if (!strcmp(target, "/api/stream/pause") && !strcmp(method, "POST")) {
         char serr[192] = "";
         respond_result(fd, stream_pause(serr, sizeof(serr)), serr);
