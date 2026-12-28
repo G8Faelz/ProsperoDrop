@@ -4778,7 +4778,8 @@ function showTab(name) {
 }
 $("tab-dl").onclick = function () {
   showTab("dl");
-  scrollToEl($("dl-card") || $("stream-box") || $("dl-grid"));
+  if (lastDlActive) scrollToEl($("dl-card") || $("stream-box") || $("dl-grid"));
+  else window.scrollTo({ top: 0, behavior: "smooth" });
 };
 const brandEl = document.querySelector("header .brand");
 if (brandEl) {
@@ -4994,7 +4995,9 @@ async function poll() {
     const streamOn = !!(state.stream && (state.stream.state === "probing" || state.stream.state === "streaming"));
     const dlOn = streamOn || !!((state.downloads || []).some(function (d) { return d.state === "running" || d.state === "queued"; })
       || (state.torbox || []).some(function (j) { return j.state === "adding" || j.state === "waiting" || j.state === "choose"; })
-      || (state.realdebrid || []).some(function (j) { return j.state === "adding" || j.state === "waiting" || j.state === "choose"; }));
+      || (state.realdebrid || []).some(function (j) { return j.state === "adding" || j.state === "waiting" || j.state === "choose"; })
+      || (state.alldebrid || []).some(function (j) { return j.state === "adding" || j.state === "waiting" || j.state === "choose"; })
+      || (state.easysetup && (state.easysetup.state === "running" || state.easysetup.state === "paused_error")));
     const exOn = !!(state.job && state.job.op === "extract" && state.job.state === "running");
     const dlEnded = lastDlActive && !dlOn, exEnded = lastExActive && !exOn, streamEnded = lastStreamActive && !streamOn;
     const autoInst = !!(state && state.settings && state.settings.pkg_auto_install);
@@ -5011,8 +5014,8 @@ async function poll() {
     renderEasySetup(); renderStream(); renderDownloads(); renderJob(); renderExNow(); renderRestHint(); renderSettings(); renderCatch(); renderTorbox(); renderRealDebrid(); renderAllDebrid(); renderUseTb(); renderTorrents(); renderUpdate(); renderSupportAsk(); renderHelpDiag();
     if (!initialDlScroll) {
       initialDlScroll = true;
-      if (tab === "dl" && !pkgOn && (($("phone-card") && !$("phone-card").hidden) || dlOn)) {
-        scrollToEl(dlOn ? ($("dl-card") || $("stream-box") || $("dl-grid")) : ($("dl-grid") || $("dl-card")));
+      if (tab === "dl" && !pkgOn && dlOn) {
+        scrollToEl($("es-box") && $("es-box").children.length ? $("es-box") : ($("dl-card") || $("stream-box") || $("dl-grid")));
       }
     }
     syncDebridHostersIfNeeded();
