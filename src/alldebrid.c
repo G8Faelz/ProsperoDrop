@@ -739,7 +739,7 @@ void ad_hosters_json(jb_t *b, int force_refresh)
     char *resp = malloc(ANSWER_MAX);
     char err[128] = "";
     int st = 0;
-    int ok = resp && ad_http("GET", AD_API "/hosts?agent=" AD_AGENT, NULL, NULL, NULL, 0, resp, ANSWER_MAX, &st, err, sizeof(err));
+    int ok = resp && ad_http("GET", AD_API "/hosts?agent=" AD_AGENT "&hostsOnly=1", NULL, NULL, NULL, 0, resp, ANSWER_MAX, &st, err, sizeof(err));
     if (!ok || st != 200) {
         free(resp);
         pthread_mutex_lock(&g_lock);
@@ -779,10 +779,12 @@ void ad_hosters_json(jb_t *b, int force_refresh)
                 else append_host_unique(&down, &f_dn, dom, seen_dn, &n_dn, MAX_SEEN);
             }
             const char *darr = json_get(obj, "domains"), *di;
-            while (darr && *darr == '[' && (darr = json_next(darr, &di)) != NULL) {
-                if (json_str_at(di, dom, sizeof(dom)) && dom[0]) {
-                    if (status) append_host_unique(&up, &f_up, dom, seen_up, &n_up, MAX_SEEN);
-                    else append_host_unique(&down, &f_dn, dom, seen_dn, &n_dn, MAX_SEEN);
+            if (darr && *darr == '[') {
+                while ((darr = json_next(darr, &di)) != NULL) {
+                    if (json_str_at(di, dom, sizeof(dom)) && dom[0]) {
+                        if (status) append_host_unique(&up, &f_up, dom, seen_up, &n_up, MAX_SEEN);
+                        else append_host_unique(&down, &f_dn, dom, seen_dn, &n_dn, MAX_SEEN);
+                    }
                 }
             }
             /* Advance past matching '}' */
@@ -1467,7 +1469,7 @@ int ad_library_json(jb_t *b, char *err, size_t errn)
                 resp, ANSWER_MAX, &st, err, errn) && st == 200) {
         const char *data = json_get(resp, "data");
         const char *arr = data ? json_get(data, "magnets") : NULL, *item;
-        while (arr && *arr == '[' && (arr = json_next(arr, &item)) != NULL) {
+        if (arr && *arr == '[') while ((arr = json_next(arr, &item)) != NULL) {
             long long mid = json_num(item, "id", 0);
             if (mid <= 0) continue;
             char nm[256] = "";
@@ -1493,7 +1495,7 @@ int ad_library_json(jb_t *b, char *err, size_t errn)
         if (!ad_http("GET", urls[u], key, NULL, NULL, 0, resp, ANSWER_MAX, &st, err, errn) || st != 200) continue;
         const char *data = json_get(resp, "data");
         const char *arr = data ? json_get(data, "links") : NULL, *item;
-        while (arr && *arr == '[' && (arr = json_next(arr, &item)) != NULL) {
+        if (arr && *arr == '[') while ((arr = json_next(arr, &item)) != NULL) {
             char lnk[1024] = "", nm[256] = "";
             json_str(item, "link", lnk, sizeof(lnk));
             json_str(item, "filename", nm, sizeof(nm));
