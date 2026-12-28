@@ -2202,6 +2202,8 @@ const I18N = {
     es_prov_ad_rec: "AllDebrid (subscribed — recommended)",
     adv_connect_ad: "Connect AllDebrid",
     adv_ad_only: "{host} is supported by AllDebrid.",
+    adv_provs_up: "{host} — operating on: {up}.",
+    adv_provs_up_down: "{host} — operating on: {up} (down on: {down}).",
     es_interrupted: "Interrupted before finishing — click Resume to continue.",
     es_mag_tor_tab: "Magnet added to Torrents tab — select files there, then press Skip to continue.",
     es_already_installed: "Already installed on the PS5",
@@ -2506,6 +2508,8 @@ const I18N = {
     es_prov_ad_rec: "AllDebrid (assinatura ativa — recomendado)",
     adv_connect_ad: "Conectar AllDebrid",
     adv_ad_only: "{host} está operando no AllDebrid.",
+    adv_provs_up: "{host} — operando em: {up}.",
+    adv_provs_up_down: "{host} — operando em: {up} (fora em: {down}).",
     es_interrupted: "Interrompido antes de concluir — clique em Retomar para continuar.",
     es_mag_tor_tab: "Magnet enviado para a aba Torrents — escolha os arquivos lá e clique em Pular.",
     es_already_installed: "Já instalado no PS5",
@@ -2810,6 +2814,8 @@ const I18N = {
     es_prov_ad_rec: "AllDebrid (suscrito — recomendado)",
     adv_connect_ad: "Conectar AllDebrid",
     adv_ad_only: "{host} funciona en AllDebrid.",
+    adv_provs_up: "{host} — operando en: {up}.",
+    adv_provs_up_down: "{host} — operando en: {up} (caído en: {down}).",
     es_interrupted: "Interrumpido antes de terminar — pulsa Reanudar para continuar.",
     es_mag_tor_tab: "Magnet añadido en Torrents — elige los archivos allí y pulsa Omitir.",
     es_already_installed: "Ya instalado en la PS5",
@@ -3114,6 +3120,8 @@ const I18N = {
     es_prov_ad_rec: "AllDebrid (abonné — recommandé)",
     adv_connect_ad: "Connecter AllDebrid",
     adv_ad_only: "{host} est supporté par AllDebrid.",
+    adv_provs_up: "{host} — actif sur : {up}.",
+    adv_provs_up_down: "{host} — actif sur : {up} (hors ligne sur : {down}).",
     es_interrupted: "Interrompu avant la fin — cliquez sur Reprendre pour continuer.",
     es_mag_tor_tab: "Magnet ajouté dans Torrents — choisissez les fichiers là-bas puis Passer.",
     es_already_installed: "Déjà installé sur la PS5",
@@ -3418,6 +3426,8 @@ const I18N = {
     es_prov_ad_rec: "AllDebrid (aktiv — empfohlen)",
     adv_connect_ad: "AllDebrid verbinden",
     adv_ad_only: "{host} wird von AllDebrid unterstützt.",
+    adv_provs_up: "{host} — aktiv auf: {up}.",
+    adv_provs_up_down: "{host} — aktiv auf: {up} (offline auf: {down}).",
     es_interrupted: "Vor Abschluss unterbrochen — zum Fortsetzen auf Fortfahren klicken.",
     es_mag_tor_tab: "Magnet im Torrents-Tab hinzugefügt — Dateien dort wählen und Überspringen klicken.",
     es_already_installed: "Bereits auf der PS5 installiert",
@@ -3722,6 +3732,8 @@ const I18N = {
     es_prov_ad_rec: "AllDebrid (подписка — реком.)",
     adv_connect_ad: "Подключить AllDebrid",
     adv_ad_only: "{host} поддерживается в AllDebrid.",
+    adv_provs_up: "{host} — работает в: {up}.",
+    adv_provs_up_down: "{host} — работает в: {up} (недоступен в: {down}).",
     es_interrupted: "Прервано до завершения — нажмите Продолжить.",
     es_mag_tor_tab: "Magnet добавлен во вкладку Торренты — выберите файлы там и нажмите Пропустить.",
     es_already_installed: "Уже установлено на PS5",
@@ -4026,6 +4038,8 @@ const I18N = {
     es_prov_ad_rec: "AllDebrid（加入中 — 推奨）",
     adv_connect_ad: "AllDebrid を接続",
     adv_ad_only: "{host} は AllDebrid に対応しています。",
+    adv_provs_up: "{host} — 対応中: {up}。",
+    adv_provs_up_down: "{host} — 対応中: {up}（停止中: {down}）。",
     es_interrupted: "完了前に中断されました — 再開をクリックしてください。",
     es_mag_tor_tab: "トレントタブに追加しました — そこでファイルを選び、スキップを押してください。",
     es_already_installed: "PS5 にインストール済み",
@@ -5324,10 +5338,13 @@ const NO_TB_HOST = /:\/\/(?:www\.)?(?:filekeeper\.net|mocha\.my)(?:\/|$|\?)/i;
 const BASE_TB_UP = ["1fichier.com","alterupload.com","desfichiers.com","desfichiers.net","dfichiers.com","cjoint.net","mesfichiers.org","piecejointe.net","pjointe.com","tenvoi.com","dl4free.com","megadl.fr","vikingfile.com","vik1ngf1le.online","vik1ngfile.online","vik1ngf1le.site","vik1ngfile.site","vikingf1le.us.to","vik1ngf1le.us.to","pixeldrain.com","pixeldrain.dev","pixeldrain.net","buzzheavier.com","bzzhr.to","bzzhr.co","mediafire.com","mega.nz","mega.io","mega.co.nz","gofile.io","datanodes.to","qiwi.gg","akirabox.to","akirabox.com","megaup.net","send.cm","send.now","turbobit.net","trbt.cc","mixdrop.ag","mixdrop.co","mixdrop.to","drive.google.com"];
 const BASE_TB_DOWN = ["rapidgator.net","rg.to","ddownload.com","ddl.to","nitroflare.com","nitro.download","katfile.com","katfile.cloud","katfile.online","katfile.biz","katfile.vip","katfile.space","clicknupload.click","clicknupload.com","clicknupload.org","clicknupload.cc","megadb.net","megadb.xyz","filecrypt.cc","filecrypt.co","terabox.com","teraboxapp.com","dailyuploads.net"];
 const BASE_RD_UP = ["1fichier.com","alterupload.com","desfichiers.com","dfichiers.com","dl4free.com","megadl.fr","rapidgator.net","rapidgator.asia","ddownload.com","katfile.com","katfile.cloud","katfile.co","katfile.online","katfile.space","katfile.vip","katfile.ws","nitroflare.com","mediafire.com","mega.nz","mega.co.nz","turbobit.net","turbobit.cc","turbobit.pw","turbobit5.net","turbobita.net","send.cm","clickndownload.link","clickndownload.name","clickndownload.org","clickndownload.space","clickndownload.xyz","mixdrop.ag","mixdrop.cfd","mixdrop.club","mixdrop.co","mixdrop.sx","mixdrop.to","usersdrive.com","drive.google.com","dropbox.com"];
+const BASE_AD_UP = ["1fichier.com","megadl.fr","alterupload.com","cjoint.net","desfichiers.com","dfichiers.com","mesfichiers.org","piecejointe.net","pjointe.com","tenvoi.com","dl4free.com","rapidgator.net","rg.to","rapidgator.asia","turbobit.net","wayupload.com","turbobit.cloud","htfl.net","turbobit.cc","tourbobit.net","torbobit.net","turbo.to","turb.cc","turb.pw","hitf.cc","hitf.to","turbobif.com","turbobif.cc","turbobif.net","trbbt.net","trbt.cc","mega.co.nz","mega.nz","mediafire.com","drive.google.com","dropbox.com","send.cm","mixdrop.ag","mixdrop.co","mixdrop.to","ddownload.com","ddl.to","nitroflare.com","nitro.download","hexload.com","usersdrive.com","scribd.com"];
+const BASE_AD_DOWN = ["katfile.com","katfile.cloud","katfile.online","katfile.vip","katfile.biz","katfile.space","katfile.co"];
 const KNOWN_NO_DEBRID = ["filekeeper.net","mocha.my"];
 const hostersLive = {
   tbLive: false, tbUp: new Set(BASE_TB_UP), tbDown: new Set(BASE_TB_DOWN),
   rdLive: false, rdUp: new Set(BASE_RD_UP), rdDown: new Set(),
+  adLive: false, adUp: new Set(BASE_AD_UP), adDown: new Set(BASE_AD_DOWN),
   lastConnKey: "", loading: false
 };
 function syncDebridHostersIfNeeded() {
@@ -5399,16 +5416,27 @@ async function pickDebridModal(sampleUrl, isTorrentFile, allowDirect, allowNativ
   let choice = null;
   const wrap = el("div");
   wrap.appendChild(el("p", "hint", t("debrid_pick_desc")));
-  const hc = !isTorrentFile ? hosterCheck(sampleUrl) : { host: "", tb: "up", rd: "up", known: false };
+  const hc = !isTorrentFile ? hosterCheck(sampleUrl) : { host: "", tb: "up", rd: "up", ad: "up", known: false };
+  const diPre = debridInfo();
+  const avail = [];
+  if (diPre.tbLic || (!diPre.rdLic && !diPre.adLic && diPre.hasTb)) avail.push("tb");
+  if (diPre.rdLic || (!diPre.tbLic && !diPre.adLic && diPre.hasRd)) avail.push("rd");
+  if (diPre.adLic || (!diPre.tbLic && !diPre.rdLic && diPre.hasAd)) avail.push("ad");
   let rec = "";
   if (!isTorrentFile && hc.known) {
-    if (hc.tb === "up" && hc.rd !== "up") rec = "tb";
-    else if (hc.rd === "up" && hc.tb !== "up") rec = "rd";
+    const upAvail = avail.filter(function (k) { return hc[k] === "up"; });
+    if (upAvail.length === 1) rec = upAvail[0];
   }
   let autoPick = rec;
   if (!autoPick) {
-    if (provSpeeds.tb > 0 && provSpeeds.rd > 0) autoPick = provSpeeds.rd > provSpeeds.tb ? "rd" : "tb";
-    else autoPick = "tb";
+    const pool = (!isTorrentFile && hc.known) ? avail.filter(function (k) { return hc[k] === "up"; }) : avail;
+    const cands = pool.length ? pool : avail;
+    let best = cands[0] || "tb", bestSpd = -1;
+    cands.forEach(function (k) {
+      const sp = provSpeeds[k] || 0;
+      if (sp > bestSpd) { bestSpd = sp; best = k; }
+    });
+    autoPick = best;
   }
   const cdTotal = cdSec("cd_debrid", 3);
   let cdBadge = null;
@@ -5537,33 +5565,27 @@ function renderLinkPreview() {
     box.appendChild(cb);
   }
   if (hc.known) {
-    if (hc.tb === "up" && hc.rd === "up") {
-      box.className = "link-preview " + ((hasTb || hasRd) ? "ok" : "warn");
-      box.appendChild(el("span", "", t("adv_both_up", { host: hc.host })));
-      if (!hasRd) addConnBtn("rd-card", "adv_connect_rd");
-      else if (!hasTb) addConnBtn("tb-card", "adv_connect_tb");
+    const hasAd = !!(s && s.alldebrid);
+    const provs = [
+      { id: "tb", name: "TorBox", st: hc.tb, conn: hasTb, card: "tb-card", btn: "adv_connect_tb" },
+      { id: "rd", name: "Real-Debrid", st: hc.rd, conn: hasRd, card: "rd-card", btn: "adv_connect_rd" },
+      { id: "ad", name: "AllDebrid", st: hc.ad, conn: hasAd, card: "ad-card", btn: "adv_connect_ad" }
+    ];
+    const upList = provs.filter(function (p) { return p.st === "up"; });
+    const downList = provs.filter(function (p) { return p.st === "down"; });
+    if (upList.length) {
+      const anyConnUp = upList.some(function (p) { return p.conn; });
+      box.className = "link-preview " + (anyConnUp ? "ok" : "warn");
+      const upNames = upList.map(function (p) { return p.name; }).join(" · ");
+      const downNames = downList.map(function (p) { return p.name; }).join(" · ");
+      const msg = downList.length
+        ? t("adv_provs_up_down", { host: hc.host, up: upNames, down: downNames })
+        : t("adv_provs_up", { host: hc.host, up: upNames });
+      box.appendChild(el("span", "", msg));
+      if (!anyConnUp) addConnBtn(upList[0].card, upList[0].btn);
       box.hidden = false; return;
     }
-    if (hc.tb === "up" && hc.rd !== "up") {
-      box.className = "link-preview " + (hasTb ? "ok" : "warn");
-      box.appendChild(el("span", "", t(hc.rd === "down" ? "adv_tb_rd_down" : "adv_tb_only", { host: hc.host })));
-      if (!hasTb) addConnBtn("tb-card", "adv_connect_tb");
-      box.hidden = false; return;
-    }
-    if (hc.rd === "up" && hc.tb !== "up") {
-      box.className = "link-preview " + (hasRd ? "ok" : "warn");
-      box.appendChild(el("span", "", t(hc.tb === "down" ? "adv_rd_tb_down" : "adv_rd_only", { host: hc.host })));
-      if (!hasRd) addConnBtn("rd-card", "adv_connect_rd");
-      box.hidden = false; return;
-    }
-    if (hc.ad === "up" && hc.tb !== "up" && hc.rd !== "up") {
-      const hasAd = !!(s && s.alldebrid);
-      box.className = "link-preview " + (hasAd ? "ok" : "warn");
-      box.appendChild(el("span", "", t("adv_ad_only", { host: hc.host })));
-      if (!hasAd) addConnBtn("ad-card", "adv_connect_ad");
-      box.hidden = false; return;
-    }
-    if (hc.tb === "down" && hc.rd === "down" && hc.ad !== "up") {
+    if (downList.length) {
       box.className = "link-preview warn";
       box.appendChild(el("span", "", t("adv_both_down", { host: hc.host })));
       box.hidden = false; return;
