@@ -6694,7 +6694,8 @@ function renderStream() {
   const hasTbS = !!(state && state.settings && state.settings.torbox);
   const hasRdS = !!(state && state.settings && state.settings.realdebrid);
   const hasAdS = !!(state && state.settings && state.settings.alldebrid);
-  const sk = lang + "|" + simpleMode + "|" + s.id + "|" + s.state + "|" + (s.error || "") + "|" + (s.can_fallback ? 1 : 0) + "|" + (s.can_switch ? 1 : 0) + "|" + (s.auto_conns ? "a" : s.conns) + "|" + (hasTbS ? 1 : 0) + (hasRdS ? 1 : 0) + (hasAdS ? 1 : 0) + "|" + (s.source_kind || "") + "|" + (s.source_origin || "") + "|" + (s.source_host || "") + "|" + (s.is_torrent ? 1 : 0) + "|" + (s.seeds || 0) + "|" + (s.peers || 0);
+  const esOwnsStream = !!(state && state.easysetup && (state.easysetup.state === "running" || state.easysetup.state === "paused_error") && state.easysetup.items && state.easysetup.items.some(function (x) { return x.used_stream && (x.state === "downloading" || x.state === "paused_error"); }));
+  const sk = lang + "|" + simpleMode + "|" + s.id + "|" + s.state + "|" + (esOwnsStream ? 1 : 0) + "|" + (s.error || "") + "|" + (s.can_fallback ? 1 : 0) + "|" + (s.can_switch ? 1 : 0) + "|" + (s.auto_conns ? "a" : s.conns) + "|" + (hasTbS ? 1 : 0) + (hasRdS ? 1 : 0) + (hasAdS ? 1 : 0) + "|" + (s.source_kind || "") + "|" + (s.source_origin || "") + "|" + (s.source_host || "") + "|" + (s.is_torrent ? 1 : 0) + "|" + (s.seeds || 0) + "|" + (s.peers || 0);
   if (!streamView || streamView.sk !== sk) {
     box.innerHTML = "";
     const card = el("div", "dl");
@@ -6839,9 +6840,9 @@ function renderStream() {
       if (s.can_fallback) acts.appendChild(actionBtn(t("strm_fallback"), function () { act(function () { return api("POST", "/api/stream/fallback"); }); }));
       acts.appendChild(actionBtn(t("cancel"), function () { act(function () { return api("POST", "/api/stream/cancel"); }); }, "danger"));
     }
-    if (s.state === "failed" || s.state === "cancelled") {
-      acts.appendChild(actionBtn(t("strm_retry"), function () { act(function () { return api("POST", "/api/stream/retry"); }); }, "primary"));
-      if (s.can_fallback) acts.appendChild(actionBtn(t("strm_fallback"), function () { act(function () { return api("POST", "/api/stream/fallback"); }); }));
+    if ((s.state === "failed" || s.state === "cancelled") && !esOwnsStream) {
+      acts.appendChild(actionBtn(t("strm_retry"), function (ev) { const b = ev && ev.currentTarget; if (b) b.disabled = true; act(function () { return api("POST", "/api/stream/retry"); }); }, "primary"));
+      if (s.can_fallback) acts.appendChild(actionBtn(t("strm_fallback"), function (ev) { const b = ev && ev.currentTarget; if (b) b.disabled = true; act(function () { return api("POST", "/api/stream/fallback"); }); }));
       acts.appendChild(actionBtn(t("rep_btn"), function (ev) { copyIssueReport({ provider: s.source_kind || "direct", speed: s.net_speed || s.speed || 0, stage: "Direct Stream · " + (s.name || "PKG"), error: s.error || s.state }, ev && ev.currentTarget); }));
       acts.appendChild(actionBtn(t("strm_delete"), function () { act(function () { return api("POST", "/api/stream/clear"); }); }, "danger"));
     }
@@ -10324,7 +10325,7 @@ function renderEasySetup() {
   const acts = el("div", "actions");
   if (es.state === "paused_error") {
     card.appendChild(el("p", "hint", t("es_err_safe")));
-    acts.appendChild(actionBtn(t("es_retry"), function () { act(function () { return api("POST", "/api/easysetup/retry"); }); }, "primary"));
+    acts.appendChild(actionBtn(t("es_retry"), function (ev) { const b = ev && ev.currentTarget; if (b) b.disabled = true; act(function () { return api("POST", "/api/easysetup/retry"); }); }, "primary"));
     if (failedItem) {
       acts.appendChild(actionBtn(t("es_replace"), async function () {
         const sw = await esWizardModal({

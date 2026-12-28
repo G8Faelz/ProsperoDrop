@@ -1037,6 +1037,10 @@ int easysetup_retry(char *err, size_t errn)
         snprintf(err, errn, "no Easy Setup queue");
         return 0;
     }
+    if (g_es->state == ES_RUNNING) {
+        pthread_mutex_unlock(&g_lock);
+        return 1;
+    }
     idx = g_es->current;
     if (idx < 0 || idx >= g_es->n || g_es->items[idx].state != EI_PAUSED_ERR) {
         idx = -1;
@@ -1054,6 +1058,23 @@ int easysetup_retry(char *err, size_t errn)
     dl_id = g_es->items[idx].dl_id;
     used_stream = g_es->items[idx].used_stream;
     pthread_mutex_unlock(&g_lock);
+
+    /* If a direct stream is already running (e.g. user retried from stream card), re-attach instead of duplicating */
+    if (used_stream && stream_is_active()) {
+        pthread_mutex_lock(&g_lock);
+        if (g_es && idx < g_es->n) {
+            g_es->items[idx].state = EI_DOWNLOADING;
+            g_es->items[idx].error[0] = 0;
+            g_es->items[idx].tb_id = g_es->items[idx].rd_id = g_es->items[idx].ad_id = g_es->items[idx].dl_id = 0;
+            g_es->items[idx].used_stream = 1;
+            g_es->current = idx;
+            g_es->state = ES_RUNNING;
+            save_locked();
+        }
+        pthread_mutex_unlock(&g_lock);
+        log_line("easysetup: re-attached to already running direct stream for item %d", idx);
+        return 1;
+    }
 
     /* If this item had a paused direct stream, resume it instead of restarting from byte 0 */
     if (used_stream) {

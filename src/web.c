@@ -1142,7 +1142,13 @@ static void handle(int fd)
         respond_result(fd, stream_resume(serr, sizeof(serr)), serr);
     } else if (!strcmp(target, "/api/stream/retry") && !strcmp(method, "POST")) {
         char serr[192] = "";
-        respond_result(fd, stream_retry(serr, sizeof(serr)), serr);
+        /* If Easy Setup paused on this failed stream, route retry through Easy Setup so no duplicate download starts */
+        if (!stream_is_active() && easysetup_retry(serr, sizeof(serr))) {
+            respond_result(fd, 1, NULL);
+        } else {
+            serr[0] = 0;
+            respond_result(fd, stream_retry(serr, sizeof(serr)), serr);
+        }
     } else if (!strcmp(target, "/api/stream/fallback") && !strcmp(method, "POST")) {
         char serr[192] = "";
         respond_result(fd, stream_fallback_disk(serr, sizeof(serr)), serr);
