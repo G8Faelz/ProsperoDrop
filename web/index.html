@@ -1089,7 +1089,7 @@ main > .card, main > section:not(#page-dl), .dl-grid, footer { max-width: 1440px
 /* Only the PS5's browser hides that the page scrolls; phones and computers show it */
 body:not(.tv) .scroll-more { display: none; }
 body.tv .scene { padding-bottom: max(3vw, 64px); }
-@media (max-width: 520px) { #tab-help { flex: 0 0 auto; } #tab-help span { display: none; } }
+@media (max-width: 520px) { #tab-help { flex: 0 0 auto; } #tab-help span { display: inline; } }
 .scene .or { font: 700 max(14px,1.05vw) var(--display); text-transform: uppercase; }
 .scene .addr { display: block; font: 900 4vw/1.18 Consolas,monospace; letter-spacing: -.055em; }
 #phone-on { font-weight: 800; margin-top: 1em; }
@@ -1150,7 +1150,7 @@ main #page-fs { max-width: none; min-height: 70vh; padding-bottom: 24px; }
 @media (max-width: 760px) {
   body:not(.tv) .pair, body:not(.tv) .or { display: none; }
   .scene { min-height: 49vw; padding: 0; }
-  body:not(.tv) .scene { padding-top: 56vw; }
+  body:not(.tv) .scene { display: none; }
   body:not(.tv) .scene > .scene-art { width: 100%; height: 100vw; top: 34vw; -webkit-mask-image: none; mask-image: none; clip-path: none; }
   [data-theme="akira"] body:not(.tv) .scene > .scene-art,
   [data-theme="sky"] body:not(.tv) .scene > .scene-art { top: 46vw; }
@@ -5842,6 +5842,26 @@ if ($("torrent-file")) {
     this.value = "";
     if (f) uploadTorrentFile(f);
   };
+}
+if ($("new-card")) {
+  $("new-card").addEventListener("dragover", function (e) {
+    if (e.dataTransfer && e.dataTransfer.types && Array.prototype.indexOf.call(e.dataTransfer.types, "Files") >= 0) {
+      e.preventDefault();
+      if ($("url")) $("url").classList.add("drag-over");
+    }
+  });
+  $("new-card").addEventListener("dragleave", function (e) {
+    if (e.target === $("new-card") && $("url")) $("url").classList.remove("drag-over");
+  });
+  $("new-card").addEventListener("drop", function (e) {
+    if ($("url")) $("url").classList.remove("drag-over");
+    const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+    if (f && /\.torrent$/i.test(f.name || "")) {
+      e.preventDefault();
+      e.stopPropagation();
+      uploadTorrentFile(f);
+    }
+  });
 }
 if ($("url")) {
   $("url").addEventListener("dragover", function (e) {
