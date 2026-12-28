@@ -9,4 +9,8 @@
 int extract_start(const char *path, const char *to, const char *password, int subfolder, int delete_after,
                   char *err, size_t errn);
 
+/* Like extract_start, also recording whether Easy Setup owns the extraction (managed=1 skips browser auto-prompts). */
+int extract_start_managed(const char *path, const char *to, const char *password, int subfolder, int delete_after,
+                          int managed, char *err, size_t errn);
+
 #endif /* EXTRACT_H */

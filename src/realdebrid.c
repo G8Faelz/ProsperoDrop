@@ -44,6 +44,7 @@ static const char *const k_state[] = { "adding", "waiting", "choose", "failed" }
 typedef struct {
     int used, id, state, tries, conns;
     int stream_mode;             /* -1 = follow setting, 0 = disk download, 1 = direct stream */
+    int managed;                 /* 1 when orchestrated by Easy Setup */
     int web;                     /* 1 = hoster link (unrestrict), 0 = magnet / .torrent */
     int no_switch;               /* 1 when switched from TorBox (prevents loops) */
     int need_password;           /* 1 when Real-Debrid asked for a password */
@@ -473,7 +474,7 @@ static void make_sentinel(const char *orig_link, char *out, size_t n)
 }
 
 static int queue_unrestricted_file(int job_id, const char *orig_link, const char *password, const char *dir,
-                                   int conns, int allow_stream, int is_torrent, int seeds, char *err, size_t errn)
+                                   int conns, int allow_stream, int is_torrent, int seeds, int managed, char *err, size_t errn)
 {
     char *dl_url = malloc(HTTP_URL_MAX), *target = malloc(HTTP_URL_MAX);
     char raw_name[256] = "", clean[256] = "";
@@ -519,6 +520,7 @@ static int queue_unrestricted_file(int job_id, const char *orig_link, const char
                              1, NULL, err, errn);
         if (dl_id > 0) {
             dl_set_origin(dl_id, orig_link, "realdebrid");
+            if (managed) dl_set_managed(dl_id, 1);
             ok = 1;
         }
     }
@@ -547,8 +549,8 @@ static void save_locked(void)
     for (int i = 0; i < MAX_JOBS; i++) {
         const rd_job_t *j = &g_job[i];
         if (!j->used || (j->state != J_ADDING && j->state != J_WAITING)) continue;
-        jb_printf(&b, "%s{\"id\":%d,\"state\":\"%s\",\"web\":%s,\"conns\":%d,\"stream_mode\":%d,\"rd_id\":",
-                  first ? "" : ",", j->id, k_state[j->state], j->web ? "true" : "false", j->conns, j->stream_mode);
+        jb_printf(&b, "%s{\"id\":%d,\"state\":\"%s\",\"web\":%s,\"conns\":%d,\"stream_mode\":%d,\"managed\":%d,\"rd_id\":",
+                  first ? "" : ",", j->id, k_state[j->state], j->web ? "true" : "false", j->conns, j->stream_mode, j->managed);
         jb_str(&b, j->rd_id);
         jb_printf(&b, ",\"name\":");
         jb_str(&b, j->name);
@@ -591,6 +593,7 @@ static void load_locked(void)
             j->id = (int)json_num(item, "id", 0);
             j->conns = (int)json_num(item, "conns", 0);
             j->stream_mode = (int)json_num(item, "stream_mode", -1);
+            j->managed = json_bool(item, "managed", 0);
             j->web = json_bool(item, "web", 0);
             json_str(item, "rd_id", j->rd_id, sizeof(j->rd_id));
             json_str(item, "name", j->name, sizeof(j->name));
@@ -627,7 +630,7 @@ static void step_add(int id)
 {
     char *link = malloc(LINK_MAX);
     char pw[256] = "", dir[FS_PATH_MAX] = "", err[192] = "";
-    int web = 0, conns = 0, stream_mode = -1, no_switch = 0;
+    int web = 0, conns = 0, stream_mode = -1, no_switch = 0, managed = 0;
     if (!link) return;
     pthread_mutex_lock(&g_lock);
     rd_job_t *j = find_job(id);
@@ -636,6 +639,7 @@ static void step_add(int id)
         no_switch = j->no_switch;
         conns = j->conns;
         stream_mode = j->stream_mode;
+        managed = j->managed;
         snprintf(link, LINK_MAX, "%s", j->link);
         snprintf(dir, sizeof(dir), "%s", j->dir);
         snprintf(pw, sizeof(pw), "%s", j->password);
@@ -650,11 +654,12 @@ static void step_add(int id)
 
     if (web) {
         int allow_sm = stream_mode == 0 ? 0 : (stream_mode == 1 ? 2 : 1);
-        int res = queue_unrestricted_file(id, link, pw, dir, conns, allow_sm, 0, 0, err, sizeof(err));
+        int res = queue_unrestricted_file(id, link, pw, dir, conns, allow_sm, 0, 0, managed, err, sizeof(err));
         if (res == -3 && !no_switch && settings_torbox_licensed()) {
             char sw_err[192] = "";
             int tid = tb_add_switched(link, dir, conns, pw, sw_err, sizeof(sw_err));
             if (tid > 0) {
+                if (managed) tb_set_managed(tid, 1);
                 memset(pw, 0, sizeof(pw));
                 free(link);
                 pthread_mutex_lock(&g_lock);
@@ -755,7 +760,7 @@ static int select_files_api(const char *rd_id, const char *files_csv, char *err,
 static void step_follow(int id)
 {
     char rd_id[64] = "", dir[FS_PATH_MAX] = "", path[128], err[192] = "";
-    int conns = 0, stream_mode = -1, job_seeds = 0;
+    int conns = 0, stream_mode = -1, job_seeds = 0, managed = 0;
     pthread_mutex_lock(&g_lock);
     rd_job_t *j = find_job(id);
     if (j) {
@@ -763,6 +768,7 @@ static void step_follow(int id)
         snprintf(dir, sizeof(dir), "%s", j->dir);
         conns = j->conns;
         stream_mode = j->stream_mode;
+        managed = j->managed;
         job_seeds = j->seeds;
     }
     pthread_mutex_unlock(&g_lock);
@@ -803,7 +809,7 @@ static void step_follow(int id)
         for (int i = 0; i < t->nlinks; i++) {
             char qerr[192] = "";
             int allow_sm = (t->nlinks == 1) ? (stream_mode == 0 ? 0 : (stream_mode == 1 ? 2 : 1)) : 0;
-            if (queue_unrestricted_file(id, t->links[i], NULL, dir, conns, allow_sm, 1, t->seeds > 0 ? t->seeds : job_seeds, qerr, sizeof(qerr)) == 1)
+            if (queue_unrestricted_file(id, t->links[i], NULL, dir, conns, allow_sm, 1, t->seeds > 0 ? t->seeds : job_seeds, managed, qerr, sizeof(qerr)) == 1)
                 added++;
             else if (!err[0])
                 snprintf(err, sizeof(err), "%s", qerr);
@@ -1218,7 +1224,7 @@ void rd_auth_json(jb_t *b)
     pthread_mutex_unlock(&g_lock);
 }
 
-static int rd_add_internal(const char *link, const char *dir, int conns, const char *password, int no_switch, int stream_mode, char *err, size_t errn)
+static int rd_add_internal(const char *link, const char *dir, int conns, const char *password, int no_switch, int stream_mode, int managed, char *err, size_t errn)
 {
     char resolved[FS_PATH_MAX], chk[8];
     struct stat st;
@@ -1254,6 +1260,7 @@ static int rd_add_internal(const char *link, const char *dir, int conns, const c
     j->state = J_ADDING;
     j->conns = conns == DL_CONNS_AUTO ? DL_CONNS_AUTO : (conns > 0 && conns <= DL_MAX_CONNS ? conns : RD_CONNS);
     j->stream_mode = stream_mode;
+    j->managed = managed ? 1 : 0;
     j->web = web;
     j->no_switch = no_switch ? 1 : 0;
     snprintf(j->dir, sizeof(j->dir), "%s", resolved);
@@ -1275,17 +1282,33 @@ static int rd_add_internal(const char *link, const char *dir, int conns, const c
 
 int rd_add(const char *link, const char *dir, int conns, const char *password, char *err, size_t errn)
 {
-    return rd_add_internal(link, dir, conns, password, 0, -1, err, errn);
+    return rd_add_internal(link, dir, conns, password, 0, -1, 0, err, errn);
 }
 
 int rd_add_mode(const char *link, const char *dir, int conns, const char *password, int stream_mode, char *err, size_t errn)
 {
-    return rd_add_internal(link, dir, conns, password, 0, stream_mode, err, errn);
+    return rd_add_internal(link, dir, conns, password, 0, stream_mode, 0, err, errn);
+}
+
+int rd_add_managed(const char *link, const char *dir, int conns, const char *password, int stream_mode, char *err, size_t errn)
+{
+    return rd_add_internal(link, dir, conns, password, 0, stream_mode, 1, err, errn);
+}
+
+void rd_set_managed(int id, int managed)
+{
+    pthread_mutex_lock(&g_lock);
+    rd_job_t *j = find_job(id);
+    if (j) {
+        j->managed = managed ? 1 : 0;
+        save_locked();
+    }
+    pthread_mutex_unlock(&g_lock);
 }
 
 int rd_add_switched(const char *link, const char *dir, int conns, const char *password, char *err, size_t errn)
 {
-    return rd_add_internal(link, dir, conns, password, 1, -1, err, errn);
+    return rd_add_internal(link, dir, conns, password, 1, -1, 0, err, errn);
 }
 
 int rd_add_torrent_file(const char *name, const unsigned char *data, size_t len, const char *dir, int conns,
@@ -1549,8 +1572,9 @@ void rd_json(jb_t *b)
                   k_state[j->state], j->progress, j->size, j->speed,
                   j->web ? "true" : "false", j->seeds);
         jb_str(b, host);
-        jb_printf(b, ",\"finalizing\":%s,\"need_password\":%s,\"can_direct\":%s,\"can_switch_tb\":%s,\"rd_state\":",
+        jb_printf(b, ",\"finalizing\":%s,\"managed\":%s,\"need_password\":%s,\"can_direct\":%s,\"can_switch_tb\":%s,\"rd_state\":",
                   j->finalizing ? "true" : "false",
+                  j->managed ? "true" : "false",
                   j->need_password ? "true" : "false",
                   (j->web && j->state == J_FAILED && j->orig_link[0]) ? "true" : "false",
                   (has_tb && j->web && j->state == J_FAILED && j->orig_link[0]) ? "true" : "false");
@@ -1719,7 +1743,7 @@ int rd_library_download(const char *kind, const char *item_id, const char *dir, 
                 char *orig = malloc(LINK_MAX);
                 if (orig && json_str(item, "link", orig, LINK_MAX) && orig[0]) {
                     int allow_sm = stream_mode == 0 ? 0 : (stream_mode == 1 ? 2 : 1);
-                    added = queue_unrestricted_file(0, orig, NULL, resolved, conns, allow_sm, 0, 0, err, errn) == 1 ? 1 : 0;
+                    added = queue_unrestricted_file(0, orig, NULL, resolved, conns, allow_sm, 0, 0, 0, err, errn) == 1 ? 1 : 0;
                 } else {
                     snprintf(err, errn, "this item has no valid link");
                 }
@@ -1746,7 +1770,7 @@ int rd_library_download(const char *kind, const char *item_id, const char *dir, 
             for (int i = 0; i < t->nlinks; i++) {
                 char qerr[192] = "";
                 int allow_sm = (t->nlinks == 1) ? (stream_mode == 0 ? 0 : (stream_mode == 1 ? 2 : 1)) : 0;
-                if (queue_unrestricted_file(0, t->links[i], NULL, resolved, conns, allow_sm, 1, t->seeds, qerr, sizeof(qerr)) == 1)
+                if (queue_unrestricted_file(0, t->links[i], NULL, resolved, conns, allow_sm, 1, t->seeds, 0, qerr, sizeof(qerr)) == 1)
                     added++;
                 else if (!err[0])
                     snprintf(err, errn, "%s", qerr);

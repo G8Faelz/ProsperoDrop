@@ -44,6 +44,9 @@ int dl_set_url(int id, const char *url, const http_opts_t *opts, int open, char 
 /* Records the original hoster link and provider ("direct", "torbox", "realdebrid") for cross-provider resume. */
 void dl_set_origin(int id, const char *orig_url, const char *provider);
 
+/* Marks whether this download is orchestrated by Easy Setup (suppresses duplicate browser auto-prompts). */
+void dl_set_managed(int id, int managed);
+
 /* Switches a paused/failed download to another provider ("torbox", "realdebrid", "direct") or replacement URL,
  * verifying exact file size so the partial file resumes from the same byte. Returns 1, or 0 with err set. */
 int dl_switch_provider(int id, const char *target_provider, const char *replacement_url, const char *password,

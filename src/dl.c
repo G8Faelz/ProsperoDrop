@@ -127,7 +127,7 @@ struct dl {
     char dir[FS_PATH_MAX];
     char name[256];
     http_opts_t opts;           /* never logged nor shown; forgotten when the file is complete */
-    int conns, auto_conns, insecure;
+    int conns, auto_conns, insecure, managed;
     int auto_cap, target_conns;
     int state;
     char error[192];
@@ -308,7 +308,7 @@ static void record(const dl_t *d, int done)
     host_of(d->url, host, sizeof(host));
     part_path(d, path, sizeof(path), "");
     long long elapsed_s = (done && d->avg > 1.0 && d->done > 0) ? (long long)((double)d->done / d->avg) : 0;
-    history_add_timed(d->id, d->name[0] ? d->name : host, path, d->size, done, elapsed_s, 0);
+    history_add_full(d->id, d->name[0] ? d->name : host, path, d->size, done, elapsed_s, 0, d->managed);
 }
 
 /* ---------------------------------------------------------------- saved state */
@@ -347,6 +347,7 @@ static void save_queue_locked(void)
                   d->conns, d->auto_conns, d->insecure, k_state[st], d->size, d->done);
         jb_str(&b, d->error);
         if (d->expected_size > 0) jb_printf(&b, ",\"expected_size\":%lld", d->expected_size);
+        if (d->managed) jb_printf(&b, ",\"managed\":1");
         if (d->orig_url[0]) {
             jb_printf(&b, ",\"orig_url\":");
             jb_str(&b, d->orig_url);
@@ -462,6 +463,7 @@ static void load_queue(void)
         d->insecure = json_bool(item, "insecure", 0);
         d->size = json_num(item, "size", -1);
         d->expected_size = json_num(item, "expected_size", -1);
+        d->managed = json_bool(item, "managed", 0);
         json_str(item, "orig_url", d->orig_url, sizeof(d->orig_url));
         json_str(item, "provider", d->provider, sizeof(d->provider));
         d->done = json_num(item, "done", 0);
@@ -2560,6 +2562,17 @@ void dl_set_origin(int id, const char *orig_url, const char *provider)
     pthread_mutex_unlock(&g_lock);
 }
 
+void dl_set_managed(int id, int managed)
+{
+    pthread_mutex_lock(&g_lock);
+    dl_t *d = find(id);
+    if (d) {
+        d->managed = managed ? 1 : 0;
+        g_dirty = 1;
+    }
+    pthread_mutex_unlock(&g_lock);
+}
+
 int dl_get_status(int id, char *state_out, size_t sn, char *path_out, size_t pn, char *err_out, size_t en)
 {
     int found = 0;
@@ -2783,7 +2796,7 @@ void dl_state_json(jb_t *b)
         jb_str(b, d->dir);
         jb_printf(b, ",\"provider\":");
         jb_str(b, d->provider[0] ? d->provider : (is_torbox_host(d->url) ? "torbox" : (strstr(d->url, "real-debrid.com") ? "realdebrid" : "direct")));
-        jb_printf(b, ",\"has_orig\":%s", d->orig_url[0] ? "true" : "false");
+        jb_printf(b, ",\"has_orig\":%s,\"managed\":%s", d->orig_url[0] ? "true" : "false", d->managed ? "true" : "false");
         jb_printf(b,
                   ",\"state\":\"%s\",\"size\":%lld,\"done\":%lld,\"speed\":%.0f,\"write_speed\":%.0f,\"avg\":%.0f,\"eta\":%lld,\"conns\":%d,\"auto_conns\":%s,"
                   "\"active\":%d,\"accepted\":%d,\"refused\":%d,\"ranges\":%s,\"insecure\":%s,\"cert_error\":%s,\"page_error\":%s,\"error\":",

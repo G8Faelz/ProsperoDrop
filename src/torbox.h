@@ -45,6 +45,12 @@ int tb_add(const char *link, const char *dir, int conns, const char *password, c
 /* Like tb_add, with explicit stream_mode (-1 = default setting, 0 = traditional disk, 1 = direct stream). */
 int tb_add_mode(const char *link, const char *dir, int conns, const char *password, int stream_mode, char *err, size_t errn);
 
+/* Like tb_add_mode, marking the job (and its handed-off disk download) as owned by Easy Setup. */
+int tb_add_managed(const char *link, const char *dir, int conns, const char *password, int stream_mode, char *err, size_t errn);
+
+/* Marks an existing TorBox job as owned by Easy Setup (managed=1). */
+void tb_set_managed(int id, int managed);
+
 /* Like tb_add, but disables automatic cross-debrid fallback to Real-Debrid. */
 int tb_add_switched(const char *link, const char *dir, int conns, const char *password, char *err, size_t errn);
 

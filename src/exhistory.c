@@ -14,7 +14,7 @@
 #define PKG_LEN  (FS_PATH_MAX + EXHIST_NAME)
 
 typedef struct {
-    int id, npkg;
+    int id, npkg, managed;
     long long time;
     char state[12], code[20], error[192], name[256], out[FS_PATH_MAX];
     char pkg[EXHIST_PKGS][PKG_LEN];
@@ -47,7 +47,7 @@ static void write_records(jb_t *b, int live)
             if (n++) jb_printf(b, ",");
             jb_str(b, r->pkg[k]);
         }
-        jb_printf(b, "]}");
+        jb_printf(b, "],\"managed\":%s}", r->managed ? "true" : "false");
     }
     jb_printf(b, "]}\n");
 }
@@ -81,6 +81,7 @@ void exhist_init(const char *state_dir)
             memset(r, 0, sizeof(*r));
             r->id = (int)json_num(item, "id", 0);
             r->time = json_num(item, "time", 0);
+            r->managed = json_bool(item, "managed", 0);
             json_str(item, "state", r->state, sizeof(r->state));
             json_str(item, "code", r->code, sizeof(r->code));
             json_str(item, "error", r->error, sizeof(r->error));
@@ -109,6 +110,7 @@ void exhist_add(const exhist_t *e)
     memset(r, 0, sizeof(*r));
     r->id = max + 1;
     r->time = (long long)time(NULL);
+    r->managed = e->managed ? 1 : 0;
     snprintf(r->state, sizeof(r->state), "%s", e->state);
     snprintf(r->code, sizeof(r->code), "%s", e->code);
     snprintf(r->error, sizeof(r->error), "%s", e->error);

@@ -13,6 +13,7 @@ typedef struct {
     const char *code, *error;           /* why it failed, as the file job tells it */
     char (*pkg)[EXHIST_NAME];           /* packages that came out, inside out */
     int npkg;
+    int managed;                        /* 1 when orchestrated by Easy Setup */
 } exhist_t;
 
 /* Loads state_dir/extractions.json. */

@@ -27,6 +27,12 @@ int rd_add(const char *link, const char *dir, int conns, const char *password, c
 /* Like rd_add, with explicit stream_mode (-1 = default setting, 0 = traditional disk, 1 = direct stream). */
 int rd_add_mode(const char *link, const char *dir, int conns, const char *password, int stream_mode, char *err, size_t errn);
 
+/* Like rd_add_mode, marking the job (and its handed-off disk download) as owned by Easy Setup. */
+int rd_add_managed(const char *link, const char *dir, int conns, const char *password, int stream_mode, char *err, size_t errn);
+
+/* Marks an existing Real-Debrid job as owned by Easy Setup (managed=1). */
+void rd_set_managed(int id, int managed);
+
 /* Like rd_add, but disables automatic cross-debrid fallback to TorBox. */
 int rd_add_switched(const char *link, const char *dir, int conns, const char *password, char *err, size_t errn);
 

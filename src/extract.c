@@ -32,7 +32,7 @@
 
 static struct {
     char path[FS_PATH_MAX], to[FS_PATH_MAX], password[256];
-    int subfolder, delete_after;
+    int subfolder, delete_after, managed;
 } g_req;
 
 static char g_pkg[EXHIST_PKGS][EXHIST_NAME];  /* packages that came out, inside the folder */
@@ -351,7 +351,7 @@ static void record(int ok, const char *out)
     char code[20], error[192];
     if (!ok && g_asks_password) return;
     fs_job_failure(code, sizeof(code), error, sizeof(error));
-    exhist_t e = { g_req.path, out, ok ? "done" : fs_job_cancelled() ? "cancelled" : "failed", code, error, g_pkg, ok ? g_npkg : 0 };
+    exhist_t e = { g_req.path, out, ok ? "done" : fs_job_cancelled() ? "cancelled" : "failed", code, error, g_pkg, ok ? g_npkg : 0, g_req.managed };
     exhist_add(&e);
 }
 
@@ -586,8 +586,8 @@ out:
     return ok;
 }
 
-int extract_start(const char *path, const char *to, const char *password, int subfolder, int delete_after, char *err,
-                  size_t errn)
+int extract_start_managed(const char *path, const char *to, const char *password, int subfolder, int delete_after,
+                          int managed, char *err, size_t errn)
 {
     char p[FS_PATH_MAX], d[FS_PATH_MAX];
     struct stat st;
@@ -605,5 +605,12 @@ int extract_start(const char *path, const char *to, const char *password, int su
     snprintf(g_req.password, sizeof(g_req.password), "%s", password ? password : "");
     g_req.subfolder = subfolder;
     g_req.delete_after = delete_after;
+    g_req.managed = managed ? 1 : 0;
     return fs_job_launch(job, err, errn);
+}
+
+int extract_start(const char *path, const char *to, const char *password, int subfolder, int delete_after, char *err,
+                  size_t errn)
+{
+    return extract_start_managed(path, to, password, subfolder, delete_after, 0, err, errn);
 }

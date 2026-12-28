@@ -14,6 +14,10 @@ void history_add(int id, const char *name, const char *path, long long size, int
 void history_add_timed(int id, const char *name, const char *path, long long size, int done,
                        long long elapsed_sec, int installed);
 
+/* Like history_add_timed, also marking whether Easy Setup owns the item (managed=1 skips browser auto-prompts). */
+void history_add_full(int id, const char *name, const char *path, long long size, int done,
+                      long long elapsed_sec, int installed, int managed);
+
 /* A file or folder was moved to `to`, or deleted when to is NULL: the records inside it follow. */
 void history_path_changed(const char *from, const char *to);
 

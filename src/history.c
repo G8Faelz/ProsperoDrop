@@ -17,7 +17,7 @@ enum { H_DONE, H_DELETED, H_CANCELLED, H_INSTALLED };
 static const char *const k_state[] = { "done", "deleted", "cancelled", "installed" };
 
 typedef struct {
-    int id, state;
+    int id, state, managed;
     char name[256];
     char path[PATH_LEN];
     long long size, time, elapsed;
@@ -47,7 +47,8 @@ static void write_records(jb_t *b, int live)
         jb_str(b, h->name);
         jb_printf(b, ",\"path\":");
         jb_str(b, h->path);
-        jb_printf(b, ",\"size\":%lld,\"time\":%lld,\"elapsed\":%lld,\"state\":\"%s\"}", h->size, h->time, h->elapsed, state);
+        jb_printf(b, ",\"size\":%lld,\"time\":%lld,\"elapsed\":%lld,\"state\":\"%s\",\"managed\":%s}",
+                  h->size, h->time, h->elapsed, state, h->managed ? "true" : "false");
     }
     jb_printf(b, "]}\n");
 }
@@ -85,6 +86,7 @@ void history_init(const char *state_dir)
             h->size = json_num(item, "size", -1);
             h->time = json_num(item, "time", 0);
             h->elapsed = json_num(item, "elapsed", 0);
+            h->managed = json_bool(item, "managed", 0);
             json_str(item, "state", st, sizeof(st));
             for (int k = 0; k < 4; k++)
                 if (!strcmp(st, k_state[k])) h->state = k;
@@ -96,8 +98,8 @@ void history_init(const char *state_dir)
     pthread_mutex_unlock(&g_lock);
 }
 
-void history_add_timed(int id, const char *name, const char *path, long long size, int done,
-                       long long elapsed_sec, int installed)
+void history_add_full(int id, const char *name, const char *path, long long size, int done,
+                      long long elapsed_sec, int installed, int managed)
 {
     int known = 0;
     pthread_mutex_lock(&g_lock);
@@ -123,6 +125,7 @@ void history_add_timed(int id, const char *name, const char *path, long long siz
         hist_t *h = &g_hist[g_n++];
         memset(h, 0, sizeof(*h));
         h->id = id;
+        h->managed = managed ? 1 : 0;
         h->state = installed ? H_INSTALLED : (done ? H_DONE : H_CANCELLED);
         snprintf(h->name, sizeof(h->name), "%s", name ? name : "");
         snprintf(h->path, sizeof(h->path), "%s", path ? path : "");
@@ -132,6 +135,12 @@ void history_add_timed(int id, const char *name, const char *path, long long siz
         save_locked();
     }
     pthread_mutex_unlock(&g_lock);
+}
+
+void history_add_timed(int id, const char *name, const char *path, long long size, int done,
+                       long long elapsed_sec, int installed)
+{
+    history_add_full(id, name, path, size, done, elapsed_sec, installed, 0);
 }
 
 void history_add(int id, const char *name, const char *path, long long size, int done)
