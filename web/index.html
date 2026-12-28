@@ -353,6 +353,20 @@ select {
 }
 .hub-box h4 { margin: 0 0 3px; font-size: .92em; color: #bae6fd; }
 .hub-box > .hint { margin: 0 0 8px; font-size: .8em; }
+.choice-grid { display: grid; grid-template-columns: 1fr; gap: 10px; margin-top: 10px; }
+.choice-card {
+  display: flex; align-items: flex-start; gap: 12px; padding: 13px 14px; border-radius: 13px; text-align: left;
+  background: rgba(14, 24, 45, .86); border: 1px solid var(--line); color: var(--ink);
+  cursor: pointer; font: inherit; transition: border-color .16s, background .16s, transform .12s;
+}
+.choice-card:hover, .choice-card:focus-visible { border-color: var(--ps-cyan); background: rgba(56, 189, 248, .12); outline: none; }
+.choice-card.rec { border-color: rgba(56, 189, 248, .48); background: rgba(56, 189, 248, .08); }
+.choice-ico { font-size: 1.35em; line-height: 1; flex: none; margin-top: 2px; }
+.choice-card b { display: block; font-size: .95em; color: var(--ink); }
+.choice-card small { display: block; font-size: .8em; color: var(--ink-dim); margin-top: 3px; line-height: 1.35; }
+.live-conns-row { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: .84em; color: var(--ink-dim); }
+.live-conns-row select { width: auto; min-width: 96px; padding: 4px 26px 4px 9px; font-size: .92em; }
+.dp-why { display: inline-block; margin-top: 5px; font-size: .74em; color: #7dd3fc; background: rgba(56, 189, 248, .12); border: 1px solid rgba(56, 189, 248, .28); border-radius: 999px; padding: 2px 8px; }
 .pass-box {
   margin-top: 10px; padding: 10px 12px 11px; border-radius: 12px;
   background: rgba(5, 9, 20, .58); border: 1px solid var(--line-bright);
@@ -1688,9 +1702,8 @@ main #page-fs { max-width: none; min-height: 70vh; padding-bottom: 24px; }
           </div>
           <p class="msg" id="add-msg" hidden role="alert"></p>
           <div class="es-btn-stack">
-            <button type="button" class="btn primary start-big" id="es-wizard-btn" data-t="es_wizard_btn"></button>
-            <button type="button" class="btn sec-dl" id="es-installed-btn" data-t="es_installed_btn"></button>
-            <button type="button" class="btn sec-subtle" id="start" data-t="es_single_btn"></button>
+            <button type="button" class="btn primary start-big" id="dl-go-btn" data-t="download"></button>
+            <button type="button" id="start" hidden></button>
           </div>
           <div class="dl-summary" id="dl-summary">
             <div class="dl-summary-pills" id="dl-summary-pills"></div>
@@ -2228,6 +2241,21 @@ const I18N = {
     es_prov_hint_dual: "Uses your active Debrid services first, with automatic fallback if a hoster is down.",
     hub_sec_title: "Central Install Hub",
     hub_sec_hint: "Configured once here — applies automatically to Easy Setup, Update/DLC, and Single Link.",
+    e_hoster_unavail: "This link is unavailable on the hoster website (removed or temporary limit).",
+    sw_to_ad: "Resume via AllDebrid",
+    live_conns_lbl: "Connections (live):",
+    choice_t: "What do you want to do?",
+    choice_sub: "Choose how you want to install this link:",
+    choice_single_t: "Download this link only",
+    choice_single_sub: "Single game, PKG, archive, or magnet — fast direct download & auto-install.",
+    choice_es_t: "Full Package (Easy Setup: Base → Update → DLC)",
+    choice_es_sub: "Guided step-by-step: add Base, optional Update, and DLCs in one queue.",
+    choice_upd_t: "Update or add DLC to an installed game",
+    choice_upd_sub: "Pick a game from your PS5 gallery and verify compatibility before downloading.",
+    es_space_partial: "{fit} of {total} items fit in free space — free up {need} for the full queue.",
+    auto_why_only: "Auto: only compatible service",
+    auto_why_fast: "Auto: fastest ({spd})",
+    auto_why_pref: "Auto: your active subscription",
     es_prov_hint_one: "Prioritizes your active {name} subscription. Falls back to direct link if unsupported.",
     es_prov_hint_none: "No Debrid connected. Direct HTTP links run directly; magnets go to native Torrents.",
     es_tid_match: "Compatible with {base}",
@@ -2534,6 +2562,21 @@ const I18N = {
     es_prov_hint_dual: "Prioriza suas assinaturas Debrid ativas e alterna sozinho se algum servidor estiver fora.",
     hub_sec_title: "Central de Instalação",
     hub_sec_hint: "Configure uma vez aqui — vale automaticamente para Easy Setup, Update/DLC e Link individual.",
+    e_hoster_unavail: "Este link não está disponível no servidor de hospedagem (removido ou limite temporário).",
+    sw_to_ad: "Retomar pelo AllDebrid",
+    live_conns_lbl: "Conexões (ao vivo):",
+    choice_t: "O que você deseja fazer?",
+    choice_sub: "Escolha como deseja baixar e instalar:",
+    choice_single_t: "Baixar só este link",
+    choice_single_sub: "Jogo único, PKG, arquivo compactado ou magnet — direto e automático.",
+    choice_es_t: "Montar pacote completo (Base → Update → DLC)",
+    choice_es_sub: "Passo a passo guiado: adicione a Base, o Update (opcional) e as DLCs numa fila única.",
+    choice_upd_t: "Atualizar ou colocar DLC num jogo já instalado",
+    choice_upd_sub: "Escolha um jogo da galeria do PS5 e verifique a compatibilidade antes de baixar.",
+    es_space_partial: "Cabem {fit} de {total} itens no espaço livre — libere {need} para a fila toda.",
+    auto_why_only: "Auto: único provedor compatível",
+    auto_why_fast: "Auto: mais rápido ({spd})",
+    auto_why_pref: "Auto: prioridade da sua assinatura",
     es_prov_hint_one: "Prioriza sua assinatura ativa do {name}. Se o link não precisar ou não for suportado, usa download direto.",
     es_prov_hint_none: "Sem Debrid conectado. Links diretos baixam normalmente; magnets vão para Torrents nativos.",
     es_tid_match: "Compatível com {base}",
@@ -2840,6 +2883,21 @@ const I18N = {
     es_prov_hint_dual: "Prioriza tus suscripciones Debrid activas con cambio automático si un servidor falla.",
     hub_sec_title: "Central de Instalación",
     hub_sec_hint: "Configúralo una vez aquí: se aplica automáticamente a Easy Setup, Update/DLC y enlace individual.",
+    e_hoster_unavail: "Este enlace no está disponible en el servidor de alojamiento (eliminado o límite temporal).",
+    sw_to_ad: "Reanudar por AllDebrid",
+    live_conns_lbl: "Conexiones (en vivo):",
+    choice_t: "¿Qué deseas hacer?",
+    choice_sub: "Elige cómo quieres descargar e instalar:",
+    choice_single_t: "Descargar solo este enlace",
+    choice_single_sub: "Juego único, PKG, archivo comprimido o magnet — directo y automático.",
+    choice_es_t: "Armar paquete completo (Base → Update → DLC)",
+    choice_es_sub: "Paso a paso guiado: añade Base, Update opcional y DLCs en una sola cola.",
+    choice_upd_t: "Actualizar o añadir DLC a un juego instalado",
+    choice_upd_sub: "Elige un juego de tu PS5 y verifica la compatibilidad antes de descargar.",
+    es_space_partial: "Caben {fit} de {total} elementos — libera {need} para toda la cola.",
+    auto_why_only: "Auto: único proveedor compatible",
+    auto_why_fast: "Auto: el más rápido ({spd})",
+    auto_why_pref: "Auto: prioridad de tu suscripción",
     es_prov_hint_one: "Prioriza tu suscripción activa de {name}.",
     es_prov_hint_none: "Sin Debrid conectado. Usa enlace directo o Torrents nativos.",
     es_tid_match: "Compatible con {base}",
@@ -3146,6 +3204,21 @@ const I18N = {
     es_prov_hint_dual: "Priorise vos abonnements Debrid avec bascule automatique en cas de panne.",
     hub_sec_title: "Centre d’installation",
     hub_sec_hint: "Configuré une fois ici : s’applique automatiquement à Easy Setup, Update/DLC et lien unique.",
+    e_hoster_unavail: "Ce lien est indisponible sur l’hébergeur (supprimé ou limite temporaire).",
+    sw_to_ad: "Reprendre via AllDebrid",
+    live_conns_lbl: "Connexions (en direct) :",
+    choice_t: "Que souhaitez-vous faire ?",
+    choice_sub: "Choisissez comment installer ce lien :",
+    choice_single_t: "Télécharger uniquement ce lien",
+    choice_single_sub: "Jeu unique, PKG, archive ou magnet — direct et automatique.",
+    choice_es_t: "Pack complet (Base → Mise à jour → DLC)",
+    choice_es_sub: "Assistant étape par étape : Base, mise à jour optionnelle et DLCs dans une file.",
+    choice_upd_t: "Mettre à jour / ajouter un DLC à un jeu installé",
+    choice_upd_sub: "Choisissez un jeu sur votre PS5 et vérifiez la compatibilité avant de télécharger.",
+    es_space_partial: "{fit} sur {total} éléments tiennent — libérez {need} pour toute la file.",
+    auto_why_only: "Auto : seul service compatible",
+    auto_why_fast: "Auto : le plus rapide ({spd})",
+    auto_why_pref: "Auto : votre abonnement actif",
     es_prov_hint_one: "Priorise votre abonnement actif {name}.",
     es_prov_hint_none: "Aucun Debrid connecté. Lien direct ou Torrents natifs.",
     es_tid_match: "Compatible avec {base}",
@@ -3452,6 +3525,21 @@ const I18N = {
     es_prov_hint_dual: "Priorisiert deine aktiven Debrid-Abos mit automatischem Fallback.",
     hub_sec_title: "Installations-Zentrale",
     hub_sec_hint: "Einmal hier einstellen – gilt automatisch für Easy Setup, Update/DLC und Einzellink.",
+    e_hoster_unavail: "Dieser Link ist beim Hoster nicht verfügbar (entfernt oder temporäres Limit).",
+    sw_to_ad: "Über AllDebrid fortsetzen",
+    live_conns_lbl: "Verbindungen (live):",
+    choice_t: "Was möchtest du tun?",
+    choice_sub: "Wähle, wie dieser Link installiert werden soll:",
+    choice_single_t: "Nur diesen Link herunterladen",
+    choice_single_sub: "Einzelnes Spiel, PKG, Archiv oder Magnet — direkt und automatisch.",
+    choice_es_t: "Komplettpaket (Basis → Update → DLC)",
+    choice_es_sub: "Schritt für Schritt: Basis, optionales Update und DLCs in einer Warteschlange.",
+    choice_upd_t: "Installiertes Spiel aktualisieren / DLC hinzufügen",
+    choice_upd_sub: "Wähle ein Spiel aus deiner PS5-Galerie und prüfe die Kompatibilität.",
+    es_space_partial: "{fit} von {total} Elementen passen — gib {need} für die ganze Liste frei.",
+    auto_why_only: "Auto: einziger kompatibler Dienst",
+    auto_why_fast: "Auto: am schnellsten ({spd})",
+    auto_why_pref: "Auto: dein aktives Abo",
     es_prov_hint_one: "Priorisiert dein aktives {name}-Abo.",
     es_prov_hint_none: "Kein Debrid verbunden. Direktlink oder native Torrents.",
     es_tid_match: "Kompatibel mit {base}",
@@ -3758,6 +3846,21 @@ const I18N = {
     es_prov_hint_dual: "Сначала использует ваши подписки Debrid с автопереключением при сбое.",
     hub_sec_title: "Центр установки",
     hub_sec_hint: "Настраивается один раз здесь — автоматически действует для Easy Setup, Update/DLC и одиночных ссылок.",
+    e_hoster_unavail: "Эта ссылка недоступна на файлообменнике (удалена или временный лимит).",
+    sw_to_ad: "Продолжить через AllDebrid",
+    live_conns_lbl: "Потоки (на лету):",
+    choice_t: "Что вы хотите сделать?",
+    choice_sub: "Выберите способ загрузки и установки:",
+    choice_single_t: "Скачать только эту ссылку",
+    choice_single_sub: "Одна игра, PKG, архив или magnet — напрямую и автоматически.",
+    choice_es_t: "Полный пакет (База → Обновление → DLC)",
+    choice_es_sub: "Пошаговый мастер: база, обновление и DLC в одной очереди.",
+    choice_upd_t: "Обновить или добавить DLC к установленной игре",
+    choice_upd_sub: "Выберите игру из галереи PS5 и проверьте совместимость перед загрузкой.",
+    es_space_partial: "Поместится {fit} из {total} файлов — освободите {need} для всей очереди.",
+    auto_why_only: "Авто: единственный совместимый сервис",
+    auto_why_fast: "Авто: самый быстрый ({spd})",
+    auto_why_pref: "Авто: приоритет вашей подписки",
     es_prov_hint_one: "Использует вашу активную подписку {name}.",
     es_prov_hint_none: "Debrid не подключён. Прямая ссылка или встроенные торренты.",
     es_tid_match: "Совместимо с {base}",
@@ -4064,6 +4167,21 @@ const I18N = {
     es_prov_hint_dual: "加入中の Debrid サービスを優先し、障害時は自動で切り替えます。",
     hub_sec_title: "インストール統合設定",
     hub_sec_hint: "ここで設定すると Easy Setup・Update/DLC・単体リンクのすべてに自動で適用されます。",
+    e_hoster_unavail: "このリンクはホスター側で利用できません（削除済みまたは一時制限）。",
+    sw_to_ad: "AllDebrid で再開",
+    live_conns_lbl: "接続数（リアルタイム）:",
+    choice_t: "どうしますか？",
+    choice_sub: "ダウンロードとインストール方法を選んでください：",
+    choice_single_t: "このリンクだけをダウンロード",
+    choice_single_sub: "単体ゲーム・PKG・圧縮ファイル・マグネットを自動で処理します。",
+    choice_es_t: "フルパッケージ（本体 → アップデート → DLC）",
+    choice_es_sub: "ガイドに沿って本体・アップデート・DLC を順番にまとめて導入します。",
+    choice_upd_t: "インストール済みゲームにアップデート / DLC を追加",
+    choice_upd_sub: "PS5 のゲーム一覧から選び、ダウンロード前に互換性を確認します。",
+    es_space_partial: "{total} 件中 {fit} 件が空き容量に収まります（全体にはあと {need} 必要）。",
+    auto_why_only: "自動：唯一の対応サービス",
+    auto_why_fast: "自動：最速 ({spd})",
+    auto_why_pref: "自動：有効な契約を優先",
     es_prov_hint_one: "加入中の {name} を優先します。",
     es_prov_hint_none: "Debrid 未接続。直接リンクまたは内蔵トレントを使用します。",
     es_tid_match: "{base} に対応",
@@ -5455,16 +5573,17 @@ async function pickDebridModal(sampleUrl, isTorrentFile, allowDirect, allowNativ
     const upAvail = avail.filter(function (k) { return hc[k] === "up"; });
     if (upAvail.length === 1) rec = upAvail[0];
   }
-  let autoPick = rec;
+  let autoPick = rec, autoWhy = rec ? t("auto_why_only") : "";
   if (!autoPick) {
     const pool = (!isTorrentFile && hc.known) ? avail.filter(function (k) { return hc[k] === "up"; }) : avail;
     const cands = pool.length ? pool : avail;
-    let best = cands[0] || "tb", bestSpd = -1;
+    let best = cands[0] || "tb", bestSpd = 0;
     cands.forEach(function (k) {
       const sp = provSpeeds[k] || 0;
       if (sp > bestSpd) { bestSpd = sp; best = k; }
     });
     autoPick = best;
+    autoWhy = bestSpd > 0 ? t("auto_why_fast", { spd: fmtSpeed(bestSpd) }) : t("auto_why_pref");
   }
   const cdTotal = cdSec("cd_debrid", 3);
   let cdBadge = null;
@@ -5485,6 +5604,7 @@ async function pickDebridModal(sampleUrl, isTorrentFile, allowDirect, allowNativ
     if (isAuto && cdTotal > 0) { cdBadge = el("span", "dp-cd", t("auto_pick_short", { s: cdTotal })); head.appendChild(cdBadge); }
     b.appendChild(head);
     b.appendChild(el("small", "", sub));
+    if (isAuto && autoWhy) b.appendChild(el("span", "dp-why", "✨ " + autoWhy));
     b.onclick = function () { choice = key; if (modalDone) modalDone(true); };
     return b;
   }
@@ -6460,8 +6580,8 @@ function renderDownloads() {
   }
   const okKey = items.map(function (d) {
     const page = d.state === "failed" && pageOpen(d.id);
-    const hasTb = !!(state && state.settings && state.settings.torbox), hasRd = !!(state && state.settings && state.settings.realdebrid);
-    return d.id + "|" + d.state + "|" + dlStageKind(d.name) + "|" + lang + "|" + simpleMode + "|" + (page ? 1 : 0) + "|" + (d.error || "") + "|" + (d.cert_error ? 1 : 0) + "|" + (d.page_error ? 1 : 0) + "|" + (d.ranges ? 1 : 0) + "|" + (d.host || "") + "|" + (d.provider || "") + "|" + (d.done > 0 ? 1 : 0) + "|" + (hasTb ? 1 : 0) + "|" + (hasRd ? 1 : 0);
+    const hasTb = !!(state && state.settings && state.settings.torbox), hasRd = !!(state && state.settings && state.settings.realdebrid), hasAd = !!(state && state.settings && state.settings.alldebrid);
+    return d.id + "|" + d.state + "|" + dlStageKind(d.name) + "|" + lang + "|" + simpleMode + "|" + (page ? 1 : 0) + "|" + (d.error || "") + "|" + (d.cert_error ? 1 : 0) + "|" + (d.page_error ? 1 : 0) + "|" + (d.ranges ? 1 : 0) + "|" + (d.host || "") + "|" + (d.provider || "") + "|" + (d.done > 0 ? 1 : 0) + "|" + (hasTb ? 1 : 0) + "|" + (hasRd ? 1 : 0) + "|" + (hasAd ? 1 : 0) + "|" + (d.auto_conns ? "a" : d.conns);
   }).join(";");
   if (okKey !== dlOrderKey) {
     dlOrderKey = okKey; dlViews = {}; list.innerHTML = "";
@@ -6499,6 +6619,23 @@ function renderDownloads() {
       stats.appendChild(dlSpdSt.row); stats.appendChild(wrSpdSt.row);
       stats.appendChild(avgSt.row); stats.appendChild(connSt.row); stats.appendChild(dirSt.row);
       tech.appendChild(stats);
+      if (d.state === "running" || d.state === "queued" || d.state === "paused") {
+        const cRow = el("div", "live-conns-row");
+        cRow.appendChild(el("span", "", t("live_conns_lbl")));
+        const cSel = el("select");
+        [0, 1, 2, 4, 8, 16, 32, 64].forEach(function (v) {
+          const o = el("option", "", v === 0 ? t("conns_auto_short") : String(v));
+          o.value = String(v);
+          cSel.appendChild(o);
+        });
+        cSel.value = d.auto_conns ? "0" : String(d.conns || 8);
+        cSel.onchange = function () {
+          const nv = parseInt(cSel.value, 10);
+          act(function () { return api("POST", "/api/downloads/" + d.id + "/conns", { connections: nv }); });
+        };
+        cRow.appendChild(cSel);
+        tech.appendChild(cRow);
+      }
       box.appendChild(tech);
       const canForceResume = d.state === "failed" && !page && !!d.error && /^resume blocked:/i.test(d.error) && /(ETag|Last-Modified)/i.test(d.error);
       if (d.state === "failed" && d.error && !page) {
@@ -6512,12 +6649,15 @@ function renderDownloads() {
       if (d.state === "failed" && d.page_error && !page) a.appendChild(actionBtn(t("open_page"), function () { openPage(id); }, "primary"));
       if (d.state === "failed" && !page) a.appendChild(actionBtn(t("retry"), function () { act(function () { return api("POST", "/api/downloads/" + id + "/retry", {}); }); }, (d.page_error || canForceResume) ? "" : "primary"));
       if (canForceResume) a.appendChild(actionBtn(t("btn_force_resume"), function () { act(function () { return api("POST", "/api/downloads/" + id + "/retry", { force: true }); }); }, "primary"));
-      const canSwitch = (d.state === "paused" || (d.state === "failed" && !page)) && d.done > 0;
+      const canSwitch = (d.state === "paused" || (d.state === "failed" && !page));
       if (canSwitch && state && state.settings && state.settings.realdebrid && d.provider !== "realdebrid") {
         a.appendChild(actionBtn(t("sw_to_rd"), function () { switchDlProvider(id, "realdebrid"); }));
       }
       if (canSwitch && state && state.settings && state.settings.torbox && d.provider !== "torbox") {
         a.appendChild(actionBtn(t("sw_to_tb"), function () { switchDlProvider(id, "torbox"); }));
+      }
+      if (canSwitch && state && state.settings && state.settings.alldebrid && d.provider !== "alldebrid") {
+        a.appendChild(actionBtn(t("sw_to_ad"), function () { switchDlProvider(id, "alldebrid"); }));
       }
       if (canSwitch) {
         a.appendChild(actionBtn(t("sw_mirror"), async function () {
@@ -8377,6 +8517,7 @@ const ERR_EXACT = [
   [/^the link is too long$/, "e_link_long"],
   [/^cannot create the file\b/, "e_create"],
   [/^password needed$|^link is password protected$/i, "e_need_password"],
+  [/^this link is not available on the file hoster/i, "e_hoster_unavail"],
   [/^wrong password$/, "e_wrong_password"],
   [/^(the last )?part \d+ is missing|^this zip has \d+ parts and/, "e_missing"],
   [/^damaged|is damaged|is cut short|^the parts do not belong together$|^the file has the wrong size$/, "e_damaged"],
@@ -9201,6 +9342,20 @@ async function openEasySetupConfirm(items, installedGame) {
     $("modal-yes").hidden = true; $("modal-no").hidden = true;
     $("modal").hidden = false; $("modal").firstElementChild.classList.add("wide");
     try { await runProbes(); } catch (e) { probes = []; if (!installedGame) baseCtx = { title_id: "", region: "", version: "", name: "" }; }
+    /* Auto-order Base -> Update -> DLC while keeping probes paired */
+    const roleOrd = { base: 0, update: 1, dlc: 2 };
+    const paired = list.map(function (it, idx) {
+      const pr = probes[idx] || {};
+      let r = it.role || "base";
+      if (!installedGame && pr.pkg_kind && roleOrd[pr.pkg_kind] !== undefined && list.length > 1) r = pr.pkg_kind;
+      return { it: Object.assign({}, it, { role: r }), pr: pr, orig: idx };
+    });
+    paired.sort(function (a, b) {
+      const d = (roleOrd[a.it.role] ?? 9) - (roleOrd[b.it.role] ?? 9);
+      return d !== 0 ? d : a.orig - b.orig;
+    });
+    list = paired.map(function (x) { return x.it; });
+    probes = paired.map(function (x) { return x.pr; });
     $("modal").hidden = true;
 
     const result = await new Promise(function (resolve) {
@@ -9266,8 +9421,20 @@ async function openEasySetupConfirm(items, installedGame) {
         peak: peak > 0 ? fmtBytes(peak) : "?"
       })));
       if (freeB >= 0 && peak > 0) {
-        if (freeB >= peak) spBox.appendChild(el("span", "", t("es_space_ok", { free: fmtBytes(freeB) })));
-        else spBox.appendChild(el("span", "", t("es_space_low", { need: fmtBytes(peak - freeB) })));
+        if (freeB >= peak) {
+          spBox.appendChild(el("span", "", t("es_space_ok", { free: fmtBytes(freeB) })));
+        } else {
+          let fitCnt = 0;
+          list.forEach(function (it, idx) {
+            const sz = probes[idx] && probes[idx].size > 0 ? probes[idx].size : 0;
+            if (sz > 0 && sz <= freeB) fitCnt++;
+          });
+          if (list.length > 1 && fitCnt > 0 && fitCnt < list.length) {
+            spBox.appendChild(el("span", "", t("es_space_partial", { fit: fitCnt, total: list.length, need: fmtBytes(peak - freeB) })));
+          } else {
+            spBox.appendChild(el("span", "", t("es_space_low", { need: fmtBytes(peak - freeB) })));
+          }
+        }
       }
       if (unknownCnt > 0 && freeB >= 0) {
         spBox.appendChild(el("span", "hint", t("es_space_unk", { free: fmtBytes(freeB) })));
@@ -9409,9 +9576,70 @@ async function openEasySetupWizard() {
   await openEasySetupConfirm(items);
 }
 if ($("es-wizard-btn")) $("es-wizard-btn").onclick = openEasySetupWizard;
+async function openDownloadChoiceModal() {
+  if (!dlFolder) { addMsg(t("need_folder"), true); return; }
+  const raw = ($("url") ? $("url").value : "").trim();
+  const hasLink = !!raw;
+  const isMagOrTor = hasLink && (/^magnet:/i.test(raw) || isTorrent(raw) || /^curl(\.exe)?\s/i.test(raw));
+  const multi = hasLink && !/^curl(\.exe)?\s/i.test(raw) ? parseMultiLines(raw) : [];
+  if (isMagOrTor || linkMode === "multi") {
+    $("start").onclick();
+    return;
+  }
+  const picked = await new Promise(function (resolve) {
+    const wrap = el("div");
+    wrap.appendChild(el("p", "hint", t("choice_sub")));
+    const grid = el("div", "choice-grid");
+    function addOpt(key, ico, titleKey, subKey, rec) {
+      const b = el("button", "choice-card" + (rec ? " rec" : "")); b.type = "button";
+      b.appendChild(el("span", "choice-ico", ico));
+      const tx = el("div");
+      tx.appendChild(el("b", "", t(titleKey)));
+      tx.appendChild(el("small", "", t(subKey)));
+      b.appendChild(tx);
+      b.onclick = function () { done(key); };
+      grid.appendChild(b);
+    }
+    addOpt("single", "⚡", "choice_single_t", "choice_single_sub", hasLink && multi.length <= 1);
+    addOpt("es", "📦", "choice_es_t", "choice_es_sub", multi.length > 1);
+    addOpt("upd", "🧩", "choice_upd_t", "choice_upd_sub", !hasLink);
+    wrap.appendChild(grid);
+    const foot = el("div", "actions"); foot.style.marginTop = "12px";
+    foot.appendChild(actionBtn(t("cancel"), function () { done(null); }));
+    wrap.appendChild(foot);
+    let closed = false;
+    function done(v) { if (closed) return; closed = true; $("modal").hidden = true; modalDone = null; resolve(v); }
+    $("modal-title").textContent = t("choice_t");
+    $("modal-body").innerHTML = ""; $("modal-body").appendChild(wrap);
+    $("modal-yes").hidden = true; $("modal-no").hidden = true;
+    $("modal").hidden = false; $("modal").firstElementChild.classList.remove("wide");
+    modalDone = function () { done(null); };
+  });
+  if (!picked) return;
+  if (picked === "single") {
+    if (!hasLink) { addMsg(t("need_url"), true); return; }
+    $("start").onclick();
+  } else if (picked === "es") {
+    if (!hasLink) { addMsg(t("es_need_base"), true); return; }
+    if (multi.length > 1) {
+      const sharedPw = $("tb-pass") ? $("tb-pass").value.trim() : "";
+      const items = multi.map(function (m, i) {
+        return { role: i === 0 ? "base" : "dlc", url: m.url, password: m.password || sharedPw };
+      });
+      await openEasySetupConfirm(items);
+    } else {
+      await openEasySetupWizard();
+    }
+  } else if (picked === "upd") {
+    const preUrl = hasLink ? raw : "";
+    const prePw = $("tb-pass") ? $("tb-pass").value.trim() : "";
+    await openInstalledGameUpdater(preUrl, prePw);
+  }
+}
+if ($("dl-go-btn")) $("dl-go-btn").onclick = openDownloadChoiceModal;
 
 /* ---------- Installed PS5 Games Update / DLC Picker ---------- */
-async function openInstalledGameUpdater() {
+async function openInstalledGameUpdater(preUrl, prePw) {
   if (!dlFolder) { addMsg(t("need_folder"), true); return; }
   $("modal-title").textContent = t("es_gal_t");
   $("modal-body").innerHTML = "";
@@ -9486,7 +9714,7 @@ async function openInstalledGameUpdater() {
   if (picked.version) pickParts.push("v" + picked.version);
   if (picked.region) pickParts.push(picked.region);
   const pickTag = " (" + pickParts.join(" · ") + ")";
-  let updUrl = "", updPw = "", dlcText = "", dlcPw = "";
+  let updUrl = preUrl || "", updPw = prePw || "", dlcText = "", dlcPw = "";
   let step = 1;
   while (step >= 1 && step <= 2) {
     if (step === 1) {
