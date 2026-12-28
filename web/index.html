@@ -866,19 +866,29 @@ footer .support-foot { color: #f9a8d4; }
   .bar-actions { top: 100px; }
   #job { top: 104px; }
 }
-@media (max-width: 520px) {
-  /* Four tabs do not fit side by side on a phone: the icon goes above the name */
-  nav button { flex-direction: column; gap: 3px; padding: 7px 2px; font-size: .74em; line-height: 1.15; min-width: 0; }
-  nav button span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+@media (max-width: 680px) {
+  nav {
+    display: flex; justify-content: flex-start; gap: 4px;
+    overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none;
+    padding: 4px;
+  }
+  nav::-webkit-scrollbar { display: none; }
+  nav button, [data-theme="prospero"] nav button {
+    flex: 0 0 auto; flex-direction: row; gap: 5px;
+    padding: 7px 11px; font-size: .8em; line-height: 1.2; white-space: nowrap;
+  }
+  nav button span { overflow: visible; text-overflow: clip; max-width: none; }
 }
 @media (max-width: 640px) {
   .support { grid-template-columns: 1fr; }
-  .support-btn { padding: 5px 10px; font-size: .8em; }
+  .support-btn { padding: 5px 9px; font-size: .8em; }
   .support-btn [data-t] { display: none; }
-  .brand { gap: 8px; }
-  .logo { width: 34px; height: 34px; border-radius: 7px; }
-  header h1 { font-size: .92em; gap: 5px; }
-  .lang-sel { padding: 5px 24px 5px 10px; font-size: .8em; }
+  .head-right { gap: 6px; }
+  .brand { gap: 8px; min-width: 0; }
+  .logo { width: 36px; height: 36px; border-radius: 9px; flex: none; }
+  header h1 { font-size: 1.04em; letter-spacing: -.01em; white-space: nowrap; }
+  .tb-dot-btn { padding: 4px 7px; }
+  .lang-sel { padding: 5px 22px 5px 8px; font-size: .78em; }
   main { padding: 14px 12px 40px; }
   .card { padding: 15px; border-radius: 16px; }
 
@@ -1592,10 +1602,6 @@ main #page-fs { max-width: none; min-height: 70vh; padding-bottom: 24px; }
         <h1>ProsperoDrop PS5</h1>
         <div class="brand-controls">
           <span class="ver" id="ver"></span>
-          <button id="tb-status-btn" class="tb-dot-btn off" type="button" aria-label="Debrid">
-            <span id="tb-status-icos" style="display:inline-flex;align-items:center;gap:3px"><svg class="db-ico" aria-hidden="true"><use href="#ico-tb"/></svg></span>
-            <i class="tb-dot" aria-hidden="true"></i>
-          </button>
         </div>
       </div>
     </div>
@@ -1628,6 +1634,10 @@ main #page-fs { max-width: none; min-height: 70vh; padding-bottom: 24px; }
     </nav>
 
     <div class="head-right">
+      <button id="tb-status-btn" class="tb-dot-btn off" type="button" aria-label="Debrid">
+        <span id="tb-status-icos" style="display:inline-flex;align-items:center;gap:3px"><svg class="db-ico" aria-hidden="true"><use href="#ico-tb"/></svg></span>
+        <i class="tb-dot" aria-hidden="true"></i>
+      </button>
       <button id="quick-settings" class="gear-btn icon-only" type="button" aria-label="Settings">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
       </button>
