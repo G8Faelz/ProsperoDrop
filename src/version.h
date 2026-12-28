@@ -4,7 +4,7 @@
 #define PSDM_NAME    "ProsperoDrop PS5"
 /* Test builds pass their own label and number (make -f tools/mk/ps5.mk VERSION=... BUILD_NUM=...) */
 #ifndef PSDM_VERSION
-#define PSDM_VERSION "2.2.6-beta.1"
+#define PSDM_VERSION "2.2.5"
 #endif
 #ifndef PSDM_BUILD
 #define PSDM_BUILD   151
