@@ -49,4 +49,13 @@ void stream_json(jb_t *b);
 /* Attaches torrent metadata (is_torrent, seeds, peers) to the current stream when started from a torrent/magnet. */
 void stream_set_torrent_meta(int is_torrent, int seeds, int peers);
 
+/* Remembers the most recent raw hoster link and optional password submitted for streaming so live provider switch works standalone. */
+void stream_remember_last_link(const char *raw_link, const char *password);
+
+/* Adjusts connection count live on an active or paused stream (0 = Auto, 1..32 = manual). Returns 1 on success. */
+int stream_set_conns(int conns);
+
+/* Hot-swaps the upstream Debrid/direct provider on an active or paused stream without interrupting the PS5 installer. */
+int stream_switch_provider(const char *target_provider, const char *raw_link, const char *password, char *err, size_t errn);
+
 #endif /* STREAM_H */

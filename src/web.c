@@ -597,6 +597,7 @@ static void api_torbox(int fd, const char *method, const char *rest, const char 
         int ok = (json_str(body, "link", magnet, sizeof(magnet)) || json_str(body, "magnet", magnet, sizeof(magnet))) &&
                  json_str(body, "dir", dir, sizeof(dir));
         json_str(body, "password", pw, sizeof(pw));
+        if (ok) stream_remember_last_link(magnet, pw);
         int sm = json_get(body, "stream") != NULL ? (json_bool(body, "stream", 1) ? 1 : 0) : -1;
         respond_result(fd, ok && tb_add_mode(magnet, dir, (int)json_num(body, "connections", 0), pw, sm, err, sizeof(err)), err[0] ? err : "link and dir are required");
         memset(magnet, 0, sizeof(magnet));
@@ -700,6 +701,7 @@ static void api_realdebrid(int fd, const char *method, const char *rest, const c
         int ok = (json_str(body, "link", link, sizeof(link)) || json_str(body, "magnet", link, sizeof(link))) &&
                  json_str(body, "dir", dir, sizeof(dir));
         json_str(body, "password", pw, sizeof(pw));
+        if (ok) stream_remember_last_link(link, pw);
         int sm = json_get(body, "stream") != NULL ? (json_bool(body, "stream", 1) ? 1 : 0) : -1;
         respond_result(fd, ok && rd_add_mode(link, dir, (int)json_num(body, "connections", 0), pw, sm, err, sizeof(err)),
                        err[0] ? err : "link and dir are required");
@@ -800,6 +802,7 @@ static void api_alldebrid(int fd, const char *method, const char *rest, const ch
         int ok = (json_str(body, "link", link, sizeof(link)) || json_str(body, "magnet", link, sizeof(link))) &&
                  json_str(body, "dir", dir, sizeof(dir));
         json_str(body, "password", pw, sizeof(pw));
+        if (ok) stream_remember_last_link(link, pw);
         int sm = json_get(body, "stream") != NULL ? (json_bool(body, "stream", 1) ? 1 : 0) : -1;
         respond_result(fd, ok && ad_add_mode(link, dir, (int)json_num(body, "connections", 0), pw, sm, err, sizeof(err)),
                        err[0] ? err : "link and dir are required");
@@ -1143,6 +1146,19 @@ static void handle(int fd)
     } else if (!strcmp(target, "/api/stream/fallback") && !strcmp(method, "POST")) {
         char serr[192] = "";
         respond_result(fd, stream_fallback_disk(serr, sizeof(serr)), serr);
+    } else if (!strcmp(target, "/api/stream/conns") && !strcmp(method, "POST")) {
+        int conns = (int)json_num(body, "connections", 0);
+        respond_result(fd, stream_set_conns(conns), "no active stream");
+    } else if (!strcmp(target, "/api/stream/switch-provider") && !strcmp(method, "POST")) {
+        static char sraw[HTTP_URL_MAX];
+        char sprov[24] = "", spw[256] = "", serr[192] = "";
+        sraw[0] = 0;
+        json_str(body, "provider", sprov, sizeof(sprov));
+        json_str(body, "url", sraw, sizeof(sraw));
+        json_str(body, "password", spw, sizeof(spw));
+        int ok = stream_switch_provider(sprov, sraw[0] ? sraw : NULL, spw[0] ? spw : NULL, serr, sizeof(serr));
+        memset(spw, 0, sizeof(spw));
+        respond_result(fd, ok, serr);
     } else if ((!strcmp(target, "/api/stream/clear") && !strcmp(method, "POST")) ||
                (!strcmp(target, "/api/stream") && !strcmp(method, "DELETE"))) {
         char serr[192] = "";
@@ -1175,6 +1191,10 @@ static void handle(int fd)
     } else if (!strcmp(target, "/api/easysetup/skip") && !strcmp(method, "POST")) {
         char eerr[192] = "";
         respond_result(fd, easysetup_skip(eerr, sizeof(eerr)), eerr);
+    } else if (!strcmp(target, "/api/easysetup/provider") && !strcmp(method, "POST")) {
+        char eprov[24] = "", eerr[192] = "";
+        json_str(body, "provider", eprov, sizeof(eprov));
+        respond_result(fd, easysetup_switch_provider(eprov, eerr, sizeof(eerr)), eerr);
     } else if (!strcmp(target, "/api/easysetup") && !strcmp(method, "DELETE")) {
         char eerr[192] = "";
         respond_result(fd, easysetup_clear(eerr, sizeof(eerr)), eerr);

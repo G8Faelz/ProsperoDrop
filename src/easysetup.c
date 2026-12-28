@@ -57,6 +57,7 @@ typedef struct {
     char error[192];
     int dl_id, tb_id, rd_id, ad_id, tor_id, used_stream;
     int tried_mask;          /* bitmask: 1=torbox, 2=realdebrid, 4=alldebrid */
+    int prewarmed;           /* 0=no, 1=warming, 2=cached/ready, -1=checked */
     char file_path[FS_PATH_MAX];
     char pkg_path[FS_PATH_MAX];
     char extract_dir[FS_PATH_MAX];
@@ -68,17 +69,30 @@ typedef struct {
     int state;
     int current;
     int n;
+    int install_mode;        /* 0=auto/settings, 1=stream (1x), 2=disk (2x) */
     char dir[FS_PATH_MAX];
     char provider[16];
     long long started_at;
     es_item_t items[ES_MAX_ITEMS];
 } es_session_t;
 
+typedef struct {
+    long long session_id;
+    int idx;
+    char role[12];
+    char prov[16];
+    char url[HTTP_URL_MAX];
+    char pw[256];
+} es_prewarm_arg_t;
+
 static pthread_mutex_t g_lock = PTHREAD_MUTEX_INITIALIZER;
 static es_session_t *g_es;
 static char g_file[FS_PATH_MAX + 32];
 static volatile int g_running;
 static pthread_t g_thread;
+static pthread_t g_pw_th;
+static int g_pw_started;
+static volatile int g_pw_done;
 
 static int has_ext_ci(const char *s, const char *ext)
 {
@@ -105,7 +119,9 @@ static void save_locked(void)
     jb_t b;
     char tmp[FS_PATH_MAX + 40];
     jb_init(&b);
-    jb_printf(&b, "{\"state\":\"%s\",\"current\":%d,\"dir\":", k_es_state[g_es->state], g_es->current);
+    jb_printf(&b, "{\"state\":\"%s\",\"current\":%d,\"install_mode\":\"%s\",\"dir\":",
+              k_es_state[g_es->state], g_es->current,
+              g_es->install_mode == 1 ? "stream" : (g_es->install_mode == 2 ? "disk" : "auto"));
     jb_str(&b, g_es->dir);
     jb_printf(&b, ",\"provider\":");
     jb_str(&b, g_es->provider);
@@ -156,6 +172,9 @@ static void load_locked(void)
     for (int k = 0; k < 4; k++)
         if (!strcmp(st, k_es_state[k])) g_es->state = k;
     g_es->current = (int)json_num(s, "current", 0);
+    char imode[16] = "";
+    json_str(s, "install_mode", imode, sizeof(imode));
+    g_es->install_mode = !strcmp(imode, "stream") ? 1 : (!strcmp(imode, "disk") ? 2 : 0);
     json_str(s, "dir", g_es->dir, sizeof(g_es->dir));
     json_str(s, "provider", g_es->provider, sizeof(g_es->provider));
     g_es->started_at = json_num(s, "started_at", 0);
@@ -270,6 +289,7 @@ static void start_item(int idx)
     long long known_size = -1;
     if (!url) return;
 
+    int imode = 0;
     pthread_mutex_lock(&g_lock);
     if (!g_es || g_es->state != ES_RUNNING || idx < 0 || idx >= g_es->n) {
         pthread_mutex_unlock(&g_lock);
@@ -283,22 +303,25 @@ static void start_item(int idx)
     snprintf(name, sizeof(name), "%s", it->name);
     snprintf(prov_pref, sizeof(prov_pref), "%s", it->provider[0] ? it->provider : g_es->provider);
     known_size = it->size;
+    imode = g_es->install_mode;
     it->dl_id = it->tb_id = it->rd_id = it->ad_id = it->tor_id = it->used_stream = 0;
     it->file_path[0] = it->pkg_path[0] = it->error[0] = 0;
     pthread_mutex_unlock(&g_lock);
 
     choose_provider(prov_pref, url, prov, sizeof(prov));
-    int want_stream = settings_pkg_stream_install();
+    int stream_mode = imode == 1 ? 1 : (imode == 2 ? 0 : -1);
+    int want_stream = imode == 1 ? 1 : (imode == 2 ? 0 : settings_pkg_stream_install());
+    stream_remember_last_link(url, pw);
     int started = 0, dl_id = 0, tb_id = 0, rd_id = 0, ad_id = 0, tor_id = 0, used_stream = 0;
 
     if (!strcmp(prov, "torbox")) {
-        tb_id = tb_add_managed(url, dir, DL_CONNS_AUTO, pw, -1, err, sizeof(err));
+        tb_id = tb_add_managed(url, dir, DL_CONNS_AUTO, pw, stream_mode, err, sizeof(err));
         started = tb_id > 0;
     } else if (!strcmp(prov, "realdebrid")) {
-        rd_id = rd_add_managed(url, dir, DL_CONNS_AUTO, pw, -1, err, sizeof(err));
+        rd_id = rd_add_managed(url, dir, DL_CONNS_AUTO, pw, stream_mode, err, sizeof(err));
         started = rd_id > 0;
     } else if (!strcmp(prov, "alldebrid")) {
-        ad_id = ad_add_managed(url, dir, DL_CONNS_AUTO, pw, -1, err, sizeof(err));
+        ad_id = ad_add_managed(url, dir, DL_CONNS_AUTO, pw, stream_mode, err, sizeof(err));
         started = ad_id > 0;
     } else if (!strcmp(prov, "torrent")) {
         tor_id = tor_add_link(url, dir, err, sizeof(err));
@@ -399,6 +422,86 @@ static int try_failover_debrid_locked(es_item_t *it, int idx, const char *failed
     return 1;
 }
 
+static void *prewarm_worker(void *arg)
+{
+    es_prewarm_arg_t *pa = arg;
+    char *out_url = calloc(1, HTTP_URL_MAX);
+    char perr[192] = "";
+    long long sz = 0;
+    int ok = 0;
+    if (out_url && (!strncasecmp(pa->url, "http://", 7) || !strncasecmp(pa->url, "https://", 8))) {
+        if (!strcmp(pa->prov, "torbox"))
+            ok = tb_resolve_direct(pa->url, pa->pw, out_url, HTTP_URL_MAX, &sz, perr, sizeof(perr));
+        else if (!strcmp(pa->prov, "realdebrid"))
+            ok = rd_resolve_direct(pa->url, pa->pw, out_url, HTTP_URL_MAX, &sz, perr, sizeof(perr));
+        else if (!strcmp(pa->prov, "alldebrid"))
+            ok = ad_resolve_direct(pa->url, pa->pw, out_url, HTTP_URL_MAX, &sz, perr, sizeof(perr));
+    }
+    pthread_mutex_lock(&g_lock);
+    if (g_es && g_es->started_at == pa->session_id && pa->idx >= 0 && pa->idx < g_es->n) {
+        g_es->items[pa->idx].prewarmed = ok ? 2 : -1;
+        if (ok && sz > 0 && g_es->items[pa->idx].size <= 0)
+            g_es->items[pa->idx].size = sz;
+    }
+    pthread_mutex_unlock(&g_lock);
+    log_line("easysetup: pre-cache item %d (%s) on %s: %s",
+             pa->idx, pa->role, pa->prov, ok ? "cached/ready" : (perr[0] ? perr : "queued in cloud"));
+    memset(pa->pw, 0, sizeof(pa->pw));
+    free(out_url);
+    free(pa);
+    __atomic_store_n(&g_pw_done, 1, __ATOMIC_RELEASE);
+    return NULL;
+}
+
+static void maybe_prewarm_next(int cur_idx)
+{
+    if (g_pw_started) {
+        if (!__atomic_load_n(&g_pw_done, __ATOMIC_ACQUIRE)) return;
+        pthread_join(g_pw_th, NULL);
+        g_pw_started = 0;
+        __atomic_store_n(&g_pw_done, 0, __ATOMIC_RELEASE);
+    }
+    es_prewarm_arg_t *pa = NULL;
+    pthread_mutex_lock(&g_lock);
+    if (g_es && g_es->state == ES_RUNNING) {
+        for (int k = cur_idx + 1; k < g_es->n; k++) {
+            es_item_t *nx = &g_es->items[k];
+            if (nx->state != EI_PENDING || nx->prewarmed != 0) continue;
+            if (strncasecmp(nx->url, "http://", 7) != 0 && strncasecmp(nx->url, "https://", 8) != 0) {
+                nx->prewarmed = -1;
+                continue;
+            }
+            char chosen[16] = "";
+            choose_provider(nx->provider[0] ? nx->provider : g_es->provider, nx->url, chosen, sizeof(chosen));
+            if (strcmp(chosen, "torbox") != 0 && strcmp(chosen, "realdebrid") != 0 && strcmp(chosen, "alldebrid") != 0) {
+                nx->prewarmed = -1;
+                continue;
+            }
+            pa = calloc(1, sizeof(*pa));
+            if (pa) {
+                pa->session_id = g_es->started_at;
+                pa->idx = k;
+                snprintf(pa->role, sizeof(pa->role), "%s", nx->role);
+                snprintf(pa->prov, sizeof(pa->prov), "%s", chosen);
+                snprintf(pa->url, sizeof(pa->url), "%s", nx->url);
+                snprintf(pa->pw, sizeof(pa->pw), "%s", nx->password);
+                nx->prewarmed = 1;
+            }
+            break;
+        }
+    }
+    pthread_mutex_unlock(&g_lock);
+    if (pa) {
+        __atomic_store_n(&g_pw_done, 0, __ATOMIC_RELEASE);
+        if (thread_start(&g_pw_th, prewarm_worker, pa, "es_prewarm")) {
+            g_pw_started = 1;
+        } else {
+            memset(pa->pw, 0, sizeof(pa->pw));
+            free(pa);
+        }
+    }
+}
+
 static void tick(void)
 {
     int idx = -1, state = EI_PENDING;
@@ -448,6 +551,7 @@ static void tick(void)
     char st[32] = "", err[192] = "", out_path[FS_PATH_MAX] = "";
 
     if (state == EI_DOWNLOADING) {
+        if (used_stream || dl_id > 0) maybe_prewarm_next(idx);
         /* 1. Follow Debrid job if waiting on TorBox/Real-Debrid */
         if (tb_id > 0 && dl_id == 0 && !used_stream) {
             int new_dl = 0, new_st = 0;
@@ -822,6 +926,11 @@ void easysetup_stop(void)
     if (!g_running) return;
     g_running = 0;
     pthread_join(g_thread, NULL);
+    if (g_pw_started) {
+        pthread_join(g_pw_th, NULL);
+        g_pw_started = 0;
+        __atomic_store_n(&g_pw_done, 0, __ATOMIC_RELEASE);
+    }
     pthread_mutex_lock(&g_lock);
     if (g_es) save_locked();
     pthread_mutex_unlock(&g_lock);
@@ -847,7 +956,7 @@ static void cleanup_handles(int tb_id, int rd_id, int ad_id, int dl_id, int clea
 
 int easysetup_start(const char *body, char *err, size_t errn)
 {
-    char dir[FS_PATH_MAX] = "", resolved[FS_PATH_MAX] = "", prov[16] = "auto";
+    char dir[FS_PATH_MAX] = "", resolved[FS_PATH_MAX] = "", prov[16] = "auto", imode[16] = "";
     struct stat st;
     if (!json_str(body, "dir", dir, sizeof(dir)) || !fs_resolve(dir, resolved, sizeof(resolved)) ||
         stat(resolved, &st) != 0 || !S_ISDIR(st.st_mode)) {
@@ -855,6 +964,7 @@ int easysetup_start(const char *body, char *err, size_t errn)
         return 0;
     }
     json_str(body, "provider", prov, sizeof(prov));
+    json_str(body, "install_mode", imode, sizeof(imode));
     const char *arr = json_get(body, "items"), *item, *p = arr;
     if (!arr || *arr != '[') {
         snprintf(err, errn, "items array is required");
@@ -868,6 +978,7 @@ int easysetup_start(const char *body, char *err, size_t errn)
     }
     snprintf(next->dir, sizeof(next->dir), "%s", resolved);
     snprintf(next->provider, sizeof(next->provider), "%s", prov[0] ? prov : "auto");
+    next->install_mode = !strcmp(imode, "stream") ? 1 : (!strcmp(imode, "disk") ? 2 : 0);
     next->state = ES_RUNNING;
     next->current = 0;
     next->started_at = now_ms() / 1000;
@@ -1074,6 +1185,150 @@ int easysetup_skip(char *err, size_t errn)
     return 1;
 }
 
+int easysetup_switch_provider(const char *provider, char *err, size_t errn)
+{
+    if (!provider || (strcmp(provider, "torbox") != 0 && strcmp(provider, "realdebrid") != 0 &&
+                      strcmp(provider, "alldebrid") != 0 && strcmp(provider, "direct") != 0)) {
+        snprintf(err, errn, "provider must be torbox, realdebrid, alldebrid or direct");
+        return 0;
+    }
+    if (!strcmp(provider, "torbox") && !settings_torbox_licensed()) {
+        snprintf(err, errn, "TorBox is not connected with an active license");
+        return 0;
+    }
+    if (!strcmp(provider, "realdebrid") && !settings_rd_licensed()) {
+        snprintf(err, errn, "Real-Debrid is not connected with an active license");
+        return 0;
+    }
+    if (!strcmp(provider, "alldebrid") && !settings_ad_licensed()) {
+        snprintf(err, errn, "AllDebrid is not connected with an active license");
+        return 0;
+    }
+
+    char *url = calloc(1, HTTP_URL_MAX);
+    char pw[256] = "";
+    if (!url) {
+        snprintf(err, errn, "out of memory");
+        return 0;
+    }
+    int idx = -1, item_state = EI_PENDING, used_stream = 0, dl_id = 0;
+    int old_tb = 0, old_rd = 0, old_ad = 0;
+
+    pthread_mutex_lock(&g_lock);
+    if (!g_es || g_es->n == 0 || g_es->state == ES_IDLE || g_es->state == ES_DONE) {
+        pthread_mutex_unlock(&g_lock);
+        free(url);
+        snprintf(err, errn, "no active or paused Easy Setup queue");
+        return 0;
+    }
+    idx = g_es->current;
+    if (idx < 0 || idx >= g_es->n || g_es->items[idx].state == EI_DONE || g_es->items[idx].state == EI_SKIPPED) {
+        idx = -1;
+        for (int i = 0; i < g_es->n; i++) {
+            if (g_es->items[i].state != EI_DONE && g_es->items[i].state != EI_SKIPPED) { idx = i; break; }
+        }
+    }
+    if (idx < 0) {
+        pthread_mutex_unlock(&g_lock);
+        free(url);
+        snprintf(err, errn, "all items are already completed");
+        return 0;
+    }
+    snprintf(g_es->provider, sizeof(g_es->provider), "%s", provider);
+    for (int i = idx; i < g_es->n; i++) {
+        if (g_es->items[i].state == EI_PENDING) {
+            snprintf(g_es->items[i].provider, sizeof(g_es->items[i].provider), "%s", provider);
+            g_es->items[i].prewarmed = 0;
+        }
+    }
+    es_item_t *it = &g_es->items[idx];
+    item_state = it->state;
+    used_stream = it->used_stream;
+    dl_id = it->dl_id;
+    old_tb = it->tb_id;
+    old_rd = it->rd_id;
+    old_ad = it->ad_id;
+    snprintf(url, HTTP_URL_MAX, "%s", it->url);
+    snprintf(pw, sizeof(pw), "%s", it->password);
+    pthread_mutex_unlock(&g_lock);
+
+    if (item_state == EI_EXTRACTING || item_state == EI_INSTALLING) {
+        /* Current item already finished downloading; future items now use the new provider */
+        pthread_mutex_lock(&g_lock);
+        if (g_es) save_locked();
+        pthread_mutex_unlock(&g_lock);
+        memset(pw, 0, sizeof(pw));
+        free(url);
+        log_line("easysetup: switched remaining queue provider to %s", provider);
+        return 1;
+    }
+
+    if (used_stream) {
+        if (!stream_switch_provider(provider, url, pw, err, errn)) {
+            memset(pw, 0, sizeof(pw));
+            free(url);
+            return 0;
+        }
+        char st[32] = "", rerr[128] = "";
+        if (stream_get_status(st, sizeof(st), NULL, 0) && !strcmp(st, "paused"))
+            stream_resume(rerr, sizeof(rerr));
+        pthread_mutex_lock(&g_lock);
+        if (g_es && idx < g_es->n) {
+            snprintf(g_es->items[idx].provider, sizeof(g_es->items[idx].provider), "%s", provider);
+            g_es->items[idx].state = EI_DOWNLOADING;
+            g_es->items[idx].error[0] = 0;
+            g_es->state = ES_RUNNING;
+            save_locked();
+        }
+        pthread_mutex_unlock(&g_lock);
+        memset(pw, 0, sizeof(pw));
+        free(url);
+        log_line("easysetup: hot-swapped streaming item %d to %s", idx, provider);
+        return 1;
+    }
+
+    if (dl_id > 0) {
+        dl_pause(dl_id);
+        if (!dl_switch_provider(dl_id, provider, url, pw, err, errn)) {
+            dl_resume(dl_id);
+            memset(pw, 0, sizeof(pw));
+            free(url);
+            return 0;
+        }
+        pthread_mutex_lock(&g_lock);
+        if (g_es && idx < g_es->n) {
+            snprintf(g_es->items[idx].provider, sizeof(g_es->items[idx].provider), "%s", provider);
+            g_es->items[idx].state = EI_DOWNLOADING;
+            g_es->items[idx].error[0] = 0;
+            g_es->state = ES_RUNNING;
+            save_locked();
+        }
+        pthread_mutex_unlock(&g_lock);
+        memset(pw, 0, sizeof(pw));
+        free(url);
+        log_line("easysetup: switched disk download %d (item %d) to %s", dl_id, idx, provider);
+        return 1;
+    }
+
+    cleanup_handles(old_tb, old_rd, old_ad, 0, 0, 0);
+    pthread_mutex_lock(&g_lock);
+    if (g_es && idx < g_es->n) {
+        es_item_t *cur = &g_es->items[idx];
+        snprintf(cur->provider, sizeof(cur->provider), "%s", provider);
+        cur->tb_id = cur->rd_id = cur->ad_id = cur->dl_id = cur->used_stream = 0;
+        cur->error[0] = 0;
+        cur->state = EI_PENDING;
+        g_es->current = idx;
+        g_es->state = ES_RUNNING;
+        save_locked();
+    }
+    pthread_mutex_unlock(&g_lock);
+    memset(pw, 0, sizeof(pw));
+    free(url);
+    log_line("easysetup: restarted pending/cloud item %d on %s", idx, provider);
+    return 1;
+}
+
 int easysetup_clear(char *err, size_t errn)
 {
     int old_tb[ES_MAX_ITEMS], old_rd[ES_MAX_ITEMS], old_ad[ES_MAX_ITEMS], old_dl[ES_MAX_ITEMS], old_st[ES_MAX_ITEMS], old_n = 0;
@@ -1116,7 +1371,9 @@ void easysetup_json(jb_t *b)
         pthread_mutex_unlock(&g_lock);
         return;
     }
-    jb_printf(b, "\"easysetup\":{\"state\":\"%s\",\"current\":%d,\"dir\":", k_es_state[g_es->state], g_es->current);
+    jb_printf(b, "\"easysetup\":{\"state\":\"%s\",\"current\":%d,\"install_mode\":\"%s\",\"dir\":",
+              k_es_state[g_es->state], g_es->current,
+              g_es->install_mode == 1 ? "stream" : (g_es->install_mode == 2 ? "disk" : "auto"));
     jb_str(b, g_es->dir);
     jb_printf(b, ",\"provider\":");
     jb_str(b, g_es->provider);
@@ -1133,7 +1390,10 @@ void easysetup_json(jb_t *b)
         jb_str(b, it->provider);
         jb_printf(b, ",\"state\":\"%s\",\"error\":", k_ei_state[it->state]);
         jb_str(b, it->error);
-        jb_printf(b, ",\"dl_id\":%d,\"used_stream\":%s}", it->dl_id, it->used_stream ? "true" : "false");
+        jb_printf(b, ",\"dl_id\":%d,\"used_stream\":%s,\"prewarmed\":%s,\"prewarming\":%s}",
+                  it->dl_id, it->used_stream ? "true" : "false",
+                  it->prewarmed == 2 ? "true" : "false",
+                  it->prewarmed == 1 ? "true" : "false");
     }
     jb_printf(b, "]}");
     pthread_mutex_unlock(&g_lock);

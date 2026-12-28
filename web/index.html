@@ -364,8 +364,23 @@ select {
 .choice-ico { font-size: 1.35em; line-height: 1; flex: none; margin-top: 2px; }
 .choice-card b { display: block; font-size: .95em; color: var(--ink); }
 .choice-card small { display: block; font-size: .8em; color: var(--ink-dim); margin-top: 3px; line-height: 1.35; }
-.live-conns-row { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: .84em; color: var(--ink-dim); }
-.live-conns-row select { width: auto; min-width: 96px; padding: 4px 26px 4px 9px; font-size: .92em; }
+.live-conns-row { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: .84em; color: var(--ink-dim); flex-wrap: wrap; }
+.live-conns-row select { width: auto; min-width: 108px; padding: 4px 26px 4px 9px; font-size: .92em; }
+.live-prov-bar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 10px; padding: 7px 10px; border-radius: 10px; background: rgba(15, 23, 42, .65); border: 1px solid var(--line); font-size: .82em; color: var(--ink-dim); }
+.live-prov-btn { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); background: rgba(255, 255, 255, .04); color: var(--ink); font: inherit; font-size: .92em; font-weight: 600; cursor: pointer; transition: border-color .15s, background .15s; }
+.live-prov-btn:hover { border-color: var(--ps-cyan); background: rgba(56, 189, 248, .12); }
+.live-prov-btn.active { border-color: rgba(52, 211, 153, .55); background: rgba(52, 211, 153, .14); color: #6ee7b7; cursor: default; }
+.es-mode-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0; }
+@media (max-width: 560px) { .es-mode-grid { grid-template-columns: 1fr; } }
+.es-mode-card { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; text-align: left; padding: 10px 12px; border-radius: 11px; border: 1px solid var(--line); background: rgba(15, 23, 42, .72); color: var(--ink); font: inherit; cursor: pointer; transition: border-color .15s, background .15s; }
+.es-mode-card:hover { border-color: var(--ps-cyan); }
+.es-mode-card.sel { border-color: rgba(56, 189, 248, .65); background: rgba(56, 189, 248, .11); }
+.es-mode-card b { font-size: .9em; color: #fff; }
+.es-mode-card small { font-size: .77em; color: var(--ink-dim); line-height: 1.32; }
+.es-mode-est { font-size: .75em; color: var(--ps-cyan); font-weight: 600; margin-top: 2px; }
+.choice-pc-box { margin-bottom: 10px; padding: 9px 11px; border-radius: 11px; background: rgba(15, 23, 42, .72); border: 1px solid var(--line); }
+.choice-pc-name { font-weight: 700; font-size: .92em; color: #fff; margin-bottom: 5px; word-break: break-word; }
+.pc-cache-pill { color: #7dd3fc; background: rgba(56, 189, 248, .12); border-color: rgba(56, 189, 248, .32); }
 .dp-why { display: inline-block; margin-top: 5px; font-size: .74em; color: #7dd3fc; background: rgba(56, 189, 248, .12); border: 1px solid rgba(56, 189, 248, .28); border-radius: 999px; padding: 2px 8px; }
 .gear-btn.icon-only { width: 32px; height: 32px; padding: 0; justify-content: center; border-radius: 50%; flex: none; }
 .gear-btn.icon-only svg { width: 16px; height: 16px; }
@@ -2304,6 +2319,28 @@ const I18N = {
     es_upd_for_t: "Add Update for {name}?",
     es_dlc_for_t: "Add DLCs for {name}?",
     e_arc_not_found: "This archive is no longer on the drive (it may have already been extracted and deleted).",
+    pc_auto_t: "Checking link...",
+    pc_auto_sub: "Probing file header, PKG validity, Title ID, and PS5 compatibility...",
+    pc_warn_modal_t: "Link Check Notice",
+    pc_continue_manual: "Continue manually",
+    live_prov_lbl: "Provider (live):",
+    es_live_prov_lbl: "Queue provider:",
+    live_prov_switched: "Provider switched to {name}.",
+    es_rec_tag: "{name} (Recommended)",
+    es_why_only_host: "Pre-selected {name}: only connected service supporting {host} (auto-failover enabled).",
+    es_why_fastest: "Pre-selected {name}: supports {host}, instant cache unlock & highest measured speed ({spd}).",
+    es_why_cached_sub: "Pre-selected {name}: active subscription supporting {host} with instant cloud cache & auto-failover.",
+    es_why_manual: "Selected manually: {name}. You can also switch providers live after starting.",
+    es_why_auto: "Auto mode: starts on your fastest compatible subscription and fails over automatically.",
+    es_why_direct: "Direct HTTP download without Debrid.",
+    es_mode_lbl: "Installation mode:",
+    es_mode_1x_t: "⚡ Direct Install 1× (Streaming)",
+    es_mode_1x_sub: "Streams straight into PS5 installer — 0 GB temp PKG on SSD (1× space).",
+    es_mode_2x_t: "💾 Traditional 2× (Disk + Install)",
+    es_mode_2x_sub: "Downloads full PKG to SSD first, installs, then deletes temp file (2× peak space).",
+    es_mode_est_lbl: "Est. ~{time} · Peak {peak}",
+    es_prewarmed_badge: "☁️ Cloud cache ready",
+    es_prewarming_badge: "☁️ Pre-caching...",
     lang_name: "English",
   },
   pt: {
@@ -2625,6 +2662,28 @@ const I18N = {
     es_upd_for_t: "Adicionar Update para {name}?",
     es_dlc_for_t: "Adicionar DLCs para {name}?",
     e_arc_not_found: "Este arquivo compactado não está mais no disco (talvez já tenha sido extraído e apagado).",
+    pc_auto_t: "Verificando link...",
+    pc_auto_sub: "Sondando cabeçalho, validade do PKG, Title ID e compatibilidade com o PS5...",
+    pc_warn_modal_t: "Aviso na verificação do link",
+    pc_continue_manual: "Continuar manualmente",
+    live_prov_lbl: "Provedor (ao vivo):",
+    es_live_prov_lbl: "Provedor da fila:",
+    live_prov_switched: "Provedor alterado para {name}.",
+    es_rec_tag: "{name} (Recomendado)",
+    es_why_only_host: "Pré-selecionado {name}: único provedor conectado compatível com {host} (failover ativo).",
+    es_why_fastest: "Pré-selecionado {name}: compatível com {host}, cache imediato e maior velocidade medida ({spd}).",
+    es_why_cached_sub: "Pré-selecionado {name}: assinatura ativa compatível com {host} com liberação em cache e failover automático.",
+    es_why_manual: "Selecionado manualmente: {name}. Você também pode alternar o provedor ao vivo durante o download.",
+    es_why_auto: "Modo automático: inicia no provedor compatível mais rápido e alterna sozinho se cair.",
+    es_why_direct: "Download HTTP direto sem passar por Debrid.",
+    es_mode_lbl: "Modo de instalação:",
+    es_mode_1x_t: "⚡ Instalação Direta 1× (Streaming)",
+    es_mode_1x_sub: "Instala direto pela rede sem salvar PKG temporário no SSD (usa só 1× o espaço).",
+    es_mode_2x_t: "💾 Download Tradicional 2× (Disco)",
+    es_mode_2x_sub: "Baixa o PKG no SSD primeiro, instala e apaga o temporário (exige 2× o pico no SSD).",
+    es_mode_est_lbl: "Est. ~{time} · Pico {peak}",
+    es_prewarmed_badge: "☁️ Cache pronto",
+    es_prewarming_badge: "☁️ Fazendo pré-cache...",
     lang_name: "Português",
   },
   es: {
@@ -2946,6 +3005,28 @@ const I18N = {
     es_upd_for_t: "¿Añadir Update para {name}?",
     es_dlc_for_t: "¿Añadir DLCs para {name}?",
     e_arc_not_found: "Este archivo comprimido ya no está en el disco (quizás ya fue extraído y eliminado).",
+    pc_auto_t: "Verificando enlace...",
+    pc_auto_sub: "Comprobando encabezado, validez del PKG, Title ID y compatibilidad con PS5...",
+    pc_warn_modal_t: "Aviso de verificación del enlace",
+    pc_continue_manual: "Continuar manualmente",
+    live_prov_lbl: "Proveedor (en vivo):",
+    es_live_prov_lbl: "Proveedor de la cola:",
+    live_prov_switched: "Proveedor cambiado a {name}.",
+    es_rec_tag: "{name} (Recomendado)",
+    es_why_only_host: "Preseleccionado {name}: único servicio conectado compatible con {host} (failover activo).",
+    es_why_fastest: "Preseleccionado {name}: compatible con {host}, caché inmediato y mayor velocidad medida ({spd}).",
+    es_why_cached_sub: "Preseleccionado {name}: suscripción activa compatible con {host} con caché en la nube y failover.",
+    es_why_manual: "Seleccionado manualmente: {name}. También puedes cambiar de proveedor en vivo.",
+    es_why_auto: "Modo automático: inicia en el proveedor compatible más rápido con respaldo automático.",
+    es_why_direct: "Descarga HTTP directa sin Debrid.",
+    es_mode_lbl: "Modo de instalación:",
+    es_mode_1x_t: "⚡ Instalación Directa 1× (Streaming)",
+    es_mode_1x_sub: "Instala directo por red sin guardar PKG temporal en el SSD (1× espacio).",
+    es_mode_2x_t: "💾 Descarga Tradicional 2× (Disco)",
+    es_mode_2x_sub: "Descarga el PKG en el SSD, instala y borra el temporal (pico 2× en SSD).",
+    es_mode_est_lbl: "Est. ~{time} · Pico {peak}",
+    es_prewarmed_badge: "☁️ Caché listo",
+    es_prewarming_badge: "☁️ Precargando caché...",
     lang_name: "Español",
   },
   fr: {
@@ -3267,6 +3348,28 @@ const I18N = {
     es_upd_for_t: "Ajouter une mise à jour pour {name} ?",
     es_dlc_for_t: "Ajouter des DLC pour {name} ?",
     e_arc_not_found: "Cette archive n'est plus sur le disque (elle a peut-être déjà été extraite et supprimée).",
+    pc_auto_t: "Vérification du lien...",
+    pc_auto_sub: "Analyse de l'en-tête, validité du PKG, Title ID et compatibilité PS5...",
+    pc_warn_modal_t: "Avertissement de vérification",
+    pc_continue_manual: "Continuer manuellement",
+    live_prov_lbl: "Fournisseur (en direct) :",
+    es_live_prov_lbl: "Fournisseur de la file :",
+    live_prov_switched: "Fournisseur basculé vers {name}.",
+    es_rec_tag: "{name} (Recommandé)",
+    es_why_only_host: "{name} présélectionné : seul service connecté compatible avec {host} (bascule auto).",
+    es_why_fastest: "{name} présélectionné : compatible avec {host}, cache instantané et meilleur débit mesuré ({spd}).",
+    es_why_cached_sub: "{name} présélectionné : abonnement actif compatible avec {host} avec cache cloud et bascule auto.",
+    es_why_manual: "Sélection manuelle : {name}. Vous pouvez aussi changer de fournisseur en direct.",
+    es_why_auto: "Mode auto : démarre sur le service compatible le plus rapide avec bascule automatique.",
+    es_why_direct: "Téléchargement HTTP direct sans Debrid.",
+    es_mode_lbl: "Mode d'installation :",
+    es_mode_1x_t: "⚡ Installation Directe 1× (Streaming)",
+    es_mode_1x_sub: "Installe directement via le réseau sans PKG temporaire sur le SSD (espace 1×).",
+    es_mode_2x_t: "💾 Téléchargement Traditionnel 2× (Disque)",
+    es_mode_2x_sub: "Télécharge le PKG sur le SSD, installe puis supprime le fichier temporaire (pic 2×).",
+    es_mode_est_lbl: "Est. ~{time} · Pic {peak}",
+    es_prewarmed_badge: "☁️ Cache prêt",
+    es_prewarming_badge: "☁️ Pré-cache en cours...",
     lang_name: "Français",
   },
   de: {
@@ -3588,6 +3691,28 @@ const I18N = {
     es_upd_for_t: "Update für {name} hinzufügen?",
     es_dlc_for_t: "DLCs für {name} hinzufügen?",
     e_arc_not_found: "Dieses Archiv befindet sich nicht mehr auf dem Speicher (evtl. bereits entpackt und gelöscht).",
+    pc_auto_t: "Link wird geprüft...",
+    pc_auto_sub: "Prüfe Header, PKG-Gültigkeit, Title ID und PS5-Kompatibilität...",
+    pc_warn_modal_t: "Hinweis zur Link-Prüfung",
+    pc_continue_manual: "Manuell fortfahren",
+    live_prov_lbl: "Anbieter (live):",
+    es_live_prov_lbl: "Warteschlangen-Anbieter:",
+    live_prov_switched: "Anbieter auf {name} gewechselt.",
+    es_rec_tag: "{name} (Empfohlen)",
+    es_why_only_host: "{name} vorausgewählt: einziger verbundener Dienst für {host} (Auto-Failover aktiv).",
+    es_why_fastest: "{name} vorausgewählt: kompatibel mit {host}, Sofort-Cache & höchste gemessene Rate ({spd}).",
+    es_why_cached_sub: "{name} vorausgewählt: aktives Abo kompatibel mit {host} inkl. Cloud-Cache & Failover.",
+    es_why_manual: "Manuell gewählt: {name}. Anbieterwechsel ist auch live während des Downloads möglich.",
+    es_why_auto: "Auto-Modus: startet beim schnellsten kompatiblen Dienst mit automatischem Failover.",
+    es_why_direct: "Direkter HTTP-Download ohne Debrid.",
+    es_mode_lbl: "Installationsmodus:",
+    es_mode_1x_t: "⚡ Direktinstallation 1× (Streaming)",
+    es_mode_1x_sub: "Streamt direkt in den PS5-Installer ohne temporäre PKG auf der SSD (1× Speicher).",
+    es_mode_2x_t: "💾 Traditionell 2× (SSD + Installation)",
+    es_mode_2x_sub: "Lädt PKG auf SSD herunter, installiert und löscht die temporäre Datei (2× Spitze).",
+    es_mode_est_lbl: "Ca. ~{time} · Spitze {peak}",
+    es_prewarmed_badge: "☁️ Cache bereit",
+    es_prewarming_badge: "☁️ Vorab-Cache...",
     lang_name: "Deutsch",
   },
   ru: {
@@ -3909,6 +4034,28 @@ const I18N = {
     es_upd_for_t: "Добавить Update для {name}?",
     es_dlc_for_t: "Добавить DLC для {name}?",
     e_arc_not_found: "Этот архив больше не найден на диске (возможно, он уже был распакован и удалён).",
+    pc_auto_t: "Проверка ссылки...",
+    pc_auto_sub: "Проверка заголовка, целостности PKG, Title ID и совместимости с PS5...",
+    pc_warn_modal_t: "Предупреждение проверки ссылки",
+    pc_continue_manual: "Продолжить вручную",
+    live_prov_lbl: "Провайдер (на лету):",
+    es_live_prov_lbl: "Провайдер очереди:",
+    live_prov_switched: "Провайдер переключён на {name}.",
+    es_rec_tag: "{name} (Рекомендуется)",
+    es_why_only_host: "Выбран {name}: единственный подключённый сервис с поддержкой {host} (авто-резерв активен).",
+    es_why_fastest: "Выбран {name}: поддержка {host}, мгновенный кэш и лучшая измеренная скорость ({spd}).",
+    es_why_cached_sub: "Выбран {name}: активная подписка с поддержкой {host}, облачным кэшем и авто-резервом.",
+    es_why_manual: "Выбрано вручную: {name}. Провайдера также можно сменить прямо во время загрузки.",
+    es_why_auto: "Авто-режим: старт с самого быстрого совместимого сервиса и автопереключение при сбое.",
+    es_why_direct: "Прямая HTTP-загрузка без Debrid.",
+    es_mode_lbl: "Режим установки:",
+    es_mode_1x_t: "⚡ Прямая установка 1× (Стриминг)",
+    es_mode_1x_sub: "Установка напрямую по сети без временного PKG на SSD (нужно 1× места).",
+    es_mode_2x_t: "💾 Традиционная 2× (Диск + Установка)",
+    es_mode_2x_sub: "Скачивает PKG на SSD, устанавливает и удаляет временный файл (пик 2× места).",
+    es_mode_est_lbl: "~{time} · Пик {peak}",
+    es_prewarmed_badge: "☁️ Кэш готов",
+    es_prewarming_badge: "☁️ Предзагрузка в кэш...",
     lang_name: "Русский",
   },
   ja: {
@@ -4230,6 +4377,28 @@ const I18N = {
     es_upd_for_t: "{name} の Update を追加しますか？",
     es_dlc_for_t: "{name} の DLC を追加しますか？",
     e_arc_not_found: "この書庫はドライブ上にありません（すでに展開・削除されている可能性があります）。",
+    pc_auto_t: "リンクを確認中...",
+    pc_auto_sub: "ヘッダー、PKGの有効性、Title ID、PS5互換性を確認しています...",
+    pc_warn_modal_t: "リンク確認のお知らせ",
+    pc_continue_manual: "手動で続行",
+    live_prov_lbl: "プロバイダー（リアルタイム）:",
+    es_live_prov_lbl: "キューのプロバイダー:",
+    live_prov_switched: "プロバイダーを {name} に切り替えました。",
+    es_rec_tag: "{name}（推奨）",
+    es_why_only_host: "{name} を自動選択: {host} に対応している唯一の接続済みサービスです（自動切替有効）。",
+    es_why_fastest: "{name} を自動選択: {host} 対応・即時キャッシュおよび最速の実測速度（{spd}）。",
+    es_why_cached_sub: "{name} を自動選択: {host} 対応の有効なサブスクリプション（クラウドキャッシュ・自動切替対応）。",
+    es_why_manual: "手動選択: {name}。開始後もリアルタイムでプロバイダーを切り替えられます。",
+    es_why_auto: "自動モード: 最速の対応サービスで開始し、障害時は自動で切り替えます。",
+    es_why_direct: "Debridを使わない直接HTTPダウンロード。",
+    es_mode_lbl: "インストール方式:",
+    es_mode_1x_t: "⚡ 直接インストール 1×（ストリーミング）",
+    es_mode_1x_sub: "一時PKGをSSDに保存せずネットワークから直接インストール（容量1×）。",
+    es_mode_2x_t: "💾 通常ダウンロード 2×（SSD保存＋インストール）",
+    es_mode_2x_sub: "PKGをSSDに保存してインストール後に一時ファイルを削除（ピーク容量2×）。",
+    es_mode_est_lbl: "目安 ~{time} · ピーク {peak}",
+    es_prewarmed_badge: "☁️ キャッシュ完了",
+    es_prewarming_badge: "☁️ 先行キャッシュ中...",
     lang_name: "日本語",
   },
 };
@@ -6160,6 +6329,47 @@ const PIPELINE_HUB = {
     if (pol.debridCount === 1) return t("es_prov_hint_one", { name: pol.activeDebrids[0].name });
     return t("es_prov_hint_none");
   },
+  recommendProvider: function (urls) {
+    const di = debridInfo();
+    const cands = [];
+    if (di.tbLic || (!di.rdLic && !di.adLic && di.hasTb)) cands.push({ short: "tb", key: "torbox", name: "TorBox", spd: provSpeeds.tb || 0, def: di.tbDef });
+    if (di.rdLic || (!di.tbLic && !di.adLic && di.hasRd)) cands.push({ short: "rd", key: "realdebrid", name: "Real-Debrid", spd: provSpeeds.rd || 0, def: di.rdDef });
+    if (di.adLic || (!di.tbLic && !di.rdLic && di.hasAd)) cands.push({ short: "ad", key: "alldebrid", name: "AllDebrid", spd: provSpeeds.ad || 0, def: di.adDef });
+    if (!cands.length) {
+      return { key: "direct", name: t("es_rev_prov_direct"), why: t("es_prov_hint_none"), host: "", cands: [] };
+    }
+    const sample = (urls && urls.length) ? urls[0] : "";
+    const isMag = /^magnet:/i.test(sample);
+    const hc = (!isMag && sample) ? hosterCheck(sample) : { host: "", known: false, tb: "up", rd: "up", ad: "up" };
+    const hostLbl = hc.host || (isMag ? "Torrent/Magnet" : "HTTP");
+    if (!isMag && hc.known && hc.tb !== "up" && hc.rd !== "up" && hc.ad !== "up") {
+      return { key: "direct", name: t("es_rev_prov_direct"), why: t("es_why_direct"), host: hostLbl, cands: cands };
+    }
+    const compat = (!isMag && hc.known) ? cands.filter(function (c) { return hc[c.short] === "up"; }) : cands.slice();
+    const pool = compat.length ? compat : cands;
+    if (compat.length === 1 && cands.length > 1 && hc.known) {
+      return {
+        key: compat[0].key,
+        name: compat[0].name,
+        why: t("es_why_only_host", { name: compat[0].name, host: hostLbl }),
+        host: hostLbl,
+        cands: cands
+      };
+    }
+    let best = pool[0];
+    pool.forEach(function (c) {
+      if (c.spd > best.spd + 524288) best = c;
+      else if (best.spd === 0 && c.spd === 0) {
+        /* Prefer Real-Debrid > TorBox > AllDebrid when unmeasured unless user explicitly marked default */
+        const rank = { realdebrid: 3, torbox: 2, alldebrid: 1 };
+        if ((c.def && !best.def) || (c.def === best.def && (rank[c.key] || 0) > (rank[best.key] || 0))) best = c;
+      }
+    });
+    const why = best.spd > 0
+      ? t("es_why_fastest", { name: best.name, host: hostLbl, spd: fmtSpeed(best.spd) })
+      : t("es_why_cached_sub", { name: best.name, host: hostLbl });
+    return { key: best.key, name: best.name, why: why, host: hostLbl, cands: cands };
+  },
   resolveSingle: async function (url, pr, opts) {
     const o = opts || {};
     const prov = await chooseDebridProvider(url, false, !!o.magnet);
@@ -6326,17 +6536,22 @@ $("start").onclick = async function () {
   let prov = "direct", installMode = null, singlePr = null;
   if (!isCurl && !magnet && !torLink) {
     const pwChk = $("tb-pass") ? $("tb-pass").value.trim() : "";
-    const pc = await PIPELINE_HUB.precheck([{ url: url, role: "base", password: pwChk }]);
-    singlePr = pc.items[0] || null;
-    if (singlePr && (singlePr.already_installed || singlePr.file_kind === "invalid" || (singlePr.fw_checked && !singlePr.fw_ok))) {
-      const warns = PIPELINE_HUB.collectWarnings(singlePr);
-      const go = await modal({
-        title: t("pc_single_warn_t"),
-        text: warns.join("\n\n"),
-        yes: t("pc_continue_anyway"),
-        no: t("cancel")
-      });
-      if (!go) return;
+    if (lastAutoPrecheck && lastAutoPrecheck.url === url && lastAutoPrecheck.pw === pwChk) {
+      singlePr = lastAutoPrecheck.pr;
+      lastAutoPrecheck = null;
+    } else {
+      const pc = await PIPELINE_HUB.precheck([{ url: url, role: "base", password: pwChk }]);
+      singlePr = pc.items[0] || null;
+      if (singlePr && (singlePr.already_installed || singlePr.file_kind === "invalid" || (singlePr.fw_checked && !singlePr.fw_ok))) {
+        const warns = PIPELINE_HUB.collectWarnings(singlePr);
+        const go = await modal({
+          title: t("pc_single_warn_t"),
+          text: warns.join("\n\n"),
+          yes: t("pc_continue_anyway"),
+          no: t("cancel")
+        });
+        if (!go) return;
+      }
     }
   }
   if (!isCurl) {
@@ -6449,7 +6664,10 @@ function renderStream() {
     if (streamView) { box.innerHTML = ""; streamView = null; }
     return;
   }
-  const sk = lang + "|" + simpleMode + "|" + s.id + "|" + s.state + "|" + (s.error || "") + "|" + (s.can_fallback ? 1 : 0) + "|" + (s.source_kind || "") + "|" + (s.source_origin || "") + "|" + (s.source_host || "") + "|" + (s.is_torrent ? 1 : 0) + "|" + (s.seeds || 0) + "|" + (s.peers || 0);
+  const hasTbS = !!(state && state.settings && state.settings.torbox);
+  const hasRdS = !!(state && state.settings && state.settings.realdebrid);
+  const hasAdS = !!(state && state.settings && state.settings.alldebrid);
+  const sk = lang + "|" + simpleMode + "|" + s.id + "|" + s.state + "|" + (s.error || "") + "|" + (s.can_fallback ? 1 : 0) + "|" + (s.can_switch ? 1 : 0) + "|" + (s.auto_conns ? "a" : s.conns) + "|" + (hasTbS ? 1 : 0) + (hasRdS ? 1 : 0) + (hasAdS ? 1 : 0) + "|" + (s.source_kind || "") + "|" + (s.source_origin || "") + "|" + (s.source_host || "") + "|" + (s.is_torrent ? 1 : 0) + "|" + (s.seeds || 0) + "|" + (s.peers || 0);
   if (!streamView || streamView.sk !== sk) {
     box.innerHTML = "";
     const card = el("div", "dl");
@@ -6529,7 +6747,59 @@ function renderStream() {
     stats.appendChild(bufSt.row); stats.appendChild(connSt.row);
     stats.appendChild(sentSt.row); stats.appendChild(instSt.row); stats.appendChild(retSt.row);
     tech.appendChild(stats);
+    if (s.state === "probing" || s.state === "streaming" || s.state === "paused") {
+      const cRow = el("div", "live-conns-row");
+      cRow.appendChild(el("span", "", t("live_conns_lbl")));
+      const cSel = el("select");
+      const opts = [0, 1, 2, 4, 6, 8, 12, 16, 20, 24, 32];
+      if (!s.auto_conns && s.conns > 0 && opts.indexOf(s.conns) < 0) opts.push(s.conns);
+      opts.sort(function (a, b) { return a - b; });
+      opts.forEach(function (v) {
+        const o = el("option", "", v === 0 ? t("conns_auto_short") : String(v));
+        o.value = String(v);
+        cSel.appendChild(o);
+      });
+      cSel.value = s.auto_conns ? "0" : String(s.conns || 8);
+      cSel.onchange = function () {
+        const nv = parseInt(cSel.value, 10);
+        act(function () { return api("POST", "/api/stream/conns", { connections: nv }); });
+      };
+      cRow.appendChild(cSel);
+      tech.appendChild(cRow);
+    }
     card.appendChild(tech);
+    const curProvKey = s.source_kind === "torbox" ? "torbox"
+      : s.source_kind === "alldebrid" ? "alldebrid"
+      : (s.source_kind && s.source_kind.indexOf("rd_") === 0 ? "realdebrid" : "direct");
+    const swProvs = [];
+    if (hasTbS) swProvs.push({ key: "torbox", ico: "tb", name: "TorBox" });
+    if (hasRdS) swProvs.push({ key: "realdebrid", ico: "rd", name: "Real-Debrid" });
+    if (hasAdS) swProvs.push({ key: "alldebrid", ico: "ad", name: "AllDebrid" });
+    if (s.can_switch && swProvs.length >= 2 && (s.state === "probing" || s.state === "streaming" || s.state === "paused" || s.state === "failed")) {
+      const pBar = el("div", "live-prov-bar");
+      pBar.appendChild(el("span", "", t("live_prov_lbl")));
+      swProvs.forEach(function (p) {
+        const isCur = curProvKey === p.key;
+        const b = el("button", "live-prov-btn" + (isCur ? " active" : ""));
+        b.type = "button";
+        b.disabled = isCur;
+        b.appendChild(dbSvg(p.ico, "sm"));
+        b.appendChild(document.createTextNode(p.name));
+        if (!isCur) {
+          b.onclick = function () {
+            const esAct = state && state.easysetup && (state.easysetup.state === "running" || state.easysetup.state === "paused_error");
+            act(async function () {
+              if (esAct) await api("POST", "/api/easysetup/provider", { provider: p.key });
+              else await api("POST", "/api/stream/switch-provider", { provider: p.key });
+              addMsg(t("live_prov_switched", { name: p.name }), false);
+              setTimeout(function () { addMsg(""); }, 3500);
+            });
+          };
+        }
+        pBar.appendChild(b);
+      });
+      card.appendChild(pBar);
+    }
     if (s.state === "paused") card.appendChild(el("p", "hint", t("strm_paused_hint")));
     if (s.state === "failed" && s.error) errBox(card, s.error);
     const acts = el("div", "actions");
@@ -6697,7 +6967,9 @@ function renderDownloads() {
         const cRow = el("div", "live-conns-row");
         cRow.appendChild(el("span", "", t("live_conns_lbl")));
         const cSel = el("select");
-        [0, 1, 2, 4, 8, 16, 32, 64].forEach(function (v) {
+        const dOpts = [0, 1, 2, 4, 6, 8, 12, 16, 24, 32, 48, 64];
+        if (!d.auto_conns && d.conns > 0 && dOpts.indexOf(d.conns) < 0) { dOpts.push(d.conns); dOpts.sort(function (a, b) { return a - b; }); }
+        dOpts.forEach(function (v) {
           const o = el("option", "", v === 0 ? t("conns_auto_short") : String(v));
           o.value = String(v);
           cSel.appendChild(o);
@@ -6765,6 +7037,9 @@ function renderDownloads() {
     if (v.barFill) v.barFill.style.width = pct.toFixed(2) + "%";
     const wrSpd = typeof d.write_speed === "number" ? d.write_speed : d.speed;
     if (d.state === "running") {
+      if (d.provider === "torbox") recordProvSpeed("torbox", d.speed);
+      else if (d.provider === "realdebrid") recordProvSpeed("rd_cloud", d.speed);
+      else if (d.provider === "alldebrid") recordProvSpeed("alldebrid", d.speed);
       v.hc.dlEl.textContent = fmtSpeed(d.speed);
       v.hc.wrEl.textContent = fmtSpeed(wrSpd);
       if (d.size > 0) {
@@ -9393,7 +9668,8 @@ async function openEasySetupConfirm(items, installedGame) {
     version: installedGame.version || "",
     name: installedGame.name || installedGame.title_id || ""
   } : { title_id: "", region: "", version: "", name: "" };
-  let provChoice = PIPELINE_HUB.policy().defaultProv;
+  let provChoice = null;
+  let installModeChoice = (state && state.settings && state.settings.pkg_stream_install === false) ? "disk" : "stream";
   async function runProbes() {
     const pc = await PIPELINE_HUB.precheck(
       list.map(function (x) { return { url: x.url, role: x.role, password: x.password || "" }; }),
@@ -9487,35 +9763,86 @@ async function openEasySetupConfirm(items, installedGame) {
       });
       wrap.appendChild(revList);
 
+      let hasPkgItem = false, maxPkgB = 0, maxArcB = 0;
+      list.forEach(function (it, idx) {
+        const pr = probes[idx] || {};
+        const isArcIt = pr.file_kind === "archive" || isObviousArchiveUrl(it.url);
+        if (!isArcIt) hasPkgItem = true;
+        if (pr.size > 0) {
+          if (isArcIt) { if (pr.size > maxArcB) maxArcB = pr.size; }
+          else { if (pr.size > maxPkgB) maxPkgB = pr.size; }
+        }
+      });
+      if (!hasPkgItem) installModeChoice = "disk";
+
       const freeB = freeBytesFor(dlFolder);
-      const spBox = el("div", "es-space-box" + (freeB > 0 && peak > 0 ? (freeB >= peak ? " ok" : " bad") : ""));
-      spBox.appendChild(el("strong", "", t(list.length === 1 ? "es_space_sum_one" : "es_space_sum_many", {
-        n: list.length,
-        total: total > 0 ? fmtBytes(total) : "?",
-        peak: peak > 0 ? fmtBytes(peak) : "?"
-      })));
-      if (freeB >= 0 && peak > 0) {
-        if (freeB >= peak) {
-          spBox.appendChild(el("span", "", t("es_space_ok", { free: fmtBytes(freeB) })));
-        } else {
-          let fitCnt = 0;
-          list.forEach(function (it, idx) {
-            const sz = probes[idx] && probes[idx].size > 0 ? probes[idx].size : 0;
-            if (sz > 0 && sz <= freeB) fitCnt++;
-          });
-          if (list.length > 1 && fitCnt > 0 && fitCnt < list.length) {
-            spBox.appendChild(el("span", "", t("es_space_partial", { fit: fitCnt, total: list.length, need: fmtBytes(peak - freeB) })));
+      function calcPeak(mode) {
+        if (total <= 0 && peak <= 0) return 0;
+        const pkgPeak = mode === "disk" ? maxPkgB * 2 : maxPkgB;
+        const arcPeak = maxArcB * 2;
+        return Math.max(pkgPeak, arcPeak, mode === "disk" ? peak * 2 : peak);
+      }
+
+      if (hasPkgItem) {
+        const mLbl = el("div", "hint", t("es_mode_lbl"));
+        mLbl.style.marginTop = "10px"; mLbl.style.fontWeight = "600";
+        wrap.appendChild(mLbl);
+        const mGrid = el("div", "es-mode-grid");
+        const refTotal = total > 0 ? total : 35 * 1024 * 1024 * 1024;
+        const est1x = Math.max(15, Math.round(refTotal / (55 * 1024 * 1024)));
+        const est2x = Math.max(25, Math.round(refTotal / (75 * 1024 * 1024)) + Math.round(refTotal / (65 * 1024 * 1024)));
+        const pk1 = calcPeak("stream"), pk2 = calcPeak("disk");
+        const c1 = el("button", "es-mode-card" + (installModeChoice === "stream" ? " sel" : "")); c1.type = "button";
+        c1.appendChild(el("b", "", t("es_mode_1x_t")));
+        c1.appendChild(el("small", "", t("es_mode_1x_sub")));
+        c1.appendChild(el("span", "es-mode-est", t("es_mode_est_lbl", { time: fmtDur(est1x), peak: pk1 > 0 ? fmtBytes(pk1) : "1×" })));
+        const c2 = el("button", "es-mode-card" + (installModeChoice === "disk" ? " sel" : "")); c2.type = "button";
+        c2.appendChild(el("b", "", t("es_mode_2x_t")));
+        c2.appendChild(el("small", "", t("es_mode_2x_sub")));
+        c2.appendChild(el("span", "es-mode-est", t("es_mode_est_lbl", { time: fmtDur(est2x), peak: pk2 > 0 ? fmtBytes(pk2) : "2×" })));
+        c1.onclick = function () { installModeChoice = "stream"; c1.classList.add("sel"); c2.classList.remove("sel"); drawSpaceBox(); };
+        c2.onclick = function () { installModeChoice = "disk"; c2.classList.add("sel"); c1.classList.remove("sel"); drawSpaceBox(); };
+        mGrid.appendChild(c1); mGrid.appendChild(c2);
+        wrap.appendChild(mGrid);
+      }
+
+      const spBox = el("div", "es-space-box");
+      function drawSpaceBox() {
+        const effPeak = calcPeak(installModeChoice);
+        spBox.className = "es-space-box" + (freeB > 0 && effPeak > 0 ? (freeB >= effPeak ? " ok" : " bad") : "");
+        spBox.innerHTML = "";
+        spBox.appendChild(el("strong", "", t(list.length === 1 ? "es_space_sum_one" : "es_space_sum_many", {
+          n: list.length,
+          total: total > 0 ? fmtBytes(total) : "?",
+          peak: effPeak > 0 ? fmtBytes(effPeak) : "?"
+        })));
+        if (freeB >= 0 && effPeak > 0) {
+          if (freeB >= effPeak) {
+            spBox.appendChild(el("span", "", t("es_space_ok", { free: fmtBytes(freeB) })));
           } else {
-            spBox.appendChild(el("span", "", t("es_space_low", { need: fmtBytes(peak - freeB) })));
+            let fitCnt = 0;
+            list.forEach(function (it, idx) {
+              const pr = probes[idx] || {};
+              const sz = pr.size > 0 ? (installModeChoice === "disk" || pr.file_kind === "archive" ? pr.size * 2 : pr.size) : 0;
+              if (sz > 0 && sz <= freeB) fitCnt++;
+            });
+            if (list.length > 1 && fitCnt > 0 && fitCnt < list.length) {
+              spBox.appendChild(el("span", "", t("es_space_partial", { fit: fitCnt, total: list.length, need: fmtBytes(effPeak - freeB) })));
+            } else {
+              spBox.appendChild(el("span", "", t("es_space_low", { need: fmtBytes(effPeak - freeB) })));
+            }
           }
         }
+        if (unknownCnt > 0 && freeB >= 0) {
+          spBox.appendChild(el("span", "hint", t("es_space_unk", { free: fmtBytes(freeB) })));
+        }
+        if (hasArc) spBox.appendChild(el("span", "hint", t("es_space_arc_note")));
       }
-      if (unknownCnt > 0 && freeB >= 0) {
-        spBox.appendChild(el("span", "hint", t("es_space_unk", { free: fmtBytes(freeB) })));
-      }
-      if (hasArc) spBox.appendChild(el("span", "hint", t("es_space_arc_note")));
+      drawSpaceBox();
       wrap.appendChild(spBox);
 
+      const rec = PIPELINE_HUB.recommendProvider(list.map(function (x) { return x.url; }));
+      if (!provChoice) provChoice = rec.key;
       const hasTb = !!(state && state.settings && state.settings.torbox);
       const hasRd = !!(state && state.settings && state.settings.realdebrid);
       const hasAd = !!(state && state.settings && state.settings.alldebrid);
@@ -9523,26 +9850,36 @@ async function openEasySetupConfirm(items, installedGame) {
       const prRow = el("div", "es-prov-row");
       prRow.appendChild(el("label", "", t("es_rev_prov")));
       const sel = el("select");
-      if (debCnt >= 2) {
-        sel.appendChild(new Option(t("es_prov_smart_dual"), "auto"));
-        if (hasTb) sel.appendChild(new Option("TorBox", "torbox"));
-        if (hasRd) sel.appendChild(new Option("Real-Debrid", "realdebrid"));
-        if (hasAd) sel.appendChild(new Option("AllDebrid", "alldebrid"));
-      } else if (hasTb) {
-        sel.appendChild(new Option(t("es_prov_tb_rec"), "torbox"));
-      } else if (hasRd) {
-        sel.appendChild(new Option(t("es_prov_rd_rec"), "realdebrid"));
-      } else if (hasAd) {
-        sel.appendChild(new Option(t("es_prov_ad_rec"), "alldebrid"));
-      } else {
-        sel.appendChild(new Option(t("es_prov_smart_none"), "auto"));
+      function addProvOpt(name, key) {
+        const lbl = (rec.key === key && key !== "direct") ? t("es_rec_tag", { name: name }) : name;
+        sel.appendChild(new Option(lbl, key));
       }
+      if (hasTb) addProvOpt("TorBox", "torbox");
+      if (hasRd) addProvOpt("Real-Debrid", "realdebrid");
+      if (hasAd) addProvOpt("AllDebrid", "alldebrid");
+      if (debCnt >= 2) sel.appendChild(new Option(t("es_prov_smart_dual"), "auto"));
+      else if (debCnt === 0) sel.appendChild(new Option(t("es_prov_smart_none"), "auto"));
       sel.appendChild(new Option(t("es_rev_prov_direct"), "direct"));
+      if (!Array.prototype.some.call(sel.options, function (o) { return o.value === provChoice; })) {
+        provChoice = rec.key;
+      }
       sel.value = provChoice;
-      sel.onchange = function () { provChoice = sel.value; };
+      const whyEl = el("p", "es-prov-hint", "");
+      function updateProvWhy() {
+        const v = sel.value;
+        if (v === rec.key) whyEl.textContent = "✨ " + rec.why;
+        else if (v === "auto") whyEl.textContent = t("es_why_auto");
+        else if (v === "direct") whyEl.textContent = t("es_why_direct");
+        else {
+          const nm = v === "torbox" ? "TorBox" : v === "realdebrid" ? "Real-Debrid" : "AllDebrid";
+          whyEl.textContent = t("es_why_manual", { name: nm });
+        }
+      }
+      updateProvWhy();
+      sel.onchange = function () { provChoice = sel.value; updateProvWhy(); };
       prRow.appendChild(sel);
       wrap.appendChild(prRow);
-      wrap.appendChild(el("p", "es-prov-hint", PIPELINE_HUB.providerHint()));
+      wrap.appendChild(whyEl);
 
       const foot = el("div", "actions"); foot.style.marginTop = "14px";
       foot.appendChild(actionBtn(t("back"), function () { done({ act: "back" }); }));
@@ -9579,6 +9916,7 @@ async function openEasySetupConfirm(items, installedGame) {
       const payload = {
         dir: dlFolder,
         provider: provChoice,
+        install_mode: installModeChoice,
         items: list.map(function (it, idx) {
           const pr = probes[idx] || {};
           return {
@@ -9650,6 +9988,7 @@ async function openEasySetupWizard() {
   await openEasySetupConfirm(items);
 }
 if ($("es-wizard-btn")) $("es-wizard-btn").onclick = openEasySetupWizard;
+let lastAutoPrecheck = null;
 async function openDownloadChoiceModal() {
   if (!dlFolder) { addMsg(t("need_folder"), true); return; }
   const raw = ($("url") ? $("url").value : "").trim();
@@ -9660,8 +9999,60 @@ async function openDownloadChoiceModal() {
     $("start").onclick();
     return;
   }
+  let autoPr = null;
+  if (hasLink && multi.length <= 1 && /^https?:\/\//i.test(raw)) {
+    const pwChk = $("tb-pass") ? $("tb-pass").value.trim() : "";
+    let cancelled = false;
+    $("modal-title").textContent = t("pc_auto_t");
+    const wBox = el("div");
+    wBox.appendChild(el("p", "hint", t("pc_auto_sub")));
+    const wFoot = el("div", "actions"); wFoot.style.marginTop = "12px";
+    wFoot.appendChild(actionBtn(t("cancel"), function () { cancelled = true; $("modal").hidden = true; modalDone = null; }));
+    wBox.appendChild(wFoot);
+    $("modal-body").innerHTML = ""; $("modal-body").appendChild(wBox);
+    $("modal-yes").hidden = true; $("modal-no").hidden = true;
+    $("modal").hidden = false; $("modal").firstElementChild.classList.remove("wide");
+    modalDone = function () { cancelled = true; $("modal").hidden = true; modalDone = null; };
+    const pc = await PIPELINE_HUB.precheck([{ url: raw, role: "base", password: pwChk }]);
+    if (cancelled) return;
+    autoPr = (pc && pc.items && pc.items[0]) ? pc.items[0] : null;
+    lastAutoPrecheck = { url: raw, pw: pwChk, pr: autoPr };
+    if ($("pc-single")) renderPcBadges($("pc-single"), autoPr, "");
+    const warns = PIPELINE_HUB.collectWarnings(autoPr);
+    const needManual = !autoPr || !autoPr.probed || warns.length > 0;
+    if (needManual) {
+      const goManual = await new Promise(function (resolve) {
+        const mWrap = el("div");
+        const bBox = el("div", "es-rev-badges");
+        renderPcBadges(bBox, autoPr || { probed: false }, "");
+        mWrap.appendChild(bBox);
+        warns.forEach(function (w) { mWrap.appendChild(el("div", "es-rev-warn", w)); });
+        const acts = el("div", "actions"); acts.style.marginTop = "14px";
+        let closed = false;
+        function done(ok) { if (closed) return; closed = true; $("modal").hidden = true; modalDone = null; resolve(ok); }
+        acts.appendChild(actionBtn(t("cancel"), function () { done(false); }));
+        acts.appendChild(actionBtn(t("pc_continue_manual"), function () { done(true); }, "primary"));
+        mWrap.appendChild(acts);
+        $("modal-title").textContent = t("pc_warn_modal_t");
+        $("modal-body").innerHTML = ""; $("modal-body").appendChild(mWrap);
+        $("modal-yes").hidden = true; $("modal-no").hidden = true;
+        $("modal").hidden = false;
+        modalDone = function () { done(false); };
+      });
+      if (!goManual) { lastAutoPrecheck = null; return; }
+    }
+  }
   const picked = await new Promise(function (resolve) {
     const wrap = el("div");
+    if (autoPr && autoPr.probed) {
+      const pBox = el("div", "choice-pc-box");
+      const disp = autoPr.name || autoPr.filename || "";
+      if (disp) pBox.appendChild(el("div", "choice-pc-name", disp));
+      const bRow = el("div", "es-rev-badges");
+      renderPcBadges(bRow, autoPr, "");
+      pBox.appendChild(bRow);
+      wrap.appendChild(pBox);
+    }
     wrap.appendChild(el("p", "hint", t("choice_sub")));
     const grid = el("div", "choice-grid");
     function addOpt(key, ico, titleKey, subKey, rec) {
@@ -9674,9 +10065,10 @@ async function openDownloadChoiceModal() {
       b.onclick = function () { done(key); };
       grid.appendChild(b);
     }
-    addOpt("single", "⚡", "choice_single_t", "choice_single_sub", hasLink && multi.length <= 1);
+    const isPatchOrDlc = !!(autoPr && (autoPr.pkg_type === "update" || autoPr.pkg_type === "dlc"));
+    addOpt("single", "⚡", "choice_single_t", "choice_single_sub", hasLink && multi.length <= 1 && !isPatchOrDlc);
     addOpt("es", "📦", "choice_es_t", "choice_es_sub", multi.length > 1);
-    addOpt("upd", "🧩", "choice_upd_t", "choice_upd_sub", !hasLink);
+    addOpt("upd", "🧩", "choice_upd_t", "choice_upd_sub", !hasLink || isPatchOrDlc);
     wrap.appendChild(grid);
     const foot = el("div", "actions"); foot.style.marginTop = "12px";
     foot.appendChild(actionBtn(t("cancel"), function () { done(null); }));
@@ -9837,7 +10229,8 @@ function renderEasySetup() {
     if (esShownKey !== "") { esShownKey = ""; box.innerHTML = ""; }
     return;
   }
-  const key = JSON.stringify([es.state, es.current, es.provider, lang, es.items]);
+  const sSet = (state && state.settings) || {};
+  const key = JSON.stringify([es.state, es.current, es.provider, es.install_mode, lang, !!sSet.torbox, !!sSet.realdebrid, !!sSet.alldebrid, es.items]);
   if (key === esShownKey) return;
   esShownKey = key;
   box.innerHTML = "";
@@ -9861,6 +10254,8 @@ function renderEasySetup() {
     title.appendChild(el("span", "", it.name || (t("es_role_" + it.role) + " #" + (it.index + 1))));
     if (it.title_id) title.appendChild(el("span", "pc-badge", it.title_id));
     if (it.size > 0) title.appendChild(el("span", "hint", fmtBytes(it.size)));
+    if (it.state === "pending" && it.prewarmed) title.appendChild(el("span", "pc-badge pc-cache-pill", t("es_prewarmed_badge")));
+    else if (it.state === "pending" && it.prewarming) title.appendChild(el("span", "pc-badge pc-cache-pill", t("es_prewarming_badge")));
     main.appendChild(title);
     if (it.error) main.appendChild(el("div", "es-rev-warn", errText(it.error)));
     row.appendChild(main);
@@ -9868,6 +10263,37 @@ function renderEasySetup() {
     row.appendChild(el("span", "badge " + bCls, t("es_ei_" + it.state)));
     card.appendChild(row);
   });
+  if (es.state === "running" || es.state === "paused_error") {
+    const curIt = es.items[es.current] || es.items[0] || {};
+    const curP = (curIt.provider && curIt.provider !== "auto") ? curIt.provider : es.provider;
+    const esProvs = [];
+    if (sSet.torbox) esProvs.push({ key: "torbox", ico: "tb", name: "TorBox" });
+    if (sSet.realdebrid) esProvs.push({ key: "realdebrid", ico: "rd", name: "Real-Debrid" });
+    if (sSet.alldebrid) esProvs.push({ key: "alldebrid", ico: "ad", name: "AllDebrid" });
+    if (esProvs.length >= 2) {
+      const pBar = el("div", "live-prov-bar");
+      pBar.appendChild(el("span", "", t("es_live_prov_lbl")));
+      esProvs.forEach(function (p) {
+        const isCur = curP === p.key;
+        const b = el("button", "live-prov-btn" + (isCur ? " active" : ""));
+        b.type = "button";
+        b.disabled = isCur;
+        b.appendChild(dbSvg(p.ico, "sm"));
+        b.appendChild(document.createTextNode(p.name));
+        if (!isCur) {
+          b.onclick = function () {
+            act(async function () {
+              await api("POST", "/api/easysetup/provider", { provider: p.key });
+              addMsg(t("live_prov_switched", { name: p.name }), false);
+              setTimeout(function () { addMsg(""); }, 3500);
+            });
+          };
+        }
+        pBar.appendChild(b);
+      });
+      card.appendChild(pBar);
+    }
+  }
   const acts = el("div", "actions");
   if (es.state === "paused_error") {
     card.appendChild(el("p", "hint", t("es_err_safe")));
