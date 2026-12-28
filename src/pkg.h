@@ -63,6 +63,9 @@ void pkg_json(jb_t *b);
 /* 1 while a package waits or is being installed. */
 int pkg_is_active(void);
 
+/* Reads the most recent install record matching path ("waiting", "installing", "done", "failed", "unknown"). Returns 1 if found. */
+int pkg_install_status(const char *path, char *state_out, size_t sn, char *err_out, size_t en);
+
 /* 1 when the PS5 is reading, or will read, a package at or inside path. */
 int pkg_busy_path(const char *path);
 

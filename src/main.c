@@ -1,5 +1,6 @@
 #include "catch.h"
 #include "dl.h"
+#include "easysetup.h"
 #include "exhistory.h"
 #include "fs.h"
 #include "history.h"
@@ -131,7 +132,7 @@ static void path_changed(const char *from, const char *to)
 /* An update waits while the console works */
 static int console_busy(void)
 {
-    return dl_is_active() || fs_job_running() || pkg_is_active() || stream_is_active() || catch_is_active() || tb_is_active() || rd_is_active() || tor_is_active();
+    return dl_is_active() || fs_job_running() || pkg_is_active() || stream_is_active() || easysetup_is_active() || catch_is_active() || tb_is_active() || rd_is_active() || tor_is_active();
 }
 
 static int busy_path(const char *path)
@@ -200,6 +201,7 @@ int main(void)
     if (!rd_init(STATE_DIR)) log_line("main: Real-Debrid did not start");
     if (!tor_init(STATE_DIR, dl_speed)) log_line("main: native torrents did not start");
     if (!stream_init(PSDM_STREAM_PORT, STATE_DIR)) log_line("main: direct streaming proxy did not start");
+    if (!easysetup_init(STATE_DIR)) log_line("main: Easy Setup did not start");
     log_step("starting the page");
     if (!web_init(PSDM_PORT, LOG_PATH)) log_line("main: the page did not start");
     upd_init(STATE_DIR, console_busy);
@@ -236,6 +238,7 @@ int main(void)
     log_line("main: shutting down");
     upd_stop();
     catch_stop();
+    easysetup_stop();
     stream_stop();
     tor_stop();
     tb_stop();

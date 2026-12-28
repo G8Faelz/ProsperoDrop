@@ -2194,6 +2194,16 @@ int stream_is_active(void)
     return a;
 }
 
+int stream_get_status(char *state_out, size_t sn, char *err_out, size_t en)
+{
+    pthread_mutex_lock(&g_lock);
+    int st = g_st.state;
+    if (state_out && sn) snprintf(state_out, sn, "%s", k_state[st]);
+    if (err_out && en) snprintf(err_out, en, "%s", st == ST_FAILED ? g_st.error : "");
+    pthread_mutex_unlock(&g_lock);
+    return st != ST_NONE;
+}
+
 void stream_json(jb_t *b)
 {
     pthread_mutex_lock(&g_lock);

@@ -40,6 +40,9 @@ int stream_fallback_disk(char *err, size_t errn);
 /* 1 while a streaming install is probing or actively running. */
 int stream_is_active(void);
 
+/* Reads the current stream state ("none", "probing", "streaming", "paused", "done", "failed", "cancelled") and error. */
+int stream_get_status(char *state_out, size_t sn, char *err_out, size_t en);
+
 /* "stream":null|{...} for /api/state. */
 void stream_json(jb_t *b);
 

@@ -1,0 +1,811 @@
+#include "easysetup.h"
+#include "dl.h"
+#include "exhistory.h"
+#include "extract.h"
+#include "fs.h"
+#include "http.h"
+#include "log.h"
+#include "pkg.h"
+#include "realdebrid.h"
+#include "settings.h"
+#include "stream.h"
+#include "torbox.h"
+#include "torrent.h"
+#include "ui_text.h"
+#include "util.h"
+
+#include <pthread.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <strings.h>
+#include <sys/stat.h>
+
+#define ES_MAX_ITEMS 32
+#define ES_FILE_MAX  (256 * 1024)
+#define ES_TICK_MS   500
+
+enum { ES_IDLE, ES_RUNNING, ES_PAUSED_ERR, ES_DONE };
+static const char *const k_es_state[] = { "idle", "running", "paused_error", "done" };
+
+enum {
+    EI_PENDING,
+    EI_DOWNLOADING,
+    EI_EXTRACTING,
+    EI_INSTALLING,
+    EI_DONE,
+    EI_PAUSED_ERR,
+    EI_SKIPPED
+};
+static const char *const k_ei_state[] = {
+    "pending", "downloading", "extracting", "installing", "done", "paused_error", "skipped"
+};
+
+typedef struct {
+    char role[12];           /* "base", "update", "dlc" */
+    char url[HTTP_URL_MAX];
+    char password[256];      /* RAM only — never saved to disk or sent in API state */
+    char name[256];
+    char title_id[16];
+    char version[24];
+    char region[16];
+    long long size;
+    char provider[16];       /* "auto", "torbox", "realdebrid", "direct", "torrent" */
+    int state;
+    char error[192];
+    int dl_id, tb_id, rd_id, tor_id, used_stream;
+    char file_path[FS_PATH_MAX];
+    char pkg_path[FS_PATH_MAX];
+} es_item_t;
+
+typedef struct {
+    int state;
+    int current;
+    int n;
+    char dir[FS_PATH_MAX];
+    char provider[16];
+    long long started_at;
+    es_item_t items[ES_MAX_ITEMS];
+} es_session_t;
+
+static pthread_mutex_t g_lock = PTHREAD_MUTEX_INITIALIZER;
+static es_session_t *g_es;
+static char g_file[FS_PATH_MAX + 32];
+static volatile int g_running;
+static pthread_t g_thread;
+
+static int has_ext_ci(const char *s, const char *ext)
+{
+    if (!s || !ext) return 0;
+    size_t sl = strlen(s), el = strlen(ext);
+    return sl >= el && !strcasecmp(s + sl - el, ext);
+}
+
+static int is_archive_path(const char *s)
+{
+    return has_ext_ci(s, ".rar") || has_ext_ci(s, ".7z") || has_ext_ci(s, ".zip") ||
+           has_ext_ci(s, ".tar") || has_ext_ci(s, ".tar.gz") || has_ext_ci(s, ".tar.xz") ||
+           has_ext_ci(s, ".001");
+}
+
+static int is_pkg_path(const char *s)
+{
+    return has_ext_ci(s, ".pkg") || has_ext_ci(s, ".fpkg");
+}
+
+static void save_locked(void)
+{
+    if (!g_file[0] || !g_es) return;
+    jb_t b;
+    char tmp[FS_PATH_MAX + 40];
+    jb_init(&b);
+    jb_printf(&b, "{\"state\":\"%s\",\"current\":%d,\"dir\":", k_es_state[g_es->state], g_es->current);
+    jb_str(&b, g_es->dir);
+    jb_printf(&b, ",\"provider\":");
+    jb_str(&b, g_es->provider);
+    jb_printf(&b, ",\"started_at\":%lld,\"items\":[", g_es->started_at);
+    for (int i = 0; i < g_es->n; i++) {
+        const es_item_t *it = &g_es->items[i];
+        jb_printf(&b, "%s{\"role\":", i ? "," : "");
+        jb_str(&b, it->role);
+        jb_printf(&b, ",\"url\":"); jb_str(&b, it->url);
+        jb_printf(&b, ",\"name\":"); jb_str(&b, it->name);
+        jb_printf(&b, ",\"title_id\":"); jb_str(&b, it->title_id);
+        jb_printf(&b, ",\"version\":"); jb_str(&b, it->version);
+        jb_printf(&b, ",\"region\":"); jb_str(&b, it->region);
+        jb_printf(&b, ",\"size\":%lld,\"provider\":", it->size);
+        jb_str(&b, it->provider);
+        jb_printf(&b, ",\"state\":\"%s\",\"error\":", k_ei_state[it->state]);
+        jb_str(&b, it->error);
+        jb_printf(&b, ",\"dl_id\":%d,\"tb_id\":%d,\"rd_id\":%d,\"tor_id\":%d,\"used_stream\":%s,\"file_path\":",
+                  it->dl_id, it->tb_id, it->rd_id, it->tor_id, it->used_stream ? "true" : "false");
+        jb_str(&b, it->file_path);
+        jb_printf(&b, ",\"pkg_path\":"); jb_str(&b, it->pkg_path);
+        jb_printf(&b, "}");
+    }
+    jb_printf(&b, "]}\n");
+    snprintf(tmp, sizeof(tmp), "%s.tmp", g_file);
+    FILE *f = b.failed ? NULL : fopen(tmp, "wb");
+    int ok = f && fwrite(b.buf, 1, b.len, f) == b.len;
+    if (f && fclose(f) != 0) ok = 0;
+    if (ok && rename(tmp, g_file) != 0) ok = 0;
+    if (!ok) log_line("easysetup: failed to save easysetup.json");
+    jb_free(&b);
+}
+
+static void load_locked(void)
+{
+    if (!g_file[0] || !g_es) return;
+    FILE *f = fopen(g_file, "rb");
+    if (!f) return;
+    char *s = calloc(1, ES_FILE_MAX);
+    if (!s) { fclose(f); return; }
+    size_t got = fread(s, 1, ES_FILE_MAX - 1, f);
+    fclose(f);
+    if (got == 0) { free(s); return; }
+
+    char st[24] = "";
+    json_str(s, "state", st, sizeof(st));
+    g_es->state = ES_IDLE;
+    for (int k = 0; k < 4; k++)
+        if (!strcmp(st, k_es_state[k])) g_es->state = k;
+    g_es->current = (int)json_num(s, "current", 0);
+    json_str(s, "dir", g_es->dir, sizeof(g_es->dir));
+    json_str(s, "provider", g_es->provider, sizeof(g_es->provider));
+    g_es->started_at = json_num(s, "started_at", 0);
+
+    const char *arr = json_get(s, "items"), *item, *p = arr;
+    g_es->n = 0;
+    while (p && g_es->n < ES_MAX_ITEMS && (p = json_next(p, &item)) != NULL) {
+        es_item_t *it = &g_es->items[g_es->n++];
+        memset(it, 0, sizeof(*it));
+        json_str(item, "role", it->role, sizeof(it->role));
+        json_str(item, "url", it->url, sizeof(it->url));
+        json_str(item, "name", it->name, sizeof(it->name));
+        json_str(item, "title_id", it->title_id, sizeof(it->title_id));
+        json_str(item, "version", it->version, sizeof(it->version));
+        json_str(item, "region", it->region, sizeof(it->region));
+        it->size = json_num(item, "size", -1);
+        json_str(item, "provider", it->provider, sizeof(it->provider));
+        char ist[24] = "";
+        json_str(item, "state", ist, sizeof(ist));
+        it->state = EI_PENDING;
+        for (int k = 0; k <= EI_SKIPPED; k++)
+            if (!strcmp(ist, k_ei_state[k])) it->state = k;
+        json_str(item, "error", it->error, sizeof(it->error));
+        it->dl_id = (int)json_num(item, "dl_id", 0);
+        it->tb_id = (int)json_num(item, "tb_id", 0);
+        it->rd_id = (int)json_num(item, "rd_id", 0);
+        it->tor_id = (int)json_num(item, "tor_id", 0);
+        it->used_stream = json_bool(item, "used_stream", 0);
+        json_str(item, "file_path", it->file_path, sizeof(it->file_path));
+        json_str(item, "pkg_path", it->pkg_path, sizeof(it->pkg_path));
+
+        /* Any in-flight item from before restart pauses safely so user clicks Resume without losing done items */
+        if (it->state == EI_DOWNLOADING || it->state == EI_EXTRACTING || it->state == EI_INSTALLING) {
+            it->state = EI_PAUSED_ERR;
+            it->dl_id = it->tb_id = it->rd_id = it->tor_id = it->used_stream = 0;
+            snprintf(it->error, sizeof(it->error), "Interrupted before finishing — click Resume to continue");
+            g_es->state = ES_PAUSED_ERR;
+        }
+    }
+    if (g_es->state == ES_RUNNING && g_es->n > 0) g_es->state = ES_PAUSED_ERR;
+    free(s);
+    if (g_es->n > 0) log_line("easysetup: restored %d item(s), state=%s", g_es->n, k_es_state[g_es->state]);
+}
+
+static void pause_err_locked(es_item_t *it, const char *msg)
+{
+    it->state = EI_PAUSED_ERR;
+    snprintf(it->error, sizeof(it->error), "%s", msg && msg[0] ? msg : "unknown error");
+    g_es->state = ES_PAUSED_ERR;
+    save_locked();
+    log_line("easysetup: paused on %s (%s): %s", it->role, it->name[0] ? it->name : "item", it->error);
+    notify_ps5("Easy Setup paused on %s: %s", it->role, it->error);
+}
+
+static int is_hoster_url(const char *url)
+{
+    static const char *const k_h[] = {
+        "1fichier.com", "rapidgator.net", "rg.to", "mega.nz", "katfile.com",
+        "nitroflare.com", "turbobit.net", "ddownload.com", "hexupload.net",
+        "usersdrive.com", "clicknupload.", "vikingfile.com", "vik1ngf1le.",
+        "filekeeper.net", "mocha.my", "gofile.io", "buzzheavier.com", "bzzhr."
+    };
+    for (size_t i = 0; i < sizeof(k_h) / sizeof(k_h[0]); i++)
+        if (strstr(url, k_h[i])) return 1;
+    return 0;
+}
+
+static void choose_provider(const char *pref, const char *url, char *out, size_t n)
+{
+    int is_mag = !strncasecmp(url, "magnet:?", 8);
+    int tb = settings_torbox_licensed();
+    int rd = settings_rd_licensed();
+    if (pref && strcmp(pref, "auto") != 0 && pref[0]) {
+        if (!strcmp(pref, "torbox") && tb) { snprintf(out, n, "torbox"); return; }
+        if (!strcmp(pref, "realdebrid") && rd) { snprintf(out, n, "realdebrid"); return; }
+        if (!strcmp(pref, "direct") && !is_mag) { snprintf(out, n, "direct"); return; }
+    }
+    if (is_mag) {
+        if (tb && settings_torbox_default()) snprintf(out, n, "torbox");
+        else if (rd && settings_rd_default()) snprintf(out, n, "realdebrid");
+        else if (tb) snprintf(out, n, "torbox");
+        else if (rd) snprintf(out, n, "realdebrid");
+        else snprintf(out, n, "torrent");
+        return;
+    }
+    if (is_hoster_url(url)) {
+        if (tb && settings_torbox_default()) snprintf(out, n, "torbox");
+        else if (rd && settings_rd_default()) snprintf(out, n, "realdebrid");
+        else if (tb) snprintf(out, n, "torbox");
+        else if (rd) snprintf(out, n, "realdebrid");
+        else snprintf(out, n, "direct");
+        return;
+    }
+    snprintf(out, n, "direct");
+}
+
+static void start_item(int idx)
+{
+    char *url = malloc(HTTP_URL_MAX);
+    char pw[256] = "", dir[FS_PATH_MAX] = "", name[256] = "", prov_pref[16] = "", prov[16] = "";
+    char err[192] = "";
+    long long known_size = -1;
+    if (!url) return;
+
+    pthread_mutex_lock(&g_lock);
+    if (!g_es || g_es->state != ES_RUNNING || idx < 0 || idx >= g_es->n) {
+        pthread_mutex_unlock(&g_lock);
+        free(url);
+        return;
+    }
+    es_item_t *it = &g_es->items[idx];
+    snprintf(url, HTTP_URL_MAX, "%s", it->url);
+    snprintf(pw, sizeof(pw), "%s", it->password);
+    snprintf(dir, sizeof(dir), "%s", g_es->dir);
+    snprintf(name, sizeof(name), "%s", it->name);
+    snprintf(prov_pref, sizeof(prov_pref), "%s", it->provider[0] ? it->provider : g_es->provider);
+    known_size = it->size;
+    it->dl_id = it->tb_id = it->rd_id = it->tor_id = it->used_stream = 0;
+    it->file_path[0] = it->pkg_path[0] = it->error[0] = 0;
+    pthread_mutex_unlock(&g_lock);
+
+    choose_provider(prov_pref, url, prov, sizeof(prov));
+    int want_stream = settings_pkg_stream_install();
+    int started = 0, dl_id = 0, tb_id = 0, rd_id = 0, tor_id = 0, used_stream = 0;
+
+    if (!strcmp(prov, "torbox")) {
+        tb_id = tb_add_mode(url, dir, DL_CONNS_AUTO, pw, -1, err, sizeof(err));
+        started = tb_id > 0;
+    } else if (!strcmp(prov, "realdebrid")) {
+        rd_id = rd_add_mode(url, dir, DL_CONNS_AUTO, pw, -1, err, sizeof(err));
+        started = rd_id > 0;
+    } else if (!strcmp(prov, "torrent")) {
+        tor_id = tor_add_link(url, dir, err, sizeof(err));
+        if (tor_id > 0) {
+            snprintf(err, sizeof(err), "Magnet added to Torrents tab — select files there, then press Skip to continue");
+            started = 0;
+        }
+    } else {
+        char url_name[256] = "";
+        http_url_name(url, url_name, sizeof(url_name));
+        const char *chk_name = name[0] ? name : url_name;
+        if (want_stream && stream_is_pkg_name(chk_name) && !stream_is_active()) {
+            if (stream_start(url, dir, chk_name, known_size, 0, err, sizeof(err))) {
+                used_stream = 1;
+                started = 1;
+            }
+        }
+        if (!started) {
+            err[0] = 0;
+            dl_id = dl_add_sized(url, dir, name[0] ? name : "", known_size, DL_CONNS_AUTO, 1, NULL, err, sizeof(err));
+            if (dl_id > 0) {
+                dl_set_origin(dl_id, url, "direct");
+                started = 1;
+            }
+        }
+    }
+
+    memset(pw, 0, sizeof(pw));
+    free(url);
+
+    pthread_mutex_lock(&g_lock);
+    if (!g_es || g_es->state != ES_RUNNING || idx >= g_es->n) {
+        pthread_mutex_unlock(&g_lock);
+        return;
+    }
+    it = &g_es->items[idx];
+    snprintf(it->provider, sizeof(it->provider), "%s", prov);
+    if (!started) {
+        pause_err_locked(it, err[0] ? err : "could not start item download");
+    } else {
+        it->dl_id = dl_id;
+        it->tb_id = tb_id;
+        it->rd_id = rd_id;
+        it->tor_id = tor_id;
+        it->used_stream = used_stream;
+        it->state = EI_DOWNLOADING;
+        g_es->current = idx;
+        save_locked();
+        log_line("easysetup: started item %d (%s) via %s (dl=%d tb=%d rd=%d stream=%d)",
+                 idx, it->role, prov, dl_id, tb_id, rd_id, used_stream);
+    }
+    pthread_mutex_unlock(&g_lock);
+}
+
+static void tick(void)
+{
+    int idx = -1, state = EI_PENDING;
+    int dl_id = 0, tb_id = 0, rd_id = 0, used_stream = 0;
+    char dir[FS_PATH_MAX] = "", file_path[FS_PATH_MAX] = "", pkg_path[FS_PATH_MAX] = "", pw[256] = "";
+
+    pthread_mutex_lock(&g_lock);
+    if (!g_es || g_es->state != ES_RUNNING) {
+        pthread_mutex_unlock(&g_lock);
+        return;
+    }
+    for (int i = 0; i < g_es->n; i++) {
+        if (g_es->items[i].state != EI_DONE && g_es->items[i].state != EI_SKIPPED) {
+            idx = i;
+            break;
+        }
+    }
+    if (idx < 0) {
+        g_es->state = ES_DONE;
+        g_es->current = g_es->n;
+        save_locked();
+        pthread_mutex_unlock(&g_lock);
+        log_line("easysetup: all items finished!");
+        notify_ps5("Easy Setup finished — all items installed!");
+        return;
+    }
+    es_item_t *it = &g_es->items[idx];
+    g_es->current = idx;
+    state = it->state;
+    dl_id = it->dl_id;
+    tb_id = it->tb_id;
+    rd_id = it->rd_id;
+    used_stream = it->used_stream;
+    snprintf(dir, sizeof(dir), "%s", g_es->dir);
+    snprintf(file_path, sizeof(file_path), "%s", it->file_path);
+    snprintf(pkg_path, sizeof(pkg_path), "%s", it->pkg_path);
+    snprintf(pw, sizeof(pw), "%s", it->password);
+    pthread_mutex_unlock(&g_lock);
+
+    if (state == EI_PENDING) {
+        start_item(idx);
+        memset(pw, 0, sizeof(pw));
+        return;
+    }
+
+    char st[32] = "", err[192] = "", out_path[FS_PATH_MAX] = "";
+
+    if (state == EI_DOWNLOADING) {
+        /* 1. Follow Debrid job if waiting on TorBox/Real-Debrid */
+        if (tb_id > 0 && dl_id == 0 && !used_stream) {
+            int new_dl = 0, new_st = 0;
+            if (tb_get_status(tb_id, st, sizeof(st), &new_dl, &new_st, err, sizeof(err))) {
+                if (!strcmp(st, "failed")) {
+                    pthread_mutex_lock(&g_lock);
+                    if (g_es && idx < g_es->n) pause_err_locked(&g_es->items[idx], err[0] ? err : "TorBox failed");
+                    pthread_mutex_unlock(&g_lock);
+                    memset(pw, 0, sizeof(pw));
+                    return;
+                }
+                if (!strcmp(st, "handed_off")) {
+                    pthread_mutex_lock(&g_lock);
+                    if (g_es && idx < g_es->n) {
+                        g_es->items[idx].dl_id = new_dl;
+                        g_es->items[idx].used_stream = new_st;
+                        save_locked();
+                    }
+                    pthread_mutex_unlock(&g_lock);
+                }
+            }
+            memset(pw, 0, sizeof(pw));
+            return;
+        }
+        if (rd_id > 0 && dl_id == 0 && !used_stream) {
+            int new_dl = 0, new_st = 0;
+            if (rd_get_status(rd_id, st, sizeof(st), &new_dl, &new_st, err, sizeof(err))) {
+                if (!strcmp(st, "failed")) {
+                    pthread_mutex_lock(&g_lock);
+                    if (g_es && idx < g_es->n) pause_err_locked(&g_es->items[idx], err[0] ? err : "Real-Debrid failed");
+                    pthread_mutex_unlock(&g_lock);
+                    memset(pw, 0, sizeof(pw));
+                    return;
+                }
+                if (!strcmp(st, "handed_off")) {
+                    pthread_mutex_lock(&g_lock);
+                    if (g_es && idx < g_es->n) {
+                        g_es->items[idx].dl_id = new_dl;
+                        g_es->items[idx].used_stream = new_st;
+                        save_locked();
+                    }
+                    pthread_mutex_unlock(&g_lock);
+                }
+            }
+            memset(pw, 0, sizeof(pw));
+            return;
+        }
+
+        /* 2. Direct streaming PKG install */
+        if (used_stream) {
+            if (stream_get_status(st, sizeof(st), err, sizeof(err))) {
+                if (!strcmp(st, "done")) {
+                    pthread_mutex_lock(&g_lock);
+                    if (g_es && idx < g_es->n) {
+                        g_es->items[idx].state = EI_DONE;
+                        memset(g_es->items[idx].password, 0, sizeof(g_es->items[idx].password));
+                        save_locked();
+                    }
+                    pthread_mutex_unlock(&g_lock);
+                } else if (!strcmp(st, "failed") || !strcmp(st, "cancelled")) {
+                    pthread_mutex_lock(&g_lock);
+                    if (g_es && idx < g_es->n) pause_err_locked(&g_es->items[idx], err[0] ? err : "streaming install stopped");
+                    pthread_mutex_unlock(&g_lock);
+                }
+            }
+            memset(pw, 0, sizeof(pw));
+            return;
+        }
+
+        /* 3. Regular disk download */
+        if (dl_id > 0 && dl_get_status(dl_id, st, sizeof(st), out_path, sizeof(out_path), err, sizeof(err))) {
+            if (!strcmp(st, "failed")) {
+                pthread_mutex_lock(&g_lock);
+                if (g_es && idx < g_es->n) pause_err_locked(&g_es->items[idx], err[0] ? err : "download failed");
+                pthread_mutex_unlock(&g_lock);
+            } else if (!strcmp(st, "done") && out_path[0]) {
+                if (is_pkg_path(out_path)) {
+                    if (pkg_install(out_path, 1, err, sizeof(err))) {
+                        pthread_mutex_lock(&g_lock);
+                        if (g_es && idx < g_es->n) {
+                            snprintf(g_es->items[idx].file_path, sizeof(g_es->items[idx].file_path), "%s", out_path);
+                            snprintf(g_es->items[idx].pkg_path, sizeof(g_es->items[idx].pkg_path), "%s", out_path);
+                            g_es->items[idx].state = EI_INSTALLING;
+                            save_locked();
+                        }
+                        pthread_mutex_unlock(&g_lock);
+                    } else {
+                        pthread_mutex_lock(&g_lock);
+                        if (g_es && idx < g_es->n) pause_err_locked(&g_es->items[idx], err[0] ? err : "could not queue PKG install");
+                        pthread_mutex_unlock(&g_lock);
+                    }
+                } else if (is_archive_path(out_path)) {
+                    if (extract_start(out_path, dir, pw, 1, 1, err, sizeof(err))) {
+                        pthread_mutex_lock(&g_lock);
+                        if (g_es && idx < g_es->n) {
+                            snprintf(g_es->items[idx].file_path, sizeof(g_es->items[idx].file_path), "%s", out_path);
+                            g_es->items[idx].state = EI_EXTRACTING;
+                            save_locked();
+                        }
+                        pthread_mutex_unlock(&g_lock);
+                    } else {
+                        pthread_mutex_lock(&g_lock);
+                        if (g_es && idx < g_es->n) pause_err_locked(&g_es->items[idx], err[0] ? err : "could not start archive extraction");
+                        pthread_mutex_unlock(&g_lock);
+                    }
+                } else {
+                    pthread_mutex_lock(&g_lock);
+                    if (g_es && idx < g_es->n) {
+                        snprintf(g_es->items[idx].file_path, sizeof(g_es->items[idx].file_path), "%s", out_path);
+                        g_es->items[idx].state = EI_DONE;
+                        memset(g_es->items[idx].password, 0, sizeof(g_es->items[idx].password));
+                        save_locked();
+                    }
+                    pthread_mutex_unlock(&g_lock);
+                }
+            }
+        }
+        memset(pw, 0, sizeof(pw));
+        return;
+    }
+
+    if (state == EI_EXTRACTING) {
+        if (!fs_job_running()) {
+            int ok = 0;
+            char extracted_pkg[FS_PATH_MAX] = "";
+            if (exhist_last_result(file_path, &ok, extracted_pkg, sizeof(extracted_pkg), err, sizeof(err))) {
+                if (!ok) {
+                    pthread_mutex_lock(&g_lock);
+                    if (g_es && idx < g_es->n) pause_err_locked(&g_es->items[idx], err[0] ? err : "extraction failed");
+                    pthread_mutex_unlock(&g_lock);
+                } else if (extracted_pkg[0]) {
+                    if (pkg_install(extracted_pkg, 1, err, sizeof(err))) {
+                        pthread_mutex_lock(&g_lock);
+                        if (g_es && idx < g_es->n) {
+                            snprintf(g_es->items[idx].pkg_path, sizeof(g_es->items[idx].pkg_path), "%s", extracted_pkg);
+                            g_es->items[idx].state = EI_INSTALLING;
+                            save_locked();
+                        }
+                        pthread_mutex_unlock(&g_lock);
+                    } else {
+                        pthread_mutex_lock(&g_lock);
+                        if (g_es && idx < g_es->n) pause_err_locked(&g_es->items[idx], err[0] ? err : "could not install extracted PKG");
+                        pthread_mutex_unlock(&g_lock);
+                    }
+                } else {
+                    pthread_mutex_lock(&g_lock);
+                    if (g_es && idx < g_es->n) {
+                        g_es->items[idx].state = EI_DONE;
+                        memset(g_es->items[idx].password, 0, sizeof(g_es->items[idx].password));
+                        save_locked();
+                    }
+                    pthread_mutex_unlock(&g_lock);
+                }
+            }
+        }
+        memset(pw, 0, sizeof(pw));
+        return;
+    }
+
+    if (state == EI_INSTALLING) {
+        if (pkg_install_status(pkg_path, st, sizeof(st), err, sizeof(err))) {
+            if (!strcmp(st, "done")) {
+                pthread_mutex_lock(&g_lock);
+                if (g_es && idx < g_es->n) {
+                    g_es->items[idx].state = EI_DONE;
+                    memset(g_es->items[idx].password, 0, sizeof(g_es->items[idx].password));
+                    save_locked();
+                }
+                pthread_mutex_unlock(&g_lock);
+            } else if (!strcmp(st, "failed") || !strcmp(st, "unknown")) {
+                pthread_mutex_lock(&g_lock);
+                if (g_es && idx < g_es->n) pause_err_locked(&g_es->items[idx], err[0] ? err : "PKG installation failed");
+                pthread_mutex_unlock(&g_lock);
+            }
+        }
+        memset(pw, 0, sizeof(pw));
+        return;
+    }
+    memset(pw, 0, sizeof(pw));
+}
+
+static void *worker_main(void *arg)
+{
+    (void)arg;
+    while (g_running) {
+        tick();
+        sleep_ms(ES_TICK_MS);
+    }
+    return NULL;
+}
+
+int easysetup_init(const char *state_dir)
+{
+    pthread_mutex_lock(&g_lock);
+    if (!g_es) g_es = calloc(1, sizeof(*g_es));
+    snprintf(g_file, sizeof(g_file), "%s/easysetup.json", state_dir);
+    if (g_es) load_locked();
+    pthread_mutex_unlock(&g_lock);
+    if (!g_es) return 0;
+    g_running = 1;
+    if (!thread_start(&g_thread, worker_main, NULL, "easysetup")) {
+        g_running = 0;
+        return 0;
+    }
+    return 1;
+}
+
+void easysetup_stop(void)
+{
+    if (!g_running) return;
+    g_running = 0;
+    pthread_join(g_thread, NULL);
+    pthread_mutex_lock(&g_lock);
+    if (g_es) save_locked();
+    pthread_mutex_unlock(&g_lock);
+}
+
+int easysetup_start(const char *body, char *err, size_t errn)
+{
+    char dir[FS_PATH_MAX] = "", resolved[FS_PATH_MAX] = "", prov[16] = "auto";
+    struct stat st;
+    if (!json_str(body, "dir", dir, sizeof(dir)) || !fs_resolve(dir, resolved, sizeof(resolved)) ||
+        stat(resolved, &st) != 0 || !S_ISDIR(st.st_mode)) {
+        snprintf(err, errn, "the folder is outside the allowed drives");
+        return 0;
+    }
+    json_str(body, "provider", prov, sizeof(prov));
+    const char *arr = json_get(body, "items"), *item, *p = arr;
+    if (!arr || *arr != '[') {
+        snprintf(err, errn, "items array is required");
+        return 0;
+    }
+
+    es_session_t *next = calloc(1, sizeof(*next));
+    if (!next) {
+        snprintf(err, errn, "out of memory");
+        return 0;
+    }
+    snprintf(next->dir, sizeof(next->dir), "%s", resolved);
+    snprintf(next->provider, sizeof(next->provider), "%s", prov[0] ? prov : "auto");
+    next->state = ES_RUNNING;
+    next->current = 0;
+    next->started_at = now_ms() / 1000;
+
+    while (p && next->n < ES_MAX_ITEMS && (p = json_next(p, &item)) != NULL) {
+        es_item_t *it = &next->items[next->n];
+        json_str(item, "url", it->url, sizeof(it->url));
+        if (!it->url[0]) continue;
+        json_str(item, "role", it->role, sizeof(it->role));
+        if (!it->role[0]) snprintf(it->role, sizeof(it->role), next->n == 0 ? "base" : "dlc");
+        json_str(item, "password", it->password, sizeof(it->password));
+        json_str(item, "name", it->name, sizeof(it->name));
+        json_str(item, "title_id", it->title_id, sizeof(it->title_id));
+        json_str(item, "version", it->version, sizeof(it->version));
+        json_str(item, "region", it->region, sizeof(it->region));
+        it->size = json_num(item, "size", -1);
+        snprintf(it->provider, sizeof(it->provider), "%s", next->provider);
+        it->state = EI_PENDING;
+        next->n++;
+    }
+    if (next->n == 0) {
+        free(next);
+        snprintf(err, errn, "at least one valid link is required");
+        return 0;
+    }
+
+    int count = next->n;
+    pthread_mutex_lock(&g_lock);
+    if (g_es) memcpy(g_es, next, sizeof(*g_es));
+    save_locked();
+    pthread_mutex_unlock(&g_lock);
+    free(next);
+    log_line("easysetup: started queue with %d item(s) into %s", count, resolved);
+    return 1;
+}
+
+int easysetup_retry(char *err, size_t errn)
+{
+    pthread_mutex_lock(&g_lock);
+    if (!g_es || g_es->n == 0) {
+        pthread_mutex_unlock(&g_lock);
+        snprintf(err, errn, "no Easy Setup queue");
+        return 0;
+    }
+    int idx = g_es->current;
+    if (idx < 0 || idx >= g_es->n || g_es->items[idx].state != EI_PAUSED_ERR) {
+        idx = -1;
+        for (int i = 0; i < g_es->n; i++)
+            if (g_es->items[i].state == EI_PAUSED_ERR) { idx = i; break; }
+    }
+    if (idx < 0) {
+        pthread_mutex_unlock(&g_lock);
+        snprintf(err, errn, "no failed item to retry");
+        return 0;
+    }
+    es_item_t *it = &g_es->items[idx];
+    it->state = EI_PENDING;
+    it->error[0] = 0;
+    it->dl_id = it->tb_id = it->rd_id = it->tor_id = it->used_stream = 0;
+    g_es->current = idx;
+    g_es->state = ES_RUNNING;
+    save_locked();
+    pthread_mutex_unlock(&g_lock);
+    return 1;
+}
+
+int easysetup_resume(char *err, size_t errn)
+{
+    return easysetup_retry(err, errn);
+}
+
+int easysetup_replace(int index, const char *url, const char *password, char *err, size_t errn)
+{
+    if (!url || (strncmp(url, "http://", 7) && strncmp(url, "https://", 8) && strncasecmp(url, "magnet:?", 8))) {
+        snprintf(err, errn, "link must start with http://, https:// or magnet:?");
+        return 0;
+    }
+    pthread_mutex_lock(&g_lock);
+    if (!g_es || g_es->n == 0) {
+        pthread_mutex_unlock(&g_lock);
+        snprintf(err, errn, "no Easy Setup queue");
+        return 0;
+    }
+    int idx = (index >= 0 && index < g_es->n) ? index : g_es->current;
+    if (idx < 0 || idx >= g_es->n) {
+        pthread_mutex_unlock(&g_lock);
+        snprintf(err, errn, "invalid item index");
+        return 0;
+    }
+    es_item_t *it = &g_es->items[idx];
+    snprintf(it->url, sizeof(it->url), "%s", url);
+    if (password) snprintf(it->password, sizeof(it->password), "%s", password);
+    else it->password[0] = 0;
+    it->state = EI_PENDING;
+    it->error[0] = 0;
+    it->dl_id = it->tb_id = it->rd_id = it->tor_id = it->used_stream = 0;
+    it->file_path[0] = it->pkg_path[0] = 0;
+    g_es->current = idx;
+    g_es->state = ES_RUNNING;
+    save_locked();
+    pthread_mutex_unlock(&g_lock);
+    log_line("easysetup: replaced link for item %d (%s)", idx, it->role);
+    return 1;
+}
+
+int easysetup_skip(char *err, size_t errn)
+{
+    pthread_mutex_lock(&g_lock);
+    if (!g_es || g_es->n == 0) {
+        pthread_mutex_unlock(&g_lock);
+        snprintf(err, errn, "no Easy Setup queue");
+        return 0;
+    }
+    int idx = g_es->current;
+    if (idx < 0 || idx >= g_es->n || g_es->items[idx].state != EI_PAUSED_ERR) {
+        idx = -1;
+        for (int i = 0; i < g_es->n; i++)
+            if (g_es->items[i].state == EI_PAUSED_ERR) { idx = i; break; }
+    }
+    if (idx < 0) {
+        pthread_mutex_unlock(&g_lock);
+        snprintf(err, errn, "no paused item to skip");
+        return 0;
+    }
+    g_es->items[idx].state = EI_SKIPPED;
+    g_es->items[idx].error[0] = 0;
+    memset(g_es->items[idx].password, 0, sizeof(g_es->items[idx].password));
+    g_es->state = ES_RUNNING;
+    save_locked();
+    pthread_mutex_unlock(&g_lock);
+    log_line("easysetup: skipped item %d (%s)", idx, g_es->items[idx].role);
+    return 1;
+}
+
+int easysetup_clear(char *err, size_t errn)
+{
+    (void)err;
+    (void)errn;
+    pthread_mutex_lock(&g_lock);
+    if (g_es) {
+        for (int i = 0; i < g_es->n; i++) memset(g_es->items[i].password, 0, sizeof(g_es->items[i].password));
+        memset(g_es, 0, sizeof(*g_es));
+        g_es->state = ES_IDLE;
+        save_locked();
+    }
+    pthread_mutex_unlock(&g_lock);
+    return 1;
+}
+
+int easysetup_is_active(void)
+{
+    pthread_mutex_lock(&g_lock);
+    int a = g_es && g_es->state == ES_RUNNING;
+    pthread_mutex_unlock(&g_lock);
+    return a;
+}
+
+void easysetup_json(jb_t *b)
+{
+    pthread_mutex_lock(&g_lock);
+    if (!g_es || g_es->state == ES_IDLE || g_es->n == 0) {
+        jb_printf(b, "\"easysetup\":null");
+        pthread_mutex_unlock(&g_lock);
+        return;
+    }
+    jb_printf(b, "\"easysetup\":{\"state\":\"%s\",\"current\":%d,\"dir\":", k_es_state[g_es->state], g_es->current);
+    jb_str(b, g_es->dir);
+    jb_printf(b, ",\"provider\":");
+    jb_str(b, g_es->provider);
+    jb_printf(b, ",\"items\":[");
+    for (int i = 0; i < g_es->n; i++) {
+        const es_item_t *it = &g_es->items[i];
+        jb_printf(b, "%s{\"index\":%d,\"role\":", i ? "," : "", i);
+        jb_str(b, it->role);
+        jb_printf(b, ",\"name\":"); jb_str(b, it->name);
+        jb_printf(b, ",\"title_id\":"); jb_str(b, it->title_id);
+        jb_printf(b, ",\"version\":"); jb_str(b, it->version);
+        jb_printf(b, ",\"region\":"); jb_str(b, it->region);
+        jb_printf(b, ",\"size\":%lld,\"provider\":", it->size);
+        jb_str(b, it->provider);
+        jb_printf(b, ",\"state\":\"%s\",\"error\":", k_ei_state[it->state]);
+        jb_str(b, it->error);
+        jb_printf(b, ",\"dl_id\":%d,\"used_stream\":%s}", it->dl_id, it->used_stream ? "true" : "false");
+    }
+    jb_printf(b, "]}");
+    pthread_mutex_unlock(&g_lock);
+}

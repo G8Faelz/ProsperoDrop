@@ -1,6 +1,7 @@
 #include "web.h"
 #include "catch.h"
 #include "dl.h"
+#include "easysetup.h"
 #include "exhistory.h"
 #include "extract.h"
 #include "fs.h"
@@ -12,6 +13,7 @@
 #include "log.h"
 #include "pkg.h"
 #include "platform.h"
+#include "precheck.h"
 #include "settings.h"
 #include "stream.h"
 #include "torbox.h"
@@ -224,6 +226,8 @@ static void send_state(int fd, const char *head)
     tor_state_json(&b);
     jb_printf(&b, ",");
     stream_json(&b);
+    jb_printf(&b, ",");
+    easysetup_json(&b);
     jb_printf(&b, ",\"pkg_active\":%s,\"support\":%s}", pkg_is_active() ? "true" : "false",
               settings_support_due(history_done_count(), (long long)time(NULL)) ? "true" : "false");
     respond_json(fd, 200, &b);
@@ -399,6 +403,15 @@ static void api_downloads(int fd, const char *method, const char *rest, const ch
         int ok = json_str(body, "url", url, sizeof(url)) && read_opts(body, &opts, err, sizeof(err)) &&
                  dl_set_url(id, url, opts, 1, err, sizeof(err));
         respond_result(fd, ok, err[0] ? err : "url is required");
+    } else if (!strcmp(action, "/switch-provider")) {
+        char prov[16] = "", pw[256] = "";
+        url[0] = 0;
+        json_str(body, "provider", prov, sizeof(prov));
+        json_str(body, "url", url, sizeof(url));
+        json_str(body, "password", pw, sizeof(pw));
+        int ok = dl_switch_provider(id, prov, url[0] ? url : NULL, pw[0] ? pw : NULL, err, sizeof(err));
+        memset(pw, 0, sizeof(pw));
+        respond_result(fd, ok, err[0] ? err : "could not switch provider");
     } else {
         respond(fd, 404, "text/plain", NULL, "not found", 9);
     }
@@ -1006,6 +1019,37 @@ static void handle(int fd)
                (!strcmp(target, "/api/stream") && !strcmp(method, "DELETE"))) {
         char serr[192] = "";
         respond_result(fd, stream_clear(serr, sizeof(serr)), serr);
+    } else if (!strcmp(target, "/api/precheck") && !strcmp(method, "POST")) {
+        jb_t b;
+        jb_init(&b);
+        precheck_batch_json(body, &b);
+        respond_json(fd, 200, &b);
+        jb_free(&b);
+    } else if (!strcmp(target, "/api/easysetup") && !strcmp(method, "POST")) {
+        char eerr[192] = "";
+        respond_result(fd, easysetup_start(body, eerr, sizeof(eerr)), eerr);
+    } else if (!strcmp(target, "/api/easysetup/retry") && !strcmp(method, "POST")) {
+        char eerr[192] = "";
+        respond_result(fd, easysetup_retry(eerr, sizeof(eerr)), eerr);
+    } else if (!strcmp(target, "/api/easysetup/resume") && !strcmp(method, "POST")) {
+        char eerr[192] = "";
+        respond_result(fd, easysetup_resume(eerr, sizeof(eerr)), eerr);
+    } else if (!strcmp(target, "/api/easysetup/replace") && !strcmp(method, "POST")) {
+        static char eurl[HTTP_URL_MAX];
+        char epw[256] = "", eerr[192] = "";
+        eurl[0] = 0;
+        int eidx = (int)json_num(body, "index", -1);
+        json_str(body, "url", eurl, sizeof(eurl));
+        json_str(body, "password", epw, sizeof(epw));
+        int ok = easysetup_replace(eidx, eurl, epw, eerr, sizeof(eerr));
+        memset(epw, 0, sizeof(epw));
+        respond_result(fd, ok, eerr);
+    } else if (!strcmp(target, "/api/easysetup/skip") && !strcmp(method, "POST")) {
+        char eerr[192] = "";
+        respond_result(fd, easysetup_skip(eerr, sizeof(eerr)), eerr);
+    } else if (!strcmp(target, "/api/easysetup") && !strcmp(method, "DELETE")) {
+        char eerr[192] = "";
+        respond_result(fd, easysetup_clear(eerr, sizeof(eerr)), eerr);
     } else if (!strcmp(target, "/api/settings") && !strcmp(method, "POST")) {
         int has_limit = json_get(body, "limit") != NULL;
         int has_del = json_get(body, "pkg_auto_delete") != NULL;

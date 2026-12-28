@@ -946,6 +946,22 @@ int pkg_is_active(void)
     return on;
 }
 
+int pkg_install_status(const char *path, char *state_out, size_t sn, char *err_out, size_t en)
+{
+    int found = 0;
+    if (!path || !path[0]) return 0;
+    pthread_mutex_lock(&g_lock);
+    for (int i = g_n - 1; i >= 0; i--) {
+        if (strcmp(g_jobs[i].path, path) != 0) continue;
+        found = 1;
+        if (state_out && sn) snprintf(state_out, sn, "%s", k_state[g_jobs[i].state]);
+        if (err_out && en) snprintf(err_out, en, "%s", g_jobs[i].state == P_FAILED ? g_jobs[i].error : "");
+        break;
+    }
+    pthread_mutex_unlock(&g_lock);
+    return found;
+}
+
 static int inside(const char *path, const char *dir)
 {
     size_t n = strlen(dir);

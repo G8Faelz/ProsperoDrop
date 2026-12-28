@@ -162,6 +162,30 @@ int exhist_remove(int id)
     return found;
 }
 
+int exhist_last_result(const char *archive_path, int *ok_out, char *pkg_out, size_t pn, char *err_out, size_t en)
+{
+    const char *slash = archive_path ? strrchr(archive_path, '/') : NULL;
+    const char *base = slash ? slash + 1 : archive_path;
+    int found = 0;
+    if (ok_out) *ok_out = 0;
+    if (pkg_out && pn) pkg_out[0] = 0;
+    if (err_out && en) err_out[0] = 0;
+    if (!base || !base[0]) return 0;
+    pthread_mutex_lock(&g_lock);
+    for (int i = g_n - 1; i >= 0; i--) {
+        const rec_t *r = &g_rec[i];
+        if (strcmp(r->name, base) != 0) continue;
+        found = 1;
+        if (ok_out) *ok_out = !strcmp(r->state, "done");
+        if (pkg_out && pn && r->npkg > 0) snprintf(pkg_out, pn, "%s", r->pkg[0]);
+        if (err_out && en && strcmp(r->state, "done") != 0)
+            snprintf(err_out, en, "%s", r->error[0] ? r->error : r->code);
+        break;
+    }
+    pthread_mutex_unlock(&g_lock);
+    return found;
+}
+
 void exhist_json(jb_t *b)
 {
     pthread_mutex_lock(&g_lock);

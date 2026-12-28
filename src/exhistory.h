@@ -31,4 +31,8 @@ int exhist_remove(int id);
  * no longer there is "missing", and only the packages still there are listed. */
 void exhist_json(jb_t *b);
 
+/* Looks up the most recent extraction record for archive_path (matches basename).
+ * Sets ok_out=1 when done, pkg_out to first extracted .pkg/.fpkg path (or ""), err_out on error. Returns 1 if found. */
+int exhist_last_result(const char *archive_path, int *ok_out, char *pkg_out, size_t pn, char *err_out, size_t en);
+
 #endif /* EXHISTORY_H */
