@@ -40,12 +40,14 @@
 #define AUTO_STEP_MS    6000
 #define HOL_URGENT_MS   1800
 #define HOL_NEAR_MS     3200
+#define HOL_REHEDGE_MS  3500
+#define HOL_MAX_HEDGES  3
 #define SLOW_CHUNK_MS   4500
 #define MAX_CLIENTS     12
 #define MAX_TRIES       20
 #define TB_REFRESH_MS   (7LL * 60 * 1000)
-#define CDN_FAILOVER_COOLDOWN_MS 45000
-#define CDN_STALL_MS    25000
+#define CDN_FAILOVER_COOLDOWN_MS 35000
+#define CDN_STALL_MS    15000
 #define PLAYABLE_MS     5000
 #define POLL_INST_MS    1000
 #define META_MAX_BYTES  (4 * 1024 * 1024)
@@ -60,7 +62,8 @@ enum { SL_FREE, SL_FETCHING, SL_READY };
 typedef struct {
     unsigned char *buf;
     int state;
-    int hedged;
+    int hedges;
+    long long hedge_ms;
     long long fetch_ms;
     long long base;     /* aligned file offset, -1 if unused */
     long long len;      /* valid bytes in slot (<= RING_CHUNK) */
@@ -370,7 +373,13 @@ static int alloc_ring_locked(void)
 
 static int is_torbox_source(const char *url)
 {
-    return strstr(url, "/requestdl?") != NULL;
+    return strstr(url, "/requestdl?") != NULL || strstr(url, ".tb-cdn.") != NULL;
+}
+
+static int is_torbox_active_locked(void)
+{
+    return is_torbox_source(g_st.orig_url) || is_torbox_source(g_st.active_url) ||
+           !strcmp(g_st.source_kind, "torbox");
 }
 
 static int is_rd_source(const char *url)
@@ -430,16 +439,27 @@ static void record_upstream_route(int stream_id, const char *orig, const char *a
 
 static int resolve_upstream(int stream_id, char *out, size_t n, char *err, size_t errn)
 {
-    char orig[HTTP_URL_MAX];
+    char *orig = malloc(HTTP_URL_MAX);
+    char *raw = malloc(HTTP_URL_MAX);
+    char pw[256] = "", skind[24] = "";
+    if (!orig || !raw) {
+        free(orig); free(raw);
+        snprintf(err, errn, "out of memory");
+        return 0;
+    }
     pthread_mutex_lock(&g_lock);
     if (g_st.id != stream_id) {
         pthread_mutex_unlock(&g_lock);
+        free(orig); free(raw);
         return 0;
     }
-    snprintf(orig, sizeof(orig), "%s", g_st.orig_url);
+    snprintf(orig, HTTP_URL_MAX, "%s", g_st.orig_url);
+    snprintf(raw, HTTP_URL_MAX, "%s", g_st.raw_link);
+    snprintf(pw, sizeof(pw), "%s", g_st.raw_pw);
+    snprintf(skind, sizeof(skind), "%s", g_st.source_kind);
     pthread_mutex_unlock(&g_lock);
 
-    if (is_torbox_source(orig)) {
+    if (strstr(orig, "/requestdl?") != NULL) {
         int r = tb_file_link(orig, out, n, err, errn);
         if (r == 1) {
             pthread_mutex_lock(&g_lock);
@@ -449,8 +469,26 @@ static int resolve_upstream(int stream_id, char *out, size_t n, char *err, size_
             }
             pthread_mutex_unlock(&g_lock);
             record_upstream_route(stream_id, orig, out);
+            memset(pw, 0, sizeof(pw)); free(orig); free(raw);
             return 1;
         }
+        memset(pw, 0, sizeof(pw)); free(orig); free(raw);
+        return 0;
+    }
+    if ((strstr(orig, ".tb-cdn.") != NULL || !strcmp(skind, "torbox")) && raw[0]) {
+        long long sz = 0;
+        if (tb_resolve_direct(raw, pw, out, n, &sz, err, errn)) {
+            pthread_mutex_lock(&g_lock);
+            if (g_st.id == stream_id) {
+                snprintf(g_st.active_url, sizeof(g_st.active_url), "%s", out);
+                g_st.last_refresh_ms = now_ms();
+            }
+            pthread_mutex_unlock(&g_lock);
+            record_upstream_route(stream_id, orig, out);
+            memset(pw, 0, sizeof(pw)); free(orig); free(raw);
+            return 1;
+        }
+        memset(pw, 0, sizeof(pw)); free(orig); free(raw);
         return 0;
     }
     if (is_rd_source(orig)) {
@@ -463,8 +501,10 @@ static int resolve_upstream(int stream_id, char *out, size_t n, char *err, size_
             }
             pthread_mutex_unlock(&g_lock);
             record_upstream_route(stream_id, orig, out);
+            memset(pw, 0, sizeof(pw)); free(orig); free(raw);
             return 1;
         }
+        memset(pw, 0, sizeof(pw)); free(orig); free(raw);
         return 0;
     }
     if (is_ad_source(orig)) {
@@ -477,8 +517,10 @@ static int resolve_upstream(int stream_id, char *out, size_t n, char *err, size_
             }
             pthread_mutex_unlock(&g_lock);
             record_upstream_route(stream_id, orig, out);
+            memset(pw, 0, sizeof(pw)); free(orig); free(raw);
             return 1;
         }
+        memset(pw, 0, sizeof(pw)); free(orig); free(raw);
         return 0;
     }
     snprintf(out, n, "%s", orig);
@@ -486,6 +528,7 @@ static int resolve_upstream(int stream_id, char *out, size_t n, char *err, size_
     if (g_st.id == stream_id) snprintf(g_st.active_url, sizeof(g_st.active_url), "%s", orig);
     pthread_mutex_unlock(&g_lock);
     record_upstream_route(stream_id, orig, orig);
+    memset(pw, 0, sizeof(pw)); free(orig); free(raw);
     return 1;
 }
 
@@ -873,7 +916,8 @@ static int fetch_batch_into_slots(http_sess_t *sess, int stream_id, int w_idx, l
                     g_st.slots[slot_ids[k]].state == SL_FETCHING) {
                     memcpy(g_st.slots[slot_ids[k]].buf, wbuf, (size_t)want_k);
                     g_st.slots[slot_ids[k]].len = want_k;
-                    g_st.slots[slot_ids[k]].hedged = 0;
+                    g_st.slots[slot_ids[k]].hedges = 0;
+                    g_st.slots[slot_ids[k]].hedge_ms = 0;
                     __atomic_store_n(&g_st.slots[slot_ids[k]].state, SL_READY, __ATOMIC_RELEASE);
                     g_st.net_bytes += want_k;
                     g_st.net_fail_streak = 0;
@@ -887,7 +931,8 @@ static int fetch_batch_into_slots(http_sess_t *sess, int stream_id, int w_idx, l
                             __atomic_store_n(&g_st.slots[slot_ids[r]].state, SL_FREE, __ATOMIC_RELEASE);
                             g_st.slots[slot_ids[r]].base = -1;
                             g_st.slots[slot_ids[r]].len = 0;
-                            g_st.slots[slot_ids[r]].hedged = 0;
+                            g_st.slots[slot_ids[r]].hedges = 0;
+                            g_st.slots[slot_ids[r]].hedge_ms = 0;
                         }
                     }
                     n_batch = k + 1;
@@ -985,26 +1030,36 @@ static long long next_chunk_base_locked(void)
     return -1;
 }
 
-/* Finds a Head-of-Line slot stuck in SL_FETCHING on a slow socket so a fast worker can hedge it in parallel. */
+/* Finds a Head-of-Line slot stuck in SL_FETCHING on a slow socket so idle workers can hedge it (up to 3x every 3.5s). */
 static int find_stalled_head_locked(long long now, long long *out_base)
 {
     for (int i = 0; i < g_st.ring_n; i++) {
         slot_t *s = &g_st.slots[i];
-        if (s->state == SL_FETCHING && !s->hedged && s->base >= 0 && is_wanted_locked(s->base) &&
-            s->fetch_ms > 0 && now - s->fetch_ms >= HOL_URGENT_MS) {
-            s->hedged = 1;
-            *out_base = s->base;
-            return i;
+        if (s->state == SL_FETCHING && s->hedges < HOL_MAX_HEDGES && s->base >= 0 && is_wanted_locked(s->base) &&
+            s->fetch_ms > 0) {
+            int due = (s->hedges == 0) ? (now - s->fetch_ms >= HOL_URGENT_MS)
+                                       : (now - s->hedge_ms >= HOL_REHEDGE_MS);
+            if (due) {
+                s->hedges++;
+                s->hedge_ms = now;
+                *out_base = s->base;
+                return i;
+            }
         }
     }
     long long floor = safe_floor_locked();
     for (int i = 0; i < g_st.ring_n; i++) {
         slot_t *s = &g_st.slots[i];
-        if (s->state == SL_FETCHING && !s->hedged && s->base >= floor && s->base < floor + 4LL * RING_CHUNK &&
-            s->fetch_ms > 0 && now - s->fetch_ms >= HOL_NEAR_MS) {
-            s->hedged = 1;
-            *out_base = s->base;
-            return i;
+        if (s->state == SL_FETCHING && s->hedges < 2 && s->base >= floor && s->base < floor + 4LL * RING_CHUNK &&
+            s->fetch_ms > 0) {
+            int due = (s->hedges == 0) ? (now - s->fetch_ms >= HOL_NEAR_MS)
+                                       : (now - s->hedge_ms >= HOL_REHEDGE_MS * 2);
+            if (due) {
+                s->hedges++;
+                s->hedge_ms = now;
+                *out_base = s->base;
+                return i;
+            }
         }
     }
     return -1;
@@ -1096,7 +1151,8 @@ static void *worker_fn(void *arg)
                         __atomic_store_n(&g_st.slots[s0].state, SL_FETCHING, __ATOMIC_RELEASE);
                         g_st.slots[s0].base = base;
                         g_st.slots[s0].len = 0;
-                        g_st.slots[s0].hedged = 0;
+                        g_st.slots[s0].hedges = 0;
+                        g_st.slots[s0].hedge_ms = 0;
                         g_st.slots[s0].fetch_ms = now;
                         n_batch = 1;
                         break;
@@ -1136,7 +1192,8 @@ static void *worker_fn(void *arg)
                 __atomic_store_n(&g_st.slots[si].state, SL_FETCHING, __ATOMIC_RELEASE);
                 g_st.slots[si].base = next_b;
                 g_st.slots[si].len = 0;
-                g_st.slots[si].hedged = 0;
+                g_st.slots[si].hedges = 0;
+                g_st.slots[si].hedge_ms = 0;
                 g_st.slots[si].fetch_ms = batch_t0;
                 n_batch++;
             }
@@ -1158,8 +1215,8 @@ static void *worker_fn(void *arg)
             g_st.active_workers--;
             if (is_hedge) {
                 if (done_k == 0 && g_st.has_ring && g_st.slots[slot_ids[0]].base == base &&
-                    g_st.slots[slot_ids[0]].state == SL_FETCHING) {
-                    g_st.slots[slot_ids[0]].hedged = 0;
+                    g_st.slots[slot_ids[0]].state == SL_FETCHING && g_st.slots[slot_ids[0]].hedges > 0) {
+                    g_st.slots[slot_ids[0]].hedges--;
                 }
             } else if (done_k < n_batch && g_st.has_ring) {
                 int real_fail = 0;
@@ -1169,7 +1226,8 @@ static void *worker_fn(void *arg)
                         __atomic_store_n(&g_st.slots[slot_ids[k]].state, SL_FREE, __ATOMIC_RELEASE);
                         g_st.slots[slot_ids[k]].base = -1;
                         g_st.slots[slot_ids[k]].len = 0;
-                        g_st.slots[slot_ids[k]].hedged = 0;
+                        g_st.slots[slot_ids[k]].hedges = 0;
+                        g_st.slots[slot_ids[k]].hedge_ms = 0;
                         real_fail = 1;
                     }
                 }
@@ -1935,9 +1993,9 @@ static void *coord_thread(void *arg)
                 g_st.auto_refused_mark = g_st.refused_429;
                 g_st.auto_next_ms = now + AUTO_STEP_MS;
             }
-            int need_refresh = (cur_state == ST_STREAMING && !cancel && is_torbox_source(g_st.orig_url) &&
+            int need_refresh = (cur_state == ST_STREAMING && !cancel && is_torbox_active_locked() &&
                                 g_st.last_refresh_ms > 0 && now - g_st.last_refresh_ms >= TB_REFRESH_MS);
-            int need_failover = (cur_state == ST_STREAMING && !cancel && is_torbox_source(g_st.orig_url) &&
+            int need_failover = (cur_state == ST_STREAMING && !cancel && is_torbox_active_locked() &&
                                  last_net_b > 0 && now - last_net_ms >= CDN_STALL_MS &&
                                  !g_st.failover_in_progress &&
                                  (g_st.last_failover_ms == 0 || now - g_st.last_failover_ms >= CDN_FAILOVER_COOLDOWN_MS));
