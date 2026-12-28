@@ -210,7 +210,7 @@ static void pause_err_locked(es_item_t *it, const char *msg)
     g_es->state = ES_PAUSED_ERR;
     save_locked();
     log_line("easysetup: paused on %s (%s): %s", it->role, it->name[0] ? it->name : "item", it->error);
-    notify_ps5("Easy Setup paused on %s: %s", it->role, it->error);
+    notify_ps5(ui_text(UI_ES_PAUSED), it->role, it->error);
 }
 
 static int is_hoster_url(const char *url)
@@ -367,7 +367,7 @@ static int skip_if_dlc_installed(const char *pkg_path)
         log_line("easysetup: skipping already-installed DLC %s (%s)", base, info.content_id);
         unlink(pkg_path);
         fs_tell_changed(pkg_path, NULL);
-        notify_ps5("DLC already installed (skipped): %s", info.name[0] ? info.name : base);
+        notify_ps5(ui_text(UI_DLC_SKIPPED), info.name[0] ? info.name : base);
         return 1;
     }
     return 0;
@@ -396,7 +396,7 @@ static void tick(void)
         save_locked();
         pthread_mutex_unlock(&g_lock);
         log_line("easysetup: all items finished!");
-        notify_ps5("Easy Setup finished — all items installed!");
+        notify_ps5("%s", ui_text(UI_ES_DONE));
         return;
     }
     es_item_t *it = &g_es->items[idx];
@@ -522,6 +522,23 @@ static void tick(void)
                 pthread_mutex_unlock(&g_lock);
             } else if (!strcmp(st, "done") && out_path[0]) {
                 if (is_pkg_path(out_path)) {
+                    pkg_info_t pi;
+                    char pi_err[128] = "";
+                    if (pkg_read(out_path, &pi, pi_err, sizeof(pi_err)) && pi.title_id[0]) {
+                        char *orig_u = calloc(1, HTTP_URL_MAX);
+                        long long sz = pi.size;
+                        pthread_mutex_lock(&g_lock);
+                        if (g_es && idx < g_es->n && orig_u) {
+                            snprintf(orig_u, HTTP_URL_MAX, "%s", g_es->items[idx].url);
+                            if (g_es->items[idx].size > 0) sz = g_es->items[idx].size;
+                        }
+                        pthread_mutex_unlock(&g_lock);
+                        char cids[1][49];
+                        snprintf(cids[0], sizeof(cids[0]), "%s", pi.content_id);
+                        pkg_record_installed_link(orig_u ? orig_u : "", out_path, sz, pi.title_id, pi.kind, pi.version,
+                                                  cids, pi.content_id[0] ? 1 : 0);
+                        free(orig_u);
+                    }
                     if (skip_if_dlc_installed(out_path)) {
                         pthread_mutex_lock(&g_lock);
                         if (g_es && idx < g_es->n) {
@@ -587,6 +604,31 @@ static void tick(void)
                     if (g_es && idx < g_es->n) pause_err_locked(&g_es->items[idx], err[0] ? err : "extraction failed");
                     pthread_mutex_unlock(&g_lock);
                 } else if (npkgs > 0) {
+                    /* Record original archive link -> extracted PKG/DLC content IDs for future pre-checks */
+                    char rec_tid[16] = "", rec_kind[16] = "", rec_ver[24] = "";
+                    long long orig_sz = 0;
+                    char rec_cids[EXHIST_PKGS][49];
+                    int rec_nc = 0;
+                    for (int k = 0; k < npkgs && k < EXHIST_PKGS; k++) {
+                        pkg_info_t pi;
+                        char pe[128] = "";
+                        if (!pkg_read(pkgs[k], &pi, pe, sizeof(pe))) continue;
+                        if (!rec_tid[0] && pi.title_id[0]) snprintf(rec_tid, sizeof(rec_tid), "%s", pi.title_id);
+                        if (!rec_kind[0] && pi.kind[0]) snprintf(rec_kind, sizeof(rec_kind), "%s", pi.kind);
+                        if (!rec_ver[0] && pi.version[0]) snprintf(rec_ver, sizeof(rec_ver), "%s", pi.version);
+                        if (pi.content_id[0]) snprintf(rec_cids[rec_nc++], sizeof(rec_cids[0]), "%s", pi.content_id);
+                    }
+                    if (rec_tid[0]) {
+                        char *orig_u = calloc(1, HTTP_URL_MAX);
+                        pthread_mutex_lock(&g_lock);
+                        if (g_es && idx < g_es->n && orig_u) {
+                            snprintf(orig_u, HTTP_URL_MAX, "%s", g_es->items[idx].url);
+                            orig_sz = g_es->items[idx].size;
+                        }
+                        pthread_mutex_unlock(&g_lock);
+                        pkg_record_installed_link(orig_u ? orig_u : "", file_path, orig_sz, rec_tid, rec_kind, rec_ver, rec_cids, rec_nc);
+                        free(orig_u);
+                    }
                     int kept = 0;
                     char (*keep_pkgs)[FS_PATH_MAX] = calloc(EXHIST_PKGS, sizeof(*keep_pkgs));
                     if (keep_pkgs) {

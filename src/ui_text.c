@@ -30,6 +30,10 @@ static const char *const k_text[LANG_COUNT][UI_COUNT] = {
         [UI_CRASH] = "ProsperoDrop PS5 stopped by an error (signal %d). Log: /data/prosperodrop/prosperodrop.txt",
         [UI_TB_PROCESSING] = "TorBox is processing %s (may take a few minutes)",
         [UI_RD_PROCESSING] = "Real-Debrid is processing %s (may take a few minutes)",
+        [UI_AD_PROCESSING] = "AllDebrid is processing %s (may take a few minutes)",
+        [UI_ES_DONE] = "Easy Setup finished — all items installed!",
+        [UI_ES_PAUSED] = "Easy Setup paused on %s: %s",
+        [UI_DLC_SKIPPED] = "DLC already installed (skipped): %s",
     },
     [LANG_PT] = {
         [UI_RUNNING] = "ProsperoDrop PS5 %s ativo. Abra pela aba Mídia",
@@ -50,6 +54,10 @@ static const char *const k_text[LANG_COUNT][UI_COUNT] = {
         [UI_CRASH] = "ProsperoDrop PS5 parou por um erro (sinal %d). Log: /data/prosperodrop/prosperodrop.txt",
         [UI_TB_PROCESSING] = "TorBox está processando %s (pode levar alguns minutos)",
         [UI_RD_PROCESSING] = "Real-Debrid está processando %s (pode levar alguns minutos)",
+        [UI_AD_PROCESSING] = "AllDebrid está processando %s (pode levar alguns minutos)",
+        [UI_ES_DONE] = "Easy Setup concluído — todos os itens instalados!",
+        [UI_ES_PAUSED] = "Easy Setup pausado em %s: %s",
+        [UI_DLC_SKIPPED] = "DLC já instalada (pulada): %s",
     },
     [LANG_ES] = {
         [UI_RUNNING] = "ProsperoDrop PS5 %s activo. Ábrelo en la pestaña Multimedia",
@@ -70,6 +78,10 @@ static const char *const k_text[LANG_COUNT][UI_COUNT] = {
         [UI_CRASH] = "ProsperoDrop PS5 se detuvo por un error (señal %d). Log: /data/prosperodrop/prosperodrop.txt",
         [UI_TB_PROCESSING] = "TorBox está procesando %s (puede tardar unos minutos)",
         [UI_RD_PROCESSING] = "Real-Debrid está procesando %s (puede tardar unos minutos)",
+        [UI_AD_PROCESSING] = "AllDebrid está procesando %s (puede tardar unos minutos)",
+        [UI_ES_DONE] = "Easy Setup completado — ¡todos los elementos instalados!",
+        [UI_ES_PAUSED] = "Easy Setup pausado en %s: %s",
+        [UI_DLC_SKIPPED] = "DLC ya instalado (omitido): %s",
     },
     [LANG_FR] = {
         [UI_RUNNING] = "ProsperoDrop PS5 %s actif. Ouvrez-le dans l'onglet Multimédia",
@@ -90,6 +102,10 @@ static const char *const k_text[LANG_COUNT][UI_COUNT] = {
         [UI_CRASH] = "ProsperoDrop PS5 s'est arrêté sur une erreur (signal %d). Log : /data/prosperodrop/prosperodrop.txt",
         [UI_TB_PROCESSING] = "TorBox traite %s (cela peut prendre quelques minutes)",
         [UI_RD_PROCESSING] = "Real-Debrid traite %s (cela peut prendre quelques minutes)",
+        [UI_AD_PROCESSING] = "AllDebrid traite %s (cela peut prendre quelques minutes)",
+        [UI_ES_DONE] = "Easy Setup terminé — tout est installé !",
+        [UI_ES_PAUSED] = "Easy Setup en pause sur %s : %s",
+        [UI_DLC_SKIPPED] = "DLC déjà installé (ignoré) : %s",
     },
     [LANG_DE] = {
         [UI_RUNNING] = "ProsperoDrop PS5 %s läuft. Öffne ihn im Medien-Tab",
@@ -110,6 +126,10 @@ static const char *const k_text[LANG_COUNT][UI_COUNT] = {
         [UI_CRASH] = "ProsperoDrop PS5 wurde durch einen Fehler beendet (Signal %d). Log: /data/prosperodrop/prosperodrop.txt",
         [UI_TB_PROCESSING] = "TorBox verarbeitet %s (kann einige Minuten dauern)",
         [UI_RD_PROCESSING] = "Real-Debrid verarbeitet %s (kann einige Minuten dauern)",
+        [UI_AD_PROCESSING] = "AllDebrid verarbeitet %s (kann einige Minuten dauern)",
+        [UI_ES_DONE] = "Easy Setup fertig — alle Inhalte installiert!",
+        [UI_ES_PAUSED] = "Easy Setup pausiert bei %s: %s",
+        [UI_DLC_SKIPPED] = "DLC bereits installiert (übersprungen): %s",
     },
     [LANG_RU] = {
         [UI_RUNNING] = "ProsperoDrop PS5 %s запущен. Откройте его на вкладке «Медиа»",
@@ -130,6 +150,10 @@ static const char *const k_text[LANG_COUNT][UI_COUNT] = {
         [UI_CRASH] = "ProsperoDrop PS5 остановлен из-за ошибки (сигнал %d). Журнал: /data/prosperodrop/prosperodrop.txt",
         [UI_TB_PROCESSING] = "TorBox обрабатывает %s (может занять несколько минут)",
         [UI_RD_PROCESSING] = "Real-Debrid обрабатывает %s (может занять несколько минут)",
+        [UI_AD_PROCESSING] = "AllDebrid обрабатывает %s (может занять несколько минут)",
+        [UI_ES_DONE] = "Easy Setup завершён — всё установлено!",
+        [UI_ES_PAUSED] = "Easy Setup приостановлен (%s): %s",
+        [UI_DLC_SKIPPED] = "DLC уже установлено (пропущено): %s",
     },
     [LANG_JA] = {
         [UI_RUNNING] = "ProsperoDrop PS5 %s 実行中。メディアタブから開いてください",
@@ -150,6 +174,10 @@ static const char *const k_text[LANG_COUNT][UI_COUNT] = {
         [UI_CRASH] = "ProsperoDrop PS5 はエラーで停止しました (シグナル %d)。ログ: /data/prosperodrop/prosperodrop.txt",
         [UI_TB_PROCESSING] = "TorBox が %s を処理中です（数分かかる場合があります）",
         [UI_RD_PROCESSING] = "Real-Debrid が %s を処理中です（数分かかる場合があります）",
+        [UI_AD_PROCESSING] = "AllDebrid が %s を処理中です（数分かかる場合があります）",
+        [UI_ES_DONE] = "Easy Setup 完了 — すべてインストールしました！",
+        [UI_ES_PAUSED] = "Easy Setup 一時停止 (%s): %s",
+        [UI_DLC_SKIPPED] = "DLC は既にインストール済み（スキップ）: %s",
     },
 };
 

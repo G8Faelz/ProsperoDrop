@@ -1054,7 +1054,7 @@ static void step_follow(const ad_job_t *copy)
         snprintf(j->ad_state, sizeof(j->ad_state), "%s", status_txt[0] ? status_txt : (sc == 2 ? "compressing" : sc == 3 ? "uploading" : sc == 1 ? "downloading" : "queued"));
         if ((sc == 2 || sc == 3) && !j->notified_proc) {
             j->notified_proc = 1;
-            notify_ps5("AllDebrid processing: %s", j->name[0] ? j->name : "torrent");
+            notify_ps5(ui_text(UI_AD_PROCESSING), j->name[0] ? j->name : "torrent");
         }
         j->next = now_ms() + POLL_MS;
     }

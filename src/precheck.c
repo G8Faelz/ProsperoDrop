@@ -390,9 +390,15 @@ void precheck_url(const char *url, const char *password, precheck_info_t *out)
         out->probed = 1;
         snprintf(out->file_kind, sizeof(out->file_kind), "archive");
         parse_filename_hints(out->filename, out);
+        char l_tid[16] = "", l_kind[16] = "";
+        if (pkg_check_installed_link(url, out->filename, out->size, l_tid, sizeof(l_tid), l_kind, sizeof(l_kind))) {
+            out->already_installed = 1;
+            if (!out->title_id[0] && l_tid[0]) snprintf(out->title_id, sizeof(out->title_id), "%s", l_tid);
+            if (!out->pkg_type[0] && l_kind[0]) snprintf(out->pkg_type, sizeof(out->pkg_type), "%s", l_kind);
+        }
         snprintf(out->note, sizeof(out->note), "archive file — will download, extract, and install");
-        log_line("precheck: archive tid=%s reg=%s ver=%s type=%s size=%lld",
-                 out->title_id, out->region, out->version, out->pkg_type, out->size);
+        log_line("precheck: archive tid=%s reg=%s ver=%s type=%s installed=%d size=%lld",
+                 out->title_id, out->region, out->version, out->pkg_type, out->already_installed, out->size);
         http_sess_free(sess);
         free(probe_url); free(final_url); free(hdr);
         return;
@@ -500,6 +506,13 @@ void precheck_url(const char *url, const char *password, precheck_info_t *out)
 
     if (out->pkg_valid && !strcmp(out->pkg_type, "dlc") && out->title_id[0] && out->content_id[0]) {
         out->already_installed = pkg_is_content_installed(out->title_id, out->content_id);
+    } else if (out->pkg_valid && !strcmp(out->pkg_type, "base") && out->title_id[0]) {
+        out->already_installed = pkg_is_title_installed(out->title_id, NULL, 0);
+    }
+    if (!out->already_installed) {
+        char l_tid[16] = "", l_kind[16] = "";
+        if (pkg_check_installed_link(url, out->filename, out->size, l_tid, sizeof(l_tid), l_kind, sizeof(l_kind)))
+            out->already_installed = 1;
     }
 
     check_fw(out);

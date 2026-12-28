@@ -28,8 +28,20 @@ void pkg_stop(void);
  * path must be in the allowed drives. A malloc'd PNG the caller frees, or NULL. */
 unsigned char *pkg_icon(const char *path, size_t *len);
 
+/* 1 if the given Title ID (game) is currently installed on the PS5 (with optional version). */
+int pkg_is_title_installed(const char *title_id, char *ver_out, size_t vn);
+
 /* 1 if the given DLC/content (by title_id + content_id) is already installed on the PS5. */
 int pkg_is_content_installed(const char *title_id, const char *content_id);
+
+/* Records an original link/archive -> installed PKG/DLC mapping so future pre-checks detect duplicates. */
+void pkg_record_installed_link(const char *orig_url, const char *filename, long long size,
+                               const char *title_id, const char *kind, const char *version,
+                               const char cids[][49], int ncids);
+
+/* Checks if orig_url (or filename+size) was previously installed AND is still live on the PS5 right now. */
+int pkg_check_installed_link(const char *orig_url, const char *filename, long long size,
+                             char *title_id_out, size_t tn, char *kind_out, size_t kn);
 
 /* The picture of an installed game by Title ID (e.g. PPSA01234). A malloc'd PNG the caller frees, or NULL. */
 unsigned char *pkg_title_icon(const char *title_id, size_t *len);

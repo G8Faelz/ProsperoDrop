@@ -365,6 +365,14 @@ unsigned char *pkg_title_icon(const char *title_id, size_t *len)
     return title_id ? title_icon(title_id, len) : NULL;
 }
 
+int pkg_is_title_installed(const char *title_id, char *ver_out, size_t vn)
+{
+    char tmp[16] = "";
+    int ok = installed_title(title_id, tmp, sizeof(tmp));
+    if (ver_out && vn) snprintf(ver_out, vn, "%s", tmp);
+    return ok;
+}
+
 int pkg_is_content_installed(const char *title_id, const char *content_id)
 {
 #ifndef __PROSPERO__
@@ -1151,12 +1159,201 @@ static void *worker(void *arg)
     return NULL;
 }
 
+#define MAX_INST_LINKS 200
+#define MAX_LINK_CIDS  16
+#define LINKS_FILE_MAX (512 * 1024)
+
+typedef struct {
+    char orig_url[1024];
+    char filename[256];
+    long long size;
+    char title_id[16];
+    char kind[16];
+    char version[24];
+    char cids[MAX_LINK_CIDS][49];
+    int ncids;
+    long long time;
+} inst_link_t;
+
+static inst_link_t *g_ilinks;
+static int g_nilinks;
+static char g_ilinks_file[FS_PATH_MAX + 40];
+
+static void norm_link_url(const char *in, char *out, size_t n)
+{
+    if (!in || !in[0]) { if (n) out[0] = 0; return; }
+    size_t i = 0;
+    while (in[i] && in[i] != '#' && i + 1 < n) { out[i] = in[i]; i++; }
+    out[i] = 0;
+}
+
+static void save_ilinks_locked(void)
+{
+    if (!g_ilinks_file[0] || !g_ilinks) return;
+    jb_t b;
+    char tmp[FS_PATH_MAX + 48];
+    jb_init(&b);
+    jb_printf(&b, "{\"links\":[");
+    for (int i = 0; i < g_nilinks; i++) {
+        const inst_link_t *r = &g_ilinks[i];
+        jb_printf(&b, "%s{\"url\":", i ? "," : ""); jb_str(&b, r->orig_url);
+        jb_printf(&b, ",\"filename\":"); jb_str(&b, r->filename);
+        jb_printf(&b, ",\"size\":%lld,\"title_id\":", r->size); jb_str(&b, r->title_id);
+        jb_printf(&b, ",\"kind\":"); jb_str(&b, r->kind);
+        jb_printf(&b, ",\"version\":"); jb_str(&b, r->version);
+        jb_printf(&b, ",\"time\":%lld,\"cids\":[", r->time);
+        for (int k = 0; k < r->ncids; k++) {
+            if (k) jb_printf(&b, ",");
+            jb_str(&b, r->cids[k]);
+        }
+        jb_printf(&b, "]}");
+    }
+    jb_printf(&b, "]}\n");
+    snprintf(tmp, sizeof(tmp), "%s.tmp", g_ilinks_file);
+    FILE *f = b.failed ? NULL : fopen(tmp, "wb");
+    int ok = f && fwrite(b.buf, 1, b.len, f) == b.len;
+    if (f && fclose(f) != 0) ok = 0;
+    if (!ok || rename(tmp, g_ilinks_file) != 0) log_line("pkg: failed to save installed_links.json");
+    jb_free(&b);
+}
+
+static void load_ilinks_locked(const char *state_dir)
+{
+    snprintf(g_ilinks_file, sizeof(g_ilinks_file), "%s/installed_links.json", state_dir);
+    if (!g_ilinks) g_ilinks = calloc(MAX_INST_LINKS, sizeof(*g_ilinks));
+    g_nilinks = 0;
+    if (!g_ilinks) return;
+    FILE *f = fopen(g_ilinks_file, "rb");
+    if (!f) return;
+    char *s = calloc(1, LINKS_FILE_MAX);
+    if (s && fread(s, 1, LINKS_FILE_MAX - 1, f) > 0) {
+        const char *p = json_get(s, "links"), *item, *q, *ci;
+        while (p && g_nilinks < MAX_INST_LINKS && (p = json_next(p, &item)) != NULL) {
+            inst_link_t *r = &g_ilinks[g_nilinks++];
+            memset(r, 0, sizeof(*r));
+            json_str(item, "url", r->orig_url, sizeof(r->orig_url));
+            json_str(item, "filename", r->filename, sizeof(r->filename));
+            r->size = json_num(item, "size", 0);
+            json_str(item, "title_id", r->title_id, sizeof(r->title_id));
+            json_str(item, "kind", r->kind, sizeof(r->kind));
+            json_str(item, "version", r->version, sizeof(r->version));
+            r->time = json_num(item, "time", 0);
+            for (q = json_get(item, "cids"); q && r->ncids < MAX_LINK_CIDS && (q = json_next(q, &ci)) != NULL;)
+                if (json_str_at(ci, r->cids[r->ncids], sizeof(r->cids[0])) && r->cids[r->ncids][0]) r->ncids++;
+        }
+    }
+    free(s);
+    fclose(f);
+}
+
+void pkg_record_installed_link(const char *orig_url, const char *filename, long long size,
+                               const char *title_id, const char *kind, const char *version,
+                               const char cids[][49], int ncids)
+{
+    if ((!orig_url || !orig_url[0]) && (!filename || !filename[0])) return;
+    if (!title_id || !title_id[0]) return;
+    char u[1024];
+    norm_link_url(orig_url, u, sizeof(u));
+    const char *fn = filename ? filename : "";
+    const char *sl = strrchr(fn, '/');
+    if (sl && sl[1]) fn = sl + 1;
+
+    pthread_mutex_lock(&g_lock);
+    if (!g_ilinks) g_ilinks = calloc(MAX_INST_LINKS, sizeof(*g_ilinks));
+    if (!g_ilinks) { pthread_mutex_unlock(&g_lock); return; }
+    int idx = -1;
+    for (int i = 0; i < g_nilinks; i++) {
+        if ((u[0] && g_ilinks[i].orig_url[0] && !strcmp(g_ilinks[i].orig_url, u)) ||
+            (fn[0] && size > 0 && g_ilinks[i].size == size && !strcasecmp(g_ilinks[i].filename, fn))) {
+            idx = i;
+            break;
+        }
+    }
+    if (idx < 0) {
+        if (g_nilinks >= MAX_INST_LINKS) {
+            memmove(&g_ilinks[0], &g_ilinks[1], sizeof(g_ilinks[0]) * (MAX_INST_LINKS - 1));
+            g_nilinks = MAX_INST_LINKS - 1;
+        }
+        idx = g_nilinks++;
+    }
+    inst_link_t *r = &g_ilinks[idx];
+    memset(r, 0, sizeof(*r));
+    snprintf(r->orig_url, sizeof(r->orig_url), "%s", u);
+    snprintf(r->filename, sizeof(r->filename), "%s", fn);
+    r->size = size > 0 ? size : 0;
+    snprintf(r->title_id, sizeof(r->title_id), "%s", title_id);
+    snprintf(r->kind, sizeof(r->kind), "%s", kind && kind[0] ? kind : "dlc");
+    snprintf(r->version, sizeof(r->version), "%s", version ? version : "");
+    r->time = (long long)time(NULL);
+    for (int k = 0; k < ncids && k < MAX_LINK_CIDS; k++) {
+        if (cids[k][0]) snprintf(r->cids[r->ncids++], sizeof(r->cids[0]), "%s", cids[k]);
+    }
+    save_ilinks_locked();
+    pthread_mutex_unlock(&g_lock);
+    log_line("pkg: recorded installed link (%s, tid=%s, kind=%s, cids=%d)", fn[0] ? fn : "url", title_id, r->kind, r->ncids);
+}
+
+int pkg_check_installed_link(const char *orig_url, const char *filename, long long size,
+                             char *title_id_out, size_t tn, char *kind_out, size_t kn)
+{
+    char u[1024];
+    norm_link_url(orig_url, u, sizeof(u));
+    const char *fn = filename ? filename : "";
+    const char *sl = strrchr(fn, '/');
+    if (sl && sl[1]) fn = sl + 1;
+
+    inst_link_t match;
+    int found = 0;
+    pthread_mutex_lock(&g_lock);
+    if (g_ilinks) {
+        for (int i = g_nilinks - 1; i >= 0; i--) {
+            const inst_link_t *r = &g_ilinks[i];
+            int url_ok = u[0] && r->orig_url[0] && !strcmp(r->orig_url, u);
+            int fn_ok = fn[0] && r->filename[0] && !strcasecmp(r->filename, fn) &&
+                        (size <= 0 || r->size <= 0 || r->size == size);
+            if (url_ok || fn_ok) {
+                match = *r;
+                found = 1;
+                break;
+            }
+        }
+    }
+    pthread_mutex_unlock(&g_lock);
+    if (!found || !match.title_id[0]) return 0;
+
+    /* Live PS5 verification: never false-positive if the user uninstalled the game or DLC! */
+    int live = 0;
+    if (!strcmp(match.kind, "dlc") && match.ncids > 0) {
+        live = 1;
+        for (int k = 0; k < match.ncids; k++) {
+            if (!pkg_is_content_installed(match.title_id, match.cids[k])) { live = 0; break; }
+        }
+    } else if (!strcmp(match.kind, "game") || !strcmp(match.kind, "base")) {
+        char ver[16] = "";
+        live = installed_title(match.title_id, ver, sizeof(ver));
+    } else if (!strcmp(match.kind, "update")) {
+        char ver[16] = "";
+        if (installed_title(match.title_id, ver, sizeof(ver)) && ver[0] && match.version[0]) {
+#ifdef __PROSPERO__
+            live = inst_cmp_ver(ver, match.version) >= 0;
+#else
+            live = strcmp(ver, match.version) >= 0;
+#endif
+        }
+    }
+    if (!live) return 0;
+    if (title_id_out && tn) snprintf(title_id_out, tn, "%s", match.title_id);
+    if (kind_out && kn) snprintf(kind_out, kn, "%s", match.kind);
+    return 1;
+}
+
 int pkg_init(const char *state_dir)
 {
     pthread_mutex_lock(&g_lock);
     snprintf(g_file, sizeof(g_file), "%s/pkg.json", state_dir);
     snprintf(g_dir, sizeof(g_dir), "%s", state_dir);
     load_locked();
+    load_ilinks_locked(state_dir);
     pthread_mutex_unlock(&g_lock);
     g_running = 1;
     if (thread_start(&g_thread, worker, NULL, "pkg")) return 1;

@@ -23,6 +23,10 @@ typedef enum {
     UI_CRASH,        /* %d signal */
     UI_TB_PROCESSING, /* %s file name */
     UI_RD_PROCESSING, /* %s file name */
+    UI_AD_PROCESSING, /* %s file name */
+    UI_ES_DONE,
+    UI_ES_PAUSED,     /* %s role, %s error */
+    UI_DLC_SKIPPED,   /* %s file name */
     UI_COUNT
 } ui_msg_t;
 
