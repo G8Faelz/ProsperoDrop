@@ -120,7 +120,7 @@ header .ver { color: var(--ink-dim); font-size: .72em; font-weight: 400; }
 .tb-dot-btn .db-ico { width: 14px; height: 14px; }
 .dp-cd { margin-left: auto; font-size: .78em; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: rgba(56, 189, 248, .18); border: 1px solid rgba(56, 189, 248, .45); color: var(--ps-cyan); font-variant-numeric: tabular-nums; }
 .cd-hint { margin: 10px 0 0; font-size: .82em; color: var(--ps-cyan); text-align: center; font-weight: 600; font-variant-numeric: tabular-nums; }
-#tb-lib-top, #rd-lib-top { display: inline-flex; align-items: center; gap: 6px; }
+#tb-lib-top, #rd-lib-top, #ad-lib-top { display: inline-flex; align-items: center; gap: 6px; }
 .sum-pill.tb, .sum-pill.rd { display: inline-flex; align-items: center; gap: 5px; }
 
 nav {
@@ -397,11 +397,11 @@ select {
 .sum-pill.warn .sum-free, .sum-pill.bad .sum-free { color: inherit; }
 .dl-space:not(.warn):not(.bad) .dl-space-top span { color: var(--ps-cyan); font-weight: 600; }
 #adv-box { margin-top: 12px; }
-#adv-box > summary, #tb-card > summary, #rd-card > summary {
+#adv-box > summary, #tb-card > summary, #rd-card > summary, #ad-card > summary {
   list-style: none; display: flex; align-items: center; gap: 8px;
   cursor: pointer; font-weight: 600; user-select: none;
 }
-#adv-box > summary::-webkit-details-marker, #tb-card > summary::-webkit-details-marker, #rd-card > summary::-webkit-details-marker { display: none; }
+#adv-box > summary::-webkit-details-marker, #tb-card > summary::-webkit-details-marker, #rd-card > summary::-webkit-details-marker, #ad-card > summary::-webkit-details-marker { display: none; }
 #adv-box > summary {
   padding: 9px 12px; border-radius: 11px; font-size: .85em; color: var(--ink-dim);
   background: rgba(255, 255, 255, .04); border: 1px solid var(--line);
@@ -558,8 +558,8 @@ body.has-job .upd-toast { transform: translate(-50%, 60px); }
 .dl:first-child { border-top: 0; padding-top: 0; }
 .dl:last-child { padding-bottom: 0; }
 #tb-list .dl:last-child { padding-bottom: 18px; }
-#tb-card summary, #rd-card summary { cursor: pointer; font-weight: 600; color: var(--ink); }
-#tb-card[open] summary, #rd-card[open] summary { margin-bottom: 12px; }
+#tb-card summary, #rd-card summary, #ad-card summary { cursor: pointer; font-weight: 600; color: var(--ink); }
+#tb-card[open] summary, #rd-card[open] summary, #ad-card[open] summary { margin-bottom: 12px; }
 .tb-auth { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; margin-top: 6px; }
 .tb-code {
   font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: 2em; font-weight: 700;
@@ -905,10 +905,10 @@ header nav { justify-self: center; }
 .tb-dot-btn.bad { color: #f87171; border-color: rgba(248, 113, 113, .5); background: rgba(248, 113, 113, .14); }
 .tb-dot-btn.bad .tb-dot { background: #f87171; box-shadow: 0 0 8px #f87171; }
 .tb-dot-btn:hover { border-color: var(--line-bright); background: rgba(255, 255, 255, .12); }
-#tb-card-sum .tb-sum-dot, #rd-card-sum .tb-sum-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--ink-mute); }
-#tb-card-sum.ok .tb-sum-dot, #rd-card-sum.ok .tb-sum-dot { background: #34d399; box-shadow: 0 0 7px #34d399; }
-#tb-card-sum.warn .tb-sum-dot, #rd-card-sum.warn .tb-sum-dot { background: #fbbf24; }
-#tb-card-sum.bad .tb-sum-dot, #rd-card-sum.bad .tb-sum-dot { background: #f87171; }
+#tb-card-sum .tb-sum-dot, #rd-card-sum .tb-sum-dot, #ad-card-sum .tb-sum-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--ink-mute); }
+#tb-card-sum.ok .tb-sum-dot, #rd-card-sum.ok .tb-sum-dot, #ad-card-sum.ok .tb-sum-dot { background: #34d399; box-shadow: 0 0 7px #34d399; }
+#tb-card-sum.warn .tb-sum-dot, #rd-card-sum.warn .tb-sum-dot, #ad-card-sum.warn .tb-sum-dot { background: #fbbf24; }
+#tb-card-sum.bad .tb-sum-dot, #rd-card-sum.bad .tb-sum-dot, #ad-card-sum.bad .tb-sum-dot { background: #f87171; }
 #theme {
   -webkit-appearance: none; appearance: none;
   font: inherit; font-weight: 700; padding: 2px 20px 2px 4px; color: var(--ps-cyan);
@@ -1531,7 +1531,7 @@ main #page-fs { max-width: none; min-height: 70vh; padding-bottom: 24px; }
 </style>
 </head>
 <body>
-<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true"><symbol id="ico-tb" viewBox="0 0 765.5 883.92"><polygon fill="#00444D" points="382.74,441.95 382.74,883.92 0,662.93 0,220.97"/><polygon fill="#34BA90" points="765.5,220.97 765.5,662.93 382.74,883.92 382.74,441.95 505.62,371.01 589.46,322.62"/><polygon fill="#52A153" points="765.5,220.97 382.74,441.95 0,220.97 382.74,0"/><polygon fill="#FFFFFF" points="675.79,431.32 591.41,749.04 585.15,543.8 472.46,607.35 505.62,371.01 589.46,322.62 564.56,491.17"/></symbol><symbol id="ico-rd" viewBox="0 0 90 90"><g fill="none"><path fill="#B8D995" d="M45.155.025c-.033.034-1.094.1-2.34.167-1.245.05-2.49.134-2.776.168-.27.05-1.077.167-1.767.267-3.282.468-7.49 1.656-10.738 3.043A45.53 45.53 0 0 0 3.787 27.014C1.867 31.28.52 36.462.117 41.027-.1 43.57 0 48.97.304 50.56c.033.167.117.736.168 1.237.084.753.522 2.793 1.027 4.766.05.184.134.585.185.87.05.3.151.552.219.552.067 0 .134.1.134.234 0 .518.943 3.093 1.111 2.993.1-.05.118-.017.067.067-.151.25.286 1.254.472 1.103.067-.083.084-.033.016.084-.084.134.085.72.421 1.421.572 1.238 2.541 4.816 2.844 5.184.101.117.489.686.859 1.271.64 1.003 2.827 3.78 3.787 4.833 6.547 7.04 14.39 11.655 23.293 13.729 1.161.267 2.474.535 2.911.602.455.05.993.133 1.178.184 2.188.418 11.075.418 12.74-.017.136-.05.523-.117.842-.167 2.794-.435 7.204-1.64 9.257-2.525.32-.15.74-.318.926-.385.185-.067 1.094-.485 2.02-.92 7.304-3.444 13.598-8.88 18.193-15.735 1.8-2.659 2.912-4.816 4.207-8.16.556-1.422 1.549-4.633 1.7-5.469.034-.234.135-.685.22-1.003.083-.318.201-.853.252-1.17.05-.318.117-.77.168-1.004.505-2.642.64-8.31.27-11.12-.203-1.555-.809-4.348-1.01-4.732-.068-.117-.455.953-.876 2.458-.404 1.455-.757 2.642-.774 2.625s-.084-.485-.135-1.02c-.185-1.923-.269-2.525-.673-4.515-.437-2.19-1.313-5.05-2.053-6.772-.572-1.304-1.767-3.512-1.902-3.512-.067 0-.118 1.305-.118 2.876-.05 8.78-1.144 16.455-3.231 22.558-1.094 3.228-3.333 8.01-4.965 10.652-3.905 6.271-9.863 11.187-16.763 13.846-1.464.552-4.746 1.472-5.975 1.656-4.948.769-8.87.685-13.33-.268-12.942-2.76-23.377-13.36-25.868-26.32-.387-1.99-.42-2.174-.555-3.997-.168-2.408-.084-5.802.202-7.124.034-.217.118-.685.168-1.02s.286-1.354.522-2.257c.236-.92.438-1.773.471-1.906.354-1.505 2.44-5.987 3.67-7.943 2.558-4.014 6.479-7.927 10.586-10.552 3.786-2.408 9.054-4.33 13.784-5.017 1.211-.167 6.361-.217 7.657-.05 3.3.385 3.753.452 5.89.836 7.71 1.405 15.4 4.716 24.455 10.569 1.212.802 2.222 1.354 2.222 1.237 0-.334-1.633-3.06-2.66-4.448-1.834-2.508-4.291-5.033-6.832-7.023-.808-.652-1.448-1.187-1.38-1.187.05 0 .387.1.723.234 1.515.568 4.46 1.455 4.612 1.404.1-.033-.522-.769-1.397-1.622-4.208-4.197-9.678-7.441-15.905-9.43C56.465 1.63 53.587.91 52.325.726c-.37-.066-1.28-.2-2.02-.317-.757-.117-2.154-.234-3.113-.268-.976-.017-1.801-.067-1.868-.117-.05-.033-.135-.033-.169 0Z"/><path fill="#9FD3EE" d="m44.845 89.975.048-.012.296-.031.676-.048 1.32-.076 1.47-.073 1.167-.08.14-.015.195-.033.803-.122.768-.112c3.282-.468 7.49-1.656 10.738-3.043a45.53 45.53 0 0 0 23.747-23.344c1.92-4.265 3.266-9.448 3.67-14.013q.035-.416.06-.92l.027-.699.019-.751.01-.788c-.01-1.452-.079-2.806-.21-3.8l-.056-.396-.068-.432-.08-.456-.133-.708-.192-.926-.143-.634-.09-.372-.084-.319-.075-.254a2 2 0 0 0-.089-.236q-.019-.032-.066.05l-.054.104-.066.153-.119.314-.138.404-.154.483-.164.55-.606 2.13-.222.731-.056.16q-.003.005-.004.004l-.014-.051-.021-.128-.041-.302-.045-.395-.116-1.16-.065-.567-.069-.521-.079-.516-.045-.267-.106-.579-.207-1.049c-.437-2.19-1.313-5.05-2.053-6.772l-.142-.316-.245-.515-.178-.358-.368-.716-.27-.502-.248-.44-.144-.246-.124-.196c-.092-.141-.157-.223-.183-.223q-.014 0-.026.07l-.017.12-.015.173-.026.486-.023.822-.01.993v.212c-.051 8.78-1.145 16.455-3.232 22.558a45 45 0 0 1-1.008 2.655l-.403.954c-1.108 2.57-2.466 5.282-3.554 7.043-3.905 6.271-9.863 11.187-16.763 13.846l-.233.086-.536.184-.297.097-.638.2-.678.201-.346.1-.694.193-.34.091-.657.17-.603.144c-.38.087-.707.153-.953.19-4.767.74-8.58.69-12.841-.167l-.862-.122-.822-.132-.938-.164-.365-.065c-7.708-1.405-15.4-4.716-24.454-10.569l-.505-.327-.466-.29-.412-.244-.346-.191-.186-.095-.078-.036-.125-.051q-.102-.035-.104-.003c0 .048.033.144.094.279l.109.229.145.277.175.318.309.536.35.58.374.6.382.59.25.373.243.35.228.316c1.72 2.351 3.987 4.718 6.358 6.644l.616.493.734.603.336.289.107.098q.084.082.062.083l-.072-.014-.14-.04-.185-.06-.214-.076-.274-.104-.536-.19-.59-.2-.823-.265-.993-.305-.833-.238-.369-.095-.174-.038-.106-.015-.026.002c-.028.009 0 .072.074.178l.11.145.149.18.185.211.218.237.247.257.27.273.144.14c4.067 4.058 9.314 7.225 15.285 9.229l.62.203q.298.098.625.198l.673.2.702.198.714.191.356.092.696.173.662.155.61.133.538.106q.249.046.449.076l.584.095 1.436.222.245.035.58.068q.315.033.656.062l.68.052c.337.023.664.04.952.05l.53.014.745.033.327.025.153.018.092.019.021.009c.05.033.135.033.169 0"/></g></symbol></svg>
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true"><symbol id="ico-tb" viewBox="0 0 765.5 883.92"><polygon fill="#00444D" points="382.74,441.95 382.74,883.92 0,662.93 0,220.97"/><polygon fill="#34BA90" points="765.5,220.97 765.5,662.93 382.74,883.92 382.74,441.95 505.62,371.01 589.46,322.62"/><polygon fill="#52A153" points="765.5,220.97 382.74,441.95 0,220.97 382.74,0"/><polygon fill="#FFFFFF" points="675.79,431.32 591.41,749.04 585.15,543.8 472.46,607.35 505.62,371.01 589.46,322.62 564.56,491.17"/></symbol><symbol id="ico-rd" viewBox="0 0 90 90"><g fill="none"><path fill="#B8D995" d="M45.155.025c-.033.034-1.094.1-2.34.167-1.245.05-2.49.134-2.776.168-.27.05-1.077.167-1.767.267-3.282.468-7.49 1.656-10.738 3.043A45.53 45.53 0 0 0 3.787 27.014C1.867 31.28.52 36.462.117 41.027-.1 43.57 0 48.97.304 50.56c.033.167.117.736.168 1.237.084.753.522 2.793 1.027 4.766.05.184.134.585.185.87.05.3.151.552.219.552.067 0 .134.1.134.234 0 .518.943 3.093 1.111 2.993.1-.05.118-.017.067.067-.151.25.286 1.254.472 1.103.067-.083.084-.033.016.084-.084.134.085.72.421 1.421.572 1.238 2.541 4.816 2.844 5.184.101.117.489.686.859 1.271.64 1.003 2.827 3.78 3.787 4.833 6.547 7.04 14.39 11.655 23.293 13.729 1.161.267 2.474.535 2.911.602.455.05.993.133 1.178.184 2.188.418 11.075.418 12.74-.017.136-.05.523-.117.842-.167 2.794-.435 7.204-1.64 9.257-2.525.32-.15.74-.318.926-.385.185-.067 1.094-.485 2.02-.92 7.304-3.444 13.598-8.88 18.193-15.735 1.8-2.659 2.912-4.816 4.207-8.16.556-1.422 1.549-4.633 1.7-5.469.034-.234.135-.685.22-1.003.083-.318.201-.853.252-1.17.05-.318.117-.77.168-1.004.505-2.642.64-8.31.27-11.12-.203-1.555-.809-4.348-1.01-4.732-.068-.117-.455.953-.876 2.458-.404 1.455-.757 2.642-.774 2.625s-.084-.485-.135-1.02c-.185-1.923-.269-2.525-.673-4.515-.437-2.19-1.313-5.05-2.053-6.772-.572-1.304-1.767-3.512-1.902-3.512-.067 0-.118 1.305-.118 2.876-.05 8.78-1.144 16.455-3.231 22.558-1.094 3.228-3.333 8.01-4.965 10.652-3.905 6.271-9.863 11.187-16.763 13.846-1.464.552-4.746 1.472-5.975 1.656-4.948.769-8.87.685-13.33-.268-12.942-2.76-23.377-13.36-25.868-26.32-.387-1.99-.42-2.174-.555-3.997-.168-2.408-.084-5.802.202-7.124.034-.217.118-.685.168-1.02s.286-1.354.522-2.257c.236-.92.438-1.773.471-1.906.354-1.505 2.44-5.987 3.67-7.943 2.558-4.014 6.479-7.927 10.586-10.552 3.786-2.408 9.054-4.33 13.784-5.017 1.211-.167 6.361-.217 7.657-.05 3.3.385 3.753.452 5.89.836 7.71 1.405 15.4 4.716 24.455 10.569 1.212.802 2.222 1.354 2.222 1.237 0-.334-1.633-3.06-2.66-4.448-1.834-2.508-4.291-5.033-6.832-7.023-.808-.652-1.448-1.187-1.38-1.187.05 0 .387.1.723.234 1.515.568 4.46 1.455 4.612 1.404.1-.033-.522-.769-1.397-1.622-4.208-4.197-9.678-7.441-15.905-9.43C56.465 1.63 53.587.91 52.325.726c-.37-.066-1.28-.2-2.02-.317-.757-.117-2.154-.234-3.113-.268-.976-.017-1.801-.067-1.868-.117-.05-.033-.135-.033-.169 0Z"/><path fill="#9FD3EE" d="m44.845 89.975.048-.012.296-.031.676-.048 1.32-.076 1.47-.073 1.167-.08.14-.015.195-.033.803-.122.768-.112c3.282-.468 7.49-1.656 10.738-3.043a45.53 45.53 0 0 0 23.747-23.344c1.92-4.265 3.266-9.448 3.67-14.013q.035-.416.06-.92l.027-.699.019-.751.01-.788c-.01-1.452-.079-2.806-.21-3.8l-.056-.396-.068-.432-.08-.456-.133-.708-.192-.926-.143-.634-.09-.372-.084-.319-.075-.254a2 2 0 0 0-.089-.236q-.019-.032-.066.05l-.054.104-.066.153-.119.314-.138.404-.154.483-.164.55-.606 2.13-.222.731-.056.16q-.003.005-.004.004l-.014-.051-.021-.128-.041-.302-.045-.395-.116-1.16-.065-.567-.069-.521-.079-.516-.045-.267-.106-.579-.207-1.049c-.437-2.19-1.313-5.05-2.053-6.772l-.142-.316-.245-.515-.178-.358-.368-.716-.27-.502-.248-.44-.144-.246-.124-.196c-.092-.141-.157-.223-.183-.223q-.014 0-.026.07l-.017.12-.015.173-.026.486-.023.822-.01.993v.212c-.051 8.78-1.145 16.455-3.232 22.558a45 45 0 0 1-1.008 2.655l-.403.954c-1.108 2.57-2.466 5.282-3.554 7.043-3.905 6.271-9.863 11.187-16.763 13.846l-.233.086-.536.184-.297.097-.638.2-.678.201-.346.1-.694.193-.34.091-.657.17-.603.144c-.38.087-.707.153-.953.19-4.767.74-8.58.69-12.841-.167l-.862-.122-.822-.132-.938-.164-.365-.065c-7.708-1.405-15.4-4.716-24.454-10.569l-.505-.327-.466-.29-.412-.244-.346-.191-.186-.095-.078-.036-.125-.051q-.102-.035-.104-.003c0 .048.033.144.094.279l.109.229.145.277.175.318.309.536.35.58.374.6.382.59.25.373.243.35.228.316c1.72 2.351 3.987 4.718 6.358 6.644l.616.493.734.603.336.289.107.098q.084.082.062.083l-.072-.014-.14-.04-.185-.06-.214-.076-.274-.104-.536-.19-.59-.2-.823-.265-.993-.305-.833-.238-.369-.095-.174-.038-.106-.015-.026.002c-.028.009 0 .072.074.178l.11.145.149.18.185.211.218.237.247.257.27.273.144.14c4.067 4.058 9.314 7.225 15.285 9.229l.62.203q.298.098.625.198l.673.2.702.198.714.191.356.092.696.173.662.155.61.133.538.106q.249.046.449.076l.584.095 1.436.222.245.035.58.068q.315.033.656.062l.68.052c.337.023.664.04.952.05l.53.014.745.033.327.025.153.018.092.019.021.009c.05.033.135.033.169 0"/></g></symbol><symbol id="ico-ad" viewBox="0 0 90 90"><rect x="4" y="4" width="82" height="82" rx="22" fill="#f59e0b"/><path fill="#0b1220" d="M48 16L22 50h19l-5 24 32-36H49l-1-22z"/></symbol></svg>
 <header>
   <div class="head-inner">
     <div class="brand">
@@ -1677,6 +1677,7 @@ main #page-fs { max-width: none; min-height: 70vh; padding-bottom: 24px; }
               </div>
               <label class="check" id="use-tb-row" style="margin-top:4px" hidden><input type="checkbox" id="use-tb"><span data-t="tb_use"></span></label>
               <label class="check" id="use-rd-row" style="margin-top:4px" hidden><input type="checkbox" id="use-rd"><span data-t="rd_use"></span></label>
+              <label class="check" id="use-ad-row" style="margin-top:4px" hidden><input type="checkbox" id="use-ad"><span data-t="ad_use"></span></label>
               <label data-t="folder"></label>
               <div class="folder-row"><div class="folder" id="dl-folder"></div><button type="button" class="btn" id="pick-folder" data-t="choose"></button></div>
               <div class="dl-space" id="dl-space" hidden></div>
@@ -1708,6 +1709,10 @@ main #page-fs { max-width: none; min-height: 70vh; padding-bottom: 24px; }
           <summary id="rd-card-sum"><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg><i class="tb-sum-dot" aria-hidden="true"></i><svg class="db-ico" aria-hidden="true"><use href="#ico-rd"/></svg><span id="rd-card-lbl">Real-Debrid</span></summary>
           <div id="rd-key"></div>
         </details>
+        <details class="card" id="ad-card">
+          <summary id="ad-card-sum"><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg><i class="tb-sum-dot" aria-hidden="true"></i><svg class="db-ico" aria-hidden="true"><use href="#ico-ad"/></svg><span id="ad-card-lbl">AllDebrid</span></summary>
+          <div id="ad-key"></div>
+        </details>
       </div>
       <div class="dl-main">
         <div class="card" id="dl-card">
@@ -1716,6 +1721,7 @@ main #page-fs { max-width: none; min-height: 70vh; padding-bottom: 24px; }
             <div class="tb-head-btns">
               <button type="button" class="btn small" id="tb-lib-top" hidden><svg class="db-ico sm" aria-hidden="true"><use href="#ico-tb"/></svg><span data-t="tb_lib_btn"></span></button>
               <button type="button" class="btn small" id="rd-lib-top" hidden><svg class="db-ico sm" aria-hidden="true"><use href="#ico-rd"/></svg><span data-t="rd_lib_btn"></span></button>
+              <button type="button" class="btn small" id="ad-lib-top" hidden><svg class="db-ico sm" aria-hidden="true"><use href="#ico-ad"/></svg><span data-t="ad_lib_btn"></span></button>
             </div>
           </div>
           <p class="rest-hint" id="rest-hint" data-t="rest_hint" hidden></p>
@@ -1723,6 +1729,7 @@ main #page-fs { max-width: none; min-height: 70vh; padding-bottom: 24px; }
           <div id="stream-box"></div>
           <div id="tb-list"></div>
           <div id="rd-list"></div>
+          <div id="ad-list"></div>
           <div id="dl-list"></div>
         </div>
         <div class="card" id="ex-card" hidden>
@@ -2121,6 +2128,44 @@ const I18N = {
     rep_manual_hint: "Select and copy the text below to paste into a GitHub Issue or community chat.",
     es_need_base: "Paste the game link above first — or use \"Update / DLC for installed game\".",
     es_dlc_installed: "This DLC is already installed on the PS5",
+    hist_days_lbl: "Auto-clean history after",
+    hist_days_hint: "Removes finished download, extraction and install records older than this.",
+    hist_days_never: "Never",
+    hist_days_n: "{n} day(s)",
+    ad_use: "Use AllDebrid for this link",
+    ad_default: "Use AllDebrid by default",
+    ad_connected_short: "AllDebrid connected",
+    ad_hint: "Connect your AllDebrid account to unlock hoster links and magnets at high speed.",
+    ad_connect: "Connect with PIN (easy)",
+    ad_auth_hint: "Open {url} on your phone or PC and enter the code below:",
+    ad_auth_open: "Open AllDebrid PIN",
+    ad_auth_wait: "Waiting for approval… ({left} left)",
+    ad_auth_done: "AllDebrid connected!",
+    ad_auth_or: "Or paste your AllDebrid API key:",
+    ad_key: "AllDebrid API key",
+    ad_key_ok: "AllDebrid API key saved!",
+    ad_save: "Save key",
+    ad_remove_key: "Disconnect",
+    ad_key_open: "Get API key",
+    ad_no_prem_badge: "Free",
+    ad_saved_free: "Account {user}: no active Premium plan.",
+    ad_lib_btn: "AllDebrid Library",
+    ad_lib_title: "My AllDebrid Files",
+    ad_lib_empty: "No files in your AllDebrid account yet.",
+    ad_lib_loading: "Loading AllDebrid library…",
+    ad_lib_dl: "Download",
+    ad_lib_install: "Install on PS5",
+    ad_lib_added: "Added {n} file(s) from AllDebrid.",
+    ad_st_adding: "Sending",
+    ad_st_waiting: "Downloading on AD",
+    ad_st_choose: "Choose files",
+    ad_st_failed: "Failed",
+    ad_magnet: "AllDebrid magnet",
+    debrid_ad_sub: "Instant hoster unlock & magnets",
+    src_alldebrid: "AllDebrid",
+    es_prov_ad_rec: "AllDebrid (subscribed — recommended)",
+    adv_connect_ad: "Connect AllDebrid",
+    adv_ad_only: "{host} is supported by AllDebrid.",
     es_empty_list: "Keep at least one link in the queue.",
     es_installed_btn: "Update / DLC for installed game",
     es_gal_t: "Choose an installed game",
@@ -2378,6 +2423,44 @@ const I18N = {
     rep_manual_hint: "Selecione e copie o texto abaixo para colar numa issue do GitHub ou na comunidade.",
     es_need_base: "Cole o link do jogo acima primeiro — ou use \"Update / DLC de jogo instalado\".",
     es_dlc_installed: "Esta DLC já está instalada no PS5",
+    hist_days_lbl: "Limpar histórico automaticamente após",
+    hist_days_hint: "Apaga registros antigos de downloads, extrações e instalações após esse prazo.",
+    hist_days_never: "Nunca",
+    hist_days_n: "{n} dia(s)",
+    ad_use: "Usar AllDebrid neste link",
+    ad_default: "Usar AllDebrid por padrão",
+    ad_connected_short: "AllDebrid conectado",
+    ad_hint: "Conecte sua conta AllDebrid para destravar links e magnets em velocidade máxima.",
+    ad_connect: "Conectar com PIN (fácil)",
+    ad_auth_hint: "Abra {url} no celular ou PC e digite o código abaixo:",
+    ad_auth_open: "Abrir PIN AllDebrid",
+    ad_auth_wait: "Aguardando aprovação… (resta {left})",
+    ad_auth_done: "AllDebrid conectado!",
+    ad_auth_or: "Ou cole sua chave de API do AllDebrid:",
+    ad_key: "Chave de API AllDebrid",
+    ad_key_ok: "Chave AllDebrid salva!",
+    ad_save: "Salvar chave",
+    ad_remove_key: "Desconectar",
+    ad_key_open: "Pegar chave API",
+    ad_no_prem_badge: "Grátis",
+    ad_saved_free: "Conta {user}: sem plano Premium ativo.",
+    ad_lib_btn: "Biblioteca AllDebrid",
+    ad_lib_title: "Meus Arquivos AllDebrid",
+    ad_lib_empty: "Nenhum arquivo na sua conta AllDebrid ainda.",
+    ad_lib_loading: "Carregando biblioteca AllDebrid…",
+    ad_lib_dl: "Baixar",
+    ad_lib_install: "Instalar no PS5",
+    ad_lib_added: "{n} arquivo(s) adicionado(s) do AllDebrid.",
+    ad_st_adding: "Enviando",
+    ad_st_waiting: "Baixando no AD",
+    ad_st_choose: "Escolher arquivos",
+    ad_st_failed: "Falhou",
+    ad_magnet: "Magnet AllDebrid",
+    debrid_ad_sub: "Links diretos e magnets rápidos",
+    src_alldebrid: "AllDebrid",
+    es_prov_ad_rec: "AllDebrid (assinatura ativa — recomendado)",
+    adv_connect_ad: "Conectar AllDebrid",
+    adv_ad_only: "{host} está operando no AllDebrid.",
     es_empty_list: "Deixe pelo menos um link na fila.",
     es_installed_btn: "Update / DLC para jogo instalado",
     es_gal_t: "Escolha um jogo instalado",
@@ -2635,6 +2718,44 @@ const I18N = {
     rep_manual_hint: "Selecciona y copia el texto para pegarlo en un Issue de GitHub o la comunidad.",
     es_need_base: "Pega primero el enlace del juego arriba — o usa \"Update / DLC de juego instalado\".",
     es_dlc_installed: "Este DLC ya está instalado en la PS5",
+    hist_days_lbl: "Limpiar historial automáticamente tras",
+    hist_days_hint: "Elimina registros antiguos de descargas, extracciones e instalaciones.",
+    hist_days_never: "Nunca",
+    hist_days_n: "{n} día(s)",
+    ad_use: "Usar AllDebrid para este enlace",
+    ad_default: "Usar AllDebrid por defecto",
+    ad_connected_short: "AllDebrid conectado",
+    ad_hint: "Conecta tu cuenta AllDebrid para desbloquear enlaces y magnets a máxima velocidad.",
+    ad_connect: "Conectar con PIN (fácil)",
+    ad_auth_hint: "Abre {url} en tu móvil o PC e introduce el código:",
+    ad_auth_open: "Abrir PIN AllDebrid",
+    ad_auth_wait: "Esperando aprobación… (queda {left})",
+    ad_auth_done: "¡AllDebrid conectado!",
+    ad_auth_or: "O pega tu clave API de AllDebrid:",
+    ad_key: "Clave API AllDebrid",
+    ad_key_ok: "¡Clave AllDebrid guardada!",
+    ad_save: "Guardar clave",
+    ad_remove_key: "Desconectar",
+    ad_key_open: "Obtener clave API",
+    ad_no_prem_badge: "Gratis",
+    ad_saved_free: "Cuenta {user}: sin plan Premium activo.",
+    ad_lib_btn: "Biblioteca AllDebrid",
+    ad_lib_title: "Mis Archivos AllDebrid",
+    ad_lib_empty: "No hay archivos en tu cuenta AllDebrid.",
+    ad_lib_loading: "Cargando biblioteca AllDebrid…",
+    ad_lib_dl: "Descargar",
+    ad_lib_install: "Instalar en PS5",
+    ad_lib_added: "Añadido(s) {n} archivo(s) de AllDebrid.",
+    ad_st_adding: "Enviando",
+    ad_st_waiting: "Descargando en AD",
+    ad_st_choose: "Elegir archivos",
+    ad_st_failed: "Falló",
+    ad_magnet: "Magnet AllDebrid",
+    debrid_ad_sub: "Enlaces directos y magnets rápidos",
+    src_alldebrid: "AllDebrid",
+    es_prov_ad_rec: "AllDebrid (suscrito — recomendado)",
+    adv_connect_ad: "Conectar AllDebrid",
+    adv_ad_only: "{host} funciona en AllDebrid.",
     es_empty_list: "Mantén al menos un enlace en la cola.",
     es_installed_btn: "Update / DLC para juego instalado",
     es_gal_t: "Elige un juego instalado",
@@ -2892,6 +3013,44 @@ const I18N = {
     rep_manual_hint: "Sélectionnez et copiez le texte ci-dessous pour une issue GitHub.",
     es_need_base: "Collez d'abord le lien du jeu ci-dessus — ou utilisez \"Mise à jour / DLC d'un jeu installé\".",
     es_dlc_installed: "Ce DLC est déjà installé sur la PS5",
+    hist_days_lbl: "Nettoyer l'historique après",
+    hist_days_hint: "Supprime les anciens historiques de téléchargements, extractions et installations.",
+    hist_days_never: "Jamais",
+    hist_days_n: "{n} jour(s)",
+    ad_use: "Utiliser AllDebrid pour ce lien",
+    ad_default: "Utiliser AllDebrid par défaut",
+    ad_connected_short: "AllDebrid connecté",
+    ad_hint: "Connectez AllDebrid pour débrider liens et magnets à pleine vitesse.",
+    ad_connect: "Connecter par PIN (facile)",
+    ad_auth_hint: "Ouvrez {url} sur mobile ou PC et saisissez le code :",
+    ad_auth_open: "Ouvrir PIN AllDebrid",
+    ad_auth_wait: "En attente d'approbation… ({left})",
+    ad_auth_done: "AllDebrid connecté !",
+    ad_auth_or: "Ou collez votre clé API AllDebrid :",
+    ad_key: "Clé API AllDebrid",
+    ad_key_ok: "Clé AllDebrid enregistrée !",
+    ad_save: "Enregistrer",
+    ad_remove_key: "Déconnecter",
+    ad_key_open: "Obtenir clé API",
+    ad_no_prem_badge: "Gratuit",
+    ad_saved_free: "Compte {user} : aucun abonnement Premium actif.",
+    ad_lib_btn: "Bibliothèque AllDebrid",
+    ad_lib_title: "Mes Fichiers AllDebrid",
+    ad_lib_empty: "Aucun fichier dans votre compte AllDebrid.",
+    ad_lib_loading: "Chargement de la bibliothèque AllDebrid…",
+    ad_lib_dl: "Télécharger",
+    ad_lib_install: "Installer sur PS5",
+    ad_lib_added: "{n} fichier(s) ajouté(s) depuis AllDebrid.",
+    ad_st_adding: "Envoi",
+    ad_st_waiting: "Téléchargement AD",
+    ad_st_choose: "Choisir fichiers",
+    ad_st_failed: "Échec",
+    ad_magnet: "Magnet AllDebrid",
+    debrid_ad_sub: "Débridage direct et magnets",
+    src_alldebrid: "AllDebrid",
+    es_prov_ad_rec: "AllDebrid (abonné — recommandé)",
+    adv_connect_ad: "Connecter AllDebrid",
+    adv_ad_only: "{host} est supporté par AllDebrid.",
     es_empty_list: "Gardez au moins un lien dans la file.",
     es_installed_btn: "Mise à jour / DLC pour jeu installé",
     es_gal_t: "Choisir un jeu installé",
@@ -3149,6 +3308,44 @@ const I18N = {
     rep_manual_hint: "Text unten markieren und in ein GitHub-Issue kopieren.",
     es_need_base: "Bitte zuerst oben einen Spiel-Link einfügen — oder \"Update / DLC für installiertes Spiel\" nutzen.",
     es_dlc_installed: "Dieser DLC ist bereits auf der PS5 installiert",
+    hist_days_lbl: "Verlauf automatisch löschen nach",
+    hist_days_hint: "Entfernt ältere Download-, Entpack- und Installationseinträge.",
+    hist_days_never: "Nie",
+    hist_days_n: "{n} Tag(e)",
+    ad_use: "AllDebrid für diesen Link nutzen",
+    ad_default: "AllDebrid standardmäßig nutzen",
+    ad_connected_short: "AllDebrid verbunden",
+    ad_hint: "AllDebrid verbinden, um Hoster-Links und Magnets schnell zu laden.",
+    ad_connect: "Per PIN verbinden (einfach)",
+    ad_auth_hint: "Öffne {url} auf Handy/PC und gib den Code ein:",
+    ad_auth_open: "AllDebrid PIN öffnen",
+    ad_auth_wait: "Warte auf Bestätigung… ({left})",
+    ad_auth_done: "AllDebrid verbunden!",
+    ad_auth_or: "Oder AllDebrid API-Key einfügen:",
+    ad_key: "AllDebrid API-Key",
+    ad_key_ok: "AllDebrid API-Key gespeichert!",
+    ad_save: "Speichern",
+    ad_remove_key: "Trennen",
+    ad_key_open: "API-Key abrufen",
+    ad_no_prem_badge: "Free",
+    ad_saved_free: "Konto {user}: kein aktives Premium.",
+    ad_lib_btn: "AllDebrid-Bibliothek",
+    ad_lib_title: "Meine AllDebrid-Dateien",
+    ad_lib_empty: "Keine Dateien im AllDebrid-Konto.",
+    ad_lib_loading: "Lade AllDebrid-Bibliothek…",
+    ad_lib_dl: "Laden",
+    ad_lib_install: "Auf PS5 installieren",
+    ad_lib_added: "{n} Datei(en) von AllDebrid hinzugefügt.",
+    ad_st_adding: "Senden",
+    ad_st_waiting: "AD lädt",
+    ad_st_choose: "Dateien wählen",
+    ad_st_failed: "Fehlgeschlagen",
+    ad_magnet: "AllDebrid-Magnet",
+    debrid_ad_sub: "Direkte Links & Magnets",
+    src_alldebrid: "AllDebrid",
+    es_prov_ad_rec: "AllDebrid (aktiv — empfohlen)",
+    adv_connect_ad: "AllDebrid verbinden",
+    adv_ad_only: "{host} wird von AllDebrid unterstützt.",
     es_empty_list: "Mindestens einen Link behalten.",
     es_installed_btn: "Update / DLC für installiertes Spiel",
     es_gal_t: "Installiertes Spiel wählen",
@@ -3406,6 +3603,44 @@ const I18N = {
     rep_manual_hint: "Выделите и скопируйте текст для GitHub Issue.",
     es_need_base: "Сначала вставьте ссылку на игру выше — или выберите «Update / DLC для установленной игры».",
     es_dlc_installed: "Это DLC уже установлено на PS5",
+    hist_days_lbl: "Автоочистка истории через",
+    hist_days_hint: "Удаляет старые записи загрузок, распаковок и установок.",
+    hist_days_never: "Никогда",
+    hist_days_n: "{n} дн.",
+    ad_use: "Использовать AllDebrid для ссылки",
+    ad_default: "Использовать AllDebrid по умолчанию",
+    ad_connected_short: "AllDebrid подключён",
+    ad_hint: "Подключите AllDebrid для быстрой загрузки ссылок и magnet.",
+    ad_connect: "Подключить по PIN (легко)",
+    ad_auth_hint: "Откройте {url} на телефоне/ПК и введите код:",
+    ad_auth_open: "Открыть PIN AllDebrid",
+    ad_auth_wait: "Ожидание подтверждения… ({left})",
+    ad_auth_done: "AllDebrid подключён!",
+    ad_auth_or: "Или вставьте API-ключ AllDebrid:",
+    ad_key: "API-ключ AllDebrid",
+    ad_key_ok: "Ключ AllDebrid сохранён!",
+    ad_save: "Сохранить",
+    ad_remove_key: "Отключить",
+    ad_key_open: "Получить API-ключ",
+    ad_no_prem_badge: "Free",
+    ad_saved_free: "Аккаунт {user}: нет активного Premium.",
+    ad_lib_btn: "Библиотека AllDebrid",
+    ad_lib_title: "Мои файлы AllDebrid",
+    ad_lib_empty: "В аккаунте AllDebrid пока нет файлов.",
+    ad_lib_loading: "Загрузка библиотеки AllDebrid…",
+    ad_lib_dl: "Скачать",
+    ad_lib_install: "Установить на PS5",
+    ad_lib_added: "Добавлено файлов из AllDebrid: {n}.",
+    ad_st_adding: "Отправка",
+    ad_st_waiting: "Загрузка в AD",
+    ad_st_choose: "Выбрать файлы",
+    ad_st_failed: "Ошибка",
+    ad_magnet: "Magnet AllDebrid",
+    debrid_ad_sub: "Прямые ссылки и magnet",
+    src_alldebrid: "AllDebrid",
+    es_prov_ad_rec: "AllDebrid (подписка — реком.)",
+    adv_connect_ad: "Подключить AllDebrid",
+    adv_ad_only: "{host} поддерживается в AllDebrid.",
     es_empty_list: "Оставьте хотя бы одну ссылку.",
     es_installed_btn: "Update / DLC для установленной игры",
     es_gal_t: "Выберите установленную игру",
@@ -3663,6 +3898,44 @@ const I18N = {
     rep_manual_hint: "下のテキストを選択して GitHub Issue に貼り付けてください。",
     es_need_base: "先に上のリンク欄へ貼り付けてください — または「インストール済みゲームの Update / DLC」を使ってください。",
     es_dlc_installed: "この DLC は既に PS5 にインストール済です",
+    hist_days_lbl: "履歴の自動削除",
+    hist_days_hint: "指定日数より古いダウンロード・展開・インストール履歴を削除します。",
+    hist_days_never: "しない",
+    hist_days_n: "{n} 日",
+    ad_use: "このリンクで AllDebrid を使用",
+    ad_default: "デフォルトで AllDebrid を使用",
+    ad_connected_short: "AllDebrid 接続済み",
+    ad_hint: "AllDebrid を接続してホスターや magnet を高速取得します。",
+    ad_connect: "PIN で接続（簡単）",
+    ad_auth_hint: "スマホ/PC で {url} を開き、下のコードを入力してください:",
+    ad_auth_open: "AllDebrid PIN を開く",
+    ad_auth_wait: "承認待ち…（残り {left}）",
+    ad_auth_done: "AllDebrid 接続完了！",
+    ad_auth_or: "または AllDebrid API キーを貼り付け:",
+    ad_key: "AllDebrid API キー",
+    ad_key_ok: "AllDebrid API キーを保存しました！",
+    ad_save: "保存",
+    ad_remove_key: "接続解除",
+    ad_key_open: "API キーを取得",
+    ad_no_prem_badge: "無料",
+    ad_saved_free: "アカウント {user}: 有効な Premium なし。",
+    ad_lib_btn: "AllDebrid ライブラリ",
+    ad_lib_title: "AllDebrid マイファイル",
+    ad_lib_empty: "AllDebrid アカウントにファイルがありません。",
+    ad_lib_loading: "AllDebrid ライブラリを読み込み中…",
+    ad_lib_dl: "ダウンロード",
+    ad_lib_install: "PS5 にインストール",
+    ad_lib_added: "AllDebrid から {n} 件追加しました。",
+    ad_st_adding: "送信中",
+    ad_st_waiting: "AD 処理中",
+    ad_st_choose: "ファイル選択",
+    ad_st_failed: "失敗",
+    ad_magnet: "AllDebrid magnet",
+    debrid_ad_sub: "高速リンク解除と magnet",
+    src_alldebrid: "AllDebrid",
+    es_prov_ad_rec: "AllDebrid（加入中 — 推奨）",
+    adv_connect_ad: "AllDebrid を接続",
+    adv_ad_only: "{host} は AllDebrid に対応しています。",
     es_empty_list: "少なくとも1つのリンクを残してください。",
     es_installed_btn: "インストール済みゲームの Update / DLC",
     es_gal_t: "インストール済みのゲームを選択",
@@ -3754,7 +4027,7 @@ function applyLang() {
   if ($("quick-settings")) { $("quick-settings").title = t("quick_settings"); $("quick-settings").setAttribute("aria-label", t("quick_settings")); }
   showFolder(); renderDownloads(); renderHistory(); renderExtractions(); renderFaq(); renderFs(); renderPkg(); renderCatch(); renderSaved(); settingsShown = ""; renderSettings();
   renderDlSpace(); renderPassBox(); renderDlSummary(); renderLinkPreview(); renderHelpDiag();
-  tbKeyShown = tbListShown = torShown = torSetShown = ""; rdKeyShown = rdListShown = ""; renderTorbox(); renderRealDebrid(); renderTorrents(); renderTorboxStatus();
+  tbKeyShown = tbListShown = torShown = torSetShown = ""; rdKeyShown = rdListShown = ""; adKeyShown = adListShown = ""; renderTorbox(); renderRealDebrid(); renderAllDebrid(); renderTorrents(); renderTorboxStatus();
 }
 
 function fmtBytes(n) {
@@ -4155,6 +4428,7 @@ async function downloadSaved(x) {
     }
     if (prov === "tb") await api("POST", "/api/torbox", { link: x.url, dir: to, connections: parseInt($("conns").value, 10) });
     else if (prov === "rd") await api("POST", "/api/realdebrid", { link: x.url, dir: to, connections: parseInt($("conns").value, 10) });
+    else if (prov === "ad") await api("POST", "/api/alldebrid", { link: x.url, dir: to, connections: parseInt($("conns").value, 10) });
     else await api("POST", "/api/downloads", { url: x.url, dir: to, connections: parseInt($("conns").value, 10) });
     await api("POST", "/api/saved/" + x.id + "/done");
     savedMsg(t("saved_sent", { folder: placeText(to) }), false);
@@ -4469,6 +4743,13 @@ $("quick-settings").onclick = function () {
     rdRow.appendChild(rdChk); rdRow.appendChild(el("span", "", t("rd_default")));
     wrap.appendChild(rdRow);
   }
+  if (s.alldebrid) {
+    const adRow = el("label", "check"), adChk = el("input");
+    adChk.type = "checkbox"; adChk.checked = !!s.alldebrid_default;
+    adChk.onchange = function () { act(function () { return api("POST", "/api/alldebrid/default", { on: adChk.checked }); }); };
+    adRow.appendChild(adChk); adRow.appendChild(el("span", "", t("ad_default")));
+    wrap.appendChild(adRow);
+  }
   wrap.appendChild(el("h4", "", t("cd_sec_title")));
   wrap.appendChild(el("p", "hint", t("cd_sec_hint")));
   const cdGrid = el("div", "cd-grid");
@@ -4499,6 +4780,24 @@ $("quick-settings").onclick = function () {
     cdGrid.appendChild(fld);
   });
   wrap.appendChild(cdGrid);
+  const hdWrap = el("div", "cd-field"); hdWrap.style.marginTop = "12px";
+  hdWrap.appendChild(el("label", "", t("hist_days_lbl")));
+  const hdSel = el("select");
+  const curHd = (typeof s.history_days === "number") ? s.history_days : 3;
+  [0, 1, 2, 3, 7, 14, 30].forEach(function (d) {
+    const o = el("option", "", d === 0 ? t("hist_days_never") : t("hist_days_n", { n: d }));
+    o.value = String(d);
+    hdSel.appendChild(o);
+  });
+  hdSel.value = String(curHd);
+  hdSel.onchange = function () {
+    const val = parseInt(hdSel.value, 10);
+    if (state && state.settings) state.settings.history_days = val;
+    act(function () { return api("POST", "/api/settings", { history_days: val }); });
+  };
+  hdWrap.appendChild(hdSel);
+  wrap.appendChild(hdWrap);
+  wrap.appendChild(el("p", "hint", t("hist_days_hint")));
   const simpRow = el("label", "check"), simpChk = el("input");
   simpChk.type = "checkbox"; simpChk.checked = simpleMode;
   simpChk.onchange = function () { setSimpleMode(simpChk.checked); };
@@ -4592,7 +4891,7 @@ async function poll() {
     lastStreamActive = streamOn;
     if (!roots.length || dlEnded || exEnded || streamEnded || Date.now() - rootsLoadedAt > 15000) loadRoots().then(renderDlSpace);
     renderPhone();
-    renderEasySetup(); renderStream(); renderDownloads(); renderJob(); renderExNow(); renderRestHint(); renderSettings(); renderCatch(); renderTorbox(); renderRealDebrid(); renderUseTb(); renderTorrents(); renderUpdate(); renderSupportAsk(); renderHelpDiag();
+    renderEasySetup(); renderStream(); renderDownloads(); renderJob(); renderExNow(); renderRestHint(); renderSettings(); renderCatch(); renderTorbox(); renderRealDebrid(); renderAllDebrid(); renderUseTb(); renderTorrents(); renderUpdate(); renderSupportAsk(); renderHelpDiag();
     if (!initialDlScroll) {
       initialDlScroll = true;
       if (tab === "dl" && !pkgOn && (($("phone-card") && !$("phone-card").hidden) || dlOn)) {
@@ -4808,16 +5107,17 @@ function dbSvg(kind, cls) {
   s.setAttribute("class", "db-ico" + (cls ? " " + cls : ""));
   s.setAttribute("aria-hidden", "true");
   const u = document.createElementNS(NS, "use");
-  u.setAttribute("href", kind === "rd" ? "#ico-rd" : "#ico-tb");
-  u.setAttributeNS("http://www.w3.org/1999/xlink", "xlink:href", kind === "rd" ? "#ico-rd" : "#ico-tb");
+  const icoHref = kind === "rd" ? "#ico-rd" : kind === "ad" ? "#ico-ad" : "#ico-tb";
+  u.setAttribute("href", icoHref);
+  u.setAttributeNS("http://www.w3.org/1999/xlink", "xlink:href", icoHref);
   s.appendChild(u);
   return s;
 }
-let provSpeeds = { tb: 0, rd: 0 };
-try { const _ps = JSON.parse(localStorage.getItem("ps5dm.prov_spd") || "null"); if (_ps) provSpeeds = { tb: +_ps.tb || 0, rd: +_ps.rd || 0 }; } catch (e) {}
+let provSpeeds = { tb: 0, rd: 0, ad: 0 };
+try { const _ps = JSON.parse(localStorage.getItem("ps5dm.prov_spd") || "null"); if (_ps) provSpeeds = { tb: +_ps.tb || 0, rd: +_ps.rd || 0, ad: +_ps.ad || 0 }; } catch (e) {}
 function recordProvSpeed(kind, bps) {
   if (!(bps > 1048576)) return;
-  const k = kind === "torbox" ? "tb" : (kind && kind.indexOf("rd_") === 0 ? "rd" : "");
+  const k = kind === "torbox" ? "tb" : kind === "alldebrid" ? "ad" : (kind && kind.indexOf("rd_") === 0 ? "rd" : "");
   if (!k) return;
   provSpeeds[k] = provSpeeds[k] > 0 ? provSpeeds[k] * 0.7 + bps * 0.3 : bps;
   try { localStorage.setItem("ps5dm.prov_spd", JSON.stringify(provSpeeds)); } catch (e) {}
@@ -4922,8 +5222,8 @@ const hostersLive = {
 function syncDebridHostersIfNeeded() {
   const s = state && state.settings;
   if (!s) return;
-  const key = (s.torbox ? "1" : "0") + (s.realdebrid ? "1" : "0");
-  if (key === "00" || key === hostersLive.lastConnKey || hostersLive.loading) return;
+  const key = (s.torbox ? "1" : "0") + (s.realdebrid ? "1" : "0") + (s.alldebrid ? "1" : "0");
+  if (key === "000" || key === hostersLive.lastConnKey || hostersLive.loading) return;
   hostersLive.lastConnKey = key;
   hostersLive.loading = true;
   api("GET", "/api/debrid/hosters").then(function (res) {
@@ -4936,6 +5236,11 @@ function syncDebridHostersIfNeeded() {
       hostersLive.rdLive = true;
       hostersLive.rdUp = new Set(res.realdebrid.up || []);
       hostersLive.rdDown = new Set(res.realdebrid.down || []);
+    }
+    if (res && res.alldebrid && res.alldebrid.live) {
+      hostersLive.adLive = true;
+      hostersLive.adUp = new Set(res.alldebrid.up || []);
+      hostersLive.adDown = new Set(res.alldebrid.down || []);
     }
     renderLinkPreview();
     renderUseTb();
@@ -4952,7 +5257,7 @@ function domainStatus(dom, upSet, downSet) {
   return "no";
 }
 function hosterCheck(url) {
-  const out = { host: "", tb: "no", rd: "no", known: false };
+  const out = { host: "", tb: "no", rd: "no", ad: "no", known: false };
   if (!url || !/^https?:\/\//i.test(url)) return out;
   const m = url.match(/^https?:\/\/(?:www\.)?([^\/?#:]+)/i);
   if (!m) return out;
@@ -4960,19 +5265,23 @@ function hosterCheck(url) {
   out.host = host;
   out.tb = domainStatus(host, hostersLive.tbUp, hostersLive.tbDown);
   out.rd = domainStatus(host, hostersLive.rdUp, hostersLive.rdDown);
+  out.ad = hostersLive.adUp ? domainStatus(host, hostersLive.adUp, hostersLive.adDown) : "no";
   const noDeb = KNOWN_NO_DEBRID.some(function (d) { return host === d || host.endsWith("." + d); });
-  out.known = noDeb || out.tb !== "no" || out.rd !== "no";
+  out.known = noDeb || out.tb !== "no" || out.rd !== "no" || out.ad !== "no";
   return out;
 }
 function debridInfo() {
   const s = state && state.settings;
   const hasTb = !!(s && s.torbox), tbLic = !!(hasTb && s.torbox_licensed), tbDef = !!(hasTb && s.torbox_default);
   const hasRd = !!(s && s.realdebrid), rdLic = !!(hasRd && s.realdebrid_licensed), rdDef = !!(hasRd && s.realdebrid_default);
+  const hasAd = !!(s && s.alldebrid), adLic = !!(hasAd && s.alldebrid_licensed), adDef = !!(hasAd && s.alldebrid_default);
+  const licCnt = (tbLic ? 1 : 0) + (rdLic ? 1 : 0) + (adLic ? 1 : 0);
   return {
     hasTb: hasTb, tbLic: tbLic, tbDef: tbDef,
     hasRd: hasRd, rdLic: rdLic, rdDef: rdDef,
-    anyConn: hasTb || hasRd,
-    bothLicensed: tbLic && rdLic
+    hasAd: hasAd, adLic: adLic, adDef: adDef,
+    anyConn: hasTb || hasRd || hasAd,
+    bothLicensed: licCnt >= 2
   };
 }
 async function pickDebridModal(sampleUrl, isTorrentFile, allowDirect, allowNativeTor) {
@@ -5012,8 +5321,10 @@ async function pickDebridModal(sampleUrl, isTorrentFile, allowDirect, allowNativ
     b.onclick = function () { choice = key; if (modalDone) modalDone(true); };
     return b;
   }
-  grid.appendChild(mkCard("tb", "TorBox", t("debrid_tb_sub"), hc.tb));
-  grid.appendChild(mkCard("rd", "Real-Debrid", t("debrid_rd_sub"), hc.rd));
+  const diM = debridInfo();
+  if (diM.tbLic || (!diM.rdLic && !diM.adLic && diM.hasTb)) grid.appendChild(mkCard("tb", "TorBox", t("debrid_tb_sub"), hc.tb));
+  if (diM.rdLic || (!diM.tbLic && !diM.adLic && diM.hasRd)) grid.appendChild(mkCard("rd", "Real-Debrid", t("debrid_rd_sub"), hc.rd));
+  if (diM.adLic || (!diM.tbLic && !diM.rdLic && diM.hasAd)) grid.appendChild(mkCard("ad", "AllDebrid", t("debrid_ad_sub"), hc.ad));
   wrap.appendChild(grid);
   const cdHint = cdTotal > 0 ? el("p", "cd-hint", t("auto_pick_in", { s: cdTotal })) : null;
   if (cdHint) wrap.appendChild(cdHint);
@@ -5052,26 +5363,33 @@ async function chooseDebridProvider(url, isTorrentFile, mustDebrid) {
   const di = debridInfo();
   const hc = !isTorrentFile && !mustDebrid ? hosterCheck(url) : { known: false, tb: "up", rd: "up" };
   if (di.bothLicensed) {
-    if (!isTorrentFile && !mustDebrid && hc.known && hc.tb !== "up" && hc.rd !== "up" && tbUseOverride !== true && rdUseOverride !== true)
+    if (!isTorrentFile && !mustDebrid && hc.known && hc.tb !== "up" && hc.rd !== "up" && hc.ad !== "up" && tbUseOverride !== true && rdUseOverride !== true)
       return "direct";
     const wantTb = isTorrentFile || mustDebrid || (!$("use-tb-row").hidden && $("use-tb").checked);
     const wantRd = isTorrentFile || mustDebrid || ($("use-rd-row") && !$("use-rd-row").hidden && $("use-rd").checked);
-    if (wantTb || wantRd || (hc.known && (hc.tb === "up" || hc.rd === "up")))
+    const wantAd = isTorrentFile || mustDebrid || ($("use-ad-row") && !$("use-ad-row").hidden && $("use-ad").checked);
+    if (wantTb || wantRd || wantAd || (hc.known && (hc.tb === "up" || hc.rd === "up" || hc.ad === "up")))
       return await pickDebridModal(url, isTorrentFile, !isTorrentFile && !mustDebrid, isTorrentFile || mustDebrid);
     return "direct";
   }
   if (isTorrentFile || mustDebrid) {
     if (di.tbLic) return "tb";
     if (di.rdLic) return "rd";
+    if (di.adLic) return "ad";
     if (di.hasTb) return "tb";
     if (di.hasRd) return "rd";
+    if (di.hasAd) return "ad";
     return null;
   }
   const wantTb = !$("use-tb-row").hidden && $("use-tb").checked;
   const wantRd = $("use-rd-row") && !$("use-rd-row").hidden && $("use-rd").checked;
-  if (wantRd && di.hasRd && !wantTb) return "rd";
-  if (wantTb && di.hasTb && !wantRd) return "tb";
-  if (wantRd && wantTb) return di.rdLic && !di.tbLic ? "rd" : "tb";
+  const wantAd = $("use-ad-row") && !$("use-ad-row").hidden && $("use-ad").checked;
+  if (wantAd && di.hasAd && !wantTb && !wantRd) return "ad";
+  if (wantRd && di.hasRd && !wantTb && !wantAd) return "rd";
+  if (wantTb && di.hasTb && !wantRd && !wantAd) return "tb";
+  if (wantRd && di.rdLic) return "rd";
+  if (wantAd && di.adLic) return "ad";
+  if (wantTb && di.tbLic) return "tb";
   return "direct";
 }
 function renderLinkPreview() {
@@ -5125,7 +5443,14 @@ function renderLinkPreview() {
       if (!hasRd) addConnBtn("rd-card", "adv_connect_rd");
       box.hidden = false; return;
     }
-    if (hc.tb === "down" && hc.rd === "down") {
+    if (hc.ad === "up" && hc.tb !== "up" && hc.rd !== "up") {
+      const hasAd = !!(s && s.alldebrid);
+      box.className = "link-preview " + (hasAd ? "ok" : "warn");
+      box.appendChild(el("span", "", t("adv_ad_only", { host: hc.host })));
+      if (!hasAd) addConnBtn("ad-card", "adv_connect_ad");
+      box.hidden = false; return;
+    }
+    if (hc.tb === "down" && hc.rd === "down" && hc.ad !== "up") {
       box.className = "link-preview warn";
       box.appendChild(el("span", "", t("adv_both_down", { host: hc.host })));
       box.hidden = false; return;
@@ -5194,7 +5519,7 @@ async function uploadTorrentFile(file) {
     if (u8[0] !== 0x64) { addMsg(t("tb_torrent_bad"), true); return; }
     addMsg(t("tb_torrent_sending", { name: file.name || "upload.torrent" }), false);
     if ($("chip-torrent")) $("chip-torrent").disabled = true;
-    await api("POST", prov === "rd" ? "/api/realdebrid/torrent" : "/api/torbox/torrent", {
+    await api("POST", prov === "rd" ? "/api/realdebrid/torrent" : prov === "ad" ? "/api/alldebrid/torrent" : "/api/torbox/torrent", {
       name: file.name || "upload.torrent",
       dir: dlFolder,
       connections: parseInt($("conns").value, 10),
@@ -5451,6 +5776,11 @@ async function enqueueOneLink(url, pw, connsVal, provOverride, installMode) {
     if (!magnet && pw) rdBody.password = pw;
     if (installMode === "stream" || installMode === "disk") rdBody.stream = (installMode === "stream");
     await api("POST", "/api/realdebrid", rdBody);
+  } else if (prov === "ad") {
+    const adBody = { link: url, dir: dlFolder, connections: connsVal };
+    if (!magnet && pw) adBody.password = pw;
+    if (installMode === "stream" || installMode === "disk") adBody.stream = (installMode === "stream");
+    await api("POST", "/api/alldebrid", adBody);
   } else {
     const parsed = readLink(url);
     const hasHdrs = !!(parsed.cookie || parsed.auth || parsed.referer || parsed.agent);
@@ -5563,7 +5893,7 @@ $("start").onclick = async function () {
       return;
     }
     const cleanSingle = url.split("?")[0].split("#")[0];
-    if (!isObviousArchiveUrl(url) && (prov === "tb" || prov === "rd" || PKG.test(cleanSingle))) {
+    if (!isObviousArchiveUrl(url) && (prov === "tb" || prov === "rd" || prov === "ad" || PKG.test(cleanSingle))) {
       installMode = await pickInstallModeModal();
       if (!installMode) return;
     }
@@ -5606,10 +5936,20 @@ function renderUseTb() {
     else $("use-rd").checked = rdUseOverride !== null ? rdUseOverride : !!(s && s.realdebrid_default);
   }
   if ($("tb-lib-top")) $("tb-lib-top").hidden = !has;
+  const hasAd = !!(s && s.alldebrid);
+  if ($("use-ad-row")) {
+    $("use-ad-row").hidden = !hasAd;
+    $("use-ad").disabled = magnet || isCurl;
+    if (magnet) $("use-ad").checked = hasAd;
+    else if (isCurl) $("use-ad").checked = false;
+    else $("use-ad").checked = !!(s && s.alldebrid_default);
+  }
   if ($("rd-lib-top")) $("rd-lib-top").hidden = !hasRd;
-  if ($("tb-quick")) $("tb-quick").hidden = (has || hasRd) || TV;
+  if ($("ad-lib-top")) $("ad-lib-top").hidden = !hasAd;
+  if ($("tb-quick")) $("tb-quick").hidden = (has || hasRd || hasAd) || TV;
   if ($("tb-card-lbl")) $("tb-card-lbl").textContent = has ? t("tb_connected_short") : "TorBox";
   if ($("rd-card-lbl")) $("rd-card-lbl").textContent = hasRd ? t("rd_connected_short") : "Real-Debrid";
+  if ($("ad-card-lbl")) $("ad-card-lbl").textContent = hasAd ? t("ad_connected_short") : "AllDebrid";
   renderPassBox();
   renderDlSummary();
   renderTorboxStatus();
@@ -5672,6 +6012,9 @@ function renderStream() {
       } else if (s.source_kind === "torbox") {
         sBadge.appendChild(dbSvg("tb", "sm"));
         sBadge.appendChild(document.createTextNode(t("src_torbox")));
+      } else if (s.source_kind === "alldebrid") {
+        sBadge.appendChild(dbSvg("ad", "sm"));
+        sBadge.appendChild(document.createTextNode(t("src_alldebrid")));
       } else {
         sBadge.appendChild(document.createTextNode("🔗 " + t("src_direct")));
       }
@@ -6001,35 +6344,46 @@ function rdStatusState() {
   if ((auth && auth.state === "waiting") || jobs.some(function (j) { return j.state === "choose" || (j.state === "waiting" && j.error); })) return "warn";
   return has ? (s.realdebrid_licensed ? "ok" : "warn") : "off";
 }
+function adStatusState() {
+  const s = state && state.settings, has = !!(s && s.alldebrid), auth = state && state.ad_auth;
+  const jobs = (state && state.alldebrid) || [];
+  if (jobs.some(function (j) { return j.state === "failed"; }) || (auth && auth.state === "failed")) return "bad";
+  if ((auth && auth.state === "waiting") || jobs.some(function (j) { return j.state === "choose" || (j.state === "waiting" && j.error); })) return "warn";
+  return has ? (s.alldebrid_licensed ? "ok" : "warn") : "off";
+}
 function renderTorboxStatus() {
-  const tbSt = torboxStatusState(), rdSt = rdStatusState();
+  const tbSt = torboxStatusState(), rdSt = rdStatusState(), adSt = adStatusState();
   const rank = { bad: 3, warn: 2, ok: 1, off: 0 };
-  const combined = rank[rdSt] > rank[tbSt] ? rdSt : tbSt;
+  let combined = rank[rdSt] > rank[tbSt] ? rdSt : tbSt;
+  if (rank[adSt] > rank[combined]) combined = adSt;
   const btn = $("tb-status-btn");
   if (btn) {
     const hasTb = !!(state && state.settings && state.settings.torbox);
     const hasRd = !!(state && state.settings && state.settings.realdebrid);
-    btn.className = "tb-dot-btn " + combined + (hasTb && hasRd ? " dual" : "");
+    const hasAd = !!(state && state.settings && state.settings.alldebrid);
+    const cnt = (hasTb ? 1 : 0) + (hasRd ? 1 : 0) + (hasAd ? 1 : 0);
+    btn.className = "tb-dot-btn " + combined + (cnt >= 2 ? " dual" : "");
     btn.title = combined === "off" ? "Debrid" : t("tb_dot_" + combined);
     btn.setAttribute("aria-label", btn.title);
     const icos = $("tb-status-icos");
     if (icos) {
-      const ik = (hasTb ? "tb" : "") + (hasRd ? "rd" : "");
+      const ik = (hasTb ? "tb" : "") + (hasRd ? "rd" : "") + (hasAd ? "ad" : "");
       if (icos.dataset.ik !== ik) {
         icos.dataset.ik = ik;
         icos.innerHTML = "";
-        if (hasTb && hasRd) { icos.appendChild(dbSvg("tb")); icos.appendChild(dbSvg("rd")); }
-        else if (hasRd) { icos.appendChild(dbSvg("rd")); }
-        else { icos.appendChild(dbSvg("tb")); }
+        if (hasTb) icos.appendChild(dbSvg("tb"));
+        if (hasRd) icos.appendChild(dbSvg("rd"));
+        if (hasAd) icos.appendChild(dbSvg("ad"));
+        if (!hasTb && !hasRd && !hasAd) icos.appendChild(dbSvg("tb"));
       }
     }
   }
-  const sum = $("tb-card-sum");
-  if (sum) sum.className = tbSt;
-  const rsum = $("rd-card-sum");
-  if (rsum) rsum.className = rdSt;
+  const sum = $("tb-card-sum"); if (sum) sum.className = tbSt;
+  const rsum = $("rd-card-sum"); if (rsum) rsum.className = rdSt;
+  const asum = $("ad-card-sum"); if (asum) asum.className = adSt;
 }
 async function openDebridLibraryMenu() {
+  const s = state && state.settings;
   const wrap = el("div"), grid = el("div", "debrid-pick");
   let pick = null;
   function mk(key, title, sub) {
@@ -6040,22 +6394,26 @@ async function openDebridLibraryMenu() {
     b.onclick = function () { pick = key; if (modalDone) modalDone(true); };
     return b;
   }
-  grid.appendChild(mk("tb", t("tb_lib_btn"), t("debrid_tb_sub")));
-  grid.appendChild(mk("rd", t("rd_lib_btn"), t("debrid_rd_sub")));
+  if (s && s.torbox) grid.appendChild(mk("tb", t("tb_lib_btn"), t("debrid_tb_sub")));
+  if (s && s.realdebrid) grid.appendChild(mk("rd", t("rd_lib_btn"), t("debrid_rd_sub")));
+  if (s && s.alldebrid) grid.appendChild(mk("ad", t("ad_lib_btn"), t("debrid_ad_sub")));
   wrap.appendChild(grid);
   await modal({ title: t("debrid_lib_t"), node: wrap, yes: null, no: t("support_close") });
   if (pick === "tb") openTorboxLibrary();
   else if (pick === "rd") openRdLibrary();
+  else if (pick === "ad") openAdLibrary();
 }
 $("tb-status-btn").onclick = function () {
   const s = state && state.settings;
-  const hasTb = !!(s && s.torbox), hasRd = !!(s && s.realdebrid);
-  const tbJobs = (state && state.torbox) || [], rdJobs = (state && state.realdebrid) || [];
-  const hasFailed = tbJobs.some(function (j) { return j.state === "failed"; }) || rdJobs.some(function (j) { return j.state === "failed"; });
-  if ((hasTb || hasRd) && !hasFailed) {
-    if (hasTb && hasRd) openDebridLibraryMenu();
+  const hasTb = !!(s && s.torbox), hasRd = !!(s && s.realdebrid), hasAd = !!(s && s.alldebrid);
+  const cnt = (hasTb ? 1 : 0) + (hasRd ? 1 : 0) + (hasAd ? 1 : 0);
+  const tbJobs = (state && state.torbox) || [], rdJobs = (state && state.realdebrid) || [], adJobs = (state && state.alldebrid) || [];
+  const hasFailed = tbJobs.some(function (j) { return j.state === "failed"; }) || rdJobs.some(function (j) { return j.state === "failed"; }) || adJobs.some(function (j) { return j.state === "failed"; });
+  if (cnt > 0 && !hasFailed) {
+    if (cnt >= 2) openDebridLibraryMenu();
     else if (hasTb) openTorboxLibrary();
-    else openRdLibrary();
+    else if (hasRd) openRdLibrary();
+    else openAdLibrary();
     return;
   }
   showTab("dl");
@@ -6620,6 +6978,255 @@ async function openRdLibrary() {
   load();
   await modal({ title: t("rd_lib_title"), node: wrap, yes: t("support_close"), no: null, wide: true });
 }
+
+/* ---------- AllDebrid ---------- */
+let adKeyShown = "", adListShown = "";
+const adUnticked = {};
+function renderAllDebrid() {
+  renderTorboxStatus();
+  if (!state || !state.settings) return;
+  const s = state.settings;
+  const has = !!s.alldebrid, def = !!s.alldebrid_default, lic = !!s.alldebrid_licensed;
+  const days = s.alldebrid_days || 0, user = s.alldebrid_user || "";
+  const auth = state.ad_auth || null;
+  const nowKey = lang + "|" + has + "|" + def + "|" + lic + "|" + days + "|" + user + "|" + (auth ? auth.state + "|" + auth.code + "|" + auth.error : "");
+  if (nowKey !== adKeyShown) {
+    adKeyShown = nowKey;
+    const box = $("ad-key"); if (!box) return;
+    box.innerHTML = "";
+    if (has) {
+      const brow = el("div", "debrid-badges");
+      const adBadge = el("span", "db-badge " + (lic ? "ok" : "warn"));
+      adBadge.appendChild(dbSvg("ad", "sm")); adBadge.appendChild(document.createTextNode(lic ? "Premium" : t("ad_no_prem_badge")));
+      brow.appendChild(adBadge);
+      if (user) brow.appendChild(el("span", "db-badge", "👤 " + user));
+      if (lic && days > 0) brow.appendChild(el("span", "db-badge cyan", "⏳ " + t("days_left_short", { days: days })));
+      box.appendChild(brow);
+      box.appendChild(el("p", "hint", auth && auth.state === "done" ? t("ad_auth_done") : (lic ? t("debrid_ready_sub") : t("ad_saved_free", { user: user || "—" }))));
+      const row = el("label", "check"), chk = el("input");
+      chk.type = "checkbox"; chk.checked = def;
+      chk.onchange = function () { act(function () { return api("POST", "/api/alldebrid/default", { on: chk.checked }); }); };
+      row.appendChild(chk); row.appendChild(el("span", "", t("ad_default")));
+      box.appendChild(row);
+      const a = el("div", "actions");
+      a.appendChild(actionBtn(t("ad_lib_btn"), openAdLibrary, "primary"));
+      a.appendChild(actionBtn(t("ad_remove_key"), function () { act(function () { return api("POST", "/api/alldebrid/key", { key: "" }); }); }));
+      box.appendChild(a);
+    } else if (auth && auth.state === "waiting") {
+      const wrap = el("div", "tb-auth");
+      const friendly = (auth.friendly || "https://alldebrid.com/pin/").replace(/^https?:\/\//, "");
+      wrap.appendChild(el("p", "hint", t("ad_auth_hint", { url: friendly })));
+      wrap.appendChild(el("div", "tb-code", auth.code));
+      const qr = el("div", "tb-qr");
+      qr.innerHTML = qrSvg(auth.url || auth.friendly || "https://alldebrid.com/pin/") || qrSvg(auth.friendly || "https://alldebrid.com/pin/");
+      wrap.appendChild(qr);
+      const left = el("p", "hint", t("ad_auth_wait", { left: fmtTime(auth.left) })); left.id = "ad-auth-left";
+      wrap.appendChild(left);
+      const a = el("div", "actions");
+      if (!TV && /^https:\/\//i.test(auth.url || "")) {
+        const link = el("a", "btn primary small", t("ad_auth_open"));
+        link.href = auth.url; link.target = "_blank"; link.rel = "noopener";
+        a.appendChild(link);
+      }
+      a.appendChild(actionBtn(t("cancel"), function () { act(function () { return api("POST", "/api/alldebrid/auth/cancel"); }); }));
+      wrap.appendChild(a);
+      box.appendChild(wrap);
+    } else {
+      box.appendChild(el("p", "hint", t("ad_hint")));
+      const msg = el("p", "msg"); msg.hidden = true;
+      const startRow = el("div", "actions");
+      startRow.appendChild(actionBtn(t("ad_connect"), async function () {
+        this.disabled = true; msg.hidden = true;
+        try { await api("POST", "/api/alldebrid/auth/start"); }
+        catch (e) { msg.className = "msg bad"; msg.textContent = errText(e.message); msg.hidden = false; }
+        this.disabled = false; poll();
+      }, "primary"));
+      box.appendChild(startRow);
+      if (auth && auth.state === "failed" && auth.error) errBox(box, auth.error);
+      const manual = el("div", "tb-or");
+      manual.appendChild(el("p", "hint", t("ad_auth_or")));
+      if (!TV) {
+        const settingsLink = el("div", "actions");
+        const sa = el("a", "btn small", t("ad_key_open"));
+        sa.href = "https://alldebrid.com/apikeys/"; sa.target = "_blank"; sa.rel = "noopener";
+        settingsLink.appendChild(sa); manual.appendChild(settingsLink);
+      }
+      const input = el("input"); input.type = "password"; input.autocomplete = "off"; input.placeholder = t("ad_key"); input.setAttribute("aria-label", t("ad_key"));
+      manual.appendChild(input);
+      const a = el("div", "actions");
+      a.appendChild(actionBtn(t("ad_save"), async function () {
+        const key = input.value.trim(); if (!key) return;
+        this.disabled = true;
+        try { await api("POST", "/api/alldebrid/key", { key: key }); msg.className = "msg ok"; msg.textContent = t("ad_key_ok"); }
+        catch (e) { msg.className = "msg bad"; msg.textContent = errText(e.message); }
+        msg.hidden = false; this.disabled = false; poll();
+      }));
+      manual.appendChild(a);
+      box.appendChild(manual);
+      box.appendChild(msg);
+    }
+  } else if (auth && auth.state === "waiting") {
+    const leftEl = $("ad-auth-left");
+    if (leftEl) leftEl.textContent = t("ad_auth_wait", { left: fmtTime(auth.left) });
+  }
+  const strmPref = !!(state.settings && state.settings.pkg_stream_install);
+  const jobs = state.alldebrid || [], nowList = lang + "|" + strmPref + "|" + JSON.stringify(jobs);
+  if (nowList === adListShown) return;
+  adListShown = nowList;
+  const list = $("ad-list"); if (!list) return;
+  list.innerHTML = "";
+  const badge = { adding: "queued", waiting: "running", choose: "paused", failed: "failed" };
+  jobs.forEach(function (j) {
+    if (j.managed && j.state === "failed" && state && state.easysetup && state.easysetup.state !== "idle") return;
+    const box = el("div", "dl"), id = j.id;
+    const isPkgStream = strmPref && PKG.test(j.name || "");
+    const title = el("div", "name", j.name || t("ad_magnet"));
+    title.appendChild(el("span", "badge " + badge[j.state], t("ad_st_" + j.state)));
+    box.appendChild(title);
+    if (j.state === "adding" || j.state === "waiting") {
+      const bar = el("div", "stepper");
+      const labels = isPkgStream ? ["AllDebrid", t("strm_streaming"), t("strm_done")] : ["AllDebrid", t("step_dl"), t("step_inst"), t("step_done")];
+      labels.forEach(function (lbl, idx) {
+        bar.appendChild(el("span", idx === 0 ? "step-pill active" : "step-pill", (idx + 1) + ". " + lbl));
+      });
+      if (!j.web && j.state === "waiting") {
+        const sd = j.seeds || 0;
+        bar.appendChild(stepInfoPill("🌱 " + sd + " " + t("tb_seeds"), sd > 0 ? "seeds" : "warn"));
+      }
+      box.appendChild(bar);
+    }
+    if (j.state === "waiting") {
+      const pct = Math.min(100, (j.progress || 0) * 100);
+      const b = el("div", "bar running"), fill = document.createElement("div");
+      fill.style.width = pct.toFixed(1) + "%"; b.appendChild(fill); box.appendChild(b);
+      const stats = el("div", "stats");
+      stats.appendChild(stat(t("tb_in"), pct.toFixed(1) + "%" + (j.size > 0 ? " · " + fmtBytes(j.size) : "")));
+      if (j.speed > 0) stats.appendChild(stat(t("speed"), fmtSpeed(j.speed)));
+      box.appendChild(stats);
+    }
+    if (j.error) errBox(box, j.error);
+    if (j.state === "choose") {
+      (j.files || []).forEach(function (f) {
+        const k = id + ":" + f.id, row = el("label", "check"), c = el("input");
+        c.type = "checkbox"; c.checked = !adUnticked[k];
+        c.onchange = function () { adUnticked[k] = !c.checked; };
+        row.appendChild(c); row.appendChild(el("span", "", f.name + (f.size > 0 ? " · " + fmtBytes(f.size) : "")));
+        box.appendChild(row);
+      });
+    }
+    const a = el("div", "actions");
+    if (j.state === "choose") {
+      a.appendChild(actionBtn(t("tb_choose"), function () {
+        const ids = (j.files || []).filter(function (f) { return !adUnticked[id + ":" + f.id]; }).map(function (f) { return f.id; });
+        if (!ids.length) { addMsg(t("tb_none"), true); return; }
+        act(function () { return api("POST", "/api/alldebrid/pick", { id: id, files: ids }); });
+      }, "primary"));
+    }
+    if (j.state === "failed" && j.need_password) {
+      a.appendChild(actionBtn(t("tb_pass_retry"), async function () {
+        const pw = await promptModal(t("tb_pass_retry"), t("tb_pass_ph"), "");
+        if (pw !== null && pw.length) act(function () { return api("POST", "/api/alldebrid/" + id + "/password", { password: pw }); });
+      }, "primary"));
+    }
+    if (j.state === "failed" && j.web) {
+      a.appendChild(actionBtn(t("tb_direct_btn"), function () {
+        act(function () { return api("POST", "/api/alldebrid/" + id + "/direct"); });
+      }, j.need_password ? "" : "primary"));
+    }
+    a.appendChild(actionBtn(t("tb_remove"), function () { act(function () { return api("DELETE", "/api/alldebrid/" + id); }); }));
+    box.appendChild(a);
+    list.appendChild(box);
+  });
+}
+if ($("ad-lib-top")) $("ad-lib-top").onclick = openAdLibrary;
+async function openAdLibrary() {
+  const wrap = el("div"), bar = el("div", "tb-lib-bar"), q = el("input"), rf = el("button", "btn small", t("refresh"));
+  q.type = "text"; q.placeholder = t("tb_lib_filter"); q.setAttribute("aria-label", t("tb_lib_filter"));
+  rf.type = "button";
+  bar.appendChild(q); bar.appendChild(rf);
+  const dest = placeNode("dest", dlFolder, t("dl_dest"));
+  const freeNow = freeBytesFor(dlFolder);
+  if (freeNow >= 0) dest.appendChild(el("small", "", t("space_free_short", { free: fmtBytes(freeNow) })));
+  const msg = el("p", "msg"); msg.hidden = true;
+  const list = el("div", "tb-lib-list");
+  wrap.appendChild(dest); wrap.appendChild(bar); wrap.appendChild(msg); wrap.appendChild(list);
+  let items = [];
+  function draw() {
+    list.innerHTML = "";
+    const term = q.value.trim().toLowerCase();
+    const shown = items.filter(function (it) { return !term || (it.name || "").toLowerCase().indexOf(term) >= 0; });
+    if (!shown.length) { list.appendChild(el("p", "empty", t("ad_lib_empty"))); return; }
+    shown.forEach(function (it) {
+      const card = el("div", "tb-lib-item");
+      const head = el("div", "name", it.name);
+      head.appendChild(el("span", "badge", t(it.kind === "download" ? "tb_lib_web" : "tb_lib_torrent")));
+      head.appendChild(el("span", "badge done", t("tb_lib_ready")));
+      card.appendChild(head);
+      if (it.size > 0) card.appendChild(el("p", "hint", fmtBytes(it.size)));
+      if (it.size > 0 && freeNow >= 0 && it.size > freeNow)
+        card.appendChild(el("p", "msg bad", t("space_not_enough", { need: fmtBytes(it.size), free: fmtBytes(freeNow) })));
+      const acts = el("div", "actions");
+      const isPkgStream = !!(state && state.settings && state.settings.pkg_stream_install && PKG.test(it.name || ""));
+      acts.appendChild(actionBtn(t(isPkgStream ? "ad_lib_install" : "ad_lib_dl"), async function () {
+        const btn = this; btn.disabled = true; msg.hidden = true;
+        try {
+          const body = { kind: it.kind, id: String(it.id), dir: dlFolder, connections: parseInt($("conns").value, 10) };
+          if (PKG.test(it.name || "")) {
+            if (modalDone) modalDone(true);
+            const mode = await pickInstallModeModal(it.size || 0);
+            if (!mode) return;
+            body.stream = mode === "stream";
+          }
+          const res = await api("POST", "/api/alldebrid/library/download", body);
+          if (modalDone) modalDone(true);
+          addMsg(t("ad_lib_added", { n: res.added || 1 }), false);
+          setTimeout(function () { addMsg(""); }, 4000);
+          await poll();
+          focusDownloads();
+          return;
+        } catch (e) {
+          msg.className = "msg bad"; msg.textContent = errText(e.message); msg.hidden = false;
+        }
+        btn.disabled = false;
+      }, "primary"));
+      acts.appendChild(actionBtn(t("lib_del"), function () {
+        acts.innerHTML = "";
+        const cf = el("span", "lib-del-confirm");
+        cf.appendChild(el("span", "", t("lib_del_confirm")));
+        const yesBtn = actionBtn(t("lib_del_yes"), async function () {
+          yesBtn.disabled = true; noBtn.disabled = true; msg.hidden = true;
+          try {
+            await api("POST", "/api/alldebrid/library/delete", { kind: it.kind, id: String(it.id) });
+            items = items.filter(function (x) { return !(x.kind === it.kind && String(x.id) === String(it.id)); });
+            msg.className = "msg ok"; msg.textContent = t("lib_deleted"); msg.hidden = false;
+            draw();
+            return;
+          } catch (e) {
+            msg.className = "msg bad"; msg.textContent = errText(e.message); msg.hidden = false;
+            yesBtn.disabled = false; noBtn.disabled = false;
+          }
+        }, "danger");
+        const noBtn = actionBtn(t("cancel"), function () { draw(); });
+        cf.appendChild(yesBtn); cf.appendChild(noBtn);
+        acts.appendChild(cf);
+      }, "danger"));
+      card.appendChild(acts);
+      list.appendChild(card);
+    });
+  }
+  async function load() {
+    rf.disabled = true; msg.hidden = true;
+    list.innerHTML = ""; list.appendChild(el("p", "empty", t("ad_lib_loading")));
+    try { const res = await api("GET", "/api/alldebrid/library"); items = res.items || []; draw(); }
+    catch (e) { list.innerHTML = ""; msg.className = "msg bad"; msg.textContent = errText(e.message); msg.hidden = false; }
+    rf.disabled = false;
+  }
+  q.oninput = draw;
+  rf.onclick = load;
+  load();
+  await modal({ title: t("ad_lib_title"), node: wrap, yes: t("support_close"), no: null, wide: true });
+}
+
 
 /* ---------- torrents ---------- */
 const TOR_GOALS = [0, 50, 100, 200, 300, -1], TOR_UPS = [0, 0.5, 1, 2, 5, 10, 20], TOR_SHOWN = 300;
@@ -8430,17 +9037,22 @@ async function openEasySetupConfirm(items, installedGame) {
 
       const hasTb = !!(state && state.settings && state.settings.torbox);
       const hasRd = !!(state && state.settings && state.settings.realdebrid);
+      const hasAd = !!(state && state.settings && state.settings.alldebrid);
+      const debCnt = (hasTb ? 1 : 0) + (hasRd ? 1 : 0) + (hasAd ? 1 : 0);
       const prRow = el("div", "es-prov-row");
       prRow.appendChild(el("label", "", t("es_rev_prov")));
       const sel = el("select");
-      if (hasTb && hasRd) {
+      if (debCnt >= 2) {
         sel.appendChild(new Option(t("es_prov_smart_dual"), "auto"));
-        sel.appendChild(new Option("TorBox", "torbox"));
-        sel.appendChild(new Option("Real-Debrid", "realdebrid"));
+        if (hasTb) sel.appendChild(new Option("TorBox", "torbox"));
+        if (hasRd) sel.appendChild(new Option("Real-Debrid", "realdebrid"));
+        if (hasAd) sel.appendChild(new Option("AllDebrid", "alldebrid"));
       } else if (hasTb) {
         sel.appendChild(new Option(t("es_prov_tb_rec"), "torbox"));
       } else if (hasRd) {
         sel.appendChild(new Option(t("es_prov_rd_rec"), "realdebrid"));
+      } else if (hasAd) {
+        sel.appendChild(new Option(t("es_prov_ad_rec"), "alldebrid"));
       } else {
         sel.appendChild(new Option(t("es_prov_smart_none"), "auto"));
       }
