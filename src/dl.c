@@ -120,6 +120,8 @@ typedef struct {
 struct dl {
     int used, id;
     char url[HTTP_URL_MAX];
+    char orig_url[HTTP_URL_MAX]; /* original hoster link before Debrid (for cross-provider resume) */
+    char provider[16];           /* "direct", "torbox", "realdebrid" */
     char link[HTTP_URL_MAX];    /* the file's link: url, or what its site's page leads to */
     char final_url[HTTP_URL_MAX];
     char dir[FS_PATH_MAX];
@@ -345,6 +347,14 @@ static void save_queue_locked(void)
                   d->conns, d->auto_conns, d->insecure, k_state[st], d->size, d->done);
         jb_str(&b, d->error);
         if (d->expected_size > 0) jb_printf(&b, ",\"expected_size\":%lld", d->expected_size);
+        if (d->orig_url[0]) {
+            jb_printf(&b, ",\"orig_url\":");
+            jb_str(&b, d->orig_url);
+        }
+        if (d->provider[0]) {
+            jb_printf(&b, ",\"provider\":");
+            jb_str(&b, d->provider);
+        }
         for (int k = 0; k < 4; k++) {
             if (!opt_of(d, k)[0]) continue;
             jb_printf(&b, ",\"%s\":", k_opt[k].key);
@@ -452,6 +462,8 @@ static void load_queue(void)
         d->insecure = json_bool(item, "insecure", 0);
         d->size = json_num(item, "size", -1);
         d->expected_size = json_num(item, "expected_size", -1);
+        json_str(item, "orig_url", d->orig_url, sizeof(d->orig_url));
+        json_str(item, "provider", d->provider, sizeof(d->provider));
         d->done = json_num(item, "done", 0);
         json_str(item, "error", d->error, sizeof(d->error));
         d->cert_error = json_bool(item, "cert_error", 0);
@@ -2536,6 +2548,153 @@ int dl_set_url(int id, const char *url, const http_opts_t *opts, int open, char 
     return 1;
 }
 
+void dl_set_origin(int id, const char *orig_url, const char *provider)
+{
+    pthread_mutex_lock(&g_lock);
+    dl_t *d = find(id);
+    if (d) {
+        if (orig_url && orig_url[0]) snprintf(d->orig_url, sizeof(d->orig_url), "%s", orig_url);
+        if (provider && provider[0]) snprintf(d->provider, sizeof(d->provider), "%s", provider);
+        g_dirty = 1;
+    }
+    pthread_mutex_unlock(&g_lock);
+}
+
+int dl_get_status(int id, char *state_out, size_t sn, char *path_out, size_t pn, char *err_out, size_t en)
+{
+    int found = 0;
+    pthread_mutex_lock(&g_lock);
+    dl_t *d = find(id);
+    if (d) {
+        found = 1;
+        if (state_out && sn) snprintf(state_out, sn, "%s", k_state[d->state]);
+        if (path_out && pn) {
+            if (d->dir[0] && d->name[0]) snprintf(path_out, pn, "%s/%s", d->dir, d->name);
+            else path_out[0] = 0;
+        }
+        if (err_out && en) snprintf(err_out, en, "%s", d->state == ST_FAILED ? d->error : "");
+    }
+    pthread_mutex_unlock(&g_lock);
+    return found;
+}
+
+int dl_switch_provider(int id, const char *target_provider, const char *replacement_url, const char *password,
+                       char *err, size_t errn)
+{
+    char *source = malloc(HTTP_URL_MAX);
+    char *new_url = malloc(HTTP_URL_MAX);
+    if (!source || !new_url) {
+        free(source);
+        free(new_url);
+        snprintf(err, errn, "out of memory");
+        return 0;
+    }
+    source[0] = 0;
+    new_url[0] = 0;
+    long long expected_size = -1, done = 0;
+    int insecure = 1;
+
+    pthread_mutex_lock(&g_lock);
+    dl_t *d = find(id);
+    int ok = d && (d->state == ST_FAILED || d->state == ST_PAUSED);
+    if (ok) {
+        const char *pick = (replacement_url && replacement_url[0]) ? replacement_url
+                         : (d->orig_url[0] ? d->orig_url : d->url);
+        snprintf(source, HTTP_URL_MAX, "%s", pick);
+        expected_size = d->size > 0 ? d->size : d->expected_size;
+        done = d->done;
+        insecure = d->insecure;
+    }
+    pthread_mutex_unlock(&g_lock);
+    if (!ok) {
+        free(source);
+        free(new_url);
+        snprintf(err, errn, "pause the download before switching provider");
+        return 0;
+    }
+
+    const char *prov = (target_provider && target_provider[0]) ? target_provider : "direct";
+    long long new_size = -1;
+    int resolved = 0;
+    if (!strcmp(prov, "realdebrid")) {
+        resolved = rd_resolve_direct(source, password, new_url, HTTP_URL_MAX, &new_size, err, errn);
+    } else if (!strcmp(prov, "torbox")) {
+        resolved = tb_resolve_direct(source, password, new_url, HTTP_URL_MAX, &new_size, err, errn);
+    } else if (!strcmp(prov, "direct")) {
+        if (!strncmp(source, "http://", 7) || !strncmp(source, "https://", 8)) {
+            snprintf(new_url, HTTP_URL_MAX, "%s", source);
+            resolved = 1;
+        } else {
+            snprintf(err, errn, "the link must start with http:// or https://");
+        }
+    } else {
+        snprintf(err, errn, "unknown provider");
+    }
+    if (!resolved) {
+        free(source);
+        free(new_url);
+        return 0;
+    }
+
+    /* Probe new URL headers (byte 0-0) to verify byte size and Range support before touching partial file */
+    http_info_t info;
+    memset(&info, 0, sizeof(info));
+    char *final_url = malloc(HTTP_URL_MAX);
+    http_conn_t *c = http_get(new_url, 0, 0, insecure, NULL, new_url, &info, final_url, final_url ? HTTP_URL_MAX : 0);
+    free(final_url);
+    if (!c) {
+        snprintf(err, errn, "%s", info.error[0] ? info.error : "could not reach the target provider");
+        free(source);
+        free(new_url);
+        return 0;
+    }
+    int ranges = (info.status == 206);
+    long long probed_size = info.range_total > 0 ? info.range_total : (info.length > 0 ? info.length : -1);
+    http_close(c);
+    if (probed_size > 0) new_size = probed_size;
+
+    if (expected_size > 0 && new_size > 0 && new_size != expected_size) {
+        snprintf(err, errn, "different file size on %s (got %lld, expected %lld) — partial file kept safe",
+                 prov, new_size, expected_size);
+        free(source);
+        free(new_url);
+        return 0;
+    }
+    if (done > 0 && !ranges) {
+        snprintf(err, errn, "target provider does not support resuming from byte offset (HTTP Range)");
+        free(source);
+        free(new_url);
+        return 0;
+    }
+
+    pthread_mutex_lock(&g_lock);
+    d = find(id);
+    ok = d && (d->state == ST_FAILED || d->state == ST_PAUSED);
+    if (ok) {
+        if (replacement_url && replacement_url[0]) snprintf(d->orig_url, sizeof(d->orig_url), "%s", replacement_url);
+        snprintf(d->url, sizeof(d->url), "%s", new_url);
+        snprintf(d->provider, sizeof(d->provider), "%s", prov);
+        d->etag[0] = 0;
+        d->lastmod[0] = 0;
+        d->error[0] = 0;
+        d->cert_error = 0;
+        d->page_error = 0;
+        d->open = 0;
+        d->looked = 0;
+        d->state = ST_QUEUED;
+        g_dirty = 1;
+    }
+    pthread_mutex_unlock(&g_lock);
+    free(source);
+    free(new_url);
+    if (!ok) {
+        snprintf(err, errn, "download state changed while switching provider");
+        return 0;
+    }
+    log_line("dl %d: switched to provider %s, resuming from byte %lld/%lld", id, prov, done, expected_size);
+    return 1;
+}
+
 void dl_set_page_opener(int (*open)(int id))
 {
     g_open_page = open;
@@ -2622,6 +2781,9 @@ void dl_state_json(jb_t *b)
         jb_str(b, host);
         jb_printf(b, ",\"dir\":");
         jb_str(b, d->dir);
+        jb_printf(b, ",\"provider\":");
+        jb_str(b, d->provider[0] ? d->provider : (is_torbox_host(d->url) ? "torbox" : (strstr(d->url, "real-debrid.com") ? "realdebrid" : "direct")));
+        jb_printf(b, ",\"has_orig\":%s", d->orig_url[0] ? "true" : "false");
         jb_printf(b,
                   ",\"state\":\"%s\",\"size\":%lld,\"done\":%lld,\"speed\":%.0f,\"write_speed\":%.0f,\"avg\":%.0f,\"eta\":%lld,\"conns\":%d,\"auto_conns\":%s,"
                   "\"active\":%d,\"accepted\":%d,\"refused\":%d,\"ranges\":%s,\"insecure\":%s,\"cert_error\":%s,\"page_error\":%s,\"error\":",

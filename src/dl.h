@@ -41,6 +41,17 @@ int dl_retry_force(int id, int insecure);
  * if the link is on the same host. open is whether to open it if it is a page. Returns 1, or 0 with err set. */
 int dl_set_url(int id, const char *url, const http_opts_t *opts, int open, char *err, size_t errn);
 
+/* Records the original hoster link and provider ("direct", "torbox", "realdebrid") for cross-provider resume. */
+void dl_set_origin(int id, const char *orig_url, const char *provider);
+
+/* Switches a paused/failed download to another provider ("torbox", "realdebrid", "direct") or replacement URL,
+ * verifying exact file size so the partial file resumes from the same byte. Returns 1, or 0 with err set. */
+int dl_switch_provider(int id, const char *target_provider, const char *replacement_url, const char *password,
+                       char *err, size_t errn);
+
+/* Reads a download's state, final path (dir/name), and error message. Returns 1 if found. */
+int dl_get_status(int id, char *state_out, size_t sn, char *path_out, size_t pn, char *err_out, size_t en);
+
 /* Called when a link the user just gave is a page: the download then is in the failed state, and the failure is
  * only announced when open returns 0. */
 void dl_set_page_opener(int (*open)(int id));

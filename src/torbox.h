@@ -106,6 +106,14 @@ int tb_library_delete(const char *kind, int item_id, char *err, size_t errn);
  * -1 with err set when TorBox did not give it, 0 for any other link. */
 int tb_file_link(const char *url, char *out, size_t n, char *err, size_t errn);
 
+/* Synchronously resolves a web hoster link through TorBox (instant/cached check) into a direct CDN URL.
+ * Returns 1 with out_url/out_size set, or 0 with err set. */
+int tb_resolve_direct(const char *link, const char *password, char *out_url, size_t un, long long *out_size,
+                      char *err, size_t errn);
+
+/* Reads the status or handoff result (dl_id or used_stream) for TorBox job id. Returns 1 if found. */
+int tb_get_status(int id, char *state_out, size_t sn, int *dl_id_out, int *stream_out, char *err_out, size_t en);
+
 /* Probes TorBox CDN speedtest regions (skipping failed_host's region and comma-separated skip_regions)
  * and switches the user's TorBox cdn_selection to the fastest reachable region. Returns 1 with chosen_region set. */
 int tb_failover_cdn(const char *failed_host, const char *skip_regions, char *chosen_region, size_t rn,

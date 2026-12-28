@@ -59,6 +59,24 @@ static const char *const k_auth_state[] = { "idle", "waiting", "done", "failed" 
 
 static pthread_mutex_t g_lock = PTHREAD_MUTEX_INITIALIZER;
 static job_t g_job[MAX_JOBS];
+
+typedef struct {
+    int id, dl_id, used_stream;
+} tb_handoff_t;
+#define MAX_HANDOFF 32
+static tb_handoff_t g_handoff[MAX_HANDOFF];
+static int g_handoff_pos;
+
+static void record_handoff(int job_id, int dl_id, int used_stream)
+{
+    if (job_id <= 0) return;
+    pthread_mutex_lock(&g_lock);
+    tb_handoff_t *h = &g_handoff[g_handoff_pos++ % MAX_HANDOFF];
+    h->id = job_id;
+    h->dl_id = dl_id;
+    h->used_stream = used_stream;
+    pthread_mutex_unlock(&g_lock);
+}
 static struct {
     int state, interval;
     char device_code[128], code[32], url[384], friendly[128], error[192];
@@ -740,10 +758,11 @@ static void fail_locked(job_t *j, const char *msg)
 
 /* Each file a download of its own. Returns how many were added; err says why one was not. */
 static int add_files(int id, int web, const char *dir, int conns, int stream_mode, int torrent_id, const tb_file_t *files, const int *ids, int n,
-                     int seeds, int peers, char *err, size_t errn)
+                     int seeds, int peers, const char *orig_link, char *err, size_t errn)
 {
     char url[512], name[256];
     int added = 0;
+    int last_dl = 0, used_stream = 0;
     int want_stream = (stream_mode < 0) ? settings_pkg_stream_install() : (stream_mode > 0);
     for (int i = 0; i < n; i++) {
         const tb_file_t *f = NULL;
@@ -758,13 +777,20 @@ static int add_files(int id, int web, const char *dir, int conns, int stream_mod
             if (stream_start(url, dir, name, f->size, conns == DL_CONNS_AUTO ? 0 : conns, serr, sizeof(serr))) {
                 if (!web) stream_set_torrent_meta(1, seeds, peers);
                 log_line("torbox %d: started direct streaming install for %s", id, name);
+                used_stream = 1;
                 added++;
                 continue;
             }
             log_line("torbox %d: stream start failed (%s), falling back to disk download", id, serr);
         }
-        if (dl_add_sized(url, dir, name, f->size, conns == DL_CONNS_AUTO ? DL_CONNS_AUTO : (conns > 0 ? conns : TB_CONNS), 1, NULL, err, errn)) added++;
+        int dl_id = dl_add_sized(url, dir, name, f->size, conns == DL_CONNS_AUTO ? DL_CONNS_AUTO : (conns > 0 ? conns : TB_CONNS), 1, NULL, err, errn);
+        if (dl_id > 0) {
+            dl_set_origin(dl_id, (web && orig_link && orig_link[0]) ? orig_link : "", "torbox");
+            last_dl = dl_id;
+            added++;
+        }
     }
+    if (added > 0 && id > 0) record_handoff(id, last_dl, used_stream);
     log_line("torbox %d: %d of %d file(s) added to the downloads", id, added, n);
     return added;
 }
@@ -958,11 +984,13 @@ static void step_follow(int id, const char *key)
         }
         if (!torrent_id) save_locked();
     }
+    char orig_link[MAGNET_MAX] = "";
     one = j->state == J_CHOOSE && j->nfile == 1;
     if (one) {
         memcpy(files, j->file, sizeof(files));
         ids[0] = j->file[0].id;
         snprintf(dir, sizeof(dir), "%s", j->dir);
+        snprintf(orig_link, sizeof(orig_link), "%s", j->orig_link);
         torrent_id = j->torrent_id;
         conns = j->conns;
         stream_mode = j->stream_mode;
@@ -975,7 +1003,7 @@ static void step_follow(int id, const char *key)
 
     /* One file: no question */
     if (!one) return;
-    int added = add_files(id, web, dir, conns, stream_mode, torrent_id, files, ids, 1, job_seeds, job_peers, err, sizeof(err));
+    int added = add_files(id, web, dir, conns, stream_mode, torrent_id, files, ids, 1, job_seeds, job_peers, orig_link, err, sizeof(err));
     pthread_mutex_lock(&g_lock);
     j = find(id);
     if (j && added) {
@@ -1366,7 +1394,7 @@ int tb_add_torrent_file(const char *name, const unsigned char *data, size_t len,
 int tb_pick(int id, const int *ids, int n, char *err, size_t errn)
 {
     static tb_file_t files[TB_MAX_FILES];
-    char dir[FS_PATH_MAX];
+    char dir[FS_PATH_MAX], orig_link[MAGNET_MAX] = "";
     int torrent_id = 0, conns = 0, stream_mode = -1, web = 0, job_seeds = 0, job_peers = 0;
     pthread_mutex_lock(&g_lock);
     job_t *j = find(id);
@@ -1374,6 +1402,7 @@ int tb_pick(int id, const int *ids, int n, char *err, size_t errn)
     if (ok) {
         memcpy(files, j->file, sizeof(files));
         snprintf(dir, sizeof(dir), "%s", j->dir);
+        snprintf(orig_link, sizeof(orig_link), "%s", j->orig_link);
         torrent_id = j->torrent_id;
         conns = j->conns;
         stream_mode = j->stream_mode;
@@ -1390,7 +1419,7 @@ int tb_pick(int id, const int *ids, int n, char *err, size_t errn)
         snprintf(err, errn, "no file was chosen");
         return 0;
     }
-    int added = add_files(id, web, dir, conns, stream_mode, torrent_id, files, ids, n, job_seeds, job_peers, err, errn);
+    int added = add_files(id, web, dir, conns, stream_mode, torrent_id, files, ids, n, job_seeds, job_peers, orig_link, err, errn);
     pthread_mutex_lock(&g_lock);
     j = find(id);
     if (j && added) {
@@ -1695,7 +1724,7 @@ int tb_library_download(const char *kind, int item_id, const int *file_ids, int 
         } else {
             for (int i = 0; i < t->nfile && npick < TB_MAX_FILES; i++) pick_ids[npick++] = t->file[i].id;
         }
-        added = add_files(0, web, resolved, conns, stream_mode, t->id, t->file, pick_ids, npick, t->seeds, t->peers, err, errn);
+        added = add_files(0, web, resolved, conns, stream_mode, t->id, t->file, pick_ids, npick, t->seeds, t->peers, NULL, err, errn);
         if (!added && !err[0]) snprintf(err, errn, "no matching file was found");
     }
     free(ans);
@@ -1831,4 +1860,104 @@ void tb_hosters_json(jb_t *b, int force_refresh)
     }
     jb_printf(b, "]}");
     pthread_mutex_unlock(&g_hlock);
+}
+
+int tb_resolve_direct(const char *link, const char *password, char *out_url, size_t un, long long *out_size,
+                      char *err, size_t errn)
+{
+    char key[SETTINGS_KEY_MAX];
+    if (!link || !link[0]) {
+        snprintf(err, errn, "empty link");
+        return 0;
+    }
+    if (!settings_torbox_key(key, sizeof(key))) {
+        snprintf(err, errn, "TorBox is not connected");
+        return 0;
+    }
+    char *norm = malloc(MAGNET_MAX);
+    char *body = malloc(MAGNET_MAX + 1024);
+    char *ans = malloc(ANSWER_MAX);
+    tb_torrent_t *t = calloc(1, sizeof(*t));
+    if (!norm || !body || !ans || !t) {
+        free(norm); free(body); free(ans); free(t);
+        memset(key, 0, sizeof(key));
+        snprintf(err, errn, "out of memory");
+        return 0;
+    }
+    tb_normalize_web_link(link, norm, MAGNET_MAX);
+    int len = 0;
+    if (password && password[0]) {
+        len = snprintf(body, MAGNET_MAX + 1024,
+                       "--" BOUNDARY "\r\nContent-Disposition: form-data; name=\"link\"\r\n\r\n%s\r\n"
+                       "--" BOUNDARY "\r\nContent-Disposition: form-data; name=\"password\"\r\n\r\n%s\r\n"
+                       "--" BOUNDARY "--\r\n",
+                       norm, password);
+    } else {
+        len = snprintf(body, MAGNET_MAX + 1024,
+                       "--" BOUNDARY "\r\nContent-Disposition: form-data; name=\"link\"\r\n\r\n%s\r\n"
+                       "--" BOUNDARY "--\r\n",
+                       norm);
+    }
+    int status = 0, web_id = 0, ok = 0;
+    char hash[64] = "";
+    int answered = call("POST", "/webdl/createwebdownload", key,
+                        "multipart/form-data; boundary=" BOUNDARY, body, (size_t)len,
+                        ans, ANSWER_MAX, &status, err, errn);
+    if (answered && tb_parse_created(ans, status, &web_id, hash, sizeof(hash), err, errn) && web_id > 0) {
+        char path[256];
+        snprintf(path, sizeof(path), "/webdl/mylist?id=%d&bypass_cache=true", web_id);
+        for (int tries = 0; tries < 6; tries++) {
+            const char *data = NULL, *obj = NULL;
+            if (call("GET", path, key, NULL, NULL, 0, ans, ANSWER_MAX, &status, err, errn) &&
+                tb_parse_answer(ans, status, &data, err, errn)) {
+                if (data && *data == '[') json_next(data, &obj);
+                else obj = data;
+                if (obj && tb_parse_torrent(obj, t) && t->finished && t->present && t->nfile > 0) {
+                    char req_path[512];
+                    snprintf(req_path, sizeof(req_path), "/webdl/requestdl?web_id=%d&file_id=%d&token=%s",
+                             t->id, t->file[0].id, key);
+                    if (call("GET", req_path, NULL, NULL, NULL, 0, ans, ANSWER_MAX, &status, err, errn) &&
+                        tb_parse_link(ans, status, out_url, un, err, errn)) {
+                        if (out_size) *out_size = t->file[0].size > 0 ? t->file[0].size : t->size;
+                        ok = 1;
+                    }
+                    memset(req_path, 0, sizeof(req_path));
+                    break;
+                }
+            }
+            sleep_ms(1500);
+        }
+        if (!ok && !err[0]) snprintf(err, errn, "TorBox has not finished caching this link yet");
+    }
+    memset(body, 0, MAGNET_MAX + 1024);
+    memset(key, 0, sizeof(key));
+    free(norm); free(body); free(ans); free(t);
+    return ok;
+}
+
+int tb_get_status(int id, char *state_out, size_t sn, int *dl_id_out, int *stream_out, char *err_out, size_t en)
+{
+    if (dl_id_out) *dl_id_out = 0;
+    if (stream_out) *stream_out = 0;
+    if (err_out && en) err_out[0] = 0;
+    if (id <= 0) return 0;
+    pthread_mutex_lock(&g_lock);
+    job_t *j = find(id);
+    if (j) {
+        if (state_out && sn) snprintf(state_out, sn, "%s", k_state[j->state]);
+        if (err_out && en && j->state == J_FAILED) snprintf(err_out, en, "%s", j->error);
+        pthread_mutex_unlock(&g_lock);
+        return 1;
+    }
+    for (int i = 0; i < MAX_HANDOFF; i++) {
+        if (g_handoff[i].id == id) {
+            if (state_out && sn) snprintf(state_out, sn, "handed_off");
+            if (dl_id_out) *dl_id_out = g_handoff[i].dl_id;
+            if (stream_out) *stream_out = g_handoff[i].used_stream;
+            pthread_mutex_unlock(&g_lock);
+            return 1;
+        }
+    }
+    pthread_mutex_unlock(&g_lock);
+    return 0;
 }

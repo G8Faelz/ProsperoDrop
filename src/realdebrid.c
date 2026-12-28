@@ -88,6 +88,24 @@ static char g_last_orig_host[64], g_last_dl_host[128];
 static int g_last_chunks, g_last_is_cloud, g_last_route_ok;
 static char g_rd_cdn[48], g_rd_port[24];
 
+typedef struct {
+    int id, dl_id, used_stream;
+} rd_handoff_t;
+#define MAX_HANDOFF 32
+static rd_handoff_t g_handoff[MAX_HANDOFF];
+static int g_handoff_pos;
+
+static void record_handoff(int job_id, int dl_id, int used_stream)
+{
+    if (job_id <= 0) return;
+    pthread_mutex_lock(&g_lock);
+    rd_handoff_t *h = &g_handoff[g_handoff_pos++ % MAX_HANDOFF];
+    h->id = job_id;
+    h->dl_id = dl_id;
+    h->used_stream = used_stream;
+    pthread_mutex_unlock(&g_lock);
+}
+
 /* ---------- small helpers ---------- */
 
 static int has_ci(const char *hay, const char *needle)
@@ -482,6 +500,7 @@ static int queue_unrestricted_file(int job_id, const char *orig_link, const char
     else snprintf(target, HTTP_URL_MAX, "%s", dl_url);
 
     int ok = 0;
+    int dl_id = 0, used_stream = 0;
     int want_stream = (allow_stream == 2) || (allow_stream == 1 && settings_pkg_stream_install());
     if (want_stream && stream_is_pkg_name(clean) && !stream_is_active()) {
         char serr[192] = "";
@@ -489,14 +508,21 @@ static int queue_unrestricted_file(int job_id, const char *orig_link, const char
             if (is_torrent) stream_set_torrent_meta(1, seeds, 0);
             log_line("realdebrid %d: started direct streaming install for %s", job_id, clean);
             ok = 1;
+            used_stream = 1;
         } else {
             log_line("realdebrid %d: stream start failed (%s), falling back to disk download", job_id, serr);
         }
     }
     if (!ok) {
-        ok = dl_add(target, dir, clean, conns == DL_CONNS_AUTO ? DL_CONNS_AUTO : (conns > 0 ? conns : RD_CONNS),
-                    1, NULL, err, errn) > 0;
+        dl_id = dl_add_sized(target, dir, clean, size > 0 ? size : -1,
+                             conns == DL_CONNS_AUTO ? DL_CONNS_AUTO : (conns > 0 ? conns : RD_CONNS),
+                             1, NULL, err, errn);
+        if (dl_id > 0) {
+            dl_set_origin(dl_id, orig_link, "realdebrid");
+            ok = 1;
+        }
     }
+    if (ok && job_id > 0) record_handoff(job_id, dl_id, used_stream);
     memset(dl_url, 0, HTTP_URL_MAX);
     free(dl_url); free(target);
     return ok ? 1 : 0;
@@ -2035,4 +2061,47 @@ void rd_hosters_json(jb_t *b, int force_refresh)
     }
     jb_printf(b, "]}");
     pthread_mutex_unlock(&g_hlock);
+}
+
+int rd_resolve_direct(const char *link, const char *password, char *out_url, size_t un, long long *out_size,
+                      char *err, size_t errn)
+{
+    if (!link || !link[0]) {
+        snprintf(err, errn, "empty link");
+        return 0;
+    }
+    if (!settings_rd_licensed()) {
+        snprintf(err, errn, "Real-Debrid is not connected");
+        return 0;
+    }
+    int err_code = 0;
+    char raw_name[256] = "";
+    return rd_unrestrict(link, password, out_url, un, raw_name, sizeof(raw_name), out_size, &err_code, err, errn);
+}
+
+int rd_get_status(int id, char *state_out, size_t sn, int *dl_id_out, int *stream_out, char *err_out, size_t en)
+{
+    if (dl_id_out) *dl_id_out = 0;
+    if (stream_out) *stream_out = 0;
+    if (err_out && en) err_out[0] = 0;
+    if (id <= 0) return 0;
+    pthread_mutex_lock(&g_lock);
+    rd_job_t *j = find_job(id);
+    if (j) {
+        if (state_out && sn) snprintf(state_out, sn, "%s", k_state[j->state]);
+        if (err_out && en && j->state == J_FAILED) snprintf(err_out, en, "%s", j->error);
+        pthread_mutex_unlock(&g_lock);
+        return 1;
+    }
+    for (int i = 0; i < MAX_HANDOFF; i++) {
+        if (g_handoff[i].id == id) {
+            if (state_out && sn) snprintf(state_out, sn, "handed_off");
+            if (dl_id_out) *dl_id_out = g_handoff[i].dl_id;
+            if (stream_out) *stream_out = g_handoff[i].used_stream;
+            pthread_mutex_unlock(&g_lock);
+            return 1;
+        }
+    }
+    pthread_mutex_unlock(&g_lock);
+    return 0;
 }

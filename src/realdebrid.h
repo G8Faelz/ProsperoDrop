@@ -85,6 +85,14 @@ int rd_library_delete(const char *kind, const char *item_id, char *err, size_t e
  * Returns 1 with out set, -1 with err set on failure, 0 for any other URL. */
 int rd_file_link(const char *url, char *out, size_t n, char *err, size_t errn);
 
+/* Synchronously unrestricts a hoster link through Real-Debrid into a direct CDN URL.
+ * Returns 1 with out_url/out_size set, or 0 with err set. */
+int rd_resolve_direct(const char *link, const char *password, char *out_url, size_t un, long long *out_size,
+                      char *err, size_t errn);
+
+/* Reads the status or handoff result (dl_id or used_stream) for Real-Debrid job id. Returns 1 if found. */
+int rd_get_status(int id, char *state_out, size_t sn, int *dl_id_out, int *stream_out, char *err_out, size_t en);
+
 /* Copies the most recent Real-Debrid unrestrict route (origin host, CDN host, allowed chunks, cloud flag).
  * Returns 1 when a route was recorded. */
 int rd_last_route(char *orig_host, size_t on, char *dl_host, size_t dn, int *chunks, int *is_cloud);
