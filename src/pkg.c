@@ -133,6 +133,7 @@ static void read_sfo(const unsigned char *s, size_t n, pkg_info_t *info, char *c
         const char *key = (const char *)s + k;
         if (!strcmp(key, "TITLE")) field(s + v, len, info->name, sizeof(info->name));
         else if (!strcmp(key, "TITLE_ID")) field(s + v, len, info->title_id, sizeof(info->title_id));
+        else if (!strcmp(key, "CONTENT_ID")) field(s + v, len, info->content_id, sizeof(info->content_id));
         else if (!strcmp(key, "CATEGORY")) field(s + v, len, category, catn);
         else if (!strcmp(key, "APP_VER")) field(s + v, len, info->version, sizeof(info->version));
         else if (!strcmp(key, "VERSION") && !info->version[0]) field(s + v, len, info->version, sizeof(info->version));
@@ -146,6 +147,7 @@ static void read_param_json(const char *s, pkg_info_t *info)
     if (!p) return;
     if (name && (name = strchr(name + 11, '"')) != NULL) json_str_at(name, info->name, sizeof(info->name));
     json_str(p, "titleId", info->title_id, sizeof(info->title_id));
+    if (!info->content_id[0]) json_str(p, "contentId", info->content_id, sizeof(info->content_id));
     json_str(p, "contentVersion", info->version, sizeof(info->version));
 }
 
@@ -329,6 +331,8 @@ static int installed_title(const char *title_id, char *version, size_t n)
             return 1;
         }
         if (stat(path, &st) == 0) return 1;
+        snprintf(path, sizeof(path), "%s/app.pkg", dir);
+        if (stat(path, &st) == 0) return 1;
     }
     return 0;
 }
@@ -368,6 +372,10 @@ typedef struct {
     char version[16];
     char region[16];
     char platform[8];
+    char content_id[49];
+    char min_fw[16];
+    int has_patch;
+    int dlc_count;
     int icon;
 } inst_game_t;
 
@@ -381,6 +389,37 @@ static void inst_region_of(const char *content_id, char *region, size_t rn)
     else if (!strncmp(content_id, "HP", 2) || !strncmp(content_id, "KP", 2)) snprintf(region, rn, "ASIA");
 }
 
+static void inst_format_bcd_fw(uint32_t v, char *out, size_t n)
+{
+    unsigned maj = ((v >> 28) & 0xF) * 10u + ((v >> 24) & 0xF);
+    unsigned min = ((v >> 20) & 0xF) * 10u + ((v >> 16) & 0xF);
+    if (maj == 0 && min == 0) return;
+    if (((v >> 28) & 0xF) > 9 || ((v >> 24) & 0xF) > 9 || ((v >> 20) & 0xF) > 9 || ((v >> 16) & 0xF) > 9) {
+        maj = (v >> 24) & 0xFF;
+        min = (v >> 16) & 0xFF;
+    }
+    if (maj > 0 && maj < 99 && min < 100) snprintf(out, n, "%u.%02u", maj, min);
+}
+
+static int inst_cmp_ver(const char *a, const char *b)
+{
+    if (!a || !a[0]) return (b && b[0]) ? -1 : 0;
+    if (!b || !b[0]) return 1;
+    const char *pa = (*a == 'v' || *a == 'V') ? a + 1 : a;
+    const char *pb = (*b == 'v' || *b == 'V') ? b + 1 : b;
+    while (*pa || *pb) {
+        unsigned long va = 0, vb = 0;
+        while (*pa >= '0' && *pa <= '9') { va = va * 10 + (unsigned long)(*pa - '0'); pa++; }
+        while (*pb >= '0' && *pb <= '9') { vb = vb * 10 + (unsigned long)(*pb - '0'); pb++; }
+        if (va != vb) return va < vb ? -1 : 1;
+        if (*pa == '.') pa++;
+        if (*pb == '.') pb++;
+        if (*pa && !(*pa >= '0' && *pa <= '9')) break;
+        if (*pb && !(*pb >= '0' && *pb <= '9')) break;
+    }
+    return 0;
+}
+
 static int cmp_inst_game(const void *a, const void *b)
 {
     const inst_game_t *x = (const inst_game_t *)a, *y = (const inst_game_t *)b;
@@ -389,12 +428,13 @@ static int cmp_inst_game(const void *a, const void *b)
     return strcasecmp(nx, ny);
 }
 
-static int read_meta_dir(const char *dir, pkg_info_t *info)
+static int read_meta_dir(const char *dir, pkg_info_t *info, char *min_fw, size_t fwn)
 {
     static const char *const names[] = { "param.json", "param.sfo" };
     char path[FS_PATH_MAX + 32], category[8] = "";
     struct stat st;
     memset(info, 0, sizeof(*info));
+    if (min_fw && fwn) min_fw[0] = 0;
     for (int i = 0; i < 2; i++) {
         snprintf(path, sizeof(path), "%s/%s", dir, names[i]);
         if (stat(path, &st) != 0 || !S_ISREG(st.st_mode) || st.st_size <= 0 || st.st_size > PARAM_MAX) continue;
@@ -402,18 +442,116 @@ static int read_meta_dir(const char *dir, pkg_info_t *info)
         unsigned char *b = f ? calloc(1, (size_t)st.st_size + 1) : NULL;
         if (b && read_at(f, 0, b, (size_t)st.st_size)) {
             if (i == 0) {
+                const char *p = strchr((const char *)b, '{');
                 read_param_json((const char *)b, info);
-                json_str((const char *)b, "contentId", info->content_id, sizeof(info->content_id));
+                if (p && !info->content_id[0]) json_str(p, "contentId", info->content_id, sizeof(info->content_id));
+                if (p && min_fw && fwn && !min_fw[0]) {
+                    char req[32] = "";
+                    if (!json_str(p, "requiredSystemSoftwareVersion", req, sizeof(req)) || !req[0])
+                        json_str(p, "sdkVersion", req, sizeof(req));
+                    if (req[0]) {
+                        unsigned long v = strtoul(req, NULL, 16);
+                        if (v > 0) inst_format_bcd_fw((uint32_t)v, min_fw, fwn);
+                    }
+                }
             } else {
                 read_sfo(b, (size_t)st.st_size, info, category, sizeof(category));
             }
         }
         free(b);
         if (f) fclose(f);
-        if (info->title_id[0]) break;
+        if (info->title_id[0] || info->name[0] || info->version[0] || info->content_id[0]) return 1;
     }
-    if (!info->title_id[0]) return 0;
-    return 1;
+    return 0;
+}
+
+static void merge_inst_info(inst_game_t *g, const pkg_info_t *info, const char *min_fw, int is_patch)
+{
+    if (info->name[0] && (!g->name[0] || !strcmp(g->name, g->title_id)))
+        snprintf(g->name, sizeof(g->name), "%s", info->name);
+    if (info->content_id[0] && !g->content_id[0]) {
+        snprintf(g->content_id, sizeof(g->content_id), "%s", info->content_id);
+        inst_region_of(g->content_id, g->region, sizeof(g->region));
+    }
+    if (info->version[0]) {
+        if (!g->version[0] || (is_patch && inst_cmp_ver(info->version, g->version) > 0) ||
+            inst_cmp_ver(info->version, g->version) > 0)
+            snprintf(g->version, sizeof(g->version), "%s", info->version);
+    }
+    if (min_fw && min_fw[0] && !g->min_fw[0])
+        snprintf(g->min_fw, sizeof(g->min_fw), "%s", min_fw);
+}
+
+static int count_addcont_dir(const char *dir)
+{
+    DIR *d = opendir(dir);
+    if (!d) return 0;
+    struct dirent *e;
+    int cnt = 0;
+    while ((e = readdir(d)) != NULL) {
+        if (e->d_name[0] == '.') continue;
+        cnt++;
+    }
+    closedir(d);
+    return cnt;
+}
+
+static void enrich_installed_game(inst_game_t *g)
+{
+    static const char *const meta_dirs[] = {
+        "/system_data/priv/appmeta/%s",
+        "/system_data/priv/appmeta/external/%s",
+        "/user/appmeta/%s",
+        "/user/appmeta/external/%s",
+        "/user/app/%s/sce_sys",
+        "/mnt/ext0/user/app/%s/sce_sys",
+        "/mnt/ext1/user/app/%s/sce_sys"
+    };
+    static const char *const patch_pkgs[] = {
+        "/user/patch/%s/patch.pkg",
+        "/mnt/ext0/user/patch/%s/patch.pkg",
+        "/mnt/ext1/user/patch/%s/patch.pkg"
+    };
+    static const char *const app_pkgs[] = {
+        "/user/app/%s/app.pkg",
+        "/mnt/ext0/user/app/%s/app.pkg",
+        "/mnt/ext1/user/app/%s/app.pkg"
+    };
+    static const char *const dlc_dirs[] = {
+        "/user/addcont/%s",
+        "/mnt/ext0/user/addcont/%s",
+        "/mnt/ext1/user/addcont/%s"
+    };
+    char path[FS_PATH_MAX], fw[16], err[128];
+    pkg_info_t info;
+    struct stat st;
+
+    for (size_t i = 0; i < sizeof(meta_dirs) / sizeof(meta_dirs[0]); i++) {
+        snprintf(path, sizeof(path), meta_dirs[i], g->title_id);
+        if (read_meta_dir(path, &info, fw, sizeof(fw))) merge_inst_info(g, &info, fw, 0);
+    }
+    for (size_t i = 0; i < sizeof(patch_pkgs) / sizeof(patch_pkgs[0]); i++) {
+        snprintf(path, sizeof(path), patch_pkgs[i], g->title_id);
+        if (stat(path, &st) == 0 && S_ISREG(st.st_mode)) {
+            g->has_patch = 1;
+            if (pkg_read(path, &info, err, sizeof(err))) merge_inst_info(g, &info, NULL, 1);
+            break;
+        }
+    }
+    if (!g->name[0] || !strcmp(g->name, g->title_id) || !g->version[0] || !g->region[0]) {
+        for (size_t i = 0; i < sizeof(app_pkgs) / sizeof(app_pkgs[0]); i++) {
+            snprintf(path, sizeof(path), app_pkgs[i], g->title_id);
+            if (stat(path, &st) == 0 && S_ISREG(st.st_mode)) {
+                if (pkg_read(path, &info, err, sizeof(err))) merge_inst_info(g, &info, NULL, 0);
+                break;
+            }
+        }
+    }
+    for (size_t i = 0; i < sizeof(dlc_dirs) / sizeof(dlc_dirs[0]); i++) {
+        snprintf(path, sizeof(path), dlc_dirs[i], g->title_id);
+        g->dlc_count += count_addcont_dir(path);
+    }
+    if (!g->name[0]) snprintf(g->name, sizeof(g->name), "%s", g->title_id);
 }
 
 static int has_inst_game(const inst_game_t *list, int n, const char *tid)
@@ -429,7 +567,10 @@ void pkg_installed_json(jb_t *b)
 #ifndef __PROSPERO__
     jb_printf(b, "{\"games\":[]}");
 #else
-    static const char *const meta_bases[] = { "/user/appmeta", "/user/appmeta/external" };
+    static const char *const meta_bases[] = {
+        "/system_data/priv/appmeta", "/system_data/priv/appmeta/external",
+        "/user/appmeta", "/user/appmeta/external"
+    };
     static const char *const app_bases[] = { "/user/app", "/mnt/ext0/user/app", "/mnt/ext1/user/app" };
     const int MAX_INST = 256;
     inst_game_t *list = calloc((size_t)MAX_INST, sizeof(*list));
@@ -438,8 +579,7 @@ void pkg_installed_json(jb_t *b)
         jb_printf(b, "{\"games\":[]}");
         return;
     }
-    char path[FS_PATH_MAX], icon[96], ver_chk[16];
-    pkg_info_t info;
+    char icon[96], ver_chk[16];
     struct dirent *e;
 
     for (size_t i = 0; i < sizeof(meta_bases) / sizeof(meta_bases[0]) && n < MAX_INST; i++) {
@@ -448,16 +588,12 @@ void pkg_installed_json(jb_t *b)
             if (!title_id_ok(e->d_name) || (strncmp(e->d_name, "PPSA", 4) && strncmp(e->d_name, "CUSA", 4))) continue;
             if (has_inst_game(list, n, e->d_name)) continue;
             if (!installed_title(e->d_name, ver_chk, sizeof(ver_chk))) continue;
-            snprintf(path, sizeof(path), "%s/%s", meta_bases[i], e->d_name);
-            memset(&info, 0, sizeof(info));
-            if (!read_meta_dir(path, &info)) snprintf(info.title_id, sizeof(info.title_id), "%s", e->d_name);
             inst_game_t *g = &list[n++];
             snprintf(g->title_id, sizeof(g->title_id), "%s", e->d_name);
-            snprintf(g->name, sizeof(g->name), "%s", info.name[0] ? info.name : e->d_name);
-            snprintf(g->version, sizeof(g->version), "%s", info.version[0] ? info.version : ver_chk);
-            inst_region_of(info.content_id, g->region, sizeof(g->region));
+            if (ver_chk[0]) snprintf(g->version, sizeof(g->version), "%s", ver_chk);
             snprintf(g->platform, sizeof(g->platform), "%s", !strncmp(e->d_name, "CUSA", 4) ? "PS4" : "PS5");
             g->icon = title_icon_path(e->d_name, icon, sizeof(icon));
+            enrich_installed_game(g);
         }
         if (d) closedir(d);
     }
@@ -467,19 +603,22 @@ void pkg_installed_json(jb_t *b)
         while (d && n < MAX_INST && (e = readdir(d)) != NULL) {
             if (!title_id_ok(e->d_name) || (strncmp(e->d_name, "PPSA", 4) && strncmp(e->d_name, "CUSA", 4))) continue;
             if (has_inst_game(list, n, e->d_name)) continue;
-            snprintf(path, sizeof(path), "%s/%s", app_bases[i], e->d_name);
-            memset(&info, 0, sizeof(info));
-            read_game_dir(path, &info);
             inst_game_t *g = &list[n++];
             snprintf(g->title_id, sizeof(g->title_id), "%s", e->d_name);
-            snprintf(g->name, sizeof(g->name), "%s", info.name[0] ? info.name : e->d_name);
-            snprintf(g->version, sizeof(g->version), "%s", info.version);
-            inst_region_of(info.content_id, g->region, sizeof(g->region));
             snprintf(g->platform, sizeof(g->platform), "%s", !strncmp(e->d_name, "CUSA", 4) ? "PS4" : "PS5");
             g->icon = title_icon_path(e->d_name, icon, sizeof(icon));
+            enrich_installed_game(g);
         }
         if (d) closedir(d);
     }
+
+    int named = 0, versioned = 0, regioned = 0;
+    for (int i = 0; i < n; i++) {
+        if (list[i].name[0] && strcmp(list[i].name, list[i].title_id) != 0) named++;
+        if (list[i].version[0]) versioned++;
+        if (list[i].region[0]) regioned++;
+    }
+    log_line("pkg: installed games %d (named %d, version %d, region %d)", n, named, versioned, regioned);
 
     qsort(list, (size_t)n, sizeof(*list), cmp_inst_game);
     jb_printf(b, "{\"games\":[");
@@ -491,7 +630,10 @@ void pkg_installed_json(jb_t *b)
         jb_printf(b, ",\"version\":"); jb_str(b, g->version);
         jb_printf(b, ",\"region\":"); jb_str(b, g->region);
         jb_printf(b, ",\"platform\":"); jb_str(b, g->platform);
-        jb_printf(b, ",\"icon\":%s}", g->icon ? "true" : "false");
+        jb_printf(b, ",\"content_id\":"); jb_str(b, g->content_id);
+        jb_printf(b, ",\"min_fw\":"); jb_str(b, g->min_fw);
+        jb_printf(b, ",\"has_patch\":%s,\"dlc_count\":%d,\"icon\":%s}",
+                  g->has_patch ? "true" : "false", g->dlc_count, g->icon ? "true" : "false");
     }
     jb_printf(b, "]}");
     free(list);

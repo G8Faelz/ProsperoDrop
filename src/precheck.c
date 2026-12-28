@@ -171,6 +171,114 @@ static int is_direct_candidate(const char *url)
     return 1;
 }
 
+static int is_delim(char c)
+{
+    return c == 0 || !isalnum((unsigned char)c);
+}
+
+static int has_token_ci(const char *s, const char *tok)
+{
+    size_t tl = strlen(tok);
+    for (const char *p = s; *p; p++) {
+        if ((p == s || is_delim(p[-1])) && !strncasecmp(p, tok, tl) && is_delim(p[tl]))
+            return 1;
+    }
+    return 0;
+}
+
+static void parse_filename_hints(const char *name, precheck_info_t *out)
+{
+    if (!name || !name[0]) return;
+    int got_any = 0;
+
+    /* Title ID: PPSA12345 or CUSA12345 */
+    if (!out->title_id[0]) {
+        for (const char *p = name; *p; p++) {
+            if ((p == name || is_delim(p[-1])) &&
+                (!strncasecmp(p, "PPSA", 4) || !strncasecmp(p, "CUSA", 4)) &&
+                isdigit((unsigned char)p[4]) && isdigit((unsigned char)p[5]) &&
+                isdigit((unsigned char)p[6]) && isdigit((unsigned char)p[7]) &&
+                isdigit((unsigned char)p[8]) && is_delim(p[9])) {
+                for (int k = 0; k < 4; k++) out->title_id[k] = (char)toupper((unsigned char)p[k]);
+                memcpy(out->title_id + 4, p + 4, 5);
+                out->title_id[9] = 0;
+                got_any = 1;
+                break;
+            }
+        }
+    }
+
+    /* Region token */
+    if (!out->region[0]) {
+        if (has_token_ci(name, "USA") || has_token_ci(name, "US")) {
+            snprintf(out->region, sizeof(out->region), "USA");
+            got_any = 1;
+        } else if (has_token_ci(name, "EUR") || has_token_ci(name, "EU")) {
+            snprintf(out->region, sizeof(out->region), "EUR");
+            got_any = 1;
+        } else if (has_token_ci(name, "JPN") || has_token_ci(name, "JP")) {
+            snprintf(out->region, sizeof(out->region), "JPN");
+            got_any = 1;
+        } else if (has_token_ci(name, "ASIA")) {
+            snprintf(out->region, sizeof(out->region), "ASIA");
+            got_any = 1;
+        }
+    }
+
+    /* Version: v01.310.000 or v1.05 */
+    if (!out->version[0]) {
+        for (const char *p = name; *p; p++) {
+            if ((p == name || is_delim(p[-1])) && (p[0] == 'v' || p[0] == 'V') && isdigit((unsigned char)p[1])) {
+                const char *q = p + 1;
+                int dots = 0;
+                while (isdigit((unsigned char)*q) || *q == '.') {
+                    if (*q == '.') dots++;
+                    q++;
+                }
+                size_t len = (size_t)(q - (p + 1));
+                if (dots >= 1 && len >= 3 && len < sizeof(out->version) && isdigit((unsigned char)q[-1]) && is_delim(*q)) {
+                    memcpy(out->version, p + 1, len);
+                    out->version[len] = 0;
+                    got_any = 1;
+                    break;
+                }
+            }
+        }
+    }
+
+    /* Package type hint when not already determined */
+    if (!out->pkg_type[0]) {
+        if (has_token_ci(name, "DLC") || has_token_ci(name, "DLCs") || has_token_ci(name, "AddOn")) {
+            snprintf(out->pkg_type, sizeof(out->pkg_type), "dlc");
+            got_any = 1;
+        } else if (has_token_ci(name, "Update") || has_token_ci(name, "Patch") || has_token_ci(name, "Upd")) {
+            snprintf(out->pkg_type, sizeof(out->pkg_type), "update");
+            got_any = 1;
+        }
+    }
+
+    if (got_any && !out->pkg_valid) out->from_filename = 1;
+}
+
+static int cmp_ver_str(const char *a, const char *b)
+{
+    if (!a || !a[0] || !b || !b[0]) return -2;
+    const char *pa = (*a == 'v' || *a == 'V') ? a + 1 : a;
+    const char *pb = (*b == 'v' || *b == 'V') ? b + 1 : b;
+    if (!isdigit((unsigned char)*pa) || !isdigit((unsigned char)*pb)) return -2;
+    while (*pa || *pb) {
+        unsigned long va = 0, vb = 0;
+        while (isdigit((unsigned char)*pa)) { va = va * 10 + (unsigned long)(*pa - '0'); pa++; }
+        while (isdigit((unsigned char)*pb)) { vb = vb * 10 + (unsigned long)(*pb - '0'); pb++; }
+        if (va != vb) return va < vb ? -1 : 1;
+        if (*pa == '.') pa++;
+        if (*pb == '.') pb++;
+        if (*pa && !isdigit((unsigned char)*pa)) break;
+        if (*pb && !isdigit((unsigned char)*pb)) break;
+    }
+    return 0;
+}
+
 static void check_fw(precheck_info_t *out)
 {
     if (!out->min_fw[0] || !out->console_fw[0]) return;
@@ -266,7 +374,10 @@ void precheck_url(const char *url, const char *password, precheck_info_t *out)
         is_archive_name(out->filename)) {
         out->probed = 1;
         snprintf(out->file_kind, sizeof(out->file_kind), "archive");
+        parse_filename_hints(out->filename, out);
         snprintf(out->note, sizeof(out->note), "archive file — will download, extract, and install");
+        log_line("precheck: archive tid=%s reg=%s ver=%s type=%s size=%lld",
+                 out->title_id, out->region, out->version, out->pkg_type, out->size);
         http_sess_free(sess);
         free(probe_url); free(final_url); free(hdr);
         return;
@@ -370,6 +481,7 @@ void precheck_url(const char *url, const char *password, precheck_info_t *out)
                (!category[0] && cnt > 0 && !base_meta && cnt_hdr[7] == 1)) {
         snprintf(out->pkg_type, sizeof(out->pkg_type), "dlc");
     }
+    parse_filename_hints(out->filename, out);
 
     check_fw(out);
 
@@ -416,15 +528,19 @@ void precheck_batch_json(const char *body, jb_t *b)
     }
     free(url);
 
-    /* Use supplied base_title_id (installed PS5 game) when provided, otherwise derive from Base item */
-    char base_tid[16] = "";
+    /* Use supplied base_title_id/region/version (installed PS5 game) when provided, otherwise derive from Base item */
+    char base_tid[16] = "", base_reg[16] = "", base_ver[24] = "";
     int external_base = 0;
     if (json_str(body, "base_title_id", base_tid, sizeof(base_tid)) && base_tid[0]) {
         external_base = 1;
+        json_str(body, "base_region", base_reg, sizeof(base_reg));
+        json_str(body, "base_version", base_ver, sizeof(base_ver));
     } else {
         for (int i = 0; i < n; i++) {
             if ((!strcmp(roles[i], "base") || i == 0) && res[i].title_id[0]) {
                 snprintf(base_tid, sizeof(base_tid), "%s", res[i].title_id);
+                snprintf(base_reg, sizeof(base_reg), "%s", res[i].region);
+                snprintf(base_ver, sizeof(base_ver), "%s", res[i].version);
                 break;
             }
         }
@@ -434,20 +550,49 @@ void precheck_batch_json(const char *body, jb_t *b)
     jb_str(b, console_fw);
     jb_printf(b, ",\"base_title_id\":");
     jb_str(b, base_tid);
+    jb_printf(b, ",\"base_region\":");
+    jb_str(b, base_reg);
+    jb_printf(b, ",\"base_version\":");
+    jb_str(b, base_ver);
     jb_printf(b, ",\"items\":[");
     for (int i = 0; i < n; i++) {
         const precheck_info_t *r = &res[i];
-        int check_tid = base_tid[0] && r->title_id[0] && (external_base || strcmp(roles[i], "base") != 0);
+        int is_addon = external_base || strcmp(roles[i], "base") != 0;
+        int check_tid = base_tid[0] && r->title_id[0] && is_addon;
         int tid_mismatch = check_tid && strcasecmp(base_tid, r->title_id) != 0;
         int tid_match = check_tid && !strcasecmp(base_tid, r->title_id);
+        int check_reg = base_reg[0] && r->region[0] && is_addon;
+        int reg_mismatch = check_reg && strcasecmp(base_reg, r->region) != 0;
+        int reg_match = check_reg && !strcasecmp(base_reg, r->region);
+        const char *ver_cmp = "";
+        int is_upd = !strcmp(roles[i], "update") || !strcmp(r->pkg_type, "update");
+        if (is_addon && is_upd && base_ver[0] && r->version[0]) {
+            int vc = cmp_ver_str(r->version, base_ver);
+            if (vc > 0) ver_cmp = "newer";
+            else if (vc == 0) ver_cmp = "same";
+            else if (vc == -1) ver_cmp = "older";
+        }
+        const char *compat = "";
+        if (is_addon && base_tid[0]) {
+            if (tid_mismatch || reg_mismatch || !strcmp(r->file_kind, "invalid") || (r->fw_checked && !r->fw_ok))
+                compat = "bad";
+            else if (!strcmp(ver_cmp, "same") || !strcmp(ver_cmp, "older") || !r->title_id[0])
+                compat = "warn";
+            else if (tid_match)
+                compat = "ok";
+        }
         jb_printf(b, "%s{\"index\":%d,\"role\":", i ? "," : "", i);
         jb_str(b, roles[i][0] ? roles[i] : "base");
-        jb_printf(b, ",\"probed\":%s,\"pkg_valid\":%s,\"fw_checked\":%s,\"fw_ok\":%s,\"title_mismatch\":%s,\"title_match\":%s,\"size\":%lld,\"file_kind\":",
+        jb_printf(b, ",\"probed\":%s,\"pkg_valid\":%s,\"from_filename\":%s,\"fw_checked\":%s,\"fw_ok\":%s,\"title_mismatch\":%s,\"title_match\":%s,\"region_mismatch\":%s,\"region_match\":%s,\"size\":%lld,\"file_kind\":",
                   r->probed ? "true" : "false", r->pkg_valid ? "true" : "false",
+                  r->from_filename ? "true" : "false",
                   r->fw_checked ? "true" : "false", r->fw_ok ? "true" : "false",
-                  tid_mismatch ? "true" : "false", tid_match ? "true" : "false", r->size);
+                  tid_mismatch ? "true" : "false", tid_match ? "true" : "false",
+                  reg_mismatch ? "true" : "false", reg_match ? "true" : "false", r->size);
         jb_str(b, r->file_kind);
         jb_printf(b, ",\"pkg_type\":"); jb_str(b, r->pkg_type);
+        jb_printf(b, ",\"version_cmp\":"); jb_str(b, ver_cmp);
+        jb_printf(b, ",\"compat\":"); jb_str(b, compat);
         jb_printf(b, ",\"content_id\":"); jb_str(b, r->content_id);
         jb_printf(b, ",\"title_id\":"); jb_str(b, r->title_id);
         jb_printf(b, ",\"region\":"); jb_str(b, r->region);
