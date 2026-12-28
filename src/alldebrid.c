@@ -72,6 +72,10 @@ static struct {
 } g_auth;
 static int g_next_id = 1;
 static char g_file[FS_PATH_MAX + 24];
+static char g_hidden_file[FS_PATH_MAX + 32];
+#define MAX_HIDDEN 128
+static char g_hidden[MAX_HIDDEN][512];
+static int g_nhidden;
 static volatile int g_running;
 static pthread_t g_thread;
 static int g_insecure;
@@ -1094,11 +1098,78 @@ static void *worker(void *arg)
 
 /* ---------- public API ---------- */
 
+static void load_hidden_locked(void)
+{
+    g_nhidden = 0;
+    FILE *f = fopen(g_hidden_file, "rb");
+    if (!f) return;
+    char *s = calloc(1, 128 * 1024);
+    if (!s) { fclose(f); return; }
+    size_t got = fread(s, 1, 128 * 1024 - 1, f);
+    fclose(f);
+    if (got > 0) {
+        const char *p = json_get(s, "hidden"), *item;
+        if (p && *p == '[') {
+            while (g_nhidden < MAX_HIDDEN && (p = json_next(p, &item)) != NULL) {
+                char u[512] = "";
+                if (json_str_at(item, u, sizeof(u)) && u[0])
+                    snprintf(g_hidden[g_nhidden++], sizeof(g_hidden[0]), "%s", u);
+            }
+        }
+    }
+    free(s);
+}
+
+static void save_hidden_locked(void)
+{
+    if (!g_hidden_file[0]) return;
+    jb_t b;
+    jb_init(&b);
+    jb_printf(&b, "{\"hidden\":[");
+    for (int i = 0; i < g_nhidden; i++) {
+        if (i) jb_printf(&b, ",");
+        jb_str(&b, g_hidden[i]);
+    }
+    jb_printf(&b, "]}");
+    if (!b.failed && b.buf) {
+        char tmp[FS_PATH_MAX + 40];
+        snprintf(tmp, sizeof(tmp), "%s.tmp", g_hidden_file);
+        FILE *f = fopen(tmp, "wb");
+        if (f) {
+            fwrite(b.buf, 1, b.len, f);
+            fclose(f);
+            rename(tmp, g_hidden_file);
+        }
+    }
+    jb_free(&b);
+}
+
+static int is_hidden_locked(const char *lnk)
+{
+    if (!lnk || !lnk[0]) return 0;
+    for (int i = 0; i < g_nhidden; i++)
+        if (!strncmp(g_hidden[i], lnk, sizeof(g_hidden[0]) - 1)) return 1;
+    return 0;
+}
+
+static void add_hidden_locked(const char *lnk)
+{
+    if (!lnk || !lnk[0] || is_hidden_locked(lnk)) return;
+    if (g_nhidden >= MAX_HIDDEN) {
+        memmove(&g_hidden[0], &g_hidden[1], sizeof(g_hidden[0]) * (MAX_HIDDEN - 1));
+        g_nhidden = MAX_HIDDEN - 1;
+    }
+    snprintf(g_hidden[g_nhidden++], sizeof(g_hidden[0]), "%s", lnk);
+    save_hidden_locked();
+}
+
 int ad_init(const char *state_dir)
 {
     pthread_mutex_lock(&g_lock);
     snprintf(g_file, sizeof(g_file), "%s/alldebrid.json", state_dir);
+    snprintf(g_hidden_file, sizeof(g_hidden_file), "%s/alldebrid_hidden.json", state_dir);
     load_locked();
+    load_hidden_locked();
     pthread_mutex_unlock(&g_lock);
     char key[SETTINGS_KEY_MAX], err[128] = "";
     if (settings_ad_key(key, sizeof(key))) {
@@ -1500,12 +1571,18 @@ int ad_library_json(jb_t *b, char *err, size_t errn)
             json_str(item, "link", lnk, sizeof(lnk));
             json_str(item, "filename", nm, sizeof(nm));
             if (!lnk[0]) continue;
+            long long sz = json_num(item, "size", 0);
+            /* Skip failed/error entries in /user/history (size == 0) and locally deleted links */
+            if (u == 1 && sz <= 0) continue;
+            pthread_mutex_lock(&g_lock);
+            int hid = is_hidden_locked(lnk);
+            pthread_mutex_unlock(&g_lock);
+            if (hid) continue;
             int dup = 0;
             for (int k = 0; k < n_seen; k++)
                 if (!strncmp(seen[k], lnk, 255)) { dup = 1; break; }
             if (dup) continue;
             if (seen && n_seen < MAX_SEEN) snprintf(seen[n_seen++], 256, "%s", lnk);
-            long long sz = json_num(item, "size", 0);
             long long date = json_num(item, "date", 0);
             jb_printf(b, "%s{\"kind\":\"download\",\"id\":", first ? "" : ",");
             jb_str(b, lnk);
@@ -1593,11 +1670,20 @@ int ad_library_delete(const char *kind, const char *item_id, char *err, size_t e
         free(body);
     }
     memset(key, 0, sizeof(key));
+    if (!strcmp(kind, "download")) {
+        /* Always persist in hidden list so /user/history (which has no per-item delete API) does not resurrect it */
+        pthread_mutex_lock(&g_lock);
+        add_hidden_locked(item_id);
+        pthread_mutex_unlock(&g_lock);
+        log_line("alldebrid: deleted library link");
+        return 1;
+    }
     if (!ok) return 0;
     char ecode[64] = "", emsg[160] = "";
     if (ad_err_from_json(resp, ecode, sizeof(ecode), emsg, sizeof(emsg))) {
         snprintf(err, errn, "%s", emsg[0] ? emsg : "delete failed");
         return 0;
     }
+    log_line("alldebrid: deleted library magnet %s", item_id);
     return 1;
 }
