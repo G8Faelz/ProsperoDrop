@@ -751,6 +751,7 @@ typedef struct {
 
 static int (*g_init)(void), (*g_term)(void), (*g_install)(inst_meta_t *, inst_info_t *, inst_playgo_t *);
 static int (*g_status)(const char *, inst_status_t *);
+static int (*g_uninstall)(const char *);
 static int g_ready;
 
 /* Looked up at run time: a function missing on a firmware must not keep the payload from starting */
@@ -770,6 +771,7 @@ static int installer_ready(void)
         g_term = (int (*)(void))symbol("sceAppInstUtilTerminate");
         g_install = (int (*)(inst_meta_t *, inst_info_t *, inst_playgo_t *))symbol("sceAppInstUtilInstallByPackage");
         g_status = (int (*)(const char *, inst_status_t *))symbol("sceAppInstUtilGetInstallStatus");
+        g_uninstall = (int (*)(const char *))symbol("sceAppInstUtilAppUnInstall");
         log_line("pkg: installer functions: initialize %s, terminate %s, install %s, status %s", g_init ? "found" : "missing",
                  g_term ? "found" : "missing", g_install ? "found" : "missing", g_status ? "found" : "missing");
     }
@@ -784,6 +786,25 @@ static void installer_close(void)
 {
     if (g_ready && g_term) log_line("pkg: installer stopped (0x%08x)", (unsigned)g_term());
     g_ready = 0;
+}
+
+/* Removes the parent folder of a deleted PKG if it is a nested extraction subfolder and now empty. */
+static void remove_empty_parent(const char *file_path)
+{
+    if (!file_path || !file_path[0]) return;
+    char dir[FS_PATH_MAX];
+    snprintf(dir, sizeof(dir), "%s", file_path);
+    char *sl = strrchr(dir, '/');
+    if (!sl || sl == dir) return;
+    *sl = 0;
+    int slashes = 0;
+    for (const char *p = dir; *p; p++)
+        if (*p == '/') slashes++;
+    if (slashes < 3) return;
+    if (rmdir(dir) == 0) {
+        log_line("pkg: removed empty folder %s", dir);
+        if (g_changed) g_changed(dir, NULL);
+    }
 }
 
 /* One try, with the process's rights as authid while it lasts (0 for the ones it has) */
@@ -1138,6 +1159,7 @@ static void follow(const job_t *copy)
                 pthread_mutex_unlock(&g_lock);
                 log_line("pkg: deleted %s after install", strrchr(real, '/') + 1);
                 if (g_changed) g_changed(real, NULL);
+                remove_empty_parent(real);
             } else {
                 log_line("pkg: could not delete %s after install (%s)", strrchr(del_path, '/') + 1, strerror(errno));
             }
@@ -1424,6 +1446,7 @@ int pkg_install_ex(const char *path, int delete_after, int skip_installed, int *
         if (delete_after && unlink(real) == 0) {
             log_line("pkg: deleted skipped DLC %s", base);
             if (g_changed) g_changed(real, NULL);
+            remove_empty_parent(real);
         }
         notify_ps5(ui_text(UI_DLC_SKIPPED), info.name[0] ? info.name : base);
         if (skipped_out) *skipped_out = 1;
@@ -1591,6 +1614,27 @@ int pkg_poll_url(const char *content_id, char *status, size_t stn, long long *go
     if (total) *total = p.total;
     if (err_code) *err_code = p.error;
     return 0;
+}
+
+int pkg_uninstall_partial(const char *title_id)
+{
+    if (!title_id || strlen(title_id) != 9) return 0;
+#ifdef __PROSPERO__
+    pthread_mutex_lock(&g_inst_lock);
+    if (installer_ready() != 0 || !g_uninstall) {
+        pthread_mutex_unlock(&g_inst_lock);
+        return 0;
+    }
+    uint64_t mine = kernel_get_ucred_authid(-1);
+    if (mine) kernel_set_ucred_authid(-1, AUTHID_SYSTEM);
+    int err = g_uninstall(title_id);
+    if (mine) kernel_set_ucred_authid(-1, mine);
+    pthread_mutex_unlock(&g_inst_lock);
+    log_line("pkg: cleaned up cancelled partial install %s (0x%08x)", title_id, (unsigned)err);
+    return err == 0;
+#else
+    return 0;
+#endif
 }
 
 void pkg_path_changed(const char *from, const char *to)

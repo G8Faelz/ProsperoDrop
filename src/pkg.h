@@ -70,6 +70,9 @@ int pkg_install_url(const char *uri, const char *name, long long size, char *con
 /* Polls an active URL installation by content_id. Returns 0 on success, non-zero on error. */
 int pkg_poll_url(const char *content_id, char *status, size_t stn, long long *got, long long *total, unsigned *err_code);
 
+/* Removes a cancelled/partial installation by Title ID (e.g. PPSA08338) so the PS5 frees its space. */
+int pkg_uninstall_partial(const char *title_id);
+
 /* Called after a package file is deleted on completion (same callback as fs_set_changed). */
 void pkg_set_changed(void (*fn)(const char *from, const char *to));
 

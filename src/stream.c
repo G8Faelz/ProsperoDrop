@@ -101,6 +101,7 @@ static struct {
     char dir[FS_PATH_MAX];
     char name[256];
     char content_id[49];
+    int existed_before;         /* 1 if title was already installed before this stream started */
     char error[192];
     int can_fallback;
     long long size;
@@ -1570,6 +1571,24 @@ static void *coord_thread(void *arg)
         }
     }
     if (!accepted) {
+        if (!is_resuming) {
+            int existed = 1;
+            for (const char *p = name; p && *p; p++) {
+                if ((!strncasecmp(p, "PPSA", 4) || !strncasecmp(p, "CUSA", 4)) &&
+                    isdigit((unsigned char)p[4]) && isdigit((unsigned char)p[5]) &&
+                    isdigit((unsigned char)p[6]) && isdigit((unsigned char)p[7]) && isdigit((unsigned char)p[8])) {
+                    char tid[10];
+                    memcpy(tid, p, 9);
+                    tid[9] = 0;
+                    for (int k = 0; k < 4; k++) tid[k] = (char)toupper((unsigned char)tid[k]);
+                    existed = pkg_is_title_installed(tid, NULL, 0);
+                    break;
+                }
+            }
+            pthread_mutex_lock(&g_lock);
+            if (g_st.id == stream_id) g_st.existed_before = existed;
+            pthread_mutex_unlock(&g_lock);
+        }
         long long req_size = (is_resuming && prev_inst > 0 && size > prev_inst) ? size - prev_inst : size;
         accepted = pkg_install_url(uri, name, req_size, cid, sizeof(cid), err, sizeof(err));
         if (!accepted && !strstr(err, "space")) {
@@ -2048,22 +2067,48 @@ int stream_start(const char *url, const char *fallback_dir, const char *name, lo
 
 int stream_cancel(char *err, size_t errn)
 {
+    char cid[49] = "";
+    int existed = 1;
     pthread_mutex_lock(&g_lock);
     if (g_st.state == ST_PAUSED) {
+        snprintf(cid, sizeof(cid), "%s", g_st.content_id);
+        existed = g_st.existed_before;
         g_st.state = ST_CANCELLED;
         g_st.can_fallback = g_st.orig_url[0] != 0;
         clear_stream_file();
         pthread_mutex_unlock(&g_lock);
+        if (!existed && cid[0]) {
+            const char *dash = strchr(cid, '-');
+            if (dash && strlen(dash + 1) >= 9) {
+                char tid[10];
+                memcpy(tid, dash + 1, 9);
+                tid[9] = 0;
+                pkg_uninstall_partial(tid);
+            }
+        }
         return 1;
     }
     int active = g_st.state == ST_PROBING || g_st.state == ST_STREAMING;
-    if (active) g_st.pause_req = 0;
+    if (active) {
+        g_st.pause_req = 0;
+        snprintf(cid, sizeof(cid), "%s", g_st.content_id);
+        existed = g_st.existed_before;
+    }
     pthread_mutex_unlock(&g_lock);
     if (!active) {
         snprintf(err, errn, "no streaming install is running");
         return 0;
     }
     stop_current_coord();
+    if (!existed && cid[0]) {
+        const char *dash = strchr(cid, '-');
+        if (dash && strlen(dash + 1) >= 9) {
+            char tid[10];
+            memcpy(tid, dash + 1, 9);
+            tid[9] = 0;
+            pkg_uninstall_partial(tid);
+        }
+    }
     return 1;
 }
 
