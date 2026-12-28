@@ -28,6 +28,12 @@ void pkg_stop(void);
  * path must be in the allowed drives. A malloc'd PNG the caller frees, or NULL. */
 unsigned char *pkg_icon(const char *path, size_t *len);
 
+/* The picture of an installed game by Title ID (e.g. PPSA01234). A malloc'd PNG the caller frees, or NULL. */
+unsigned char *pkg_title_icon(const char *title_id, size_t *len);
+
+/* {"games":[{title_id,name,version,region,platform,icon}]}: installed PS5/PS4 games on the console. */
+void pkg_installed_json(jb_t *b);
+
 /* {"games":[{path,name,title_id,version,icon}]}: the folders in dir that hold a game or an app (sce_sys/param.*). */
 void pkg_games_json(const char *dir, jb_t *b);
 

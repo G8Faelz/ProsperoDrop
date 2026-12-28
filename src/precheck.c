@@ -416,12 +416,17 @@ void precheck_batch_json(const char *body, jb_t *b)
     }
     free(url);
 
-    /* Find Base Title ID for cross-validation */
+    /* Use supplied base_title_id (installed PS5 game) when provided, otherwise derive from Base item */
     char base_tid[16] = "";
-    for (int i = 0; i < n; i++) {
-        if ((!strcmp(roles[i], "base") || i == 0) && res[i].title_id[0]) {
-            snprintf(base_tid, sizeof(base_tid), "%s", res[i].title_id);
-            break;
+    int external_base = 0;
+    if (json_str(body, "base_title_id", base_tid, sizeof(base_tid)) && base_tid[0]) {
+        external_base = 1;
+    } else {
+        for (int i = 0; i < n; i++) {
+            if ((!strcmp(roles[i], "base") || i == 0) && res[i].title_id[0]) {
+                snprintf(base_tid, sizeof(base_tid), "%s", res[i].title_id);
+                break;
+            }
         }
     }
 
@@ -432,14 +437,15 @@ void precheck_batch_json(const char *body, jb_t *b)
     jb_printf(b, ",\"items\":[");
     for (int i = 0; i < n; i++) {
         const precheck_info_t *r = &res[i];
-        int tid_mismatch = (base_tid[0] && r->title_id[0] && strcmp(roles[i], "base") != 0 &&
-                            strcasecmp(base_tid, r->title_id) != 0);
+        int check_tid = base_tid[0] && r->title_id[0] && (external_base || strcmp(roles[i], "base") != 0);
+        int tid_mismatch = check_tid && strcasecmp(base_tid, r->title_id) != 0;
+        int tid_match = check_tid && !strcasecmp(base_tid, r->title_id);
         jb_printf(b, "%s{\"index\":%d,\"role\":", i ? "," : "", i);
         jb_str(b, roles[i][0] ? roles[i] : "base");
-        jb_printf(b, ",\"probed\":%s,\"pkg_valid\":%s,\"fw_checked\":%s,\"fw_ok\":%s,\"title_mismatch\":%s,\"size\":%lld,\"file_kind\":",
+        jb_printf(b, ",\"probed\":%s,\"pkg_valid\":%s,\"fw_checked\":%s,\"fw_ok\":%s,\"title_mismatch\":%s,\"title_match\":%s,\"size\":%lld,\"file_kind\":",
                   r->probed ? "true" : "false", r->pkg_valid ? "true" : "false",
                   r->fw_checked ? "true" : "false", r->fw_ok ? "true" : "false",
-                  tid_mismatch ? "true" : "false", r->size);
+                  tid_mismatch ? "true" : "false", tid_match ? "true" : "false", r->size);
         jb_str(b, r->file_kind);
         jb_printf(b, ",\"pkg_type\":"); jb_str(b, r->pkg_type);
         jb_printf(b, ",\"content_id\":"); jb_str(b, r->content_id);

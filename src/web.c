@@ -471,9 +471,11 @@ static void api_fs(int fd, const char *method, const char *rest, const char *que
 /* The picture of a package or a game folder. The page names it with the file's size, so the browser keeps it a day. */
 static void send_icon(int fd, const char *query)
 {
-    char path[FS_PATH_MAX];
+    char path[FS_PATH_MAX], tid[32];
     size_t len = 0;
-    unsigned char *png = query_get(query, "path", path, sizeof(path)) ? pkg_icon(path, &len) : NULL;
+    unsigned char *png = NULL;
+    if (query_get(query, "title_id", tid, sizeof(tid)) && tid[0]) png = pkg_title_icon(tid, &len);
+    else if (query_get(query, "path", path, sizeof(path))) png = pkg_icon(path, &len);
     if (png) respond_cacheable(fd, "image/png", "Cache-Control: max-age=86400\r\n", png, len);
     else respond(fd, 404, "text/plain", NULL, "no picture", 10);
     free(png);
@@ -960,6 +962,12 @@ static void handle(int fd)
         respond_result(fd, exhist_remove(atoi(target + 17)), "no such record");
     } else if (!strcmp(target, "/api/pkg/icon") && !strcmp(method, "GET")) {
         send_icon(fd, query);
+    } else if (!strcmp(target, "/api/pkg/installed") && !strcmp(method, "GET")) {
+        jb_t b;
+        jb_init(&b);
+        pkg_installed_json(&b);
+        respond_json(fd, 200, &b);
+        jb_free(&b);
     } else if (!strcmp(target, "/api/pkg/games") && !strcmp(method, "GET")) {
         char dir[FS_PATH_MAX] = "";
         jb_t b;

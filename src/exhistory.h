@@ -32,7 +32,9 @@ int exhist_remove(int id);
 void exhist_json(jb_t *b);
 
 /* Looks up the most recent extraction record for archive_path (matches basename).
- * Sets ok_out=1 when done, pkg_out to first extracted .pkg/.fpkg path (or ""), err_out on error. Returns 1 if found. */
-int exhist_last_result(const char *archive_path, int *ok_out, char *pkg_out, size_t pn, char *err_out, size_t en);
+ * Sets ok_out=1 when done, copies output folder to out_dir and all extracted PKG paths (up to max_pkgs) to pkgs.
+ * Returns 1 if found. */
+int exhist_last_pkgs(const char *archive_path, int *ok_out, char *out_dir, size_t out_n,
+                     char pkgs[][1024], int max_pkgs, int *npkgs_out, char *err_out, size_t en);
 
 #endif /* EXHISTORY_H */

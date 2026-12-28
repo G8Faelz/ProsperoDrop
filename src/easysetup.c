@@ -20,6 +20,7 @@
 #include <string.h>
 #include <strings.h>
 #include <sys/stat.h>
+#include <unistd.h>
 
 #define ES_MAX_ITEMS 32
 #define ES_FILE_MAX  (256 * 1024)
@@ -56,6 +57,9 @@ typedef struct {
     int dl_id, tb_id, rd_id, tor_id, used_stream;
     char file_path[FS_PATH_MAX];
     char pkg_path[FS_PATH_MAX];
+    char extract_dir[FS_PATH_MAX];
+    char extra_pkgs[EXHIST_PKGS][FS_PATH_MAX];
+    int extra_n, extra_idx;
 } es_item_t;
 
 typedef struct {
@@ -505,22 +509,29 @@ static void tick(void)
 
     if (state == EI_EXTRACTING) {
         if (!fs_job_running()) {
-            int ok = 0;
-            char extracted_pkg[FS_PATH_MAX] = "";
-            if (exhist_last_result(file_path, &ok, extracted_pkg, sizeof(extracted_pkg), err, sizeof(err))) {
+            int ok = 0, npkgs = 0;
+            char out_dir[FS_PATH_MAX] = "";
+            char (*pkgs)[FS_PATH_MAX] = calloc(EXHIST_PKGS, sizeof(*pkgs));
+            if (pkgs && exhist_last_pkgs(file_path, &ok, out_dir, sizeof(out_dir), pkgs, EXHIST_PKGS, &npkgs, err, sizeof(err))) {
                 if (!ok) {
                     pthread_mutex_lock(&g_lock);
                     if (g_es && idx < g_es->n) pause_err_locked(&g_es->items[idx], err[0] ? err : "extraction failed");
                     pthread_mutex_unlock(&g_lock);
-                } else if (extracted_pkg[0]) {
-                    if (pkg_install(extracted_pkg, 1, err, sizeof(err))) {
+                } else if (npkgs > 0) {
+                    if (pkg_install(pkgs[0], 1, err, sizeof(err))) {
                         pthread_mutex_lock(&g_lock);
                         if (g_es && idx < g_es->n) {
-                            snprintf(g_es->items[idx].pkg_path, sizeof(g_es->items[idx].pkg_path), "%s", extracted_pkg);
-                            g_es->items[idx].state = EI_INSTALLING;
+                            es_item_t *cur = &g_es->items[idx];
+                            snprintf(cur->extract_dir, sizeof(cur->extract_dir), "%s", out_dir);
+                            cur->extra_n = npkgs;
+                            cur->extra_idx = 0;
+                            for (int k = 0; k < npkgs; k++) snprintf(cur->extra_pkgs[k], FS_PATH_MAX, "%s", pkgs[k]);
+                            snprintf(cur->pkg_path, sizeof(cur->pkg_path), "%s", pkgs[0]);
+                            cur->state = EI_INSTALLING;
                             save_locked();
                         }
                         pthread_mutex_unlock(&g_lock);
+                        log_line("easysetup: archive extracted %d PKG(s), installing 1/%d (delete_after=1)", npkgs, npkgs);
                     } else {
                         pthread_mutex_lock(&g_lock);
                         if (g_es && idx < g_es->n) pause_err_locked(&g_es->items[idx], err[0] ? err : "could not install extracted PKG");
@@ -536,6 +547,7 @@ static void tick(void)
                     pthread_mutex_unlock(&g_lock);
                 }
             }
+            free(pkgs);
         }
         memset(pw, 0, sizeof(pw));
         return;
@@ -544,13 +556,45 @@ static void tick(void)
     if (state == EI_INSTALLING) {
         if (pkg_install_status(pkg_path, st, sizeof(st), err, sizeof(err))) {
             if (!strcmp(st, "done")) {
+                char next_pkg[FS_PATH_MAX] = "", clean_dir[FS_PATH_MAX] = "";
+                int next_idx = 0, total_n = 0;
                 pthread_mutex_lock(&g_lock);
                 if (g_es && idx < g_es->n) {
-                    g_es->items[idx].state = EI_DONE;
-                    memset(g_es->items[idx].password, 0, sizeof(g_es->items[idx].password));
-                    save_locked();
+                    es_item_t *cur = &g_es->items[idx];
+                    if (cur->extra_n > 0 && cur->extra_idx + 1 < cur->extra_n) {
+                        cur->extra_idx++;
+                        next_idx = cur->extra_idx;
+                        total_n = cur->extra_n;
+                        snprintf(next_pkg, sizeof(next_pkg), "%s", cur->extra_pkgs[next_idx]);
+                    } else {
+                        if (cur->extract_dir[0] && strcmp(cur->extract_dir, g_es->dir) != 0)
+                            snprintf(clean_dir, sizeof(clean_dir), "%s", cur->extract_dir);
+                        cur->extract_dir[0] = 0;
+                        cur->extra_n = 0;
+                        cur->extra_idx = 0;
+                        cur->state = EI_DONE;
+                        memset(cur->password, 0, sizeof(cur->password));
+                        save_locked();
+                    }
                 }
                 pthread_mutex_unlock(&g_lock);
+                if (next_pkg[0]) {
+                    if (pkg_install(next_pkg, 1, err, sizeof(err))) {
+                        pthread_mutex_lock(&g_lock);
+                        if (g_es && idx < g_es->n) {
+                            snprintf(g_es->items[idx].pkg_path, sizeof(g_es->items[idx].pkg_path), "%s", next_pkg);
+                            save_locked();
+                        }
+                        pthread_mutex_unlock(&g_lock);
+                        log_line("easysetup: installing extracted PKG %d/%d (delete_after=1)", next_idx + 1, total_n);
+                    } else {
+                        pthread_mutex_lock(&g_lock);
+                        if (g_es && idx < g_es->n) pause_err_locked(&g_es->items[idx], err[0] ? err : "could not install next extracted PKG");
+                        pthread_mutex_unlock(&g_lock);
+                    }
+                } else if (clean_dir[0]) {
+                    if (rmdir(clean_dir) == 0) log_line("easysetup: removed empty extraction folder %s", clean_dir);
+                }
             } else if (!strcmp(st, "failed") || !strcmp(st, "unknown")) {
                 pthread_mutex_lock(&g_lock);
                 if (g_es && idx < g_es->n) pause_err_locked(&g_es->items[idx], err[0] ? err : "PKG installation failed");

@@ -355,6 +355,149 @@ unsigned char *pkg_icon(const char *path, size_t *len)
     return b ? b : title_icon(info.title_id, len);
 }
 
+unsigned char *pkg_title_icon(const char *title_id, size_t *len)
+{
+    *len = 0;
+    return title_id ? title_icon(title_id, len) : NULL;
+}
+
+#ifdef __PROSPERO__
+typedef struct {
+    char title_id[16];
+    char name[128];
+    char version[16];
+    char region[16];
+    char platform[8];
+    int icon;
+} inst_game_t;
+
+static void inst_region_of(const char *content_id, char *region, size_t rn)
+{
+    region[0] = 0;
+    if (!content_id || strlen(content_id) < 2) return;
+    if (!strncmp(content_id, "UP", 2) || !strncmp(content_id, "US", 2)) snprintf(region, rn, "USA");
+    else if (!strncmp(content_id, "EP", 2) || !strncmp(content_id, "EU", 2)) snprintf(region, rn, "EUR");
+    else if (!strncmp(content_id, "JP", 2)) snprintf(region, rn, "JPN");
+    else if (!strncmp(content_id, "HP", 2) || !strncmp(content_id, "KP", 2)) snprintf(region, rn, "ASIA");
+}
+
+static int cmp_inst_game(const void *a, const void *b)
+{
+    const inst_game_t *x = (const inst_game_t *)a, *y = (const inst_game_t *)b;
+    const char *nx = x->name[0] ? x->name : x->title_id;
+    const char *ny = y->name[0] ? y->name : y->title_id;
+    return strcasecmp(nx, ny);
+}
+
+static int read_meta_dir(const char *dir, pkg_info_t *info)
+{
+    static const char *const names[] = { "param.json", "param.sfo" };
+    char path[FS_PATH_MAX + 32], category[8] = "";
+    struct stat st;
+    memset(info, 0, sizeof(*info));
+    for (int i = 0; i < 2; i++) {
+        snprintf(path, sizeof(path), "%s/%s", dir, names[i]);
+        if (stat(path, &st) != 0 || !S_ISREG(st.st_mode) || st.st_size <= 0 || st.st_size > PARAM_MAX) continue;
+        FILE *f = fopen(path, "rb");
+        unsigned char *b = f ? calloc(1, (size_t)st.st_size + 1) : NULL;
+        if (b && read_at(f, 0, b, (size_t)st.st_size)) {
+            if (i == 0) {
+                read_param_json((const char *)b, info);
+                json_str((const char *)b, "contentId", info->content_id, sizeof(info->content_id));
+            } else {
+                read_sfo(b, (size_t)st.st_size, info, category, sizeof(category));
+            }
+        }
+        free(b);
+        if (f) fclose(f);
+        if (info->title_id[0]) break;
+    }
+    if (!info->title_id[0]) return 0;
+    return 1;
+}
+
+static int has_inst_game(const inst_game_t *list, int n, const char *tid)
+{
+    for (int i = 0; i < n; i++)
+        if (!strcmp(list[i].title_id, tid)) return 1;
+    return 0;
+}
+#endif
+
+void pkg_installed_json(jb_t *b)
+{
+#ifndef __PROSPERO__
+    jb_printf(b, "{\"games\":[]}");
+#else
+    static const char *const meta_bases[] = { "/user/appmeta", "/user/appmeta/external" };
+    static const char *const app_bases[] = { "/user/app", "/mnt/ext0/user/app", "/mnt/ext1/user/app" };
+    const int MAX_INST = 256;
+    inst_game_t *list = calloc((size_t)MAX_INST, sizeof(*list));
+    int n = 0;
+    if (!list) {
+        jb_printf(b, "{\"games\":[]}");
+        return;
+    }
+    char path[FS_PATH_MAX], icon[96], ver_chk[16];
+    pkg_info_t info;
+    struct dirent *e;
+
+    for (size_t i = 0; i < sizeof(meta_bases) / sizeof(meta_bases[0]) && n < MAX_INST; i++) {
+        DIR *d = opendir(meta_bases[i]);
+        while (d && n < MAX_INST && (e = readdir(d)) != NULL) {
+            if (!title_id_ok(e->d_name) || (strncmp(e->d_name, "PPSA", 4) && strncmp(e->d_name, "CUSA", 4))) continue;
+            if (has_inst_game(list, n, e->d_name)) continue;
+            if (!installed_title(e->d_name, ver_chk, sizeof(ver_chk))) continue;
+            snprintf(path, sizeof(path), "%s/%s", meta_bases[i], e->d_name);
+            memset(&info, 0, sizeof(info));
+            if (!read_meta_dir(path, &info)) snprintf(info.title_id, sizeof(info.title_id), "%s", e->d_name);
+            inst_game_t *g = &list[n++];
+            snprintf(g->title_id, sizeof(g->title_id), "%s", e->d_name);
+            snprintf(g->name, sizeof(g->name), "%s", info.name[0] ? info.name : e->d_name);
+            snprintf(g->version, sizeof(g->version), "%s", info.version[0] ? info.version : ver_chk);
+            inst_region_of(info.content_id, g->region, sizeof(g->region));
+            snprintf(g->platform, sizeof(g->platform), "%s", !strncmp(e->d_name, "CUSA", 4) ? "PS4" : "PS5");
+            g->icon = title_icon_path(e->d_name, icon, sizeof(icon));
+        }
+        if (d) closedir(d);
+    }
+
+    for (size_t i = 0; i < sizeof(app_bases) / sizeof(app_bases[0]) && n < MAX_INST; i++) {
+        DIR *d = opendir(app_bases[i]);
+        while (d && n < MAX_INST && (e = readdir(d)) != NULL) {
+            if (!title_id_ok(e->d_name) || (strncmp(e->d_name, "PPSA", 4) && strncmp(e->d_name, "CUSA", 4))) continue;
+            if (has_inst_game(list, n, e->d_name)) continue;
+            snprintf(path, sizeof(path), "%s/%s", app_bases[i], e->d_name);
+            memset(&info, 0, sizeof(info));
+            read_game_dir(path, &info);
+            inst_game_t *g = &list[n++];
+            snprintf(g->title_id, sizeof(g->title_id), "%s", e->d_name);
+            snprintf(g->name, sizeof(g->name), "%s", info.name[0] ? info.name : e->d_name);
+            snprintf(g->version, sizeof(g->version), "%s", info.version);
+            inst_region_of(info.content_id, g->region, sizeof(g->region));
+            snprintf(g->platform, sizeof(g->platform), "%s", !strncmp(e->d_name, "CUSA", 4) ? "PS4" : "PS5");
+            g->icon = title_icon_path(e->d_name, icon, sizeof(icon));
+        }
+        if (d) closedir(d);
+    }
+
+    qsort(list, (size_t)n, sizeof(*list), cmp_inst_game);
+    jb_printf(b, "{\"games\":[");
+    for (int i = 0; i < n; i++) {
+        const inst_game_t *g = &list[i];
+        jb_printf(b, "%s{\"title_id\":", i ? "," : "");
+        jb_str(b, g->title_id);
+        jb_printf(b, ",\"name\":"); jb_str(b, g->name);
+        jb_printf(b, ",\"version\":"); jb_str(b, g->version);
+        jb_printf(b, ",\"region\":"); jb_str(b, g->region);
+        jb_printf(b, ",\"platform\":"); jb_str(b, g->platform);
+        jb_printf(b, ",\"icon\":%s}", g->icon ? "true" : "false");
+    }
+    jb_printf(b, "]}");
+    free(list);
+#endif
+}
+
 void pkg_games_json(const char *dir, jb_t *b)
 {
     char real[FS_PATH_MAX], path[FS_PATH_MAX];

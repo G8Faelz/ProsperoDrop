@@ -162,13 +162,15 @@ int exhist_remove(int id)
     return found;
 }
 
-int exhist_last_result(const char *archive_path, int *ok_out, char *pkg_out, size_t pn, char *err_out, size_t en)
+int exhist_last_pkgs(const char *archive_path, int *ok_out, char *out_dir, size_t out_n,
+                     char pkgs[][1024], int max_pkgs, int *npkgs_out, char *err_out, size_t en)
 {
     const char *slash = archive_path ? strrchr(archive_path, '/') : NULL;
     const char *base = slash ? slash + 1 : archive_path;
     int found = 0;
     if (ok_out) *ok_out = 0;
-    if (pkg_out && pn) pkg_out[0] = 0;
+    if (out_dir && out_n) out_dir[0] = 0;
+    if (npkgs_out) *npkgs_out = 0;
     if (err_out && en) err_out[0] = 0;
     if (!base || !base[0]) return 0;
     pthread_mutex_lock(&g_lock);
@@ -177,7 +179,15 @@ int exhist_last_result(const char *archive_path, int *ok_out, char *pkg_out, siz
         if (strcmp(r->name, base) != 0) continue;
         found = 1;
         if (ok_out) *ok_out = !strcmp(r->state, "done");
-        if (pkg_out && pn && r->npkg > 0) snprintf(pkg_out, pn, "%s", r->pkg[0]);
+        if (out_dir && out_n) snprintf(out_dir, out_n, "%s", r->out);
+        if (pkgs && max_pkgs > 0 && npkgs_out) {
+            int n = 0;
+            for (int k = 0; k < r->npkg && n < max_pkgs; k++) {
+                snprintf(pkgs[n], 1024, "%s", r->pkg[k]);
+                n++;
+            }
+            *npkgs_out = n;
+        }
         if (err_out && en && strcmp(r->state, "done") != 0)
             snprintf(err_out, en, "%s", r->error[0] ? r->error : r->code);
         break;
