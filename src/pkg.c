@@ -1242,6 +1242,25 @@ int pkg_install(const char *path, int delete_after, char *err, size_t errn)
     return ok;
 }
 
+int pkg_prune(int max_days)
+{
+    if (max_days <= 0) return 0;
+    long long cutoff = (long long)time(NULL) - (long long)max_days * 86400LL;
+    int removed = 0;
+    pthread_mutex_lock(&g_lock);
+    for (int i = g_n - 1; i >= 0; i--) {
+        if (!open_job(&g_jobs[i]) && g_jobs[i].time > 0 && g_jobs[i].time < cutoff) {
+            g_n--;
+            if (i < g_n) memmove(&g_jobs[i], &g_jobs[i + 1], sizeof(g_jobs[0]) * (size_t)(g_n - i));
+            removed++;
+        }
+    }
+    if (removed > 0) save_locked();
+    pthread_mutex_unlock(&g_lock);
+    if (removed > 0) log_line("pkg: pruned %d record(s) older than %d day(s)", removed, max_days);
+    return removed;
+}
+
 int pkg_remove(int id)
 {
     pthread_mutex_lock(&g_lock);

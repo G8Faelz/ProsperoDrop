@@ -63,6 +63,9 @@ void pkg_set_skip(int (*skip)(const char *path));
 /* Looks for packages on the drives, in the background. */
 void pkg_scan(void);
 
+/* Drops finished records older than max_days (0 disables auto-clean). Returns how many were removed. */
+int pkg_prune(int max_days);
+
 /* Drops a record that is not being installed; the file stays. Returns 1 if it did. */
 int pkg_remove(int id);
 

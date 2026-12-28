@@ -21,6 +21,9 @@ void history_add_full(int id, const char *name, const char *path, long long size
 /* A file or folder was moved to `to`, or deleted when to is NULL: the records inside it follow. */
 void history_path_changed(const char *from, const char *to);
 
+/* Drops records older than max_days (0 disables auto-clean). Returns how many were removed. */
+int history_prune(int max_days);
+
 /* Drops a record; the file stays. Returns 1 if it existed. */
 int history_remove(int id);
 

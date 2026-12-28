@@ -170,6 +170,25 @@ void history_path_changed(const char *from, const char *to)
     pthread_mutex_unlock(&g_lock);
 }
 
+int history_prune(int max_days)
+{
+    if (max_days <= 0) return 0;
+    long long cutoff = (long long)time(NULL) - (long long)max_days * 86400LL;
+    int removed = 0;
+    pthread_mutex_lock(&g_lock);
+    for (int i = g_n - 1; i >= 0; i--) {
+        if (g_hist[i].time > 0 && g_hist[i].time < cutoff) {
+            g_n--;
+            if (i < g_n) memmove(&g_hist[i], &g_hist[i + 1], sizeof(g_hist[0]) * (size_t)(g_n - i));
+            removed++;
+        }
+    }
+    if (removed > 0) save_locked();
+    pthread_mutex_unlock(&g_lock);
+    if (removed > 0) log_line("history: pruned %d record(s) older than %d day(s)", removed, max_days);
+    return removed;
+}
+
 int history_remove(int id)
 {
     int found = 0;

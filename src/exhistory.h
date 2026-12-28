@@ -25,6 +25,9 @@ void exhist_add(const exhist_t *e);
 /* A file or folder was moved to `to`, or deleted when to is NULL: the records follow. */
 void exhist_path_changed(const char *from, const char *to);
 
+/* Drops records older than max_days (0 disables auto-clean). Returns how many were removed. */
+int exhist_prune(int max_days);
+
 /* Drops a record; the files stay. Returns 1 if it existed. */
 int exhist_remove(int id);
 
