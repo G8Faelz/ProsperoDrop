@@ -28,6 +28,9 @@ void pkg_stop(void);
  * path must be in the allowed drives. A malloc'd PNG the caller frees, or NULL. */
 unsigned char *pkg_icon(const char *path, size_t *len);
 
+/* 1 if the given DLC/content (by title_id + content_id) is already installed on the PS5. */
+int pkg_is_content_installed(const char *title_id, const char *content_id);
+
 /* The picture of an installed game by Title ID (e.g. PPSA01234). A malloc'd PNG the caller frees, or NULL. */
 unsigned char *pkg_title_icon(const char *title_id, size_t *len);
 

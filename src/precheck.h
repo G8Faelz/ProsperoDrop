@@ -9,6 +9,7 @@ typedef struct {
     int fw_ok;               /* 1 when min_fw <= console_fw or min_fw unknown, 0 when too high */
     int fw_checked;          /* 1 when both min_fw and console_fw were compared */
     int from_filename;       /* 1 when title_id/region/version came from filename hints (e.g. archive) */
+    int already_installed;   /* 1 when DLC entitlement is already installed on the PS5 */
     long long size;          /* total bytes from Content-Range / Content-Length, -1 if unknown */
     char file_kind[16];      /* "pkg", "archive", "invalid", "unknown" */
     char pkg_type[16];       /* "base", "update", "dlc", "" */

@@ -365,6 +365,36 @@ unsigned char *pkg_title_icon(const char *title_id, size_t *len)
     return title_id ? title_icon(title_id, len) : NULL;
 }
 
+int pkg_is_content_installed(const char *title_id, const char *content_id)
+{
+#ifndef __PROSPERO__
+    (void)title_id; (void)content_id;
+    return 0;
+#else
+    if (!title_id || !title_id_ok(title_id) || !content_id || !content_id[0]) return 0;
+    /* Content ID format: EP0102-PPSA31246_00-REREQUIEMDLC0001 -> entitlement label after 2nd '-' */
+    const char *d1 = strchr(content_id, '-');
+    const char *label = d1 ? strchr(d1 + 1, '-') : NULL;
+    if (label && label[1]) label++;
+    else label = NULL;
+
+    static const char *const addcont_bases[] = {
+        "/user/addcont", "/mnt/ext0/user/addcont", "/mnt/ext1/user/addcont"
+    };
+    char path[FS_PATH_MAX];
+    struct stat st;
+    for (size_t i = 0; i < sizeof(addcont_bases) / sizeof(addcont_bases[0]); i++) {
+        if (label) {
+            snprintf(path, sizeof(path), "%s/%s/%s", addcont_bases[i], title_id, label);
+            if (stat(path, &st) == 0) return 1;
+        }
+        snprintf(path, sizeof(path), "%s/%s/%s", addcont_bases[i], title_id, content_id);
+        if (stat(path, &st) == 0) return 1;
+    }
+    return 0;
+#endif
+}
+
 #ifdef __PROSPERO__
 typedef struct {
     char title_id[16];
@@ -1155,10 +1185,13 @@ int pkg_check(const char *path, jb_t *b, char *err, size_t errn)
     if (!pkg_read(real, &info, err, errn)) return 0;
     char version[16], icon[96];
     int there = installed_title(info.title_id, version, sizeof(version));
+    int dlc_there = (!strcmp(info.kind, "dlc") && info.title_id[0] && info.content_id[0])
+                        ? pkg_is_content_installed(info.title_id, info.content_id) : 0;
     if (!info.icon) info.icon = title_icon_path(info.title_id, icon, sizeof(icon));
     jb_printf(b, "{");
     info_json(b, real, &info);
-    jb_printf(b, ",\"installed\":%s,\"installed_version\":", there ? "true" : "false");
+    jb_printf(b, ",\"installed\":%s,\"dlc_installed\":%s,\"installed_version\":",
+              there ? "true" : "false", dlc_there ? "true" : "false");
     jb_str(b, version);
     jb_printf(b, ",\"free\":%lld,\"margin\":%lld}", install_free(), ROOM_MARGIN);
     return 1;

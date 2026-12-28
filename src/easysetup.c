@@ -342,6 +342,25 @@ static void start_item(int idx)
     pthread_mutex_unlock(&g_lock);
 }
 
+static int skip_if_dlc_installed(const char *pkg_path)
+{
+    pkg_info_t info;
+    char err[160] = "";
+    if (!pkg_path || !pkg_path[0]) return 0;
+    if (!pkg_read(pkg_path, &info, err, sizeof(err))) return 0;
+    if (!strcmp(info.kind, "dlc") && info.title_id[0] && info.content_id[0] &&
+        pkg_is_content_installed(info.title_id, info.content_id)) {
+        const char *base = strrchr(pkg_path, '/');
+        base = base ? base + 1 : pkg_path;
+        log_line("easysetup: skipping already-installed DLC %s (%s)", base, info.content_id);
+        unlink(pkg_path);
+        fs_tell_changed(pkg_path, NULL);
+        notify_ps5("DLC already installed (skipped): %s", info.name[0] ? info.name : base);
+        return 1;
+    }
+    return 0;
+}
+
 static void tick(void)
 {
     int idx = -1, state = EI_PENDING;
@@ -467,7 +486,17 @@ static void tick(void)
                 pthread_mutex_unlock(&g_lock);
             } else if (!strcmp(st, "done") && out_path[0]) {
                 if (is_pkg_path(out_path)) {
-                    if (pkg_install(out_path, 1, err, sizeof(err))) {
+                    if (skip_if_dlc_installed(out_path)) {
+                        pthread_mutex_lock(&g_lock);
+                        if (g_es && idx < g_es->n) {
+                            snprintf(g_es->items[idx].file_path, sizeof(g_es->items[idx].file_path), "%s", out_path);
+                            g_es->items[idx].state = EI_SKIPPED;
+                            snprintf(g_es->items[idx].error, sizeof(g_es->items[idx].error), "DLC already installed on PS5");
+                            memset(g_es->items[idx].password, 0, sizeof(g_es->items[idx].password));
+                            save_locked();
+                        }
+                        pthread_mutex_unlock(&g_lock);
+                    } else if (pkg_install(out_path, 1, err, sizeof(err))) {
                         pthread_mutex_lock(&g_lock);
                         if (g_es && idx < g_es->n) {
                             snprintf(g_es->items[idx].file_path, sizeof(g_es->items[idx].file_path), "%s", out_path);
@@ -522,25 +551,44 @@ static void tick(void)
                     if (g_es && idx < g_es->n) pause_err_locked(&g_es->items[idx], err[0] ? err : "extraction failed");
                     pthread_mutex_unlock(&g_lock);
                 } else if (npkgs > 0) {
-                    if (pkg_install(pkgs[0], 1, err, sizeof(err))) {
+                    int kept = 0;
+                    char (*keep_pkgs)[FS_PATH_MAX] = calloc(EXHIST_PKGS, sizeof(*keep_pkgs));
+                    if (keep_pkgs) {
+                        for (int k = 0; k < npkgs; k++) {
+                            if (!skip_if_dlc_installed(pkgs[k]))
+                                snprintf(keep_pkgs[kept++], FS_PATH_MAX, "%s", pkgs[k]);
+                        }
+                    }
+                    if (kept == 0 && keep_pkgs) {
+                        if (out_dir[0] && strcmp(out_dir, dir) != 0) rmdir(out_dir);
+                        pthread_mutex_lock(&g_lock);
+                        if (g_es && idx < g_es->n) {
+                            g_es->items[idx].state = EI_SKIPPED;
+                            snprintf(g_es->items[idx].error, sizeof(g_es->items[idx].error), "DLC already installed on PS5");
+                            memset(g_es->items[idx].password, 0, sizeof(g_es->items[idx].password));
+                            save_locked();
+                        }
+                        pthread_mutex_unlock(&g_lock);
+                    } else if (keep_pkgs && pkg_install(keep_pkgs[0], 1, err, sizeof(err))) {
                         pthread_mutex_lock(&g_lock);
                         if (g_es && idx < g_es->n) {
                             es_item_t *cur = &g_es->items[idx];
                             snprintf(cur->extract_dir, sizeof(cur->extract_dir), "%s", out_dir);
-                            cur->extra_n = npkgs;
+                            cur->extra_n = kept;
                             cur->extra_idx = 0;
-                            for (int k = 0; k < npkgs; k++) snprintf(cur->extra_pkgs[k], FS_PATH_MAX, "%s", pkgs[k]);
-                            snprintf(cur->pkg_path, sizeof(cur->pkg_path), "%s", pkgs[0]);
+                            for (int k = 0; k < kept; k++) snprintf(cur->extra_pkgs[k], FS_PATH_MAX, "%s", keep_pkgs[k]);
+                            snprintf(cur->pkg_path, sizeof(cur->pkg_path), "%s", keep_pkgs[0]);
                             cur->state = EI_INSTALLING;
                             save_locked();
                         }
                         pthread_mutex_unlock(&g_lock);
-                        log_line("easysetup: archive extracted %d PKG(s), installing 1/%d (delete_after=1)", npkgs, npkgs);
+                        log_line("easysetup: archive extracted %d PKG(s), installing 1/%d (delete_after=1)", kept, kept);
                     } else {
                         pthread_mutex_lock(&g_lock);
                         if (g_es && idx < g_es->n) pause_err_locked(&g_es->items[idx], err[0] ? err : "could not install extracted PKG");
                         pthread_mutex_unlock(&g_lock);
                     }
+                    free(keep_pkgs);
                 } else {
                     pthread_mutex_lock(&g_lock);
                     if (g_es && idx < g_es->n) {
@@ -561,15 +609,34 @@ static void tick(void)
         if (pkg_install_status(pkg_path, st, sizeof(st), err, sizeof(err))) {
             if (!strcmp(st, "done")) {
                 char next_pkg[FS_PATH_MAX] = "", clean_dir[FS_PATH_MAX] = "";
-                int next_idx = 0, total_n = 0;
+                char (*rem)[FS_PATH_MAX] = calloc(EXHIST_PKGS, sizeof(*rem));
+                int rem_n = 0, base_idx = 0, total_n = 0, next_idx = -1;
                 pthread_mutex_lock(&g_lock);
                 if (g_es && idx < g_es->n) {
                     es_item_t *cur = &g_es->items[idx];
-                    if (cur->extra_n > 0 && cur->extra_idx + 1 < cur->extra_n) {
-                        cur->extra_idx++;
-                        next_idx = cur->extra_idx;
+                    if (cur->extra_n > 0 && cur->extra_idx + 1 < cur->extra_n && rem) {
+                        base_idx = cur->extra_idx + 1;
                         total_n = cur->extra_n;
-                        snprintf(next_pkg, sizeof(next_pkg), "%s", cur->extra_pkgs[next_idx]);
+                        for (int k = base_idx; k < total_n; k++)
+                            snprintf(rem[rem_n++], FS_PATH_MAX, "%s", cur->extra_pkgs[k]);
+                    }
+                }
+                pthread_mutex_unlock(&g_lock);
+
+                for (int k = 0; k < rem_n; k++) {
+                    if (!skip_if_dlc_installed(rem[k])) {
+                        next_idx = base_idx + k;
+                        snprintf(next_pkg, sizeof(next_pkg), "%s", rem[k]);
+                        break;
+                    }
+                }
+                free(rem);
+
+                pthread_mutex_lock(&g_lock);
+                if (g_es && idx < g_es->n) {
+                    es_item_t *cur = &g_es->items[idx];
+                    if (next_pkg[0] && next_idx >= 0) {
+                        cur->extra_idx = next_idx;
                     } else {
                         if (cur->extract_dir[0] && strcmp(cur->extract_dir, g_es->dir) != 0)
                             snprintf(clean_dir, sizeof(clean_dir), "%s", cur->extract_dir);

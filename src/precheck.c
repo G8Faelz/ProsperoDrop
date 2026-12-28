@@ -1,6 +1,7 @@
 #include "precheck.h"
 #include "http.h"
 #include "log.h"
+#include "pkg.h"
 #include "platform.h"
 #include "realdebrid.h"
 #include "settings.h"
@@ -483,6 +484,10 @@ void precheck_url(const char *url, const char *password, precheck_info_t *out)
     }
     parse_filename_hints(out->filename, out);
 
+    if (out->pkg_valid && !strcmp(out->pkg_type, "dlc") && out->title_id[0] && out->content_id[0]) {
+        out->already_installed = pkg_is_content_installed(out->title_id, out->content_id);
+    }
+
     check_fw(out);
 
     log_line("precheck: %s valid=%d type=%s tid=%s reg=%s ver=%s min_fw=%s size=%lld",
@@ -576,16 +581,17 @@ void precheck_batch_json(const char *body, jb_t *b)
         if (is_addon && base_tid[0]) {
             if (tid_mismatch || reg_mismatch || !strcmp(r->file_kind, "invalid") || (r->fw_checked && !r->fw_ok))
                 compat = "bad";
-            else if (!strcmp(ver_cmp, "same") || !strcmp(ver_cmp, "older") || !r->title_id[0])
+            else if (r->already_installed || !strcmp(ver_cmp, "same") || !strcmp(ver_cmp, "older") || !r->title_id[0])
                 compat = "warn";
             else if (tid_match)
                 compat = "ok";
         }
         jb_printf(b, "%s{\"index\":%d,\"role\":", i ? "," : "", i);
         jb_str(b, roles[i][0] ? roles[i] : "base");
-        jb_printf(b, ",\"probed\":%s,\"pkg_valid\":%s,\"from_filename\":%s,\"fw_checked\":%s,\"fw_ok\":%s,\"title_mismatch\":%s,\"title_match\":%s,\"region_mismatch\":%s,\"region_match\":%s,\"size\":%lld,\"file_kind\":",
+        jb_printf(b, ",\"probed\":%s,\"pkg_valid\":%s,\"from_filename\":%s,\"already_installed\":%s,\"fw_checked\":%s,\"fw_ok\":%s,\"title_mismatch\":%s,\"title_match\":%s,\"region_mismatch\":%s,\"region_match\":%s,\"size\":%lld,\"file_kind\":",
                   r->probed ? "true" : "false", r->pkg_valid ? "true" : "false",
                   r->from_filename ? "true" : "false",
+                  r->already_installed ? "true" : "false",
                   r->fw_checked ? "true" : "false", r->fw_ok ? "true" : "false",
                   tid_mismatch ? "true" : "false", tid_match ? "true" : "false",
                   reg_mismatch ? "true" : "false", reg_match ? "true" : "false", r->size);

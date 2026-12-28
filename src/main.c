@@ -182,6 +182,9 @@ int main(void)
     replace_running_copy();
     log_step("raising rights");
     platform_elevate_rights();
+#ifdef __PROSPERO__
+    mkdir("/data/homebrew", 0777);
+#endif
     log_step("starting HTTP");
     if (!http_init()) log_line("main: the HTTP library did not start: downloads will fail");
     log_step("starting downloads");
