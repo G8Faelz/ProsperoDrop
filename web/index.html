@@ -2119,6 +2119,7 @@ const I18N = {
     es_tid_match: "Compatible with {base}",
     es_upd_for_t: "Add Update for {name}?",
     es_dlc_for_t: "Add DLCs for {name}?",
+    e_arc_not_found: "This archive is no longer on the drive (it may have already been extracted and deleted).",
     lang_name: "English",
   },
   pt: {
@@ -2366,6 +2367,7 @@ const I18N = {
     es_tid_match: "Compatível com {base}",
     es_upd_for_t: "Adicionar Update para {name}?",
     es_dlc_for_t: "Adicionar DLCs para {name}?",
+    e_arc_not_found: "Este arquivo compactado não está mais no disco (talvez já tenha sido extraído e apagado).",
     lang_name: "Português",
   },
   es: {
@@ -2613,6 +2615,7 @@ const I18N = {
     es_tid_match: "Compatible con {base}",
     es_upd_for_t: "¿Añadir Update para {name}?",
     es_dlc_for_t: "¿Añadir DLCs para {name}?",
+    e_arc_not_found: "Este archivo comprimido ya no está en el disco (quizás ya fue extraído y eliminado).",
     lang_name: "Español",
   },
   fr: {
@@ -2860,6 +2863,7 @@ const I18N = {
     es_tid_match: "Compatible avec {base}",
     es_upd_for_t: "Ajouter une mise à jour pour {name} ?",
     es_dlc_for_t: "Ajouter des DLC pour {name} ?",
+    e_arc_not_found: "Cette archive n'est plus sur le disque (elle a peut-être déjà été extraite et supprimée).",
     lang_name: "Français",
   },
   de: {
@@ -3107,6 +3111,7 @@ const I18N = {
     es_tid_match: "Kompatibel mit {base}",
     es_upd_for_t: "Update für {name} hinzufügen?",
     es_dlc_for_t: "DLCs für {name} hinzufügen?",
+    e_arc_not_found: "Dieses Archiv befindet sich nicht mehr auf dem Speicher (evtl. bereits entpackt und gelöscht).",
     lang_name: "Deutsch",
   },
   ru: {
@@ -3354,6 +3359,7 @@ const I18N = {
     es_tid_match: "Совместимо с {base}",
     es_upd_for_t: "Добавить Update для {name}?",
     es_dlc_for_t: "Добавить DLC для {name}?",
+    e_arc_not_found: "Этот архив больше не найден на диске (возможно, он уже был распакован и удалён).",
     lang_name: "Русский",
   },
   ja: {
@@ -3601,6 +3607,7 @@ const I18N = {
     es_tid_match: "{base} に対応",
     es_upd_for_t: "{name} の Update を追加しますか？",
     es_dlc_for_t: "{name} の DLC を追加しますか？",
+    e_arc_not_found: "この書庫はドライブ上にありません（すでに展開・削除されている可能性があります）。",
     lang_name: "日本語",
   },
 };
@@ -6078,6 +6085,7 @@ function renderTorbox() {
     return bar;
   }
   jobs.forEach(function (j) {
+    if (j.managed && j.state === "failed" && state && state.easysetup && state.easysetup.state !== "idle") return;
     const box = el("div", "dl"), id = j.id;
     const isPkgStream = strmPref && PKG.test(j.name || "");
     const title = el("div", "name", j.name || t("tb_magnet"));
@@ -6349,6 +6357,7 @@ function renderRealDebrid() {
   list.innerHTML = "";
   const badge = { adding: "queued", waiting: "running", choose: "paused", failed: "failed" };
   jobs.forEach(function (j) {
+    if (j.managed && j.state === "failed" && state && state.easysetup && state.easysetup.state !== "idle") return;
     const box = el("div", "dl"), id = j.id;
     const isPkgStream = strmPref && PKG.test(j.name || "");
     const title = el("div", "name", j.name || t("rd_magnet"));
@@ -6969,7 +6978,7 @@ async function loadHistory() {
     historyData.forEach(function (h) { knownDoneIds[h.id] = true; });
   } else {
     historyData.forEach(function (h) {
-      if (!knownDoneIds[h.id] && h.state === "done") {
+      if (!knownDoneIds[h.id] && h.state === "done" && !h.managed) {
         if (PKG.test(h.name) && !freshPkg) freshPkg = h;
         else if (ARCHIVE.test(h.name)) {
           const sk = archiveSetKey(h.path), prev = pendingAutoArcs[sk];
@@ -6985,7 +6994,20 @@ async function loadHistory() {
   const autoInst = !!(state && state.settings && state.settings.pkg_auto_install);
   const arcAuto = !!(state && state.settings && state.settings.arc_auto_extract);
   if (freshPkg && !modalDone && !(state && state.easysetup && state.easysetup.state === "running") && (autoInst || !(state && state.pkg_active))) {
+    const pickedPkg = freshPkg;
     const actCd = cdSec("cd_action", 3);
+    const verifyAndInstallPkg = async function (ok) {
+      if (!ok) return;
+      try {
+        const cur = (await api("GET", "/api/history")).history || [];
+        const live = cur.find(function (h) { return h.id === pickedPkg.id || h.path === pickedPkg.path; });
+        if (!live || live.state !== "done" || live.managed) return;
+        const st = await api("GET", "/api/state");
+        if (st && st.pkg_active) return;
+      } catch (e) { return; }
+      if (autoInst && actCd > 0) autoInstallPkg(pickedPkg.path);
+      else installPkgs([pickedPkg.path]);
+    };
     if (autoInst && actCd > 0) {
       const node = el("div"), cd = el("p");
       node.appendChild(cd);
@@ -6996,11 +7018,11 @@ async function loadHistory() {
         yes: t("pkg_install_now"),
         no: t("later"),
         autoYes: actCd,
-        onTick: function (s) { cd.textContent = t("pkg_auto_inst_text", { name: freshPkg.name, s: s }); }
-      }).then(function (ok) { if (ok) autoInstallPkg(freshPkg.path); });
+        onTick: function (s) { cd.textContent = t("pkg_auto_inst_text", { name: pickedPkg.name, s: s }); }
+      }).then(verifyAndInstallPkg);
     } else {
-      modal({ title: t("pkg_ready_t"), text: t("pkg_ready_text", { name: freshPkg.name }), yes: t("pkg_install_now"), no: t("later") })
-        .then(function (ok) { if (ok) installPkgs([freshPkg.path]); });
+      modal({ title: t("pkg_ready_t"), text: t("pkg_ready_text", { name: pickedPkg.name }), yes: t("pkg_install_now"), no: t("later") })
+        .then(verifyAndInstallPkg);
     }
     return;
   }
@@ -7009,6 +7031,9 @@ async function loadHistory() {
     for (let i = 0; i < keys.length; i++) {
       const sk = keys[i], arc = pendingAutoArcs[sk];
       if (!arc || triedAutoArcIds[arc.latestId]) { delete pendingAutoArcs[sk]; continue; }
+      const hRec = historyData.find(function (h) { return h.id === arc.latestId || h.path === arc.entryPath; });
+      if (!hRec || hRec.state !== "done" || hRec.managed) { delete pendingAutoArcs[sk]; continue; }
+      if (state && state.job && state.job.op === "extract" && state.job.state === "running" && state.job.path === arc.entryPath) { delete pendingAutoArcs[sk]; continue; }
       if (!firstPart(arc.name)) continue;
       if (arc.multi && arcSetStillDownloading(sk)) continue;
       triedAutoArcIds[arc.latestId] = true;
@@ -7020,8 +7045,17 @@ async function loadHistory() {
       if (delAfter) node.appendChild(el("p", "hint", t("arc_auto_del_note")));
       const mOpts = { title: t("arc_ready_t"), node: node, yes: t("extract"), no: t("later") };
       if (actCd > 0) { mOpts.autoYes = actCd; mOpts.onTick = function (s) { cd.textContent = t("arc_auto_text", { name: arc.name, s: s }); }; }
-      modal(mOpts).then(function (ok) {
-        if (ok) sendExtract({ path: arc.entryPath, to: arc.dir, subfolder: true, delete: delAfter }, pw);
+      modal(mOpts).then(async function (ok) {
+        if (!ok) return;
+        try {
+          const cur = (await api("GET", "/api/history")).history || [];
+          const live = cur.find(function (h) { return h.id === arc.latestId || h.path === arc.entryPath; });
+          if (!live || live.state !== "done" || live.managed) return;
+          const st = await api("GET", "/api/state");
+          if (st && st.job && st.job.state === "running") return;
+          if (st && st.easysetup && st.easysetup.state === "running") return;
+        } catch (e) { return; }
+        sendExtract({ path: arc.entryPath, to: arc.dir, subfolder: true, delete: delAfter }, pw);
       });
       break;
     }
@@ -7084,14 +7118,29 @@ async function loadExtractions() {
     exData.forEach(function (x) {
       if (x.state === "done" && !knownExDoneIds[x.id]) {
         knownExDoneIds[x.id] = true;
-        if (x.pkgs && x.pkgs.length && !freshEx) freshEx = x;
+        if (!x.managed && x.pkgs && x.pkgs.length && !freshEx) freshEx = x;
       }
     });
   }
   const now = JSON.stringify(exData);
   if (now !== exShown) { exShown = now; renderExtractions(); }
   if (freshEx && !modalDone && !(state && state.easysetup && state.easysetup.state === "running")) {
+    const pickedEx = freshEx;
     const autoInst = !!(state && state.settings && state.settings.pkg_auto_install), actCd = cdSec("cd_action", 3);
+    const verifyAndInstallEx = async function (ok) {
+      if (!ok) return;
+      let livePkgs = [];
+      try {
+        const cur = (await api("GET", "/api/extractions")).extractions || [];
+        const live = cur.find(function (x) { return x.id === pickedEx.id; });
+        if (!live || live.managed || !live.pkgs || !live.pkgs.length) return;
+        const st = await api("GET", "/api/state");
+        if (st && st.pkg_active) return;
+        livePkgs = live.pkgs;
+      } catch (e) { return; }
+      if (autoInst && actCd > 0) autoInstallPkgs(livePkgs);
+      else installPkgs(livePkgs);
+    };
     if (autoInst && actCd > 0) {
       const node = el("div"), cd = el("p");
       node.appendChild(cd);
@@ -7102,15 +7151,15 @@ async function loadExtractions() {
         yes: t("pkg_install_now"),
         no: t("later"),
         autoYes: actCd,
-        onTick: function (s) { cd.textContent = t("ex_pkg_auto_text", { n: freshEx.pkgs.length, name: freshEx.name, s: s }); }
-      }).then(function (ok) { if (ok) autoInstallPkgs(freshEx.pkgs); });
+        onTick: function (s) { cd.textContent = t("ex_pkg_auto_text", { n: pickedEx.pkgs.length, name: pickedEx.name, s: s }); }
+      }).then(verifyAndInstallEx);
     } else {
       modal({
         title: t("ex_pkg_ready_t"),
-        text: t("ex_pkg_manual_text", { n: freshEx.pkgs.length, name: freshEx.name }),
+        text: t("ex_pkg_manual_text", { n: pickedEx.pkgs.length, name: pickedEx.name }),
         yes: t("install"),
         no: t("later")
-      }).then(function (ok) { if (ok) installPkgs(freshEx.pkgs); });
+      }).then(verifyAndInstallEx);
     }
   }
 }
@@ -7397,6 +7446,8 @@ const ERR_EXACT = [
   [/^a drive itself cannot be moved or deleted$/, "e_drive"],
   [/^TorBox did not accept this key$/, "tb_bad_key"],
   [/^this is not a TorBox key/, "tb_not_key"],
+  [/^the archive was not found in the allowed drives$/, "e_arc_not_found"],
+  [/^the download is no longer in the TorBox account$/, "tb_gone"],
   [/^the torrent is no longer in the TorBox account$/, "tb_gone"],
   [/^the code expired/, "tb_auth_expired"]
 ];
