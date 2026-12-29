@@ -10,6 +10,7 @@
   <img src="https://img.shields.io/badge/Easy_Setup-Base_%E2%86%92_Update_%E2%86%92_DLC-38bdf8?style=flat-square" alt="Easy Setup">
   <img src="https://img.shields.io/badge/Direct_Stream-1%C3%97_Space-38bdf8?style=flat-square" alt="1x Direct Streaming">
   <img src="https://img.shields.io/badge/Languages-7-38bdf8?style=flat-square" alt="7 Languages">
+  <a href="https://t.me/ProsperoDrop"><img src="https://img.shields.io/badge/Telegram-Community-26A5E4?style=flat-square&logo=telegram&logoColor=white" alt="Telegram Community"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0--or--later-34d399?style=flat-square" alt="GPL-3.0-or-later"></a>
 </p>
 
@@ -19,6 +20,7 @@
 
 <p align="center">
   <a href="https://github.com/G8Faelz/ProsperoDrop/releases/latest"><strong>Download Latest Release (<code>ProsperoDrop-PS5-v2.2.5.elf</code>)</strong></a> ·
+  <a href="https://t.me/ProsperoDrop"><strong>Telegram Community</strong></a> ·
   <a href="#whats-new-in-v225">What's New in v2.2.5</a> ·
   <a href="#changes-from-upstream-v211-to-prosperodrop-ps5-v225">Full Changelog vs v2.1.1</a> ·
   <a href="#step-by-step-installation--setup">Installation Guide</a> ·
