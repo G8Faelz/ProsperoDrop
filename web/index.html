@@ -90,8 +90,48 @@ header .ver { color: var(--ink-dim); font-size: .72em; font-weight: 400; }
 .card .x { color: var(--ink-dim); flex: none; margin-left: auto; }
 @media (max-width: 900px) { .upd-toast { top: 112px; } }
 /* The support balloon: the same place, now and then (from the second finished download; closed, a week later) */
-.upd-toast.love { background: #2a1022; color: #fce7f3; border-color: rgba(244, 114, 182, .5); border-radius: 16px; width: calc(100vw - 24px); max-width: 560px; }
-.upd-toast.love p { white-space: normal; }
+.upd-toast.love {
+  width: calc(100vw - 24px); max-width: 780px; padding: 14px 16px 14px 18px;
+  border-radius: 18px; gap: 16px; align-items: center;
+  background: linear-gradient(135deg, #2b0f26 0%, #1a1135 55%, #0c1f38 100%);
+  border: 2px solid rgba(244, 114, 182, .75);
+  box-shadow: 0 16px 44px rgba(0, 0, 0, .6), 0 0 30px rgba(244, 114, 182, .26);
+  color: #fdf2f8; font-size: .98em;
+}
+.upd-toast.love .sup-copy { flex: 1; min-width: 180px; display: flex; flex-direction: column; gap: 8px; }
+.upd-toast.love .sup-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.sup-pill {
+  flex: none; display: inline-flex; align-items: center; gap: 6px;
+  padding: 4px 11px; border-radius: 999px; font-size: .72em; font-weight: 800;
+  letter-spacing: .06em; text-transform: uppercase;
+  background: rgba(244, 114, 182, .22); color: #fbcfe8; border: 1px solid rgba(244, 114, 182, .62);
+}
+.sup-pill .sup-heart { color: #f472b6; font-size: 1.1em; line-height: 1; }
+.upd-toast.love p { white-space: normal; font-weight: 700; line-height: 1.38; color: #fdf2f8; }
+.sup-qrs { display: flex; align-items: stretch; gap: 10px; flex: none; }
+.sup-qr-card {
+  display: flex; flex-direction: column; align-items: center; gap: 5px;
+  padding: 8px 10px; border-radius: 14px; text-decoration: none; color: #fdf2f8;
+  background: rgba(255, 255, 255, .07); border: 1px solid rgba(244, 114, 182, .34);
+  transition: transform .16s ease, border-color .16s ease, background .16s ease;
+}
+a.sup-qr-card:hover { transform: translateY(-2px); border-color: rgba(244, 114, 182, .75); background: rgba(244, 114, 182, .14); }
+.sup-qr-card .qr-mini {
+  width: 82px; height: 82px; background: #fff; border-radius: 10px; padding: 5px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .42), 0 0 0 2px rgba(244, 114, 182, .28);
+}
+.sup-qr-card .qr-mini svg { width: 100%; height: 100%; display: block; }
+.sup-qr-card b { font-size: .82em; font-weight: 800; color: #fff; line-height: 1.1; }
+.sup-qr-card small { font-family: ui-monospace, Consolas, monospace; font-size: .66em; color: #f9a8d4; opacity: .9; }
+.tv .upd-toast.love { max-width: 880px; padding: 16px 20px; }
+.tv .sup-qr-card .qr-mini { width: 112px; height: 112px; padding: 6px; }
+.upd-toast.love .x { align-self: flex-start; margin-top: -2px; }
+@media (max-width: 680px) {
+  .upd-toast.love { flex-wrap: wrap; padding: 12px 14px; gap: 10px; }
+  .sup-qrs { width: 100%; justify-content: center; }
+  .sup-qr-card { flex: 1; }
+  .sup-qr-card .qr-mini { width: 76px; height: 76px; }
+}
 .upd-toast.upd-banner {
   width: calc(100vw - 24px); max-width: 720px; padding: 13px 16px 13px 18px;
   border-radius: 18px; gap: 14px;
@@ -824,10 +864,34 @@ pre.log {
 }
 .by-hand:hover { color: #fff; background: rgba(255, 255, 255, .1); }
 
-footer { text-align: center; padding-top: 8px; }
-footer button { border: 0; background: transparent; color: var(--ink-mute); font: inherit; font-size: .82em; padding: 8px 16px; border-radius: 999px; cursor: pointer; }
-footer button:hover { color: var(--ink-dim); background: rgba(255, 255, 255, .05); }
-footer .support-foot { color: #f9a8d4; }
+footer {
+  display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 10px;
+  padding: 18px 20px 26px; margin-top: 28px;
+  border-top: 1px solid var(--line);
+}
+footer button {
+  display: inline-flex; align-items: center; gap: 7px;
+  border: 1px solid var(--line); background: rgba(255, 255, 255, .04);
+  color: var(--ink-dim); font: inherit; font-size: .84em; font-weight: 600;
+  padding: 8px 16px; border-radius: 999px; cursor: pointer;
+  transition: color .18s, background .18s, border-color .18s, transform .15s, box-shadow .18s;
+}
+footer button svg { width: 15px; height: 15px; flex: none; opacity: .85; }
+footer button:hover {
+  color: #fff; background: rgba(255, 255, 255, .10); border-color: var(--ps-cyan);
+  transform: translateY(-1px);
+}
+footer .support-foot {
+  color: #fbcfe8;
+  background: linear-gradient(135deg, rgba(244, 114, 182, .16), rgba(168, 85, 247, .14));
+  border-color: rgba(244, 114, 182, .45);
+  box-shadow: 0 4px 16px rgba(244, 114, 182, .14);
+}
+footer .support-foot:hover {
+  color: #fff; border-color: rgba(244, 114, 182, .82);
+  background: linear-gradient(135deg, rgba(244, 114, 182, .26), rgba(168, 85, 247, .22));
+  box-shadow: 0 6px 22px rgba(244, 114, 182, .28);
+}
 .report-copy { margin-top: 2px; }
 .saved-name { word-break: break-word; }
 .saved-link { margin: 2px 0 0; font-size: .82em; color: var(--ink-dim); word-break: break-all; }
@@ -1198,7 +1262,7 @@ main #page-fs { max-width: none; min-height: 70vh; padding-bottom: 24px; }
   .dl-main .card > h2, #new-card h2 { font-size: 1.15em; }
   #fs-list .item { padding: 10px; }
 }
-[data-theme='cartucho'] .scene > .scene-art { image-rendering: -webkit-optimize-contrast; image-rendering: pixelated; }
+/* cartucho (Last Outbreak) uses high-res artwork */
 /* The fill tracks bytes. Only the decoration moves independently. */
 .bar.running, .bar.active { height: 14px; border-radius: 2px; background: var(--bar-bg); }
 .bar.running > div, .bar.active > div {
@@ -1685,7 +1749,14 @@ main #page-fs { max-width: none; min-height: 70vh; padding-bottom: 24px; }
   </div>
 </header>
 <div class="upd-toast upd-banner" id="upd-bar" role="status" hidden><span class="upd-pill" data-t="upd_badge"></span><p id="upd-text"></p><button class="btn primary" id="upd-go" data-t="upd_now"></button><button class="x" id="upd-x" type="button" aria-label="Close">×</button></div>
-<div class="upd-toast love" id="sup-bar" role="status" hidden><p data-t="sup_text"></p><button class="btn primary small" id="sup-go" data-t="support_btn"></button><button class="x" id="sup-x" type="button" aria-label="Close">×</button></div>
+<div class="upd-toast love" id="sup-bar" role="status" hidden>
+  <div class="sup-copy">
+    <div class="sup-head"><span class="sup-pill"><span class="sup-heart" aria-hidden="true">♥</span> <span data-t="support_btn"></span></span></div>
+    <p data-t="sup_text"></p>
+  </div>
+  <div class="sup-qrs" id="sup-qrs"></div>
+  <button class="x" id="sup-x" type="button" aria-label="Close">×</button>
+</div>
 <div id="toast-bar" class="toast-bar" hidden role="alert"><span id="toast-txt"></span><button type="button" class="toast-x" id="toast-x" aria-label="Close">×</button></div>
 <main>
   <div class="card" id="job" hidden>
@@ -1979,7 +2050,11 @@ main #page-fs { max-width: none; min-height: 70vh; padding-bottom: 24px; }
       <pre class="log" id="log"></pre>
     </div>
   </section>
-  <footer id="foot"><button id="support-foot" class="support-foot" data-t="support_foot"></button><button id="report" data-t="report_btn"></button><button id="show-log" data-t="tab_log"></button></footer>
+  <footer id="foot">
+    <button id="support-foot" class="support-foot" type="button"><span aria-hidden="true">♥</span> <span data-t="support_foot"></span></button>
+    <button id="report" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg><span data-t="report_btn"></span></button>
+    <button id="show-log" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg><span data-t="tab_log"></span></button>
+  </footer>
 </main>
 
 <div class="modal-back" id="modal" hidden>
@@ -4469,8 +4544,8 @@ function browserLang() {
   return I18N[code] ? code : "en";
 }
 const THEME_LIST = [
-  ["prospero", "Prospero"], ["cartucho", "Cartucho"], ["sky", "Sky"],
-  ["akira", "Akira"], ["arcade", "Arcade"], ["neko", "Neko"], ["turbo", "Turbo"]
+  ["prospero", "Prospero"], ["arcade", "Vice VI"], ["sky", "Astro Sky"],
+  ["akira", "Yotei Blade"], ["turbo", "GT Apex"], ["neko", "Neon Web"], ["cartucho", "Last Outbreak"]
 ];
 function getTheme() {
   let v = store("pdrop.theme") || "prospero";
@@ -4827,16 +4902,39 @@ async function checkForUpdates(msgEl, btnEl) {
 }
 
 /* ---------- the support balloon: the PS5 says when, and keeps the answer for every device ---------- */
-let supAnswered = false;
+let supAnswered = false, supQrLang = "";
+function renderSupportBarQrs() {
+  const host = $("sup-qrs");
+  if (!host || supQrLang === lang + "|" + (TV ? "tv" : "web")) return;
+  supQrLang = lang + "|" + (TV ? "tv" : "web");
+  host.innerHTML = "";
+  const ways = lang === "pt" ? SUPPORT : SUPPORT.slice().reverse();
+  ways.forEach(function (w) {
+    const card = TV ? el("div", "sup-qr-card") : el("a", "sup-qr-card");
+    if (!TV) {
+      card.href = w.url;
+      card.target = "_blank";
+      card.rel = "noopener";
+      card.onclick = function () { answerSupport("opened"); };
+    }
+    const q = el("div", "qr-mini");
+    q.innerHTML = qrSvg(w.url);
+    card.appendChild(q);
+    card.appendChild(el("b", "", w.name));
+    card.appendChild(el("small", "", w.url.replace("https://", "")));
+    host.appendChild(card);
+  });
+}
 function renderSupportAsk() {
-  $("sup-bar").hidden = !(state && state.support) || supAnswered || !$("upd-bar").hidden;
+  const show = !!(state && state.support) && !supAnswered && $("upd-bar").hidden;
+  $("sup-bar").hidden = !show;
+  if (show) renderSupportBarQrs();
 }
 function answerSupport(action) {
   supAnswered = true;
   renderSupportAsk();
   api("POST", "/api/support", { action: action }).catch(function () { /* asked again at the next opening */ });
 }
-$("sup-go").onclick = function () { answerSupport("opened"); showSupport(); };
 $("sup-x").onclick = function () { answerSupport("closed"); };
 
 /* ---------- saved links (SPECS "Saved links") ---------- */
@@ -5395,7 +5493,7 @@ $("lang").onchange = function () { lang = $("lang").value; langFromUser = true; 
 let state = null;
 /* The themes' pictures, with the build in their address: the server lets the browser keep them (no download at each opening) */
 function artCss(b) {
-  const art = { prospero: "prospero.jpg", sky: "sky.jpg", arcade: "arcade.jpg", turbo: "turbo.jpg", akira: "akira.jpg", neko: "neko.jpg", cartucho: "cartucho.png" };
+  const art = { prospero: "prospero.jpg", sky: "sky.jpg", arcade: "arcade.jpg", turbo: "turbo.jpg", akira: "akira.jpg", neko: "neko.jpg", cartucho: "cartucho.jpg" };
   let css = '\n';
   for (const t in art) css += '[data-theme="' + t + '"] .scene > .scene-art { background-image: url(/art/' + art[t] + "?b=" + b + "); }\n";
   const el = document.createElement("style");

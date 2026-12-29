@@ -28,7 +28,7 @@
 /* The themes' art, generated from web/art/ */
 #include "art_akira_jpg.h"
 #include "art_arcade_jpg.h"
-#include "art_cartucho_png.h"
+#include "art_cartucho_jpg.h"
 #include "art_prospero_jpg.h"
 #include "art_neko_jpg.h"
 #include "art_sky_jpg.h"
@@ -109,7 +109,7 @@ static void send_art(int fd, const char *name)
     } art[] = {
         { "akira.jpg", ART_akira, ART_AKIRA_LEN },
         { "arcade.jpg", ART_arcade, ART_ARCADE_LEN },
-        { "cartucho.png", ART_cartucho, ART_CARTUCHO_LEN },
+        { "cartucho.jpg", ART_cartucho, ART_CARTUCHO_LEN },
         { "prospero.jpg", ART_prospero, ART_PROSPERO_LEN },
         { "neko.jpg", ART_neko, ART_NEKO_LEN },
         { "sky.jpg", ART_sky, ART_SKY_LEN },
