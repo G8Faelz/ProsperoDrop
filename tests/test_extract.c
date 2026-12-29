@@ -8,6 +8,7 @@
 #include "log.h"
 #include "util.h"
 
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -166,12 +167,141 @@ static void test_extract_cancel_leaves_nothing(const char *dir, const char *tmp)
     }
 }
 
+static uint32_t test_crc32(const uint8_t *b, size_t n)
+{
+    uint32_t c = 0xFFFFFFFFu;
+    for (size_t i = 0; i < n; i++) {
+        c ^= b[i];
+        for (int k = 0; k < 8; k++) c = (c >> 1) ^ (0xEDB88320u & (uint32_t)-(int32_t)(c & 1u));
+    }
+    return ~c;
+}
+
+static void put_le(uint8_t *p, uint32_t v, int n)
+{
+    for (int i = 0; i < n; i++) p[i] = (uint8_t)(v >> (8 * i));
+}
+
+/* Builds a minimal stored 1-file ZIP (with PK\5\6 footer) into buf; returns its length */
+static size_t build_inner_zip(uint8_t *buf, const char *name, const char *body)
+{
+    size_t nl = strlen(name), bl = strlen(body);
+    uint32_t crc = test_crc32((const uint8_t *)body, bl);
+    size_t o = 0;
+    /* Local file header */
+    memcpy(buf + o, "PK\x03\x04", 4);
+    put_le(buf + o + 4, 20, 2);
+    put_le(buf + o + 6, 0, 2);
+    put_le(buf + o + 8, 0, 2);
+    put_le(buf + o + 10, 0, 4);
+    put_le(buf + o + 14, crc, 4);
+    put_le(buf + o + 18, (uint32_t)bl, 4);
+    put_le(buf + o + 22, (uint32_t)bl, 4);
+    put_le(buf + o + 26, (uint32_t)nl, 2);
+    put_le(buf + o + 28, 0, 2);
+    o += 30;
+    memcpy(buf + o, name, nl);
+    o += nl;
+    memcpy(buf + o, body, bl);
+    o += bl;
+    size_t cd_off = o;
+    /* Central directory header */
+    memcpy(buf + o, "PK\x01\x02", 4);
+    put_le(buf + o + 4, 20, 2);
+    put_le(buf + o + 6, 20, 2);
+    put_le(buf + o + 8, 0, 2);
+    put_le(buf + o + 10, 0, 2);
+    put_le(buf + o + 12, 0, 4);
+    put_le(buf + o + 16, crc, 4);
+    put_le(buf + o + 20, (uint32_t)bl, 4);
+    put_le(buf + o + 24, (uint32_t)bl, 4);
+    put_le(buf + o + 28, (uint32_t)nl, 2);
+    put_le(buf + o + 30, 0, 2);
+    put_le(buf + o + 32, 0, 2);
+    put_le(buf + o + 34, 0, 2);
+    put_le(buf + o + 36, 0, 2);
+    put_le(buf + o + 38, 0, 4);
+    put_le(buf + o + 42, 0, 4);
+    o += 46;
+    memcpy(buf + o, name, nl);
+    o += nl;
+    size_t cd_sz = o - cd_off;
+    /* End of central directory */
+    memcpy(buf + o, "PK\x05\x06", 4);
+    put_le(buf + o + 4, 0, 2);
+    put_le(buf + o + 6, 0, 2);
+    put_le(buf + o + 8, 1, 2);
+    put_le(buf + o + 10, 1, 2);
+    put_le(buf + o + 12, (uint32_t)cd_sz, 4);
+    put_le(buf + o + 16, (uint32_t)cd_off, 4);
+    put_le(buf + o + 20, 0, 2);
+    return o + 22;
+}
+
+static void append_rar4_stored(FILE *f, const char *name, const uint8_t *data, size_t len)
+{
+    size_t nl = strlen(name);
+    uint8_t h[256];
+    memset(h, 0, sizeof(h));
+    size_t hsz = 32 + nl;
+    uint32_t fcrc = test_crc32(data, len);
+    h[2] = 0x74;
+    put_le(h + 3, 0x8000, 2);
+    put_le(h + 5, (uint32_t)hsz, 2);
+    put_le(h + 7, (uint32_t)len, 4);
+    put_le(h + 11, (uint32_t)len, 4);
+    h[15] = 0x03;
+    put_le(h + 16, fcrc, 4);
+    h[24] = 20;
+    h[25] = 0x30;
+    put_le(h + 26, (uint32_t)nl, 2);
+    put_le(h + 28, 0x81A4, 4);
+    memcpy(h + 32, name, nl);
+    put_le(h, test_crc32(h + 2, hsz - 2) & 0xFFFFu, 2);
+    fwrite(h, 1, hsz, f);
+    fwrite(data, 1, len, f);
+}
+
+static void test_extract_stored_rar4_with_inner_zip_extracts_rar4(const char *tmp)
+{
+    /* arrange: stored RAR4 whose last entry contains a valid ZIP footer (like a PS5 PKG PlayGo trailer) */
+    char rar[700], out[700], cmd[2000], code[32], err[200], pkg[760], dlc[760], trap[760];
+    uint8_t payload[512];
+    size_t zlen = build_inner_zip(payload, "common/etc/playgo.dat", "INNER_PLAYGO_ZIP");
+    snprintf(rar, sizeof(rar), "%s/game_pack.rar", tmp);
+    snprintf(out, sizeof(out), "%s/out_rar_zip", tmp);
+    snprintf(cmd, sizeof(cmd), "rm -rf '%s' && mkdir '%s'", out, out);
+    run(cmd);
+    FILE *f = fopen(rar, "wb");
+    check(f != NULL, "stored RAR4 test file created");
+    if (!f) return;
+    static const uint8_t mark[7] = { 'R', 'a', 'r', '!', 0x1a, 7, 0 };
+    static const uint8_t main_h[13] = { 0xcf, 0x90, 0x73, 0, 0, 0x0d, 0, 0, 0, 0, 0, 0, 0 };
+    static const uint8_t end_h[7] = { 0xc4, 0x3d, 0x7b, 0, 0x40, 0x07, 0 };
+    fwrite(mark, 1, sizeof(mark), f);
+    fwrite(main_h, 1, sizeof(main_h), f);
+    append_rar4_stored(f, "DLC/bonus.pkg", (const uint8_t *)"DLC_OK", 6);
+    append_rar4_stored(f, "game.pkg", payload, zlen);
+    fwrite(end_h, 1, sizeof(end_h), f);
+    fclose(f);
+    /* act */
+    extract(rar, out, "", 1, 0, code, err);
+    /* assert */
+    snprintf(dlc, sizeof(dlc), "%s/game_pack/DLC/bonus.pkg", out);
+    snprintf(pkg, sizeof(pkg), "%s/game_pack/game.pkg", out);
+    snprintf(trap, sizeof(trap), "%s/game_pack/common/etc/playgo.dat", out);
+    check(!strcmp(code, "ok"), "stored RAR4 with trailing ZIP footer extracts cleanly");
+    check(access(dlc, F_OK) == 0 && access(pkg, F_OK) == 0, "RAR4 entries extracted (not hijacked by seekable ZIP bidder)");
+    check(access(trap, F_OK) != 0, "inner ZIP footer entries were not extracted instead of outer RAR4");
+}
+
 int main(int argc, char **argv)
 {
     char tmp[] = "/tmp/ps5dm_ex_XXXXXX", dir[600];
     if (argc < 2 || !mkdtemp(tmp) || !realpath(argv[1], dir)) return 1;
     const char *roots[] = { dir, tmp };
     fs_set_roots(roots, 2);
+    test_extract_stored_rar4_with_inner_zip_extracts_rar4(tmp);
     test_extract_list_each_archive_gives_expected(dir, tmp);
     test_extract_without_subfolder_fills_the_folder(dir, tmp);
     test_extract_delete_after_only_when_complete(dir, tmp);

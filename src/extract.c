@@ -390,15 +390,16 @@ static __attribute__((noinline)) int run(arc_t *a, const char *tmp)
     long long since_check = 0, told = 0;
     if (!ok) fs_job_error("memory", "out of memory");
     if (ok) {
-        if (pack) {
-            archive_read_support_format_tar(la);
-        } else {
-            archive_read_support_format_zip(la);
-            archive_read_support_format_7zip(la);
-            archive_read_support_format_rar(la);
-            archive_read_support_format_rar5(la);
-        }
-        if (!pack) archive_read_set_option(la, "zip", "ignorecrc32", NULL);
+        int fmt = arc_format(a);
+        /* Only register the format arc_open matched: with a seek callback, libarchive's
+         * seekable ZIP bidder scans the tail for PK\5\6 and can outbid RAR/7z when a
+         * stored archive holds a ZIP or PS5 PKG (PlayGo footer) near the end. */
+        if (fmt == ARC_FMT_TAR) archive_read_support_format_tar(la);
+        else if (fmt == ARC_FMT_ZIP) archive_read_support_format_zip(la);
+        else if (fmt == ARC_FMT_7Z) archive_read_support_format_7zip(la);
+        else if (fmt == ARC_FMT_RAR4) archive_read_support_format_rar(la);
+        else if (fmt == ARC_FMT_RAR5) archive_read_support_format_rar5(la);
+        if (fmt == ARC_FMT_ZIP) archive_read_set_option(la, "zip", "ignorecrc32", NULL);
         if (had_pw) archive_read_add_passphrase(la, g_req.password);
         archive_read_set_read_callback(la, src_read);
         if (pack != ARC_TAR_GZ && pack != ARC_TAR_XZ) {
