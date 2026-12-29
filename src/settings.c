@@ -188,7 +188,7 @@ void settings_init(const char *state_dir)
     g_pkg_auto_delete = 1;
     g_pkg_auto_install = 1;
     g_arc_auto_extract = 1;
-    g_arc_auto_delete = 1;
+    g_arc_auto_delete = 0;
     g_pkg_stream_install = 1;
     g_auto_update_check = 1;
     g_beta_updates = 0;
@@ -219,7 +219,7 @@ void settings_init(const char *state_dir)
         g_pkg_auto_delete = json_bool(buf, "pkg_auto_delete", 1);
         g_pkg_auto_install = json_bool(buf, "pkg_auto_install", 1);
         g_arc_auto_extract = json_bool(buf, "arc_auto_extract", 1);
-        g_arc_auto_delete = json_bool(buf, "arc_auto_delete", 1);
+        g_arc_auto_delete = json_bool(buf, "arc_auto_delete", 0);
         g_pkg_stream_install = json_bool(buf, "pkg_stream_install", 1);
         g_auto_update_check = json_bool(buf, "auto_update_check", 1);
         g_beta_updates = json_bool(buf, "beta_updates", 0);

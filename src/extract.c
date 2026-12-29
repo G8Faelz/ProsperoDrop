@@ -375,7 +375,7 @@ static __attribute__((noinline)) void record(int ok, const char *out)
     }
 }
 
-static __attribute__((noinline)) int run(arc_t *a, const char *tmp)
+static __attribute__((noinline)) int run(arc_t *a, const char *tmp, long long *out_written)
 {
     char msg[192], path[OUT_MAX], name[300], top[256] = "";
     source_t src;
@@ -387,18 +387,20 @@ static __attribute__((noinline)) int run(arc_t *a, const char *tmp)
     blake2sp_state *b2 = malloc(sizeof(*b2));
     struct archive *la = archive_read_new();
     int ok = src.buf && src.in && out && b2 && la, index = 0, had_pw = g_req.password[0] != 0, pack = arc_pack(a), r;
-    long long since_check = 0, told = 0;
+    long long since_check = 0, told = 0, written = 0;
+    if (out_written) *out_written = 0;
     if (!ok) fs_job_error("memory", "out of memory");
     if (ok) {
-        if (pack) {
-            archive_read_support_format_tar(la);
-        } else {
-            archive_read_support_format_zip(la);
-            archive_read_support_format_7zip(la);
-            archive_read_support_format_rar(la);
-            archive_read_support_format_rar5(la);
-        }
-        if (!pack) archive_read_set_option(la, "zip", "ignorecrc32", NULL);
+        int fmt = arc_format(a);
+        /* Only register the format arc_open matched: with a seek callback, libarchive's
+         * seekable ZIP bidder scans the tail for PK\5\6 and can outbid RAR/7z when a
+         * stored archive holds a ZIP or PS5 PKG (PlayGo footer) near the end. */
+        if (fmt == ARC_FMT_TAR) archive_read_support_format_tar(la);
+        else if (fmt == ARC_FMT_ZIP) archive_read_support_format_zip(la);
+        else if (fmt == ARC_FMT_7Z) archive_read_support_format_7zip(la);
+        else if (fmt == ARC_FMT_RAR4) archive_read_support_format_rar(la);
+        else if (fmt == ARC_FMT_RAR5) archive_read_support_format_rar5(la);
+        if (fmt == ARC_FMT_ZIP) archive_read_set_option(la, "zip", "ignorecrc32", NULL);
         if (had_pw) archive_read_add_passphrase(la, g_req.password);
         archive_read_set_read_callback(la, src_read);
         if (pack != ARC_TAR_GZ && pack != ARC_TAR_XZ) {
@@ -474,6 +476,7 @@ static __attribute__((noinline)) int run(arc_t *a, const char *tmp)
                     ok = 0;
                     break;
                 }
+                written += (long long)fill;
                 if (pack) {
                     fs_job_add(src.pos - told);
                     told = src.pos;
@@ -511,6 +514,7 @@ static __attribute__((noinline)) int run(arc_t *a, const char *tmp)
     free(src.in);
     free(out);
     free(b2);
+    if (out_written) *out_written = written;
     return ok && !fs_job_cancelled();
 }
 
@@ -578,7 +582,13 @@ static int job(void)
         fs_job_error("write", err);
         goto out;
     }
-    ok = run(a, tmp);
+    long long extracted = 0;
+    ok = run(a, tmp, &extracted);
+    if (ok && !arc_pack(a) && known && need >= 1024LL * 1024 && extracted < (need * 9) / 10) {
+        log_line("extract: incomplete output (%lld of %lld expected bytes) — keeping original archive", extracted, need);
+        fs_job_error("damaged", "extraction wrote far fewer bytes than expected; original archive was kept");
+        ok = 0;
+    }
     if (ok && !g_req.subfolder) {
         ok = move_out(tmp);
         if (ok) log_line("extract: done");

@@ -27,6 +27,9 @@ typedef struct {
 /* What the plain file is: a zip, rar or 7z, or a tar, packed or not */
 enum { ARC_FILES, ARC_TAR, ARC_TAR_GZ, ARC_TAR_XZ };
 
+/* Which format reader opened the plain file */
+enum { ARC_FMT_TAR, ARC_FMT_ZIP, ARC_FMT_7Z, ARC_FMT_RAR4, ARC_FMT_RAR5 };
+
 /* An archive as one plain, readable file: parts joined, encryption removed */
 typedef struct arc arc_t;
 
@@ -44,6 +47,9 @@ long long arc_unpacked(const arc_t *a, int *known);
 
 /* One of ARC_FILES, ARC_TAR, ARC_TAR_GZ and ARC_TAR_XZ. A tar tells no sizes before it is read. */
 int arc_pack(const arc_t *a);
+
+/* One of ARC_FMT_*, so libarchive enables only the format arc_open matched. */
+int arc_format(const arc_t *a);
 
 /* The largest file in it. */
 long long arc_largest(const arc_t *a);

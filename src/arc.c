@@ -40,7 +40,7 @@ struct arc {
     long long size;
     arc_cipher_t *ciphers;
     long long unpacked, largest;
-    int unknown, pack;
+    int unknown, pack, format;
     uint8_t *tmp;
     arc_mac_t *mac;
     int nmac;
@@ -408,6 +408,11 @@ int arc_pack(const arc_t *a)
     return a->pack;
 }
 
+int arc_format(const arc_t *a)
+{
+    return a->format;
+}
+
 const arc_mac_t *arc_mac(const arc_t *a, int index)
 {
     return index >= 0 && index < a->nmac && a->mac[index].kind ? &a->mac[index] : NULL;
@@ -478,15 +483,28 @@ arc_t *arc_open(const char *path, const char *password, int *code, char *err, si
         a->raw_size += a->parts.size[i];
     }
     if (arc_raw_read(a, sig, 8, 0) != 8) memset(sig, 0, 8);
-    if (!memcmp(sig, "Rar!\x1a\x07\x01\x00", 8)) *code = arc_rar5(a, password, err, errn);
-    else if (!memcmp(sig, "Rar!\x1a\x07\x00", 7)) *code = arc_rar4(a, password, err, errn);
-    else if (!memcmp(sig, "7z\xbc\xaf\x27\x1c", 6)) *code = arc_7z(a, password, err, errn);
-    else if (sig[0] == 'P' && sig[1] == 'K') *code = arc_zip(a, err, errn);
-    else if (sig[0] == 0x1f && sig[1] == 0x8b) *code = open_tar(a, ARC_TAR_GZ);
-    else if (!memcmp(sig, "\xfd""7zXZ", 6)) *code = open_tar(a, ARC_TAR_XZ);
-    else if ((arc_raw_read(a, tar, 5, 257) == 5 && !memcmp(tar, "ustar", 5)) || has_suffix(a->parts.path[0], ".tar"))
+    if (!memcmp(sig, "Rar!\x1a\x07\x01\x00", 8)) {
+        a->format = ARC_FMT_RAR5;
+        *code = arc_rar5(a, password, err, errn);
+    } else if (!memcmp(sig, "Rar!\x1a\x07\x00", 7)) {
+        a->format = ARC_FMT_RAR4;
+        *code = arc_rar4(a, password, err, errn);
+    } else if (!memcmp(sig, "7z\xbc\xaf\x27\x1c", 6)) {
+        a->format = ARC_FMT_7Z;
+        *code = arc_7z(a, password, err, errn);
+    } else if (sig[0] == 'P' && sig[1] == 'K') {
+        a->format = ARC_FMT_ZIP;
+        *code = arc_zip(a, err, errn);
+    } else if (sig[0] == 0x1f && sig[1] == 0x8b) {
+        a->format = ARC_FMT_TAR;
+        *code = open_tar(a, ARC_TAR_GZ);
+    } else if (!memcmp(sig, "\xfd""7zXZ", 6)) {
+        a->format = ARC_FMT_TAR;
+        *code = open_tar(a, ARC_TAR_XZ);
+    } else if ((arc_raw_read(a, tar, 5, 257) == 5 && !memcmp(tar, "ustar", 5)) || has_suffix(a->parts.path[0], ".tar")) {
+        a->format = ARC_FMT_TAR;
         *code = open_tar(a, ARC_TAR);
-    else {
+    } else {
         *code = ARC_BAD;
         snprintf(err, errn, "this is not a zip, rar, 7z or tar file");
     }
