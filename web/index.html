@@ -1290,14 +1290,16 @@ main #page-fs { max-width: none; min-height: 70vh; padding-bottom: 24px; }
 }
 /* cartucho (Last Outbreak) uses high-res artwork */
 /* The fill tracks bytes. Only the decoration moves independently. */
-.bar.running, .bar.active { height: 14px; border-radius: 2px; background: var(--bar-bg); }
-.bar.running > div, .bar.active > div {
+.bar.running, .bar.active, .bar.paused { height: 14px; border-radius: 2px; background: var(--bar-bg); }
+.bar.running > div, .bar.active > div, .bar.paused > div {
   background: var(--trail, var(--ps-cyan)); box-shadow: none; border-radius: 0;
 }
-.bar.running > div::after, .bar.active > div::after {
+.bar.running > div::after, .bar.active > div::after, .bar.paused > div::after {
   background: var(--effect); transform: none; animation: var(--motion) infinite;
   animation-delay: var(--phase, 0s);
 }
+.bar.paused > div { opacity: .76; }
+.bar.paused > div::after, .bar.paused::before { animation-play-state: paused !important; }
 :root {
   /* Last Outbreak (cartucho): emerald-lime overgrown spore trail */
   --trail: linear-gradient(90deg,#3f6212 0%,#84cc16 60%,#d5f66d 100%);
@@ -1305,38 +1307,49 @@ main #page-fs { max-width: none; min-height: 70vh; padding-bottom: 24px; }
   --motion: spore-drift 2.2s linear;
 }
 @keyframes spore-drift { to { background-position: 32px 50%; } }
-[data-theme="cartucho"] .dl .bar.running { margin-top: 26px; overflow: visible; }
-[data-theme="cartucho"] .dl .bar.running > div { overflow: visible; box-shadow: 0 0 10px rgba(213, 246, 109, .45); }
-[data-theme="cartucho"] .dl .bar.running > div::after {
+[data-theme="cartucho"] .dl .bar.running,
+[data-theme="cartucho"] .dl .bar.paused { margin-top: 26px; overflow: visible; }
+[data-theme="cartucho"] .dl .bar.running > div,
+[data-theme="cartucho"] .dl .bar.paused > div { overflow: visible; box-shadow: 0 0 10px rgba(213, 246, 109, .45); }
+[data-theme="cartucho"] .dl .bar.running > div::after,
+[data-theme="cartucho"] .dl .bar.paused > div::after {
   inset: auto -10px 95% auto; width: 22px; height: 22px;
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23d5f66d' stroke='%23101909' stroke-width='1.5' d='M12 2C7 7 5 12 7 17c2 3 5 4 5 4s3-1 5-4c2-5 0-10-5-15z'/%3E%3Cpath stroke='%23101909' stroke-width='1.5' fill='none' d='M12 6v14M12 11l3-2M12 14l-3-2'/%3E%3C/svg%3E") center / contain no-repeat;
   animation: spore-bob 1.4s ease-in-out infinite;
 }
 @keyframes spore-bob { 0%,100% { transform: translateY(0) rotate(-6deg); } 50% { transform: translateY(-5px) rotate(6deg); } }
 
-/* Astro Sky (sky): DualSense hover-speeder soaring with orange jet trail */
+/* Astro Sky (sky): cyan-to-orange jet gradient + clean glowing cosmic crystal star */
 [data-theme="sky"] {
   --trail: linear-gradient(90deg,#0284c7,#38bdf8 55%,#ff963c 90%,#fff7ed);
-  --effect: repeating-linear-gradient(90deg,transparent 0 14px,rgba(255,255,255,.55) 14px 22px);
-  --motion: flight 1.6s ease-in-out;
+  --effect: repeating-linear-gradient(90deg,transparent 0 14px,rgba(255,255,255,.5) 14px 22px);
+  --motion: sky-glide 1.3s linear;
 }
-[data-theme="sky"] .dl .bar.running { margin: 22px 8px 10px; height: 8px; overflow: visible; }
-[data-theme="sky"] .dl .bar.running > div { overflow: visible; box-shadow: 0 0 10px rgba(103, 231, 255, .5); }
-[data-theme="sky"] .dl .bar.running > div::after {
-  inset: -12px -14px auto auto; width: 34px; height: 28px;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 28'%3E%3Cpath fill='%23ff8d28' d='M0 11l7 3-7 3 2-3z'/%3E%3Cpath fill='%23ffffff' stroke='%23062434' stroke-width='1.5' d='M8 9h14l9 5-9 5H8l3-5z'/%3E%3Cpath fill='%2338bdf8' d='M13 4l7 5h-5zM13 24l7-5h-5z'/%3E%3Ccircle cx='21' cy='14' r='2.6' fill='%23062434'/%3E%3Ccircle cx='21.8' cy='13.3' r='1' fill='%2367e7ff'/%3E%3C/svg%3E") center / contain no-repeat;
+[data-theme="sky"] .dl .bar.running,
+[data-theme="sky"] .dl .bar.paused { margin: 16px 8px 10px; height: 10px; border-radius: 999px; overflow: visible; }
+[data-theme="sky"] .dl .bar.running > div,
+[data-theme="sky"] .dl .bar.paused > div { border-radius: 999px; overflow: visible; box-shadow: 0 0 12px rgba(103, 231, 255, .55); }
+[data-theme="sky"] .dl .bar.running > div::after,
+[data-theme="sky"] .dl .bar.paused > div::after {
+  inset: -8px -11px auto auto; width: 26px; height: 26px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Cpath fill='%2367e7ff' stroke='%23ffffff' stroke-width='1.4' d='M14 2l3.2 8.8L26 14l-8.8 3.2L14 26l-3.2-8.8L2 14l8.8-3.2z'/%3E%3Ccircle cx='14' cy='14' r='3' fill='%23ff963c'/%3E%3C/svg%3E") center / contain no-repeat;
+  animation: sky-spark 1.5s ease-in-out infinite;
 }
-@keyframes flight { 0%,100% { transform: translateY(2px) rotate(4deg); } 50% { transform: translateY(-4px) rotate(-6deg); } }
+@keyframes sky-glide { to { background-position: 22px 0; } }
+@keyframes sky-spark { 0%,100% { transform: scale(.88) rotate(0deg); filter: drop-shadow(0 0 5px #67e7ff); } 50% { transform: scale(1.12) rotate(45deg); filter: drop-shadow(0 0 10px #ff963c); } }
 
-/* Vice VI (arcade): Miami neon sunset pulse with palm/synthwave energy */
+/* Vice VI (arcade): Miami neon sunset pulse with synthwave sun */
 [data-theme="arcade"] {
   --trail: linear-gradient(90deg,#fb408e 0%,#ff8a3d 52%,#ffea44 100%);
   --effect: repeating-linear-gradient(115deg,transparent 0 12px,rgba(255,255,255,.32) 12px 17px);
   --motion: vice-cruise .9s linear;
 }
-[data-theme="arcade"] .dl .bar.running { height: 12px; border-radius: 999px; overflow: visible; }
-[data-theme="arcade"] .dl .bar.running > div { border-radius: 999px; overflow: visible; box-shadow: 0 0 12px rgba(251, 64, 142, .65); }
-[data-theme="arcade"] .dl .bar.running > div::after {
+[data-theme="arcade"] .dl .bar.running,
+[data-theme="arcade"] .dl .bar.paused { height: 12px; border-radius: 999px; overflow: visible; }
+[data-theme="arcade"] .dl .bar.running > div,
+[data-theme="arcade"] .dl .bar.paused > div { border-radius: 999px; overflow: visible; box-shadow: 0 0 12px rgba(251, 64, 142, .65); }
+[data-theme="arcade"] .dl .bar.running > div::after,
+[data-theme="arcade"] .dl .bar.paused > div::after {
   inset: -10px -12px auto auto; width: 28px; height: 28px;
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Ccircle cx='14' cy='14' r='10' fill='%23ffea44'/%3E%3Cpath fill='%23fb408e' d='M4 15h20v2H4zM5 18.5h18v1.8H5zM7 21.5h14v1.5H7z'/%3E%3C/svg%3E") center / contain no-repeat;
   animation: power 1.4s ease-in-out infinite;
@@ -1344,21 +1357,15 @@ main #page-fs { max-width: none; min-height: 70vh; padding-bottom: 24px; }
 @keyframes vice-cruise { to { background-position: 24px 0; } }
 @keyframes power { 0%,100% { transform: scale(.92); filter: drop-shadow(0 0 4px #fb408e); } 50% { transform: scale(1.08); filter: drop-shadow(0 0 10px #ffea44); } }
 
-/* GT Apex (turbo): checkered racing stripe & speed-car apex indicator */
+/* GT Apex (turbo): classic high-speed racing road stripe (clean, no car icon) */
 [data-theme="turbo"] {
-  --trail: linear-gradient(90deg,#f59e0b 0%,#ffcf21 70%,#fef08a 100%);
-  --effect: repeating-linear-gradient(115deg,transparent 0 12px,rgba(17,17,21,.55) 12px 18px);
-  --motion: race .55s linear;
+  --trail: #ffcf21;
+  --effect: repeating-linear-gradient(115deg,transparent 0 12px,#1a1a20 12px 18px);
+  --motion: race .6s linear;
 }
-[data-theme="turbo"] .dl .bar.running { margin-top: 22px; overflow: visible; }
-[data-theme="turbo"] .dl .bar.running > div { overflow: visible; box-shadow: 0 0 10px rgba(255, 207, 33, .45); }
-[data-theme="turbo"] .dl .bar.running > div::after {
-  inset: -11px -14px auto auto; width: 34px; height: 20px;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 20'%3E%3Cpath fill='%23ffcf21' stroke='%23111115' stroke-width='1.5' d='M2 13l5-5h11l6 3 9 2v3H2z'/%3E%3Cpath fill='%23111115' d='M9 9h8l3 2H9z'/%3E%3Ccircle cx='9' cy='16' r='3' fill='%23111115' stroke='%23ffcf21' stroke-width='1.5'/%3E%3Ccircle cx='27' cy='16' r='3' fill='%23111115' stroke='%23ffcf21' stroke-width='1.5'/%3E%3C/svg%3E") center / contain no-repeat;
-  animation: gt-rev .45s ease-in-out infinite;
-}
+[data-theme="turbo"] .dl .bar.running > div,
+[data-theme="turbo"] .dl .bar.paused > div { box-shadow: 0 0 10px rgba(255, 207, 33, .42); }
 @keyframes race { to { background-position: 19.86px 0; } }
-@keyframes gt-rev { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-1.5px); } }
 
 /* Yotei Blade (akira): katana hilt + crimson glowing blade slash */
 [data-theme="akira"] {
@@ -1367,16 +1374,20 @@ main #page-fs { max-width: none; min-height: 70vh; padding-bottom: 24px; }
   --motion: blast 1.2s ease-in;
 }
 @keyframes blast { from { transform: translateX(-65%); } to { transform: translateX(65%); } }
-[data-theme="akira"] .dl .bar.running {
+[data-theme="akira"] .dl .bar.running,
+[data-theme="akira"] .dl .bar.paused {
   height: 10px; margin: 22px 12px 14px 36px; overflow: visible;
   background: repeating-linear-gradient(110deg,#4a1d1c 0 9px,#261212 9px 12px);
 }
-[data-theme="akira"] .dl .bar.running::before {
+[data-theme="akira"] .dl .bar.running::before,
+[data-theme="akira"] .dl .bar.paused::before {
   content: ""; position: absolute; left: -36px; top: -8px; width: 38px; height: 26px; z-index: 1;
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 38 26'%3E%3Crect x='2' y='9' width='24' height='8' rx='2' fill='%231f1414' stroke='%23f59e0b' stroke-width='1.5'/%3E%3Cpath stroke='%23e13728' stroke-width='2' d='M6 9l4 8M12 9l4 8M18 9l4 8'/%3E%3Crect x='27' y='3' width='5' height='20' rx='2' fill='%23f59e0b' stroke='%23190f10' stroke-width='1.2'/%3E%3C/svg%3E") center / contain no-repeat;
 }
-[data-theme="akira"] .dl .bar.running > div { overflow: visible; box-shadow: 0 0 12px #e13728; }
-[data-theme="akira"] .dl .bar.running > div::after {
+[data-theme="akira"] .dl .bar.running > div,
+[data-theme="akira"] .dl .bar.paused > div { overflow: visible; box-shadow: 0 0 12px #e13728; }
+[data-theme="akira"] .dl .bar.running > div::after,
+[data-theme="akira"] .dl .bar.paused > div::after {
   inset: -9px -12px auto auto; width: 28px; height: 28px;
   background: radial-gradient(ellipse,#fff 20%,#fde68a 36%,#e13728 58%,transparent 75%);
   clip-path: polygon(0 50%,32% 34%,12% 0,60% 27%,84% 5%,77% 39%,100% 50%,77% 62%,87% 98%,55% 74%,14% 100%,32% 65%);
@@ -1390,9 +1401,12 @@ main #page-fs { max-width: none; min-height: 70vh; padding-bottom: 24px; }
   --effect: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 16'%3E%3Cpath fill='none' stroke='%23ffffff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' d='M2 11l6-6 4 5 6-7 4 4 4-3'/%3E%3C/svg%3E") 0 50% / 28px 16px repeat-x;
   --motion: bolt-run .85s linear;
 }
-[data-theme="neko"] .bar.running { height: 14px; border-radius: 999px; overflow: visible; }
-[data-theme="neko"] .bar.running > div { border-radius: 999px; overflow: visible; box-shadow: 0 0 12px rgba(86, 244, 255, .55), 0 0 10px rgba(255, 72, 174, .45); }
-[data-theme="neko"] .dl .bar.running > div::after {
+[data-theme="neko"] .bar.running,
+[data-theme="neko"] .bar.paused { height: 14px; border-radius: 999px; overflow: visible; }
+[data-theme="neko"] .bar.running > div,
+[data-theme="neko"] .bar.paused > div { border-radius: 999px; overflow: visible; box-shadow: 0 0 12px rgba(86, 244, 255, .55), 0 0 10px rgba(255, 72, 174, .45); }
+[data-theme="neko"] .dl .bar.running > div::after,
+[data-theme="neko"] .dl .bar.paused > div::after {
   inset: -9px -11px auto auto; width: 24px; height: 28px;
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 28'%3E%3Cpath fill='%2356f4ff' stroke='%23ff48ae' stroke-width='1.5' d='M14 1L4 15h7l-2 12 11-15h-7z'/%3E%3C/svg%3E") center / contain no-repeat;
   animation: spark-pop .9s ease-in-out infinite;
@@ -1612,7 +1626,8 @@ main #page-fs { max-width: none; min-height: 70vh; padding-bottom: 24px; }
 }
 [data-theme="prospero"] .bar,
 [data-theme="prospero"] .bar.running,
-[data-theme="prospero"] .bar.active {
+[data-theme="prospero"] .bar.active,
+[data-theme="prospero"] .bar.paused {
   height: 10px;
   border-radius: 999px;
   background: var(--bar-bg);
@@ -6972,7 +6987,7 @@ function renderStream() {
   const hasRdS = !!(state && state.settings && state.settings.realdebrid);
   const hasAdS = !!(state && state.settings && state.settings.alldebrid);
   const esOwnsStream = !!(state && state.easysetup && (state.easysetup.state === "running" || state.easysetup.state === "paused_error") && state.easysetup.items && state.easysetup.items.some(function (x) { return x.used_stream && (x.state === "downloading" || x.state === "paused_error"); }));
-  const sk = lang + "|" + simpleMode + "|" + s.id + "|" + s.state + "|" + (esOwnsStream ? 1 : 0) + "|" + (s.error || "") + "|" + (s.can_fallback ? 1 : 0) + "|" + (s.can_switch ? 1 : 0) + "|" + (s.auto_conns ? "a" : s.conns) + "|" + (hasTbS ? 1 : 0) + (hasRdS ? 1 : 0) + (hasAdS ? 1 : 0) + "|" + (s.source_kind || "") + "|" + (s.source_origin || "") + "|" + (s.source_host || "") + "|" + (s.is_torrent ? 1 : 0) + "|" + (s.seeds || 0) + "|" + (s.peers || 0);
+  const sk = lang + "|" + simpleMode + "|" + ((state && state.settings && state.settings.limit) || 0) + "|" + s.id + "|" + s.state + "|" + (esOwnsStream ? 1 : 0) + "|" + (s.error || "") + "|" + (s.can_fallback ? 1 : 0) + "|" + (s.can_switch ? 1 : 0) + "|" + (s.auto_conns ? "a" : s.conns) + "|" + (hasTbS ? 1 : 0) + (hasRdS ? 1 : 0) + (hasAdS ? 1 : 0) + "|" + (s.source_kind || "") + "|" + (s.source_origin || "") + "|" + (s.source_host || "") + "|" + (s.is_torrent ? 1 : 0) + "|" + (s.seeds || 0) + "|" + (s.peers || 0);
   if (!streamView || streamView.sk !== sk) {
     box.innerHTML = "";
     const card = el("div", "dl");
@@ -8583,6 +8598,12 @@ function torrentBox(x) {
     if (seed) stats.appendChild(stat(t("tor_until"), goalText(x.goal === -2 ? state.torrent.ratio : x.goal)));
     stats.appendChild(stat(t("saved_in"), placeText(x.dir)));
     tech.appendChild(stats);
+    if (down) {
+      const lRow = el("div", "live-conns-row");
+      lRow.appendChild(el("span", "", t("limit")));
+      lRow.appendChild(makeSpeedLimitSelect());
+      tech.appendChild(lRow);
+    }
     box.appendChild(tech);
   }
   if (seed || done) box.appendChild(el("p", "hint", fmtBytes(x.size) + (x.finished > 0 ? " · " + fmtDate(x.finished) : "") + (x.why ? " · " + t("tor_why_" + x.why) : "")));
@@ -8687,7 +8708,8 @@ function renderTorrents() {
   }
   if (tab !== "tor") return;
   renderTorSettings(g);
-  const now = lang + JSON.stringify([list, g]);
+  const curLim = (state && state.settings && state.settings.limit) || 0;
+  const now = lang + "|" + curLim + JSON.stringify([list, g]);
   if (now === torShown) return;
   torShown = now;
   $("tor-off").hidden = g.running; $("tor-off").textContent = g.running ? "" : t("te_off");
