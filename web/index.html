@@ -409,6 +409,17 @@ select {
 .hub-box h4 { margin: 0 0 3px; font-size: .92em; color: #bae6fd; }
 .hub-box > .hint { margin: 0 0 8px; font-size: .8em; }
 .choice-grid { display: grid; grid-template-columns: 1fr; gap: 10px; margin-top: 10px; }
+.net-opts-row {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+  margin-top: 10px; padding: 10px 12px; border-radius: 12px;
+  background: var(--surface-soft); border: 1px solid var(--line);
+}
+.net-opt-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.net-opt-field label { font-size: .78em; font-weight: 600; color: var(--ink-dim); margin: 0; }
+.net-opt-field select { width: 100%; padding: 6px 26px 6px 9px; font-size: .86em; }
+.live-conns-row { flex-wrap: wrap; gap: 8px 14px; }
+.live-ctl-grp { display: inline-flex; align-items: center; gap: 6px; }
+@media (max-width: 520px) { .net-opts-row { grid-template-columns: 1fr; } }
 .choice-card {
   display: flex; align-items: flex-start; gap: 12px; padding: 13px 14px; border-radius: 13px; text-align: left;
   background: rgba(14, 24, 45, .86); border: 1px solid var(--line); color: var(--ink);
@@ -6900,6 +6911,56 @@ function makeStat(label, val) {
   d.appendChild(lbl); d.appendChild(v);
   return { row: d, val: v };
 }
+function makeSpeedLimitSelect() {
+  const limSel = el("select");
+  const curLim = Math.round(((state && state.settings && state.settings.limit) || 0) * 8 / 1e6);
+  const limOpts = LIMITS.indexOf(curLim) < 0 ? LIMITS.concat([curLim]).sort(function (a, b) { return a - b; }) : LIMITS;
+  limOpts.forEach(function (m) {
+    const o = el("option", "", m ? m + " Mbps" : t("no_limit"));
+    o.value = String(m);
+    limSel.appendChild(o);
+  });
+  limSel.value = String(curLim);
+  limSel.onchange = function () {
+    const v = Number(limSel.value);
+    act(function () { return api("POST", "/api/settings", { limit: Math.round(v * 125000) }); });
+  };
+  return limSel;
+}
+function makeNetOptsRow(onConnChange) {
+  const box = el("div", "net-opts-row");
+  const f1 = el("div", "net-opt-field");
+  f1.appendChild(el("label", "", t("conns")));
+  const cSel = el("select");
+  const curC = parseInt(($("conns") && $("conns").value) || "0", 10) || 0;
+  const opts = [0, 1, 2, 4, 6, 8, 12, 16, 20, 24, 32];
+  if (curC > 0 && opts.indexOf(curC) < 0) { opts.push(curC); opts.sort(function (a, b) { return a - b; }); }
+  opts.forEach(function (v) {
+    const o = el("option", "", v === 0 ? t("conns_auto_short") : String(v));
+    o.value = String(v);
+    cSel.appendChild(o);
+  });
+  cSel.value = String(curC);
+  cSel.onchange = function () {
+    const nv = parseInt(cSel.value, 10) || 0;
+    if ($("conns")) {
+      if (!Array.prototype.some.call($("conns").options, function (o) { return parseInt(o.value, 10) === nv; })) {
+        $("conns").appendChild(new Option(String(nv), String(nv)));
+      }
+      $("conns").value = String(nv);
+      renderDlSummary();
+    }
+    if (onConnChange) onConnChange(nv);
+  };
+  f1.appendChild(cSel);
+  box.appendChild(f1);
+
+  const f2 = el("div", "net-opt-field");
+  f2.appendChild(el("label", "", t("limit")));
+  f2.appendChild(makeSpeedLimitSelect());
+  box.appendChild(f2);
+  return box;
+}
 function renderStream() {
   const box = $("stream-box"); if (!box) return;
   const s = state && state.stream;
@@ -7009,6 +7070,10 @@ function renderStream() {
         act(function () { return api("POST", "/api/stream/conns", { connections: nv }); });
       };
       cRow.appendChild(cSel);
+      const lGrp = el("span", "live-ctl-grp");
+      lGrp.appendChild(el("span", "", t("limit")));
+      lGrp.appendChild(makeSpeedLimitSelect());
+      cRow.appendChild(lGrp);
       tech.appendChild(cRow);
     }
     card.appendChild(tech);
@@ -7224,6 +7289,10 @@ function renderDownloads() {
           act(function () { return api("POST", "/api/downloads/" + d.id + "/conns", { connections: nv }); });
         };
         cRow.appendChild(cSel);
+        const lGrp = el("span", "live-ctl-grp");
+        lGrp.appendChild(el("span", "", t("limit")));
+        lGrp.appendChild(makeSpeedLimitSelect());
+        cRow.appendChild(lGrp);
         tech.appendChild(cRow);
       }
       box.appendChild(tech);
@@ -10126,6 +10195,7 @@ async function openEasySetupConfirm(items, installedGame) {
       prRow.appendChild(sel);
       wrap.appendChild(prRow);
       wrap.appendChild(whyEl);
+      wrap.appendChild(makeNetOptsRow());
 
       const foot = el("div", "actions"); foot.style.marginTop = "14px";
       foot.appendChild(actionBtn(t("back"), function () { done({ act: "back" }); }));
@@ -10163,6 +10233,7 @@ async function openEasySetupConfirm(items, installedGame) {
         dir: dlFolder,
         provider: provChoice,
         install_mode: installModeChoice,
+        connections: parseInt(($("conns") && $("conns").value) || "0", 10) || 0,
         items: list.map(function (it, idx) {
           const pr = probes[idx] || {};
           return {
@@ -10335,6 +10406,7 @@ async function openDownloadChoiceModal() {
     addOpt("es", "📦", "choice_es_t", "choice_es_sub", multi.length > 1);
     addOpt("upd", "🧩", "choice_upd_t", "choice_upd_sub", !hasLink || isPatchOrDlc);
     wrap.appendChild(grid);
+    wrap.appendChild(makeNetOptsRow());
     const foot = el("div", "actions"); foot.style.marginTop = "12px";
     foot.appendChild(actionBtn(t("cancel"), function () { done(null); }));
     wrap.appendChild(foot);
