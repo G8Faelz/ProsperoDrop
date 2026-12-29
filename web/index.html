@@ -749,7 +749,26 @@ body.has-job .upd-toast { transform: translate(-50%, 60px); }
 .bar.paused > div { background: linear-gradient(90deg, #d97706, #fbbf24); box-shadow: none; }
 
 .stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px 16px; font-size: .88em; font-variant-numeric: tabular-nums; }
-.stats b { display: block; font-size: .74em; color: var(--ink-mute); font-weight: 600; text-transform: uppercase; letter-spacing: .05em; }
+.stats b { display: block; font-size: .74em; color: var(--ink-mute); font-weight: 600; text-transform: uppercase; letter-spacing: .05em; margin-bottom: 2px; }
+.stats .stat-val, .stats > div > span { display: block; font-size: .96em; font-weight: 600; color: var(--ink); line-height: 1.35; }
+.hl { color: var(--ps-cyan); font-weight: 700; }
+.modal-rich { display: flex; flex-direction: column; gap: 8px; margin: 4px 0 6px; line-height: 1.5; }
+.modal-rich p { margin: 0; color: var(--ink-dim); }
+.modal ul li { color: var(--ink-dim); margin: 4px 0; }
+.sup-q { display: block; font-size: 1.08em; font-weight: 800; color: #fff; margin-bottom: 4px; }
+.sup-sub { display: block; font-size: .94em; font-weight: 500; color: #fbcfe8; opacity: .94; }
+.limit-alert {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  margin: 0 0 12px; padding: 10px 14px; border-radius: 12px;
+  font-size: .9em; font-weight: 700; color: #fef3c7;
+  background: linear-gradient(135deg, rgba(245, 158, 11, .22), rgba(217, 119, 6, .14));
+  border: 1.5px solid rgba(251, 191, 36, .62);
+  box-shadow: 0 6px 20px rgba(245, 158, 11, .16);
+}
+.limit-alert .la-txt { display: inline-flex; align-items: center; gap: 8px; flex: 1; min-width: 180px; }
+.limit-alert .hl { color: #fde68a; }
+.limit-alert .btn { border-color: rgba(251, 191, 36, .6); background: rgba(251, 191, 36, .18); color: #fffbeb; }
+.limit-alert .btn:hover { background: rgba(251, 191, 36, .32); }
 .speed { font-size: 1.32em; font-weight: 700; color: var(--ps-cyan); text-shadow: 0 0 18px rgba(56, 189, 248, .4); }
 .speed.wr { color: var(--ok); text-shadow: 0 0 18px rgba(52, 211, 153, .35); }
 .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
@@ -1831,7 +1850,7 @@ main #page-fs { max-width: none; min-height: 70vh; padding-bottom: 24px; }
     <span class="sup-pill"><span class="sup-heart" aria-hidden="true">♥</span> <span data-t="support_btn"></span></span>
     <button class="x" id="sup-x" type="button" aria-label="Close">×</button>
   </div>
-  <p data-t="sup_text"></p>
+  <p id="sup-text"></p>
   <div class="sup-qrs" id="sup-qrs"></div>
 </div>
 <div id="toast-bar" class="toast-bar" hidden role="alert"><span id="toast-txt"></span><button type="button" class="toast-x" id="toast-x" aria-label="Close">×</button></div>
@@ -1970,6 +1989,7 @@ main #page-fs { max-width: none; min-height: 70vh; padding-bottom: 24px; }
               <button type="button" class="btn small" id="ad-lib-top" hidden><svg class="db-ico sm" aria-hidden="true"><use href="#ico-ad"/></svg><span data-t="ad_lib_btn"></span></button>
             </div>
           </div>
+          <div class="limit-alert" id="limit-alert-dl" hidden></div>
           <p class="rest-hint" id="rest-hint" data-t="rest_hint" hidden></p>
           <div id="es-box"></div>
           <div id="stream-box"></div>
@@ -2020,6 +2040,7 @@ main #page-fs { max-width: none; min-height: 70vh; padding-bottom: 24px; }
       <div class="dl-main">
         <p class="msg bad" id="tor-off" hidden></p>
         <div class="tor-now" id="tor-now" hidden></div>
+        <div class="limit-alert" id="limit-alert-tor" hidden></div>
         <p class="rest-hint" id="tor-rest" data-t="rest_hint" hidden></p>
         <div id="tor-lists"></div>
       </div>
@@ -2497,7 +2518,7 @@ const I18N = {
     pw_ask_sub: "Many {host} links require a password. Enter it below if needed, or leave blank to continue.",
     pw_ask_ph: "Optional password (leave blank if none)",
     pw_ask_go: "Continue",
-    limit_all_hint: "Applies live to Direct Streaming, Disk Downloads, and Torrents (0 = unlimited).",
+    limit_all_hint: "Applies live to Direct Streaming, Disk Downloads, and Torrents (0 = unlimited).", limit_active_banner: "Speed limit active: **{mbps} Mbps** — downloads are capped.", limit_remove_btn: "Remove limit",
     e_tb_too_large: "The provider rejected this file due to size limit (or missing link password). Check if the link needs a password, try another provider (Real-Debrid / AllDebrid), or use split parts / torrent.",
     e_extract_incomplete: "Extraction wrote far fewer bytes than expected — the original archive was kept safely.",
     lang_name: "English",
@@ -2847,7 +2868,7 @@ const I18N = {
     pw_ask_sub: "Muitos links de {host} exigem senha. Se tiver, digite abaixo; se não tiver, deixe em branco e clique em Continuar.",
     pw_ask_ph: "Senha opcional (deixe em branco se não tiver)",
     pw_ask_go: "Continuar",
-    limit_all_hint: "Vale ao vivo para Streaming Direto, Download em disco e Torrents (sem limite = máximo).",
+    limit_all_hint: "Vale ao vivo para Streaming Direto, Download em disco e Torrents (sem limite = máximo).", limit_active_banner: "Limite de velocidade ativo: **{mbps} Mbps** — downloads limitados.", limit_remove_btn: "Remover limite",
     e_tb_too_large: "O provedor recusou o arquivo por limite de tamanho (ou falta de senha no link). Confira se o link exige senha, tente outro provedor (Real-Debrid / AllDebrid) ou use partes menores / torrent.",
     e_extract_incomplete: "A extração gravou muito menos dados do que o esperado — o arquivo compactado original foi mantido por segurança.",
     lang_name: "Português",
@@ -3197,7 +3218,7 @@ const I18N = {
     pw_ask_sub: "Muchos enlaces de {host} requieren contraseña. Escríbela abajo si tiene, o déjalo vacío para continuar.",
     pw_ask_ph: "Contraseña opcional (dejar vacío si no tiene)",
     pw_ask_go: "Continuar",
-    limit_all_hint: "Se aplica en vivo a Streaming Directo, Descargas en disco y Torrents.",
+    limit_all_hint: "Se aplica en vivo a Streaming Directo, Descargas en disco y Torrents.", limit_active_banner: "Límite de velocidad activo: **{mbps} Mbps** — descargas limitadas.", limit_remove_btn: "Quitar límite",
     e_tb_too_large: "El proveedor rechazó el archivo por límite de tamaño (o falta de contraseña). Comprueba si el enlace tiene contraseña, prueba otro proveedor (Real-Debrid / AllDebrid) o usa partes / torrent.",
     e_extract_incomplete: "La extracción escribió muchos menos datos de lo esperado — el archivo comprimido original se conservó por seguridad.",
     lang_name: "Español",
@@ -3547,7 +3568,7 @@ const I18N = {
     pw_ask_sub: "Beaucoup de liens {host} demandent un mot de passe. Saisissez-le ci-dessous ou laissez vide pour continuer.",
     pw_ask_ph: "Mot de passe optionnel (laisser vide si aucun)",
     pw_ask_go: "Continuer",
-    limit_all_hint: "S'applique en direct au Streaming Direct, aux téléchargements disque et aux Torrents.",
+    limit_all_hint: "S'applique en direct au Streaming Direct, aux téléchargements disque et aux Torrents.", limit_active_banner: "Limite de vitesse active : **{mbps} Mbps** — téléchargements bridés.", limit_remove_btn: "Retirer la limite",
     e_tb_too_large: "Le fournisseur a refusé ce fichier (limite de taille ou mot de passe manquant). Vérifiez s'il faut un mot de passe, essayez un autre service (Real-Debrid / AllDebrid) ou utilisez un torrent.",
     e_extract_incomplete: "L'extraction a écrit beaucoup moins de données que prévu — l'archive d'origine a été conservée par sécurité.",
     lang_name: "Français",
@@ -3897,7 +3918,7 @@ const I18N = {
     pw_ask_sub: "Viele {host}-Links benötigen ein Passwort. Falls vorhanden unten eingeben, sonst leer lassen und fortfahren.",
     pw_ask_ph: "Optionales Passwort (leer lassen falls keins)",
     pw_ask_go: "Fortfahren",
-    limit_all_hint: "Gilt live für Direkt-Streaming, Festplatten-Downloads und Torrents.",
+    limit_all_hint: "Gilt live für Direkt-Streaming, Festplatten-Downloads und Torrents.", limit_active_banner: "Tempolimit aktiv: **{mbps} Mbps** — Downloads sind gedrosselt.", limit_remove_btn: "Limit aufheben",
     e_tb_too_large: "Der Anbieter hat die Datei wegen Größenlimit (oder fehlendem Link-Passwort) abgelehnt. Prüfe ob ein Passwort nötig ist, nutze einen anderen Dienst (Real-Debrid / AllDebrid) oder einen Torrent.",
     e_extract_incomplete: "Beim Entpacken wurden viel weniger Daten als erwartet geschrieben — das Originalarchiv wurde sicher behalten.",
     lang_name: "Deutsch",
@@ -4247,7 +4268,7 @@ const I18N = {
     pw_ask_sub: "Многие ссылки {host} требуют пароль. Введите его ниже или оставьте поле пустым и нажмите «Продолжить».",
     pw_ask_ph: "Пароль (необязательно, оставьте пустым если нет)",
     pw_ask_go: "Продолжить",
-    limit_all_hint: "Действует в реальном времени для прямого стриминга, загрузок на диск и торрентов.",
+    limit_all_hint: "Действует в реальном времени для прямого стриминга, загрузок на диск и торрентов.", limit_active_banner: "Ограничение скорости активно: **{mbps} Mbps** — загрузки ограничены.", limit_remove_btn: "Снять лимит",
     e_tb_too_large: "Провайдер отклонил файл из-за лимита размера (или отсутствия пароля). Проверьте, нужен ли пароль, попробуйте другой сервис (Real-Debrid / AllDebrid) или торрент.",
     e_extract_incomplete: "Распаковано намного меньше данных, чем ожидалось — исходный архив сохранён для безопасности.",
     lang_name: "Русский",
@@ -4597,7 +4618,7 @@ const I18N = {
     pw_ask_sub: "{host} のリンクはパスワードが必要な場合があります。ある場合は入力し、なければ空のまま続行してください。",
     pw_ask_ph: "パスワード（任意・不要な場合は空欄）",
     pw_ask_go: "続行",
-    limit_all_hint: "ダイレクトストリーミング・ディスク保存・トレントすべてにリアルタイム適用されます。",
+    limit_all_hint: "ダイレクトストリーミング・ディスク保存・トレントすべてにリアルタイム適用されます。", limit_active_banner: "速度制限が有効です: **{mbps} Mbps** — ダウンロード速度が制限されています。", limit_remove_btn: "制限を解除",
     e_tb_too_large: "サイズ制限（またはリンクのパスワード未入力）によりプロバイダーが拒否しました。パスワードを確認するか、別サービス（Real-Debrid / AllDebrid）やトレントをお試しください。",
     e_extract_incomplete: "展開されたデータ量が想定より極端に少なかったため、安全のため元の圧縮ファイルを保持しました。",
     lang_name: "日本語",
@@ -4649,6 +4670,7 @@ function applyLang() {
   document.documentElement.lang = lang === "pt" ? "pt-BR" : lang;
   $("lang").value = lang;
   document.querySelectorAll("[data-t]").forEach(function (e) { e.textContent = t(e.getAttribute("data-t")); });
+  renderSupportTextEl();
   if ($("url")) { $("url").placeholder = t("link_ph"); $("url").setAttribute("aria-label", t("link_ph")); }
   if ($("tb-pass")) {
     const ph = linkMode === "multi" ? t("tb_pass_default_ph") : t("tb_pass_ph");
@@ -4979,7 +5001,38 @@ async function checkForUpdates(msgEl, btnEl) {
 }
 
 /* ---------- the support balloon: the PS5 says when, and keeps the answer for every device ---------- */
-let supAnswered = false, supQrLang = "";
+let supAnswered = false, supTriggerPending = false, supQrLang = "", seenActiveKeys = null;
+function collectActiveDownloadKeys(st) {
+  const keys = [];
+  if (!st) return keys;
+  if (st.stream && (st.stream.state === "probing" || st.stream.state === "streaming")) keys.push("s:" + st.stream.id);
+  (st.downloads || []).forEach(function (d) { if (d.state === "running" || d.state === "queued") keys.push("d:" + d.id); });
+  (st.torbox || []).forEach(function (j) { if (j.state === "adding" || j.state === "waiting") keys.push("tb:" + j.id); });
+  (st.realdebrid || []).forEach(function (j) { if (j.state === "adding" || j.state === "waiting") keys.push("rd:" + j.id); });
+  (st.alldebrid || []).forEach(function (j) { if (j.state === "adding" || j.state === "waiting") keys.push("ad:" + j.id); });
+  if (st.easysetup && st.easysetup.state === "running") keys.push("es:" + (st.easysetup.started_at || 1));
+  (st.torrents || []).forEach(function (x) { if ((x.state === "downloading" || x.state === "getting") && x.sub !== "paused") keys.push("tor:" + x.id); });
+  return keys;
+}
+function checkNewDownloadForSupport(st) {
+  const keys = collectActiveDownloadKeys(st);
+  if (seenActiveKeys === null) {
+    seenActiveKeys = {};
+    keys.forEach(function (k) { seenActiveKeys[k] = true; });
+    return;
+  }
+  let hasNew = false;
+  keys.forEach(function (k) {
+    if (!seenActiveKeys[k]) {
+      hasNew = true;
+      seenActiveKeys[k] = true;
+    }
+  });
+  if (hasNew) {
+    supTriggerPending = true;
+    supAnswered = false;
+  }
+}
 function renderSupportBarQrs() {
   const host = $("sup-qrs");
   if (!host || supQrLang === lang + "|" + (TV ? "tv" : "web")) return;
@@ -5003,14 +5056,19 @@ function renderSupportBarQrs() {
   });
 }
 function renderSupportAsk() {
-  const show = !!(state && state.support) && !supAnswered && $("upd-bar").hidden;
+  const modalOpen = !$("modal").hidden;
+  const want = (!!(state && state.support) || supTriggerPending) && !supAnswered;
+  const show = want && $("upd-bar").hidden && !modalOpen;
   $("sup-bar").hidden = !show;
-  if (show) renderSupportBarQrs();
+  if (show) { renderSupportTextEl(); renderSupportBarQrs(); }
 }
 function answerSupport(action) {
   supAnswered = true;
+  supTriggerPending = false;
   renderSupportAsk();
-  api("POST", "/api/support", { action: action }).catch(function () { /* asked again at the next opening */ });
+  if (state && state.support) {
+    api("POST", "/api/support", { action: action }).catch(function () { /* asked again at the next opening */ });
+  }
 }
 $("sup-x").onclick = function () { answerSupport("closed"); };
 
@@ -5252,13 +5310,69 @@ $("report").onclick = sendReport;
 
 /* ---------- modal ---------- */
 let modalDone = null;
+const HL_RE = /(\*{2}[^*]+\*{2}|(?:\b[\w.\[\]()+-]+\.(?:pkg|fpkg|rar|7z|zip|tar|gz|xz|elf|torrent|bin|iso|json)\b)|(?:\b(?:PPSA|CUSA)\d{5}\b)|(?:\bv\d+\.\d+(?:\.\d+)?(?:-[\w.]+)?\b)|(?:\b\d+(?:[.,]\d+)?\s*(?:Gbps|Mbps|Kbps|GB\/s|MB\/s|KB\/s|GiB|MiB|KiB|TB|GB|MB|KB|%|×)\b)|(?:(?:^|\s)\/(?:data|mnt|user)\/[^\s,;)]+)|(?:›\s*[^·\n]+)|(?:\b\d+\b))/gi;
+function appendRichInline(parent, text) {
+  const str = String(text == null ? "" : text);
+  if (!str) return;
+  let last = 0, m;
+  HL_RE.lastIndex = 0;
+  while ((m = HL_RE.exec(str)) !== null) {
+    if (m.index > last) parent.appendChild(document.createTextNode(str.slice(last, m.index)));
+    let tok = m[0];
+    if (tok.length > 4 && tok.slice(0, 2) === "**" && tok.slice(-2) === "**") {
+      parent.appendChild(el("span", "hl", tok.slice(2, -2)));
+    } else if (tok.charAt(0) === "›") {
+      parent.appendChild(document.createTextNode("› "));
+      parent.appendChild(el("span", "hl", tok.slice(1).trim()));
+    } else if (/^\s\//.test(tok)) {
+      parent.appendChild(document.createTextNode(tok.charAt(0)));
+      parent.appendChild(el("span", "hl", tok.slice(1)));
+    } else {
+      parent.appendChild(el("span", "hl", tok));
+    }
+    last = m.index + m[0].length;
+  }
+  if (last < str.length) parent.appendChild(document.createTextNode(str.slice(last)));
+}
+function renderHighlightText(node, text) {
+  node.innerHTML = "";
+  appendRichInline(node, text);
+}
+function renderRichModalText(container, text) {
+  const wrap = el("div", "modal-rich");
+  const raw = String(text || "").trim();
+  const lines = raw.indexOf("\n") >= 0
+    ? raw.split(/\r?\n/)
+    : (raw.length > 95 ? raw.split(/(?<=[.!?])\s+(?=[A-ZÀ-Ú0-9])/) : [raw]);
+  lines.forEach(function (ln) {
+    const tln = ln.trim();
+    if (!tln) return;
+    const p = el("p");
+    appendRichInline(p, tln);
+    wrap.appendChild(p);
+  });
+  container.appendChild(wrap);
+}
+function renderSupportTextEl() {
+  const p = $("sup-text");
+  if (!p) return;
+  const full = t("sup_text");
+  p.innerHTML = "";
+  const m = full.match(/^(.+?[?？])\s*(.+)$/);
+  if (m) {
+    p.appendChild(el("span", "sup-q", m[1]));
+    p.appendChild(el("span", "sup-sub", m[2]));
+  } else {
+    p.appendChild(el("span", "sup-q", full));
+  }
+}
 function modal(opts) {
   return new Promise(function (resolve) {
     $("modal-title").textContent = opts.title;
     const body = $("modal-body"); body.innerHTML = "";
-    if (opts.text) body.appendChild(el("p", "", opts.text));
+    if (opts.text) renderRichModalText(body, opts.text);
     if (opts.items) {
-      const ul = el("ul"); opts.items.slice(0, 10).forEach(function (i) { ul.appendChild(el("li", "", i)); });
+      const ul = el("ul"); opts.items.slice(0, 10).forEach(function (i) { const li = el("li"); appendRichInline(li, i); ul.appendChild(li); });
       if (opts.items.length > 10) ul.appendChild(el("li", "", t("and_more", { n: opts.items.length - 10 })));
       body.appendChild(ul);
     }
@@ -5621,7 +5735,8 @@ async function poll() {
     lastStreamActive = streamOn;
     if (!roots.length || dlEnded || exEnded || streamEnded || Date.now() - rootsLoadedAt > 15000) loadRoots().then(renderDlSpace);
     renderPhone();
-    renderEasySetup(); renderStream(); renderDownloads(); renderJob(); renderExNow(); renderRestHint(); renderSettings(); renderCatch(); renderTorbox(); renderRealDebrid(); renderAllDebrid(); renderUseTb(); renderTorrents(); renderUpdate(); renderSupportAsk(); renderHelpDiag();
+    checkNewDownloadForSupport(state);
+    renderEasySetup(); renderStream(); renderDownloads(); renderJob(); renderExNow(); renderRestHint(); renderLimitBanner(); renderSettings(); renderCatch(); renderTorbox(); renderRealDebrid(); renderAllDebrid(); renderUseTb(); renderTorrents(); renderUpdate(); renderSupportAsk(); renderHelpDiag();
     if (!initialDlScroll) {
       initialDlScroll = true;
       if (tab === "dl" && !pkgOn && dlOn) {
@@ -6905,7 +7020,7 @@ $("pick-folder").onclick = $("tor-pick").onclick = async function () {
   if (path) { dlFolder = path; store("ps5dm.folder", path); showFolder(); }
 };
 
-function stat(label, value) { const d = el("div"); d.appendChild(el("b", "", label)); d.appendChild(el("span", "", value)); return d; }
+function stat(label, value) { const d = el("div"); d.appendChild(el("b", "", label)); const v = el("span", "stat-val"); renderHighlightText(v, value); d.appendChild(v); return d; }
 function actionBtn(text, fn, cls) { const b = el("button", "btn small" + (cls ? " " + cls : ""), text); b.onclick = fn; return b; }
 
 async function act(fn) { try { await fn(); } catch (e) { await modal({ title: t("job_failed", { error: errText(e.message) }), no: null }); } poll(); }
@@ -6922,9 +7037,20 @@ function progressBar(status, pct) {
 
 let streamView = null, streamTechOpen = null;
 function makeStat(label, val) {
-  const d = el("div"), lbl = el("span", "", label), v = el("b", "", val);
+  const d = el("div"), lbl = el("b", "", label), v = el("span", "stat-val");
+  let lastTxt = "";
+  const proxy = {
+    get textContent() { return lastTxt; },
+    set textContent(x) {
+      const ns = String(x == null ? "" : x);
+      if (ns === lastTxt) return;
+      lastTxt = ns;
+      renderHighlightText(v, ns);
+    }
+  };
+  proxy.textContent = val;
   d.appendChild(lbl); d.appendChild(v);
-  return { row: d, val: v };
+  return { row: d, val: proxy };
 }
 function makeSpeedLimitSelect() {
   const limSel = el("select");
@@ -8986,6 +9112,28 @@ function renderRestHint() {
   const tor = !!state && (state.torrents || []).some(function (x) { return x.state === "downloading" && x.sub !== "paused"; });
   $("rest-hint").hidden = !busy;
   $("tor-rest").hidden = !tor;
+}
+let limitBannerKey = "";
+function renderLimitBanner() {
+  const lim = (state && state.settings && state.settings.limit) || 0;
+  const mbps = lim > 0 ? Math.round(lim * 8 / 1e6) : 0;
+  const key = lang + "|" + mbps;
+  if (key === limitBannerKey) return;
+  limitBannerKey = key;
+  ["limit-alert-dl", "limit-alert-tor"].forEach(function (id) {
+    const box = $(id);
+    if (!box) return;
+    box.hidden = !(mbps > 0);
+    if (box.hidden) { box.innerHTML = ""; return; }
+    box.innerHTML = "";
+    const txt = el("span", "la-txt");
+    txt.appendChild(document.createTextNode("⚡ "));
+    appendRichInline(txt, t("limit_active_banner", { mbps: mbps }));
+    box.appendChild(txt);
+    box.appendChild(actionBtn(t("limit_remove_btn"), function () {
+      act(function () { return api("POST", "/api/settings", { limit: 0 }); });
+    }));
+  });
 }
 const FAQ_N = 10;
 function renderFaq() {
