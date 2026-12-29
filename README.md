@@ -4,7 +4,7 @@
 
 <p align="center">
   <a href="https://github.com/G8Faelz/ProsperoDrop/releases/latest"><img src="https://img.shields.io/github/v/release/G8Faelz/ProsperoDrop?style=flat-square&color=0ea5e9&label=Release" alt="Latest Release"></a>
-  <img src="https://img.shields.io/badge/PS5_Firmware-14.00--14.42-2563eb?style=flat-square" alt="PS5 Firmware 14.00-14.42">
+  <img src="https://img.shields.io/badge/PS5_Firmware-13.00--14.42-2563eb?style=flat-square" alt="PS5 Firmware 13.00-14.42">
   <img src="https://img.shields.io/badge/PS4_Edition-Planned-64748b?style=flat-square" alt="PS4 Edition Planned">
   <img src="https://img.shields.io/badge/Debrid-TorBox_%2B_Real--Debrid_%2B_AllDebrid-10b981?style=flat-square" alt="TorBox + Real-Debrid + AllDebrid">
   <img src="https://img.shields.io/badge/Easy_Setup-Base_%E2%86%92_Update_%E2%86%92_DLC-38bdf8?style=flat-square" alt="Easy Setup">
@@ -14,7 +14,7 @@
 </p>
 
 <p align="center">
-  A fast, multi-connection download manager, <strong>Easy Setup guided installer</strong>, <strong>TorBox · Real-Debrid · AllDebrid</strong> client, <strong>1× direct HTTP streaming PKG installer</strong>, native BitTorrent client, archive extractor, and file manager for jailbroken PlayStation 5 consoles — built for <strong>PS5 firmware 14.00–14.42</strong>.
+  A fast, multi-connection download manager, <strong>Easy Setup guided installer</strong>, <strong>TorBox · Real-Debrid · AllDebrid</strong> client, <strong>1× direct HTTP streaming PKG installer</strong>, native BitTorrent client, archive extractor, and file manager for jailbroken PlayStation 5 consoles — built for <strong>PS5 firmware 13.00–14.42 (13.x &amp; 14.x)</strong>.
 </p>
 
 <p align="center">
@@ -34,17 +34,18 @@
 
 | Platform | Edition | Status | Release Asset |
 |---|---|---|---|
-| **PlayStation 5** | **ProsperoDrop PS5** | Available now (`14.00–14.42`, live-tested on `14.42`, `14.23` & PS5 Pro `14.00`) | `ProsperoDrop-PS5-v2.2.5.elf` |
+| **PlayStation 5** | **ProsperoDrop PS5** | Available now (`13.00–14.42`, live-tested on `14.42`, `14.23`, `14.10` & PS5 Pro `14.00`) | `ProsperoDrop-PS5-v2.2.5.elf` |
 | **PlayStation 4** | **ProsperoDrop PS4** | Planned / coming soon | Future release |
 
 ---
 
-## Supported Firmwares (`14.00–14.42`)
+## Supported Firmwares (`13.00–14.42`)
 
-Compiled with updated [`ps5-payload-sdk`](https://github.com/ps5-payload-dev/sdk) kernel offsets covering **all released `14.x` firmwares**:
+Compiled with updated [`ps5-payload-sdk`](https://github.com/ps5-payload-dev/sdk) kernel offsets covering **all released `13.x` and `14.x` firmwares**:
 
-- **`14.00`, `14.10`, `14.20`, `14.22`, `14.23`, `14.40`, `14.42`** (plus earlier firmwares supported by the SDK).
-- **Live hardware verified:** **`14.42`** (TorBox & Real-Debrid direct HTTP streaming PKG installs, pause & resume, `.torrent` upload, library delete & RD deduplication, seeds/cache badges, archive extraction, PKG installs, Media tab tile, self-update, and auto-deletion) and **PS5 Pro `14.00`** (ElNino — community confirmation by `jonathan-gomes` on GitHub Issues). Versions `14.10–14.40` share the verified SDK kernel offsets — feedback from users on those firmwares is welcome on GitHub Issues!
+- **`13.x` series:** **`13.00`, `13.20`, `13.40`, `13.42`, `13.60`**
+- **`14.x` series:** **`14.00`, `14.10`, `14.20`, `14.22`, `14.23`, `14.40`, `14.42`** (plus earlier firmwares supported by the SDK).
+- **Live hardware verified:** **`14.42`** (full end-to-end validation), **`14.23`** (`PykcKeksas`), **`14.10`** (`danABQ`), and **PS5 Pro `14.00`** (`jonathan-gomes`). Versions `13.00–13.60` and `14.20–14.40` share the compiled `ps5-payload-sdk` kernel offsets — feedback from users on those firmwares is welcome on GitHub Issues!
 
 ---
 
@@ -52,7 +53,7 @@ Compiled with updated [`ps5-payload-sdk`](https://github.com/ps5-payload-dev/sdk
 
 | Area | Upstream `v2.1.1` | ProsperoDrop PS5 `v2.2.5` |
 |---|---|---|
-| **PS5 Firmware** | Older SDK offsets | Full **`14.00–14.42`** support (live-tested on `14.42`, `14.23` & PS5 Pro `14.00`) |
+| **PS5 Firmware** | Older SDK offsets | Full **`13.00–14.42`** (`13.x` & `14.x`) support (live-tested on `14.42`, `14.23`, `14.10` & PS5 Pro `14.00`) |
 | **Easy Setup & Pre-Check** | Manual single-link download | **Guided Easy Setup Wizard** (`Base → Update → DLC(s)`), **automated HTTP Range PKG Pre-Check** (Title ID, region, version, min FW, validity, duplicate DLC guard), **Installed PS5 Games Update/DLC Gallery**, `1×`/`2×` mode picker, persistent queue & **Debrid cloud pre-caching** of the next queued item |
 | **Debrid Services** | TorBox only | **TorBox + Real-Debrid + AllDebrid** (3-provider hub with PIN/device QR auth, official inline SVG icons, live hoster advisor, pre-selected fastest provider with clear reason, **live mid-stream & paused provider hot-swap**, and cross-provider exact-byte resume) |
 | **Direct Streaming (`1×` Space)** | `2×` space (download to SSD, then install) | **Direct HTTP Streaming (`1×` space)** through a `256 MiB` RAM ring directly into `sceAppInstUtil` with **Head-of-Line (HOL) slow-socket hedging**, slow Keep-Alive socket discard, adaptive `8–24` workers, **live manual connections (`Auto / 1–32`)**, **Pause & Resume**, and automatic partial-install uninstall on cancel |
@@ -68,7 +69,7 @@ Compiled with updated [`ps5-payload-sdk`](https://github.com/ps5-payload-dev/sdk
 ## Step-by-Step Installation & Setup
 
 ### 1. Prerequisites
-- A jailbroken PlayStation 5 running firmware **`14.00–14.42`**.
+- A jailbroken PlayStation 5 running firmware **`13.00–14.42`** (`13.x` or `14.x`).
 - A payload loader (such as **PLDMGR / Payload Manager**, **elfldr**, or **elnino-autoloader**).
 - *(Recommended for best speeds & zero hoster limits)* A **[TorBox](https://torbox.app)** and/or **[Real-Debrid](https://real-debrid.com)** account.
 
@@ -234,7 +235,7 @@ Then open `http://localhost:8135` (or `http://127.0.0.1:8135` for the TV layout)
 - **PS5 `14.x` Jailbreak Community** — **BreadJS** ([elnino](https://github.com/BreadJS/elnino)), **amrly02** ([elnino-autoloader](https://github.com/amrly02/elnino-autoloader/releases)), **eymenhuda** ([elnino-autoloader](https://github.com/eymenhuda/elnino-autoloader/releases) & [kstuff-ng-fastrace](https://github.com/eymenhuda/kstuff-ng-fastrace)), and **ItsJokerZz** ([nexHEN](https://github.com/ItsJokerZz/nexHEN/releases)).
 - [**ProsperoMgr**](https://github.com/notmaj0r/ProsperoMgr) by **notmaj0r** — reference for file management, GitHub updates, and package review UX.
 - [**OmniPad CE**](https://github.com/jpemendonca/OmniPad-CE) and **BlueBird** — original payload shell, logging, notifications, and tile setup.
-- [**ps5-payload-sdk**](https://github.com/ps5-payload-dev/sdk) — PS5 firmware `14.00`–`14.42` toolchain support.
+- [**ps5-payload-sdk**](https://github.com/ps5-payload-dev/sdk) — PS5 firmware `13.00`–`14.42` toolchain support.
 - [libarchive](https://github.com/libarchive/libarchive), [mbedTLS](https://github.com/Mbed-TLS/mbedtls), [zlib](https://github.com/madler/zlib), [XZ Utils](https://github.com/tukaani-project/xz), [zstd](https://github.com/facebook/zstd), and Mozilla root certificates.
 
 ---
