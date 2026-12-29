@@ -5,6 +5,7 @@
 #include "http.h"
 #include "log.h"
 #include "pkg.h"
+#include "settings.h"
 #include "torbox.h"
 #include "alldebrid.h"
 #include "realdebrid.h"
@@ -35,7 +36,7 @@
 #define AUTO_MAX_W      16
 #define AUTO_START_W    8
 #define RD_AUTO_START_W 8
-#define RD_AUTO_MAX_W   24
+#define RD_AUTO_MAX_W   16
 #define AUTO_MIN_W      2
 #define AUTO_STEP_MS    6000
 #define HOL_URGENT_MS   1800
@@ -46,8 +47,10 @@
 #define MAX_CLIENTS     12
 #define MAX_TRIES       20
 #define TB_REFRESH_MS   (7LL * 60 * 1000)
+#define RD_REFRESH_MS   (20LL * 60 * 1000)
 #define CDN_FAILOVER_COOLDOWN_MS 35000
 #define CDN_STALL_MS    15000
+#define STREAM_LIMIT_READ (64 * 1024)
 #define PLAYABLE_MS     5000
 #define POLL_INST_MS    1000
 #define META_MAX_BYTES  (4 * 1024 * 1024)
@@ -129,6 +132,7 @@ static struct {
     long long last_failover_ms;
     int failover_in_progress;
     int net_fail_streak;
+    int sess_gen;
     char failed_cdns[128];
     int auto_conns;
     int target_workers;
@@ -783,6 +787,32 @@ static int fetch_range_exact(int stream_id, long long start, long long end, unsi
     return ok;
 }
 
+static pthread_mutex_t g_limit_lock = PTHREAD_MUTEX_INITIALIZER;
+
+static void stream_throttle(int stream_id, size_t got)
+{
+    static long long free_at, for_limit;   /* microseconds */
+    long long limit = settings_limit();
+    if (limit <= 0 || got == 0) return;
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    long long now = (long long)ts.tv_sec * 1000000LL + ts.tv_nsec / 1000;
+    pthread_mutex_lock(&g_limit_lock);
+    if (limit != for_limit || free_at < now - 1000000LL) {
+        free_at = now;
+        for_limit = limit;
+    }
+    long long take = (long long)((double)got * 1000000.0 / (double)limit);
+    free_at += take > 0 ? take : 1;
+    long long wait = free_at - now;
+    pthread_mutex_unlock(&g_limit_lock);
+    while (wait > 0 && g_running && !g_st.cancel && g_st.id == stream_id && settings_limit() == limit) {
+        int nap = wait < 100000 ? (int)(wait / 1000) + 1 : 100;
+        sleep_ms(nap);
+        wait -= (long long)nap * 1000LL;
+    }
+}
+
 static int fetch_batch_into_slots(http_sess_t *sess, int stream_id, int w_idx, long long base, int *slot_ids,
                                   unsigned char *wbuf, int n_batch, long long file_size, int is_hedge,
                                   int *won_hedge, char *err, size_t errn)
@@ -892,7 +922,9 @@ static int fetch_batch_into_slots(http_sess_t *sess, int stream_id, int w_idx, l
                     superseded = 1;
                     break;
                 }
-                int n = http_read(c, (char *)wbuf + got, (size_t)(want_k - got));
+                size_t want_read = (size_t)(want_k - got);
+                if (settings_limit() > 0 && want_read > STREAM_LIMIT_READ) want_read = STREAM_LIMIT_READ;
+                int n = http_read(c, (char *)wbuf + got, want_read);
                 if (n <= 0) {
                     if (__atomic_load_n(&g_st.slots[slot_ids[k]].state, __ATOMIC_ACQUIRE) != SL_FETCHING) {
                         superseded = 1;
@@ -903,6 +935,7 @@ static int fetch_batch_into_slots(http_sess_t *sess, int stream_id, int w_idx, l
                     break;
                 }
                 got += n;
+                stream_throttle(stream_id, (size_t)n);
             }
             if (superseded) {
                 done_k = k + 1;
@@ -910,7 +943,7 @@ static int fetch_batch_into_slots(http_sess_t *sess, int stream_id, int w_idx, l
             }
             if (!broken) {
                 long long chunk_dt = now_ms() - chunk_t0;
-                if (chunk_dt > SLOW_CHUNK_MS) slow_sock = 1;
+                if (settings_limit() <= 0 && chunk_dt > SLOW_CHUNK_MS) slow_sock = 1;
                 pthread_mutex_lock(&g_lock);
                 if (g_st.id == stream_id && g_st.has_ring && g_st.slots[slot_ids[k]].base == cbase &&
                     g_st.slots[slot_ids[k]].state == SL_FETCHING) {
@@ -1120,8 +1153,9 @@ static void *worker_fn(void *arg)
     int slot_ids[BATCH_CHUNKS_MAX];
     unsigned char *wbuf = NULL;
     http_sess_t *sess = http_sess_new();
+    int my_gen = 0;
     for (;;) {
-        int n_batch = 0, max_b = 2, is_hedge = 0;
+        int n_batch = 0, max_b = 2, is_hedge = 0, cur_gen = 0;
         long long base = -1, file_size = 0;
         pthread_mutex_lock(&g_lock);
         while (g_running && !g_st.cancel && g_st.id == stream_id && g_st.state == ST_STREAMING && g_st.has_ring) {
@@ -1172,6 +1206,7 @@ static void *worker_fn(void *arg)
             pthread_mutex_unlock(&g_lock);
             break;
         }
+        cur_gen = g_st.sess_gen;
         file_size = g_st.size;
         if (!is_hedge) {
             long long floor = safe_floor_locked();
@@ -1200,6 +1235,12 @@ static void *worker_fn(void *arg)
         }
         g_st.active_workers++;
         pthread_mutex_unlock(&g_lock);
+
+        if (cur_gen != my_gen) {
+            http_sess_free(sess);
+            sess = http_sess_new();
+            my_gen = cur_gen;
+        }
 
         char err[192] = "";
         int won_hedge = 0;
@@ -1993,13 +2034,22 @@ static void *coord_thread(void *arg)
                 g_st.auto_refused_mark = g_st.refused_429;
                 g_st.auto_next_ms = now + AUTO_STEP_MS;
             }
-            int need_refresh = (cur_state == ST_STREAMING && !cancel && is_torbox_active_locked() &&
+            int is_tb_now = is_torbox_active_locked();
+            int is_rd_ad_now = !is_tb_now && (is_rd_source(g_st.orig_url) || is_ad_source(g_st.orig_url) ||
+                                              !strncmp(g_st.source_kind, "rd_", 3) || !strcmp(g_st.source_kind, "alldebrid"));
+            int need_refresh = (cur_state == ST_STREAMING && !cancel && is_tb_now &&
                                 g_st.last_refresh_ms > 0 && now - g_st.last_refresh_ms >= TB_REFRESH_MS);
-            int need_failover = (cur_state == ST_STREAMING && !cancel && is_torbox_active_locked() &&
+            int need_rd_refresh = (cur_state == ST_STREAMING && !cancel && is_rd_ad_now &&
+                                   g_st.last_refresh_ms > 0 && now - g_st.last_refresh_ms >= RD_REFRESH_MS);
+            int need_failover = (cur_state == ST_STREAMING && !cancel && is_tb_now &&
                                  last_net_b > 0 && now - last_net_ms >= CDN_STALL_MS &&
                                  !g_st.failover_in_progress &&
                                  (g_st.last_failover_ms == 0 || now - g_st.last_failover_ms >= CDN_FAILOVER_COOLDOWN_MS));
-            if (need_refresh) g_st.last_refresh_ms = now;
+            int need_rd_stall = (cur_state == ST_STREAMING && !cancel && is_rd_ad_now &&
+                                 last_net_b > 0 && now - last_net_ms >= CDN_STALL_MS &&
+                                 (g_st.last_failover_ms == 0 || now - g_st.last_failover_ms >= CDN_FAILOVER_COOLDOWN_MS));
+            if (need_refresh || need_rd_refresh) g_st.last_refresh_ms = now;
+            if (need_rd_stall) g_st.last_failover_ms = now;
             int log_diag = 0, d_rmb = 0, d_fmb = 0, d_buf = 0, d_act = 0, d_tgt = 0;
             long long d_wait = 0, d_send = 0;
             double d_net_mbs = 0, d_wr_mbs = 0;
@@ -2049,18 +2099,44 @@ static void *coord_thread(void *arg)
             if (cancel || cur_state != ST_STREAMING) break;
             if (need_failover) {
                 try_cdn_failover(stream_id, NULL, 0, 1);
+                pthread_mutex_lock(&g_lock);
+                if (g_st.id == stream_id) g_st.sess_gen++;
+                pthread_cond_broadcast(&g_cond);
+                pthread_mutex_unlock(&g_lock);
                 last_net_ms = now_ms();
-            } else if (need_refresh) {
+            } else if (need_rd_stall) {
+                char *fresh = malloc(HTTP_URL_MAX);
+                if (fresh) {
+                    char rerr[192] = "";
+                    int ok_r = resolve_upstream(stream_id, fresh, HTTP_URL_MAX, rerr, sizeof(rerr));
+                    pthread_mutex_lock(&g_lock);
+                    if (g_st.id == stream_id) {
+                        g_st.sess_gen++;
+                        g_st.rate_limit_until = 0;
+                        g_st.net_fail_streak = 0;
+                        if (g_st.auto_conns && g_st.target_workers > 8) {
+                            g_st.target_workers = 8;
+                            if (g_st.auto_cap > 12) g_st.auto_cap = 12;
+                        }
+                        pthread_cond_broadcast(&g_cond);
+                    }
+                    pthread_mutex_unlock(&g_lock);
+                    log_line("stream %d: stalled 15s on Debrid, reset sockets & %s (%s)",
+                             stream_id, ok_r ? "refreshed link" : "kept link", ok_r ? "ok" : rerr);
+                    free(fresh);
+                }
+                last_net_ms = now_ms();
+            } else if (need_refresh || need_rd_refresh) {
                 char *fresh = malloc(HTTP_URL_MAX);
                 if (fresh) {
                     char rerr[192] = "";
                     if (resolve_upstream(stream_id, fresh, HTTP_URL_MAX, rerr, sizeof(rerr))) {
-                        log_line("stream %d: proactively refreshed TorBox link (7 min)", stream_id);
+                        log_line("stream %d: proactively refreshed %s link", stream_id, need_refresh ? "TorBox (7 min)" : "Debrid (20 min)");
                     } else {
                         pthread_mutex_lock(&g_lock);
-                        if (g_st.id == stream_id) g_st.last_refresh_ms = now_ms() - TB_REFRESH_MS + 30000;
+                        if (g_st.id == stream_id) g_st.last_refresh_ms = now_ms() - (need_refresh ? TB_REFRESH_MS : RD_REFRESH_MS) + 30000;
                         pthread_mutex_unlock(&g_lock);
-                        log_line("stream %d: proactive TorBox refresh failed (%s), retrying in 30s", stream_id, rerr);
+                        log_line("stream %d: proactive link refresh failed (%s), retrying in 30s", stream_id, rerr);
                     }
                     free(fresh);
                 }
@@ -2769,6 +2845,7 @@ int stream_switch_provider(const char *target_provider, const char *raw_link, co
         g_st.refused_429 = 0;
         g_st.auto_refused_mark = 0;
         g_st.net_fail_streak = 0;
+        g_st.sess_gen++;
         g_st.last_refresh_ms = now_ms();
         g_st.error[0] = 0;
         int is_tb = !strcmp(target_provider, "torbox");
