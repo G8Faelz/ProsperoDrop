@@ -1827,12 +1827,17 @@ static void *coord_thread(void *arg)
     free(final_url);
     free(url);
 
-    if (!ok_range || size <= 0) {
+    if (info.page || !ok_range || size <= 0) {
         pthread_mutex_lock(&g_lock);
         if (g_st.id == stream_id) {
-            snprintf(g_st.error, sizeof(g_st.error), "server does not support byte ranges for streaming");
+            if (info.page) {
+                snprintf(g_st.error, sizeof(g_st.error), "the link opens a web page, not a file");
+                g_st.can_fallback = 0;
+            } else {
+                snprintf(g_st.error, sizeof(g_st.error), "server does not support byte ranges for streaming");
+                g_st.can_fallback = 1;
+            }
             g_st.state = ST_FAILED;
-            g_st.can_fallback = 1;
         }
         pthread_mutex_unlock(&g_lock);
         return NULL;
