@@ -2338,6 +2338,7 @@ header .ver,
           <div class="limit-alert" id="limit-alert-dl" hidden></div>
           <p class="rest-hint" id="rest-hint" data-t="rest_hint" hidden></p>
           <div id="es-box"></div>
+          <div id="dl-pkg-now"></div>
           <div id="stream-box"></div>
           <div id="tb-list"></div>
           <div id="rd-list"></div>
@@ -2568,7 +2569,7 @@ const I18N = {
     phone_title: "Paste the link on your phone", phone_1: "Scan the QR code with your phone.", phone_2: "Paste the link on the page that opens.",
     phone_3: "Press Download. The PS5 does the rest.", phone_or: "or go to", phone_on: "✓ Phone connected. Paste the link there.", by_hand: "Type with the controller",
     history: "Download history", no_history: "Finished and cancelled downloads show up here.",
-    h_done: "on the PS5", h_missing: "not found", h_deleted: "deleted", h_cancelled: "cancelled", h_installed: "installed", h_took: "took {time}",
+    h_done: "on the PS5", h_missing: "not found", h_deleted: "deleted", h_cancelled: "cancelled", h_installed: "installed", h_installed_deleted: "installed & deleted", h_installed_deleted_n: "installed & deleted ({done} of {total})", dl_pkg_queue_of: "{cur} of {total}", dl_pkg_more_waiting: "+ {n} more PKG(s) queued to install", h_took: "took {time}",
     h_size: "Size", h_inst_time: "Install time", h_time: "Duration", h_inst_date: "Install date", h_date: "Date", h_loc: "Location", dur_h: "{n} h", dur_m: "{n} min", dur_s: "{n} s",
     move: "Move", delete_file: "Delete file", forget: "Remove from history",
     extract: "Extract", extract_t: "Extract \"{name}\"", extract_to: "Choose the folder to extract into.", extract_dest: "Will extract into:",
@@ -2918,7 +2919,7 @@ const I18N = {
     phone_title: "Cole o link pelo celular", phone_1: "Escaneie o QR Code com o celular.", phone_2: "Cole o link na página que abrir.",
     phone_3: "Aperte Baixar. O PS5 faz o resto.", phone_or: "ou acesse", phone_on: "✓ Celular conectado. Cole o link por lá.", by_hand: "Digitar com o controle",
     history: "Histórico de downloads", no_history: "Downloads concluídos e cancelados aparecem aqui.",
-    h_done: "no PS5", h_missing: "não encontrado", h_deleted: "excluído", h_cancelled: "cancelado", h_installed: "instalado", h_took: "levou {time}",
+    h_done: "no PS5", h_missing: "não encontrado", h_deleted: "excluído", h_cancelled: "cancelado", h_installed: "instalado", h_installed_deleted: "instalado e excluído", h_installed_deleted_n: "instalado e excluído ({done} de {total})", dl_pkg_queue_of: "{cur} de {total}", dl_pkg_more_waiting: "+ {n} PKG(s) aguardando na fila de instalação", h_took: "levou {time}",
     h_size: "Tamanho", h_inst_time: "Tempo de instalação", h_time: "Duração", h_inst_date: "Data de instalação", h_date: "Data", h_loc: "Local", dur_h: "{n} h", dur_m: "{n} min", dur_s: "{n} s",
     move: "Mover", delete_file: "Excluir arquivo", forget: "Tirar do histórico",
     extract: "Extrair", extract_t: "Extrair \"{name}\"", extract_to: "Escolha a pasta para onde extrair.", extract_dest: "Vai extrair em:",
@@ -3268,7 +3269,7 @@ const I18N = {
     phone_title: "Pega el enlace en el móvil", phone_1: "Escanea el código QR con tu móvil.", phone_2: "Pega el enlace en la página que se abre.",
     phone_3: "Pulsa Descargar. La PS5 hace el resto.", phone_or: "o entra en", phone_on: "✓ Móvil conectado. Pega el enlace allí.", by_hand: "Escribir con el mando",
     history: "Historial de descargas", no_history: "Las descargas terminadas y canceladas aparecen aquí.",
-    h_done: "en la PS5", h_missing: "no encontrado", h_deleted: "borrado", h_cancelled: "cancelado", h_installed: "instalado", h_took: "tardó {time}",
+    h_done: "en la PS5", h_missing: "no encontrado", h_deleted: "borrado", h_cancelled: "cancelado", h_installed: "instalado", h_installed_deleted: "instalado y borrado", h_installed_deleted_n: "instalado y borrado ({done} de {total})", dl_pkg_queue_of: "{cur} de {total}", dl_pkg_more_waiting: "+ {n} PKG(s) más en cola de instalación", h_took: "tardó {time}",
     h_size: "Tamaño", h_inst_time: "Tiempo de instalación", h_time: "Duración", h_inst_date: "Fecha de instalación", h_date: "Fecha", h_loc: "Ubicación", dur_h: "{n} h", dur_m: "{n} min", dur_s: "{n} s",
     move: "Mover", delete_file: "Borrar archivo", forget: "Quitar del historial",
     extract: "Extraer", extract_t: "Extraer \"{name}\"", extract_to: "Elige la carpeta donde extraer.", extract_dest: "Se extraerá en:",
@@ -3618,7 +3619,7 @@ const I18N = {
     phone_title: "Collez le lien sur votre téléphone", phone_1: "Scannez le QR code avec votre mobile.", phone_2: "Collez le lien sur la page qui s'ouvre.",
     phone_3: "Appuyez sur Télécharger. La PS5 fait le reste.", phone_or: "ou allez sur", phone_on: "✓ Téléphone connecté. Collez le lien là-bas.", by_hand: "Saisir avec la manette",
     history: "Historique des téléchargements", no_history: "Les téléchargements terminés et annulés apparaissent ici.",
-    h_done: "sur la PS5", h_missing: "introuvable", h_deleted: "supprimé", h_cancelled: "annulé", h_installed: "installé", h_took: "durée {time}",
+    h_done: "sur la PS5", h_missing: "introuvable", h_deleted: "supprimé", h_cancelled: "annulé", h_installed: "installé", h_installed_deleted: "installé et supprimé", h_installed_deleted_n: "installé et supprimé ({done} sur {total})", dl_pkg_queue_of: "{cur} sur {total}", dl_pkg_more_waiting: "+ {n} autre(s) PKG en file d'installation", h_took: "durée {time}",
     h_size: "Taille", h_inst_time: "Temps d'installation", h_time: "Durée", h_inst_date: "Date d'installation", h_date: "Date", h_loc: "Emplacement", dur_h: "{n} h", dur_m: "{n} min", dur_s: "{n} s",
     move: "Déplacer", delete_file: "Supprimer le fichier", forget: "Retirer de l'historique",
     extract: "Extraire", extract_t: "Extraire \"{name}\"", extract_to: "Choisissez le dossier où extraire.", extract_dest: "Sera extrait dans :",
@@ -3968,7 +3969,7 @@ const I18N = {
     phone_title: "Link am Handy einfügen", phone_1: "QR-Code mit dem Handy scannen.", phone_2: "Füge den Link auf der Seite ein, die sich öffnet.",
     phone_3: "Tippe auf Herunterladen. Die PS5 erledigt den Rest.", phone_or: "oder öffne", phone_on: "✓ Handy verbunden. Füge den Link dort ein.", by_hand: "Mit dem Controller tippen",
     history: "Download-Verlauf", no_history: "Fertige und abgebrochene Downloads erscheinen hier.",
-    h_done: "auf der PS5", h_missing: "nicht gefunden", h_deleted: "gelöscht", h_cancelled: "abgebrochen", h_installed: "installiert", h_took: "dauerte {time}",
+    h_done: "auf der PS5", h_missing: "nicht gefunden", h_deleted: "gelöscht", h_cancelled: "abgebrochen", h_installed: "installiert", h_installed_deleted: "installiert & gelöscht", h_installed_deleted_n: "installiert & gelöscht ({done} von {total})", dl_pkg_queue_of: "{cur} von {total}", dl_pkg_more_waiting: "+ {n} weitere PKG(s) in der Warteschlange", h_took: "dauerte {time}",
     h_size: "Größe", h_inst_time: "Installationsdauer", h_time: "Dauer", h_inst_date: "Installationsdatum", h_date: "Datum", h_loc: "Ort", dur_h: "{n} Std.", dur_m: "{n} Min.", dur_s: "{n} Sek.",
     move: "Verschieben", delete_file: "Datei löschen", forget: "Aus dem Verlauf entfernen",
     extract: "Entpacken", extract_t: "\"{name}\" entpacken", extract_to: "Wähle den Ordner zum Entpacken.", extract_dest: "Wird entpackt nach:",
@@ -4318,7 +4319,7 @@ const I18N = {
     phone_title: "Вставьте ссылку на телефоне", phone_1: "Отсканируйте QR-код с телефона.", phone_2: "Вставьте ссылку на открывшейся странице.",
     phone_3: "Нажмите Скачать. Остальное сделает PS5.", phone_or: "или откройте", phone_on: "✓ Телефон подключён. Вставьте ссылку там.", by_hand: "Ввести с геймпада",
     history: "История загрузок", no_history: "Здесь появятся завершённые и отменённые загрузки.",
-    h_done: "на PS5", h_missing: "не найден", h_deleted: "удалён", h_cancelled: "отменён", h_installed: "установлено", h_took: "заняло {time}",
+    h_done: "на PS5", h_missing: "не найден", h_deleted: "удалён", h_cancelled: "отменён", h_installed: "установлено", h_installed_deleted: "установлен и удалён", h_installed_deleted_n: "установлен и удалён ({done} из {total})", dl_pkg_queue_of: "{cur} из {total}", dl_pkg_more_waiting: "+ ещё {n} PKG в очереди установки", h_took: "заняло {time}",
     h_size: "Размер", h_inst_time: "Время установки", h_time: "Длительность", h_inst_date: "Дата установки", h_date: "Дата", h_loc: "Папка", dur_h: "{n} ч", dur_m: "{n} мин", dur_s: "{n} с",
     move: "Переместить", delete_file: "Удалить файл", forget: "Убрать из истории",
     extract: "Распаковать", extract_t: "Распаковать \"{name}\"", extract_to: "Выберите папку для распаковки.", extract_dest: "Будет распаковано в:",
@@ -4668,7 +4669,7 @@ const I18N = {
     phone_title: "スマホでリンクを貼り付け", phone_1: "スマホで QR コードを読み取る。", phone_2: "開いたページにリンクを貼り付けてください。",
     phone_3: "ダウンロードを押せば、あとは PS5 が行います。", phone_or: "または次を開く:", phone_on: "✓ スマホが接続されました。そちらにリンクを貼り付けてください。", by_hand: "コントローラーで入力",
     history: "ダウンロード履歴", no_history: "完了またはキャンセルしたダウンロードがここに表示されます。",
-    h_done: "PS5 内", h_missing: "見つかりません", h_deleted: "削除済み", h_cancelled: "キャンセル済み", h_installed: "インストール済み", h_took: "所要 {time}",
+    h_done: "PS5 内", h_missing: "見つかりません", h_deleted: "削除済み", h_cancelled: "キャンセル済み", h_installed: "インストール済み", h_installed_deleted: "インストール・削除済み", h_installed_deleted_n: "インストール・削除済み ({done}/{total})", dl_pkg_queue_of: "{cur}/{total}", dl_pkg_more_waiting: "他 {n} 件の PKG がインストール待機中", h_took: "所要 {time}",
     h_size: "サイズ", h_inst_time: "インストール時間", h_time: "所要時間", h_inst_date: "インストール日時", h_date: "日時", h_loc: "保存先", dur_h: "{n}時間", dur_m: "{n}分", dur_s: "{n}秒",
     move: "移動", delete_file: "ファイルを削除", forget: "履歴から削除",
     extract: "展開", extract_t: "\"{name}\" を展開", extract_to: "展開先のフォルダーを選んでください。", extract_dest: "展開先:",
@@ -6384,7 +6385,7 @@ async function poll() {
     if (!roots.length || dlEnded || exEnded || streamEnded || Date.now() - rootsLoadedAt > 15000) loadRoots().then(renderDlSpace);
     renderPhone();
     checkNewDownloadForSupport(state);
-    renderEasySetup(); renderStream(); renderDownloads(); renderJob(); renderExNow(); renderRestHint(); renderLimitBanner(); renderSettings(); renderCatch(); renderTorbox(); renderRealDebrid(); renderAllDebrid(); renderUseTb(); renderTorrents(); renderUpdate(); renderSupportAsk(); renderHelpDiag();
+    renderEasySetup(); renderDlPkgNow(); renderStream(); renderDownloads(); renderJob(); renderExNow(); renderRestHint(); renderLimitBanner(); renderSettings(); renderCatch(); renderTorbox(); renderRealDebrid(); renderAllDebrid(); renderUseTb(); renderTorrents(); renderUpdate(); renderSupportAsk(); renderHelpDiag();
     if (!initialDlScroll) {
       initialDlScroll = true;
       if (tab === "dl" && !pkgOn && dlOn) {
@@ -6396,7 +6397,7 @@ async function poll() {
     watchJobsForCommunityHealth(state);
     if (tab === "dl" || dlEnded || streamEnded || autoInst || arcAuto) loadHistory();
     if (tab === "dl" || exEnded || autoInst || arcAuto) loadExtractions();
-    if (tab === "pkg") loadPkg();
+    if (tab === "pkg" || pkgOn || lastPkgActive || (tab === "dl" && !pkgShown)) loadPkg();
   } catch (e) { /* offline: the next poll tries again */ }
 }
 
@@ -8227,7 +8228,13 @@ function renderDownloads() {
   const items = state && state.downloads ? state.downloads.filter(function (d) { return d.state !== "done"; }).reverse() : [];
   updateLiveStrip(items.find(function (d) { return d.state === "running"; }) || torrentLive());
   if (!items.length) {
-    const emptyMsg = !(state && state.torbox && state.torbox.length) && !(state && state.realdebrid && state.realdebrid.length) && !(state && state.stream);
+    const emptyMsg = !(state && state.torbox && state.torbox.length)
+      && !(state && state.realdebrid && state.realdebrid.length)
+      && !(state && state.alldebrid && state.alldebrid.length)
+      && !(state && state.stream)
+      && !(state && state.pkg_active)
+      && !(state && state.job && state.job.state === "running")
+      && !(state && state.easysetup && state.easysetup.items && state.easysetup.items.length && state.easysetup.state !== "idle");
     const ek = emptyMsg ? "empty|" + lang : "none";
     if (dlOrderKey !== ek) {
       dlOrderKey = ek; dlViews = {}; list.innerHTML = "";
@@ -8618,6 +8625,7 @@ function renderTorbox() {
     box.appendChild(title);
     if (j.state === "adding") {
       box.appendChild(tbStepper(isPkgStream, j));
+      box.appendChild(progressBar("running", 0));
       box.appendChild(el("p", "hint", t(isPkgStream ? "tb_stage1_stream_hint" : "tb_stage1_hint")));
     }
     if (j.state === "waiting") {
@@ -10025,7 +10033,33 @@ function renderHistory() {
   if (!historyData.length) { list.appendChild(el("p", "empty", t("no_history"))); return; }
   historyData.forEach(function (h) {
     const box = el("div", "dl"), title = el("div", "name", h.name), dir = parentOf(h.path), a = el("div", "actions");
-    title.appendChild(el("span", "badge " + (h.state === "installed" ? "done" : h.state), t("h_" + h.state)));
+    let badgeCls = h.state === "installed" ? "done" : h.state;
+    let badgeTxt = t("h_" + h.state);
+    if (h.state === "deleted") {
+      const exMatch = (exData || []).find(function (e) { return e && e.state === "done" && (e.name === h.name || (h.path && e.out && h.path.indexOf(e.out) === 0)); });
+      if (exMatch) {
+        const donePaths = {}, allPaths = {};
+        (pkgData.installs || []).forEach(function (p) {
+          if (p && p.state === "done" && p.path && exMatch.out && p.path.indexOf(exMatch.out + "/") === 0) {
+            donePaths[p.path] = true;
+            allPaths[p.path] = true;
+          }
+        });
+        (exMatch.pkgs || []).forEach(function (p) { if (p) allPaths[p] = true; });
+        const instN = Object.keys(donePaths).length, totN = Object.keys(allPaths).length;
+        if (totN > 0 && instN > 0) {
+          badgeCls = "done";
+          badgeTxt = t("h_installed_deleted_n", { done: instN, total: totN });
+        }
+      } else if (PKG.test(h.name || "")) {
+        const pkgDone = (pkgData.installs || []).some(function (p) { return p && p.state === "done" && (p.path === h.path || baseName(p.path) === h.name); });
+        if (pkgDone) {
+          badgeCls = "done";
+          badgeTxt = t("h_installed_deleted");
+        }
+      }
+    }
+    title.appendChild(el("span", "badge " + badgeCls, badgeTxt));
     box.appendChild(title);
     const isInst = h.state === "installed";
     const meta = el("div", "hist-meta");
@@ -10244,7 +10278,7 @@ async function loadPkg() {
     });
   }
   const now = JSON.stringify(pkgData);
-  if (now !== pkgShown) { pkgShown = now; renderPkg(); }
+  if (now !== pkgShown) { pkgShown = now; renderPkg(); if (tab === "dl" && historyData.length) renderHistory(); }
   if (freshDone && !modalDone && !(state && state.pkg_active)) {
     modal({
       title: t("pkg_done_t"),
@@ -10519,7 +10553,39 @@ function pkgHead(p, title) {
   head.appendChild(title);
   return head;
 }
+function renderDlPkgNow() {
+  const host = $("dl-pkg-now"); if (!host) return;
+  const installs = (pkgData && pkgData.installs) || [];
+  const active = installs.filter(function (p) { return p.state === "installing" || p.state === "waiting"; });
+  if (!active.length) {
+    if (host.dataset.k !== "") { host.dataset.k = ""; host.innerHTML = ""; }
+    return;
+  }
+  const cur = active.find(function (p) { return p.state === "installing"; }) || active[0];
+  const doneCnt = installs.filter(function (p) { return p.state === "done"; }).length;
+  const total = active.length + doneCnt;
+  const curIdx = doneCnt + 1;
+  const waitCnt = active.length - 1;
+  const pct = cur.total > 0 ? Math.min(100, cur.got * 100 / cur.total) : 0;
+  const k = lang + "|" + cur.id + "|" + cur.state + "|" + Math.round(pct * 2) + "|" + cur.got + "|" + cur.total + "|" + active.length + "|" + doneCnt;
+  if (host.dataset.k === k) return;
+  host.dataset.k = k;
+  host.innerHTML = "";
+  const box = el("div", "dl");
+  const title = el("div", "name pkg-name");
+  title.appendChild(el("span", "", cur.name || baseName(cur.path)));
+  title.appendChild(el("span", "badge " + cur.state, t("pkg_" + cur.state)));
+  if (total > 1) title.appendChild(el("span", "es-step-pill", t("dl_pkg_queue_of", { cur: curIdx, total: total })));
+  box.appendChild(title);
+  box.appendChild(progressBar("running", pct));
+  const hints = [];
+  if (cur.total > 0) hints.push(pct.toFixed(1) + "% · " + t("of", { done: fmtBytes(cur.got), size: fmtBytes(cur.total) }));
+  if (waitCnt > 0) hints.push(t("dl_pkg_more_waiting", { n: waitCnt }));
+  if (hints.length) box.appendChild(el("p", "hint", hints.join(" · ")));
+  host.appendChild(box);
+}
 function renderPkg() {
+  renderDlPkgNow();
   const jobs = $("pkg-installs"), found = $("pkg-found");
   jobs.innerHTML = ""; found.innerHTML = "";
   if (!pkgData.installs.length) jobs.appendChild(el("p", "empty", t("no_installs")));
