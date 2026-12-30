@@ -1309,32 +1309,34 @@ body.tv .scene { padding-bottom: max(3vw, 64px); }
 [data-theme="neko"] .live-strip { border-radius: var(--radius); box-shadow: .35vw .35vw #ff48ae; }
 .scene-tg {
   position: absolute; top: 1.6vw; right: 2.2vw; z-index: 3;
-  display: inline-flex; align-items: center; gap: 11px; width: fit-content; max-width: 36vw;
-  margin: 0; padding: 8px 13px 8px 9px; text-decoration: none;
+  display: inline-flex; align-items: center; gap: 14px; width: fit-content; max-width: 40vw;
+  margin: 0; padding: 12px 18px 12px 12px; text-decoration: none;
   background: var(--bg-deep); color: var(--ink);
   border: 1.5px solid var(--ps-cyan); border-radius: var(--radius);
-  box-shadow: .32vw .32vw var(--print);
+  box-shadow: .34vw .34vw var(--print);
   transition: transform .16s ease, box-shadow .16s ease, border-color .16s ease;
 }
 .scene-tg:hover { transform: translateY(-2px); }
 .scene-tg .stg-qr {
-  width: 68px; height: 68px; flex: none; background: #fff; padding: 4px;
-  border-radius: calc(var(--radius) * .65);
-  box-shadow: 0 3px 10px rgba(0, 0, 0, .35);
+  width: 84px; height: 84px; flex: none; background: #fff; padding: 5px;
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, .38);
 }
 .scene-tg .stg-qr svg { width: 100%; height: 100%; display: block; }
-.scene-tg .stg-info { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.scene-tg .stg-info { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .scene-tg .stg-pill {
   display: inline-flex; align-items: center; gap: 5px; width: fit-content;
-  padding: 2px 9px; border-radius: 999px; font-size: .68em; font-weight: 800;
+  padding: 3px 10px; border-radius: 7px; font-size: .72em; font-weight: 800;
   letter-spacing: .06em; text-transform: uppercase;
   background: var(--ps-cyan); color: var(--bg-deep);
 }
-.scene-tg .stg-pill svg { width: 11px; height: 11px; flex: none; }
-.scene-tg b { font-size: .92em; font-weight: 800; color: var(--ink); line-height: 1.15; }
-.scene-tg small { font-family: ui-monospace, Consolas, monospace; font-size: .78em; font-weight: 700; color: var(--ps-cyan); }
-.tv .scene-tg { padding: 10px 16px 10px 12px; gap: 14px; }
-.tv .scene-tg .stg-qr { width: 84px; height: 84px; padding: 5px; }
+.scene-tg .stg-pill svg { width: 12px; height: 12px; flex: none; }
+.scene-tg b { font-size: 1.04em; font-weight: 800; color: var(--ink); line-height: 1.15; }
+.scene-tg small { font-family: ui-monospace, Consolas, monospace; font-size: .86em; font-weight: 700; color: var(--ps-cyan); }
+.tv .scene-tg { padding: 14px 22px 14px 14px; gap: 16px; }
+.tv .scene-tg .stg-qr { width: 102px; height: 102px; padding: 6px; }
+.tv .scene-tg b { font-size: 1.12em; }
+.tv .scene-tg small { font-size: .92em; }
 [data-theme="prospero"] .scene-tg {
   background: linear-gradient(135deg, #0f172a, #070b14);
   border-color: rgba(56, 189, 248, .62);
@@ -1959,30 +1961,57 @@ header .ver,
 .tv-key.bumper {
   border-radius: 7px !important;
 }
+.mode-seg,
+.mode-seg button,
+.fav,
+.chip-btn,
+.link-chip,
+.pass-close,
+.step-info,
+.dp-why,
+.dp-rec,
+.dp-ok,
+.dp-warn,
+.kind,
+.rv-n,
+.es-num,
+.gear-btn.icon-only {
+  border-radius: 8px !important;
+}
+.scroll-more {
+  border-radius: 10px !important;
+  border: 1.5px solid var(--ps-cyan) !important;
+  background: var(--bg-deep) !important;
+  color: var(--ps-cyan) !important;
+  opacity: .92 !important;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .55) !important;
+}
+.scroll-more:hover, .scroll-more:focus {
+  background: var(--ps-cyan) !important;
+  color: var(--bg-deep) !important;
+}
 
 /* ---------- Live 60s speed graph (all download modes & all themes) ---------- */
 .spd-chart {
-  margin: 10px 0 6px; padding: 10px 12px 8px;
+  margin: 10px 0 8px; padding: 11px 14px 9px;
   border-radius: 10px;
-  background: rgba(0, 0, 0, .28);
+  background: rgba(0, 0, 0, .30);
   border: 1px solid var(--line);
 }
 .spd-chart-head {
-  display: flex; align-items: center; justify-content: space-between; gap: 10px;
-  font-size: .80em; color: var(--ink-dim); margin-bottom: 6px;
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  font-size: .80em; color: var(--ink-dim); margin-bottom: 8px;
 }
+.spd-chart-leg { display: inline-flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.spd-leg-item { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; color: var(--ink-dim); font-size: .92em; }
+.spd-leg-dot { width: 8px; height: 8px; border-radius: 2px; display: inline-block; flex: none; }
+.spd-leg-dot.dl { background: var(--ps-cyan); box-shadow: 0 0 6px var(--ps-cyan); }
+.spd-leg-dot.wr { background: #34d399; box-shadow: 0 0 6px #34d399; }
 .spd-chart-peak { font-weight: 800; color: var(--ps-cyan); font-variant-numeric: tabular-nums; }
-.spd-chart svg { width: 100%; height: 64px; display: block; overflow: visible; }
-.spd-chart-area { fill: var(--ps-cyan); opacity: .16; }
-.spd-chart-line {
-  fill: none; stroke: var(--ps-cyan); stroke-width: 2.2;
-  stroke-linecap: round; stroke-linejoin: round;
-  filter: drop-shadow(0 0 4px var(--ps-cyan));
-}
-.spd-chart-dot { fill: #fff; stroke: var(--ps-cyan); stroke-width: 2.2; }
+.spd-chart canvas { width: 100%; height: 78px; display: block; }
 .spd-chart-foot {
   display: flex; align-items: center; justify-content: space-between;
-  font-size: .74em; color: var(--ink-mute); margin-top: 4px;
+  font-size: .74em; color: var(--ink-mute); margin-top: 5px;
 }
 
 /* ---------- Standardized error badge box across the entire app ---------- */
@@ -7476,63 +7505,152 @@ function makeNetOptsRow(onConnChange) {
   return box;
 }
 const speedHist = {};
-function pushSpeedSample(key, bps) {
-  let arr = speedHist[key];
-  if (!arr) { arr = []; speedHist[key] = arr; }
-  arr.push(Math.max(0, Number(bps) || 0));
-  if (arr.length > 60) arr.shift();
-  return arr;
+function pushSpeedSample(key, dlBps, wrBps) {
+  let rec = speedHist[key];
+  if (!rec) { rec = { dl: [], wr: [] }; speedHist[key] = rec; }
+  rec.dl.push(Math.max(0, Number(dlBps) || 0));
+  rec.wr.push(wrBps != null ? Math.max(0, Number(wrBps) || 0) : -1);
+  if (rec.dl.length > 60) { rec.dl.shift(); rec.wr.shift(); }
+  return rec;
 }
-function makeSpeedChart() {
+function makeSpeedChart(showWrite) {
   const wrap = el("div", "spd-chart");
   const head = el("div", "spd-chart-head");
-  head.appendChild(el("span", "", t("spd_g_60s")));
+  const left = el("div", "spd-chart-leg");
+  left.appendChild(el("span", "", t("spd_g_60s")));
+  const lDl = el("span", "spd-leg-item");
+  lDl.appendChild(el("i", "spd-leg-dot dl"));
+  lDl.appendChild(document.createTextNode(t("spd_dl")));
+  left.appendChild(lDl);
+  if (showWrite) {
+    const lWr = el("span", "spd-leg-item");
+    lWr.appendChild(el("i", "spd-leg-dot wr"));
+    lWr.appendChild(document.createTextNode(t("spd_write")));
+    left.appendChild(lWr);
+  }
+  head.appendChild(left);
   const peakEl = el("span", "spd-chart-peak", t("spd_g_peak", { speed: "—" }));
   head.appendChild(peakEl);
   wrap.appendChild(head);
-  const NS = "http://www.w3.org/2000/svg";
-  const svg = document.createElementNS(NS, "svg");
-  svg.setAttribute("viewBox", "0 0 300 64");
-  svg.setAttribute("preserveAspectRatio", "none");
-  const area = document.createElementNS(NS, "path");
-  area.setAttribute("class", "spd-chart-area");
-  const line = document.createElementNS(NS, "path");
-  line.setAttribute("class", "spd-chart-line");
-  const dot = document.createElementNS(NS, "circle");
-  dot.setAttribute("class", "spd-chart-dot");
-  dot.setAttribute("r", "3.2");
-  svg.appendChild(area); svg.appendChild(line); svg.appendChild(dot);
-  wrap.appendChild(svg);
+  const cvs = document.createElement("canvas");
+  wrap.appendChild(cvs);
   const foot = el("div", "spd-chart-foot");
   foot.appendChild(el("span", "", t("spd_g_ago")));
   foot.appendChild(el("span", "", t("spd_g_now")));
   wrap.appendChild(foot);
-  return { root: wrap, peakEl: peakEl, area: area, line: line, dot: dot };
+  return { root: wrap, peakEl: peakEl, cvs: cvs, showWrite: !!showWrite };
 }
-function updateSpeedChart(ch, samples) {
-  if (!ch || !samples || !samples.length) return;
+function hexToRgba(col, a) {
+  const c = String(col || "#38bdf8").trim();
+  if (c.charAt(0) === "#" && (c.length === 7 || c.length === 4)) {
+    const h = c.length === 4 ? c[1]+c[1]+c[2]+c[2]+c[3]+c[3] : c.slice(1);
+    const n = parseInt(h, 16);
+    return "rgba(" + ((n >> 16) & 255) + "," + ((n >> 8) & 255) + "," + (n & 255) + "," + a + ")";
+  }
+  return "rgba(56,189,248," + a + ")";
+}
+function drawSmoothSeries(ctx, pts, W, H, color, fillTopAlpha, lineW, drawDot) {
+  if (!pts.length) return;
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(pts[0].x, pts[0].y);
+  for (let i = 1; i < pts.length; i++) {
+    const prev = pts[i - 1], cur = pts[i];
+    const mx = (prev.x + cur.x) * 0.5, my = (prev.y + cur.y) * 0.5;
+    ctx.quadraticCurveTo(prev.x, prev.y, mx, my);
+  }
+  const last = pts[pts.length - 1];
+  ctx.lineTo(last.x, last.y);
+
+  // Soft vertical area gradient fading to transparent at bottom
+  ctx.save();
+  ctx.lineTo(last.x, H);
+  ctx.lineTo(pts[0].x, H);
+  ctx.closePath();
+  const grad = ctx.createLinearGradient(0, 0, 0, H);
+  grad.addColorStop(0, hexToRgba(color, fillTopAlpha));
+  grad.addColorStop(1, hexToRgba(color, 0));
+  ctx.fillStyle = grad;
+  ctx.fill();
+  ctx.restore();
+
+  // Crisp glowing curve stroke
+  ctx.strokeStyle = color;
+  ctx.lineWidth = lineW;
+  ctx.lineJoin = "round";
+  ctx.lineCap = "round";
+  ctx.shadowColor = color;
+  ctx.shadowBlur = 8;
+  ctx.stroke();
+
+  if (drawDot) {
+    ctx.shadowBlur = 10;
+    ctx.beginPath();
+    ctx.arc(last.x, last.y, 4, 0, Math.PI * 2);
+    ctx.fillStyle = "#ffffff";
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = color;
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+function updateSpeedChart(ch, rec) {
+  if (!ch || !rec || !rec.dl.length) return;
   let peak = 0;
-  for (let i = 0; i < samples.length; i++) if (samples[i] > peak) peak = samples[i];
+  for (let i = 0; i < rec.dl.length; i++) {
+    if (rec.dl[i] > peak) peak = rec.dl[i];
+    if (ch.showWrite && rec.wr[i] > peak) peak = rec.wr[i];
+  }
   ch.peakEl.textContent = t("spd_g_peak", { speed: peak > 0 ? fmtSpeed(peak) : "0 Mbps" });
-  const maxY = peak > 0 ? peak * 1.15 : 1;
-  const W = 300, H = 58, padTop = 5, n = 60;
-  const startIdx = n - samples.length;
-  let dLine = "", lx = W, ly = H;
-  for (let i = 0; i < samples.length; i++) {
-    const x = ((startIdx + i) / (n - 1)) * W;
-    const y = padTop + (1 - Math.min(1, samples[i] / maxY)) * (H - padTop);
-    dLine += (i === 0 ? "M" : "L") + x.toFixed(1) + " " + y.toFixed(1) + " ";
-    lx = x; ly = y;
+  const cvs = ch.cvs;
+  const cssW = Math.max(240, Math.floor(cvs.clientWidth || 480));
+  const cssH = 78;
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  if (cvs.width !== Math.round(cssW * dpr) || cvs.height !== Math.round(cssH * dpr)) {
+    cvs.width = Math.round(cssW * dpr);
+    cvs.height = Math.round(cssH * dpr);
   }
-  if (samples.length === 1) {
-    dLine = "M0 " + ly.toFixed(1) + " L" + W + " " + ly.toFixed(1);
-    lx = W;
+  const ctx = cvs.getContext("2d");
+  if (!ctx) return;
+  ctx.save();
+  ctx.scale(dpr, dpr);
+  ctx.clearRect(0, 0, cssW, cssH);
+
+  // Subtle horizontal guide lines
+  ctx.strokeStyle = "rgba(255,255,255,0.06)";
+  ctx.lineWidth = 1;
+  [18, 42, 66].forEach(function (gy) {
+    ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(cssW, gy); ctx.stroke();
+  });
+
+  const padX = 6, padTop = 9, padBot = 6;
+  const usableW = cssW - padX * 2, usableH = cssH - padTop - padBot;
+  const maxY = peak > 0 ? peak * 1.18 : 1;
+  const n = rec.dl.length;
+  const span = Math.max(1, n - 1);
+
+  function toPts(arr) {
+    if (n === 1) {
+      const y = padTop + (1 - Math.min(1, Math.max(0, arr[0]) / maxY)) * usableH;
+      return [{ x: padX, y: y }, { x: cssW - padX, y: y }];
+    }
+    const pts = [];
+    for (let i = 0; i < n; i++) {
+      const x = padX + (i / span) * usableW;
+      const y = padTop + (1 - Math.min(1, Math.max(0, arr[i]) / maxY)) * usableH;
+      pts.push({ x: x, y: y });
+    }
+    return pts;
   }
-  const firstX = samples.length === 1 ? 0 : ((startIdx) / (n - 1)) * W;
-  ch.line.setAttribute("d", dLine.trim());
-  ch.area.setAttribute("d", dLine.trim() + " L" + lx.toFixed(1) + " 64 L" + firstX.toFixed(1) + " 64 Z");
-  ch.dot.setAttribute("cx", lx.toFixed(1));
-  ch.dot.setAttribute("cy", ly.toFixed(1));
+
+  const themeColor = getComputedStyle(document.documentElement).getPropertyValue("--ps-cyan").trim() || "#38bdf8";
+  if (ch.showWrite && rec.wr.some(function (v) { return v >= 0; })) {
+    const wrClean = rec.wr.map(function (v) { return v >= 0 ? v : 0; });
+    drawSmoothSeries(ctx, toPts(wrClean), cssW, cssH, "#34d399", 0.16, 2, true);
+  }
+  drawSmoothSeries(ctx, toPts(rec.dl), cssW, cssH, themeColor, 0.28, 2.5, true);
+  ctx.restore();
 }
 function renderStream() {
   const box = $("stream-box"); if (!box) return;
@@ -7610,7 +7728,7 @@ function renderStream() {
     card.appendChild(hero);
     let spdChart = null;
     if (s.state === "streaming") {
-      spdChart = makeSpeedChart();
+      spdChart = makeSpeedChart(true);
       card.appendChild(spdChart.root);
     }
     const tech = el("details", "dl-tech");
@@ -7721,7 +7839,7 @@ function renderStream() {
   const wrSpd = typeof s.write_speed === "number" ? s.write_speed : s.speed;
   if (s.state === "streaming") {
     recordProvSpeed(s.source_kind, netSpd);
-    if (v.spdChart) updateSpeedChart(v.spdChart, pushSpeedSample("s:" + s.id, netSpd));
+    if (v.spdChart) updateSpeedChart(v.spdChart, pushSpeedSample("s:" + s.id, netSpd, wrSpd));
     v.hc.dlEl.textContent = fmtSpeed(netSpd);
     v.hc.wrEl.textContent = fmtSpeed(wrSpd);
     v.hc.progChip.hidden = !(s.size > 0);
@@ -7840,7 +7958,7 @@ function renderDownloads() {
       box.appendChild(hero);
       let spdChart = null;
       if (d.state === "running") {
-        spdChart = makeSpeedChart();
+        spdChart = makeSpeedChart(true);
         box.appendChild(spdChart.root);
       }
       const tech = el("details", "dl-tech");
@@ -7937,7 +8055,7 @@ function renderDownloads() {
       if (d.provider === "torbox") recordProvSpeed("torbox", d.speed);
       else if (d.provider === "realdebrid") recordProvSpeed("rd_cloud", d.speed);
       else if (d.provider === "alldebrid") recordProvSpeed("alldebrid", d.speed);
-      if (v.spdChart) updateSpeedChart(v.spdChart, pushSpeedSample("d:" + d.id, d.speed));
+      if (v.spdChart) updateSpeedChart(v.spdChart, pushSpeedSample("d:" + d.id, d.speed, wrSpd));
       v.hc.dlEl.textContent = fmtSpeed(d.speed);
       v.hc.wrEl.textContent = fmtSpeed(wrSpd);
       if (d.size > 0) {
@@ -9153,9 +9271,10 @@ function torrentBox(x) {
   }
   if (hero.firstChild) box.appendChild(hero);
   if (down && !sub) {
-    const tChart = makeSpeedChart();
-    updateSpeedChart(tChart, pushSpeedSample("t:" + x.id, x.down));
+    const tChart = makeSpeedChart(true);
     box.appendChild(tChart.root);
+    const tRec = pushSpeedSample("t:" + x.id, x.down, x.down);
+    setTimeout(function () { updateSpeedChart(tChart, tRec); }, 0);
   }
 
   /* Collapsible technical details (remembers open/closed per torrent across polls) */
