@@ -43,7 +43,7 @@ body {
 
 /* Focus ring: luminous on TV (DualSense), clean :focus-visible on desktop/mobile */
 body.tv .btn:focus, body.tv nav button:focus, body.tv .path button:focus, body.tv .fav button:focus, body.tv .by-hand:focus, body.tv footer button:focus,
-body.tv summary:focus, body.tv .gear-btn:focus, body.tv .tb-dot-btn:focus, body.tv .support-btn:focus, body.tv .lang-sel:focus, body.tv .x:focus, body.tv .mode-seg button:focus, body.tv .check input:focus, body.tv .item:focus, body.tv .scroll-more:focus, body.tv a.btn:focus, body.tv .chip-btn:focus, body.tv .link-chip:focus, body.tv .pass-close:focus,
+body.tv summary:focus, body.tv .gear-btn:focus, body.tv .tb-dot-btn:focus, body.tv .support-btn:focus, body.tv .lang-sel:focus, body.tv .x:focus, body.tv .mode-seg button:focus, body.tv .check input:focus, body.tv .item:focus, body.tv .scroll-more:focus, body.tv a.btn:focus, body.tv .chip-btn:focus, body.tv .link-chip:focus, body.tv .pass-close:focus, body.tv .tv-focus,
 body:not(.tv) .btn:focus-visible, body:not(.tv) nav button:focus-visible, body:not(.tv) .path button:focus-visible, body:not(.tv) .fav button:focus-visible, body:not(.tv) .by-hand:focus-visible, body:not(.tv) footer button:focus-visible,
 body:not(.tv) summary:focus-visible, body:not(.tv) .gear-btn:focus-visible, body:not(.tv) .tb-dot-btn:focus-visible, body:not(.tv) .support-btn:focus-visible, body:not(.tv) .lang-sel:focus-visible, body:not(.tv) .x:focus-visible, body:not(.tv) .mode-seg button:focus-visible, body:not(.tv) .check input:focus-visible, body:not(.tv) .item:focus-visible, body:not(.tv) .scroll-more:focus-visible, body:not(.tv) a.btn:focus-visible, body:not(.tv) .chip-btn:focus-visible, body:not(.tv) .link-chip:focus-visible, body:not(.tv) .pass-close:focus-visible {
   outline: 2.5px solid var(--ps-cyan);
@@ -1410,6 +1410,22 @@ body.tv .scroll-more { bottom: 68px; }
 [data-theme="sky"] .tv-dock { border-top-color: #ff963c; }
 [data-theme="akira"] .tv-dock { border-top-color: #e13728; }
 [data-theme="neko"] .tv-dock { border-top-color: #ff48ae; }
+.tv-exit-toast {
+  position: fixed; left: 50%; bottom: 68px; z-index: 60;
+  transform: translateX(-50%);
+  display: inline-flex; align-items: center; gap: 10px;
+  padding: 12px 20px; border-radius: 10px;
+  background: var(--bg-deep);
+  border: 2px solid var(--ps-cyan);
+  box-shadow: 0 12px 34px rgba(0, 0, 0, .72);
+  color: var(--ink); font-size: .95em; font-weight: 700;
+  white-space: nowrap; max-width: calc(100vw - 32px);
+}
+.tv-exit-toast[hidden] { display: none !important; }
+[data-theme="arcade"] .tv-exit-toast { border-color: #fb408e; }
+[data-theme="sky"] .tv-exit-toast { border-color: #ff963c; }
+[data-theme="akira"] .tv-exit-toast { border-color: #e13728; }
+[data-theme="neko"] .tv-exit-toast { border-color: #ff48ae; }
 [data-theme="arcade"] .scene-tg { box-shadow: .35vw .35vw #ff2695, -.28vw -.28vw #24f9ff; }
 [data-theme="sky"] .scene-tg { box-shadow: .35vw .35vw #ff8520; }
 [data-theme="akira"] .scene-tg { box-shadow: .35vw .35vw #d52318; }
@@ -2512,6 +2528,7 @@ header .ver,
   </footer>
 </main>
 
+<div class="tv-exit-toast" id="tv-exit-toast" role="status" aria-live="polite" hidden></div>
 <div class="tv-dock" id="tv-dock" aria-label="TV quick bar">
   <button type="button" class="tv-dock-btn" id="tv-k-prev"><span class="tv-key"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg></span><span data-t="tv_hint_prev"></span></button>
   <button type="button" class="tv-dock-btn" id="tv-k-next"><span class="tv-key"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg></span><span data-t="tv_hint_next"></span></button>
@@ -2920,7 +2937,7 @@ const I18N = {
     pw_ask_sub: "Many {host} links require a password. Enter it below if needed, or leave blank to continue.",
     pw_ask_ph: "Optional password (leave blank if none)",
     pw_ask_go: "Continue",
-    limit_all_hint: "Applies live to Direct Streaming, Disk Downloads, and Torrents (0 = unlimited).", limit_active_banner: "Speed limit active: **{mbps} Mbps** — downloads are capped.", limit_remove_btn: "Remove limit", tg_comm_btn: "Telegram Community", tg_comm_t: "ProsperoDrop Telegram Community", tg_comm_text: "Join the official community for releases, beta testing, and support in **English**, **Portuguese**, and **Spanish**.", tg_open: "Open Telegram", tg_send_diag: "Send to Support", tg_sent_t: "Report sent to support", tg_sent_text: "Your report **{code}** was sent to support! Save this code and post **{code}** in any chat of our Telegram community (English, Portuguese, or Spanish) to track status and get instant updates in your language.", tg_copy_code: "Copy code", tv_hint_tabs: "Switch tab", tv_hint_prev: "Prev tab", tv_hint_next: "Next tab", tv_hint_top: "Top", tv_hint_ok: "Select", tv_hint_back: "Back / Close", tv_hint_cfg: "Settings", tv_hint_theme: "Next theme", spd_g_60s: "Last 60 seconds", spd_g_peak: "Peak {speed}", spd_g_ago: "60 s ago", spd_g_now: "now",
+    limit_all_hint: "Applies live to Direct Streaming, Disk Downloads, and Torrents (0 = unlimited).", limit_active_banner: "Speed limit active: **{mbps} Mbps** — downloads are capped.", limit_remove_btn: "Remove limit", tg_comm_btn: "Telegram Community", tg_comm_t: "ProsperoDrop Telegram Community", tg_comm_text: "Join the official community for releases, beta testing, and support in **English**, **Portuguese**, and **Spanish**.", tg_open: "Open Telegram", tg_send_diag: "Send to Support", tg_sent_t: "Report sent to support", tg_sent_text: "Your report **{code}** was sent to support! Save this code and post **{code}** in any chat of our Telegram community (English, Portuguese, or Spanish) to track status and get instant updates in your language.", tg_copy_code: "Copy code", tv_hint_tabs: "Switch tab", tv_hint_prev: "Prev tab", tv_hint_next: "Next tab", tv_hint_top: "Top", tv_hint_ok: "Select", tv_hint_back: "Back / Close", tv_hint_cfg: "Settings", tv_hint_theme: "Next theme", tv_exit_confirm: "Really want to exit? Press ○ again to exit", spd_g_60s: "Last 60 seconds", spd_g_peak: "Peak {speed}", spd_g_ago: "60 s ago", spd_g_now: "now",
     e_tb_too_large: "The provider rejected this file due to size limit (or missing link password). Check if the link needs a password, try another provider (Real-Debrid / AllDebrid), or use split parts / torrent.",
     e_extract_incomplete: "Extraction wrote far fewer bytes than expected — the original archive was kept safely.",
     lang_name: "English",
@@ -3306,7 +3323,7 @@ const I18N = {
     pw_ask_sub: "Muitos links de {host} exigem senha. Se tiver, digite abaixo; se não tiver, deixe em branco e clique em Continuar.",
     pw_ask_ph: "Senha opcional (deixe em branco se não tiver)",
     pw_ask_go: "Continuar",
-    limit_all_hint: "Vale ao vivo para Streaming Direto, Download em disco e Torrents (sem limite = máximo).", limit_active_banner: "Limite de velocidade ativo: **{mbps} Mbps** — downloads limitados.", limit_remove_btn: "Remover limite", tg_comm_btn: "Comunidade Telegram", tg_comm_t: "Comunidade ProsperoDrop no Telegram", tg_comm_text: "Entre na comunidade oficial para novidades, testes beta e suporte em **Português**, **Inglês** e **Espanhol**.", tg_open: "Abrir Telegram", tg_send_diag: "Enviar ao Suporte", tg_sent_t: "Diagnóstico enviado ao suporte", tg_sent_text: "Seu report **{code}** foi enviado ao suporte! Guarde este código e digite **{code}** em qualquer chat da nossa comunidade no Telegram (Português, Inglês ou Espanhol) para acompanhar o status e receber respostas no seu idioma.", tg_copy_code: "Copiar código", tv_hint_tabs: "Trocar aba", tv_hint_prev: "Aba ant.", tv_hint_next: "Próx. aba", tv_hint_top: "Topo", tv_hint_ok: "Selecionar", tv_hint_back: "Voltar / Fechar", tv_hint_cfg: "Configurações", tv_hint_theme: "Trocar tema", spd_g_60s: "Últimos 60 segundos", spd_g_peak: "Pico {speed}", spd_g_ago: "há 60 s", spd_g_now: "agora",
+    limit_all_hint: "Vale ao vivo para Streaming Direto, Download em disco e Torrents (sem limite = máximo).", limit_active_banner: "Limite de velocidade ativo: **{mbps} Mbps** — downloads limitados.", limit_remove_btn: "Remover limite", tg_comm_btn: "Comunidade Telegram", tg_comm_t: "Comunidade ProsperoDrop no Telegram", tg_comm_text: "Entre na comunidade oficial para novidades, testes beta e suporte em **Português**, **Inglês** e **Espanhol**.", tg_open: "Abrir Telegram", tg_send_diag: "Enviar ao Suporte", tg_sent_t: "Diagnóstico enviado ao suporte", tg_sent_text: "Seu report **{code}** foi enviado ao suporte! Guarde este código e digite **{code}** em qualquer chat da nossa comunidade no Telegram (Português, Inglês ou Espanhol) para acompanhar o status e receber respostas no seu idioma.", tg_copy_code: "Copiar código", tv_hint_tabs: "Trocar aba", tv_hint_prev: "Aba ant.", tv_hint_next: "Próx. aba", tv_hint_top: "Topo", tv_hint_ok: "Selecionar", tv_hint_back: "Voltar / Fechar", tv_hint_cfg: "Configurações", tv_hint_theme: "Trocar tema", tv_exit_confirm: "Deseja realmente sair? Aperte ○ novamente para sair", spd_g_60s: "Últimos 60 segundos", spd_g_peak: "Pico {speed}", spd_g_ago: "há 60 s", spd_g_now: "agora",
     e_tb_too_large: "O provedor recusou o arquivo por limite de tamanho (ou falta de senha no link). Confira se o link exige senha, tente outro provedor (Real-Debrid / AllDebrid) ou use partes menores / torrent.",
     e_extract_incomplete: "A extração gravou muito menos dados do que o esperado — o arquivo compactado original foi mantido por segurança.",
     lang_name: "Português",
@@ -3692,7 +3709,7 @@ const I18N = {
     pw_ask_sub: "Muchos enlaces de {host} requieren contraseña. Escríbela abajo si tiene, o déjalo vacío para continuar.",
     pw_ask_ph: "Contraseña opcional (dejar vacío si no tiene)",
     pw_ask_go: "Continuar",
-    limit_all_hint: "Se aplica en vivo a Streaming Directo, Descargas en disco y Torrents.", limit_active_banner: "Límite de velocidad activo: **{mbps} Mbps** — descargas limitadas.", limit_remove_btn: "Quitar límite", tg_comm_btn: "Comunidad Telegram", tg_comm_t: "Comunidad ProsperoDrop en Telegram", tg_comm_text: "Únete a la comunidad oficial para novedades, pruebas beta y soporte en **Español**, **Portugués** e **Inglés**.", tg_open: "Abrir Telegram", tg_send_diag: "Enviar a Soporte", tg_sent_t: "Diagnóstico enviado a soporte", tg_sent_text: "¡Tu reporte **{code}** fue enviado a soporte! Guarda este código y escribe **{code}** en cualquier chat de nuestra comunidad en Telegram (Español, Inglés o Portugués) para seguir el estado en tu idioma.", tg_copy_code: "Copiar código", tv_hint_tabs: "Cambiar pestaña", tv_hint_prev: "Pestaña ant.", tv_hint_next: "Sig. pestaña", tv_hint_top: "Arriba", tv_hint_ok: "Seleccionar", tv_hint_back: "Volver / Cerrar", tv_hint_cfg: "Ajustes", tv_hint_theme: "Cambiar tema", spd_g_60s: "Últimos 60 segundos", spd_g_peak: "Pico {speed}", spd_g_ago: "hace 60 s", spd_g_now: "ahora",
+    limit_all_hint: "Se aplica en vivo a Streaming Directo, Descargas en disco y Torrents.", limit_active_banner: "Límite de velocidad activo: **{mbps} Mbps** — descargas limitadas.", limit_remove_btn: "Quitar límite", tg_comm_btn: "Comunidad Telegram", tg_comm_t: "Comunidad ProsperoDrop en Telegram", tg_comm_text: "Únete a la comunidad oficial para novedades, pruebas beta y soporte en **Español**, **Portugués** e **Inglés**.", tg_open: "Abrir Telegram", tg_send_diag: "Enviar a Soporte", tg_sent_t: "Diagnóstico enviado a soporte", tg_sent_text: "¡Tu reporte **{code}** fue enviado a soporte! Guarda este código y escribe **{code}** en cualquier chat de nuestra comunidad en Telegram (Español, Inglés o Portugués) para seguir el estado en tu idioma.", tg_copy_code: "Copiar código", tv_hint_tabs: "Cambiar pestaña", tv_hint_prev: "Pestaña ant.", tv_hint_next: "Sig. pestaña", tv_hint_top: "Arriba", tv_hint_ok: "Seleccionar", tv_hint_back: "Volver / Cerrar", tv_hint_cfg: "Ajustes", tv_hint_theme: "Cambiar tema", tv_exit_confirm: "¿Seguro que quieres salir? Pulsa ○ otra vez para salir", spd_g_60s: "Últimos 60 segundos", spd_g_peak: "Pico {speed}", spd_g_ago: "hace 60 s", spd_g_now: "ahora",
     e_tb_too_large: "El proveedor rechazó el archivo por límite de tamaño (o falta de contraseña). Comprueba si el enlace tiene contraseña, prueba otro proveedor (Real-Debrid / AllDebrid) o usa partes / torrent.",
     e_extract_incomplete: "La extracción escribió muchos menos datos de lo esperado — el archivo comprimido original se conservó por seguridad.",
     lang_name: "Español",
@@ -4078,7 +4095,7 @@ const I18N = {
     pw_ask_sub: "Beaucoup de liens {host} demandent un mot de passe. Saisissez-le ci-dessous ou laissez vide pour continuer.",
     pw_ask_ph: "Mot de passe optionnel (laisser vide si aucun)",
     pw_ask_go: "Continuer",
-    limit_all_hint: "S'applique en direct au Streaming Direct, aux téléchargements disque et aux Torrents.", limit_active_banner: "Limite de vitesse active : **{mbps} Mbps** — téléchargements bridés.", limit_remove_btn: "Retirer la limite", tg_comm_btn: "Communauté Telegram", tg_comm_t: "Communauté ProsperoDrop sur Telegram", tg_comm_text: "Rejoignez la communauté officielle pour les sorties, les tests bêta et l'entraide (**Anglais**, **Portugais**, **Espagnol**).", tg_open: "Ouvrir Telegram", tg_send_diag: "Envoyer au support", tg_sent_t: "Rapport envoyé au support", tg_sent_text: "Votre rapport **{code}** a été envoyé au support ! Conservez ce code et écrivez **{code}** dans n'importe quel salon de notre communauté Telegram pour suivre le statut et recevoir une réponse.", tg_copy_code: "Copier le code", tv_hint_tabs: "Changer d'onglet", tv_hint_prev: "Onglet préc.", tv_hint_next: "Onglet suiv.", tv_hint_top: "Haut", tv_hint_ok: "Valider", tv_hint_back: "Retour / Fermer", tv_hint_cfg: "Paramètres", tv_hint_theme: "Thème suivant", spd_g_60s: "60 dernières secondes", spd_g_peak: "Pic {speed}", spd_g_ago: "il y a 60 s", spd_g_now: "maintenant",
+    limit_all_hint: "S'applique en direct au Streaming Direct, aux téléchargements disque et aux Torrents.", limit_active_banner: "Limite de vitesse active : **{mbps} Mbps** — téléchargements bridés.", limit_remove_btn: "Retirer la limite", tg_comm_btn: "Communauté Telegram", tg_comm_t: "Communauté ProsperoDrop sur Telegram", tg_comm_text: "Rejoignez la communauté officielle pour les sorties, les tests bêta et l'entraide (**Anglais**, **Portugais**, **Espagnol**).", tg_open: "Ouvrir Telegram", tg_send_diag: "Envoyer au support", tg_sent_t: "Rapport envoyé au support", tg_sent_text: "Votre rapport **{code}** a été envoyé au support ! Conservez ce code et écrivez **{code}** dans n'importe quel salon de notre communauté Telegram pour suivre le statut et recevoir une réponse.", tg_copy_code: "Copier le code", tv_hint_tabs: "Changer d'onglet", tv_hint_prev: "Onglet préc.", tv_hint_next: "Onglet suiv.", tv_hint_top: "Haut", tv_hint_ok: "Valider", tv_hint_back: "Retour / Fermer", tv_hint_cfg: "Paramètres", tv_hint_theme: "Thème suivant", tv_exit_confirm: "Voulez-vous vraiment quitter ? Appuyez encore sur ○", spd_g_60s: "60 dernières secondes", spd_g_peak: "Pic {speed}", spd_g_ago: "il y a 60 s", spd_g_now: "maintenant",
     e_tb_too_large: "Le fournisseur a refusé ce fichier (limite de taille ou mot de passe manquant). Vérifiez s'il faut un mot de passe, essayez un autre service (Real-Debrid / AllDebrid) ou utilisez un torrent.",
     e_extract_incomplete: "L'extraction a écrit beaucoup moins de données que prévu — l'archive d'origine a été conservée par sécurité.",
     lang_name: "Français",
@@ -4464,7 +4481,7 @@ const I18N = {
     pw_ask_sub: "Viele {host}-Links benötigen ein Passwort. Falls vorhanden unten eingeben, sonst leer lassen und fortfahren.",
     pw_ask_ph: "Optionales Passwort (leer lassen falls keins)",
     pw_ask_go: "Fortfahren",
-    limit_all_hint: "Gilt live für Direkt-Streaming, Festplatten-Downloads und Torrents.", limit_active_banner: "Tempolimit aktiv: **{mbps} Mbps** — Downloads sind gedrosselt.", limit_remove_btn: "Limit aufheben", tg_comm_btn: "Telegram-Community", tg_comm_t: "ProsperoDrop Telegram-Community", tg_comm_text: "Tritt der offiziellen Community bei für Releases, Beta-Tests und Hilfe auf **Englisch**, **Portugiesisch** und **Spanisch**.", tg_open: "Telegram öffnen", tg_send_diag: "An Support senden", tg_sent_t: "Diagnose an Support gesendet", tg_sent_text: "Dein Bericht **{code}** wurde an den Support gesendet! Merke dir diesen Code und schreibe **{code}** in einen beliebigen Chat unserer Telegram-Community, um den Status jederzeit zu verfolgen.", tg_copy_code: "Code kopieren", tv_hint_tabs: "Tab wechseln", tv_hint_prev: "Vorh. Tab", tv_hint_next: "Nächst. Tab", tv_hint_top: "Nach oben", tv_hint_ok: "Auswählen", tv_hint_back: "Zurück / Schließen", tv_hint_cfg: "Einstellungen", tv_hint_theme: "Nächstes Theme", spd_g_60s: "Letzte 60 Sekunden", spd_g_peak: "Spitze {speed}", spd_g_ago: "vor 60 s", spd_g_now: "jetzt",
+    limit_all_hint: "Gilt live für Direkt-Streaming, Festplatten-Downloads und Torrents.", limit_active_banner: "Tempolimit aktiv: **{mbps} Mbps** — Downloads sind gedrosselt.", limit_remove_btn: "Limit aufheben", tg_comm_btn: "Telegram-Community", tg_comm_t: "ProsperoDrop Telegram-Community", tg_comm_text: "Tritt der offiziellen Community bei für Releases, Beta-Tests und Hilfe auf **Englisch**, **Portugiesisch** und **Spanisch**.", tg_open: "Telegram öffnen", tg_send_diag: "An Support senden", tg_sent_t: "Diagnose an Support gesendet", tg_sent_text: "Dein Bericht **{code}** wurde an den Support gesendet! Merke dir diesen Code und schreibe **{code}** in einen beliebigen Chat unserer Telegram-Community, um den Status jederzeit zu verfolgen.", tg_copy_code: "Code kopieren", tv_hint_tabs: "Tab wechseln", tv_hint_prev: "Vorh. Tab", tv_hint_next: "Nächst. Tab", tv_hint_top: "Nach oben", tv_hint_ok: "Auswählen", tv_hint_back: "Zurück / Schließen", tv_hint_cfg: "Einstellungen", tv_hint_theme: "Nächstes Theme", tv_exit_confirm: "Wirklich beenden? Drücke erneut ○ zum Beenden", spd_g_60s: "Letzte 60 Sekunden", spd_g_peak: "Spitze {speed}", spd_g_ago: "vor 60 s", spd_g_now: "jetzt",
     e_tb_too_large: "Der Anbieter hat die Datei wegen Größenlimit (oder fehlendem Link-Passwort) abgelehnt. Prüfe ob ein Passwort nötig ist, nutze einen anderen Dienst (Real-Debrid / AllDebrid) oder einen Torrent.",
     e_extract_incomplete: "Beim Entpacken wurden viel weniger Daten als erwartet geschrieben — das Originalarchiv wurde sicher behalten.",
     lang_name: "Deutsch",
@@ -4850,7 +4867,7 @@ const I18N = {
     pw_ask_sub: "Многие ссылки {host} требуют пароль. Введите его ниже или оставьте поле пустым и нажмите «Продолжить».",
     pw_ask_ph: "Пароль (необязательно, оставьте пустым если нет)",
     pw_ask_go: "Продолжить",
-    limit_all_hint: "Действует в реальном времени для прямого стриминга, загрузок на диск и торрентов.", limit_active_banner: "Ограничение скорости активно: **{mbps} Mbps** — загрузки ограничены.", limit_remove_btn: "Снять лимит", tg_comm_btn: "Сообщество Telegram", tg_comm_t: "Сообщество ProsperoDrop в Telegram", tg_comm_text: "Присоединяйтесь к официальному сообществу: релизы, бета-тесты и поддержка (**EN**, **PT**, **ES**).", tg_open: "Открыть Telegram", tg_send_diag: "Отправить в поддержку", tg_sent_t: "Отчет отправлен в поддержку", tg_sent_text: "Ваш отчёт **{code}** отправлен в поддержку! Сохраните код и напишите **{code}** в любом чате нашего сообщества Telegram, чтобы отслеживать статус и получать ответы.", tg_copy_code: "Копировать код", tv_hint_tabs: "Вкладки", tv_hint_prev: "Пред. вкл.", tv_hint_next: "След. вкл.", tv_hint_top: "Наверх", tv_hint_ok: "Выбрать", tv_hint_back: "Назад / Закрыть", tv_hint_cfg: "Настройки", tv_hint_theme: "Сменить тему", spd_g_60s: "Последние 60 секунд", spd_g_peak: "Пик {speed}", spd_g_ago: "60 с назад", spd_g_now: "сейчас",
+    limit_all_hint: "Действует в реальном времени для прямого стриминга, загрузок на диск и торрентов.", limit_active_banner: "Ограничение скорости активно: **{mbps} Mbps** — загрузки ограничены.", limit_remove_btn: "Снять лимит", tg_comm_btn: "Сообщество Telegram", tg_comm_t: "Сообщество ProsperoDrop в Telegram", tg_comm_text: "Присоединяйтесь к официальному сообществу: релизы, бета-тесты и поддержка (**EN**, **PT**, **ES**).", tg_open: "Открыть Telegram", tg_send_diag: "Отправить в поддержку", tg_sent_t: "Отчет отправлен в поддержку", tg_sent_text: "Ваш отчёт **{code}** отправлен в поддержку! Сохраните код и напишите **{code}** в любом чате нашего сообщества Telegram, чтобы отслеживать статус и получать ответы.", tg_copy_code: "Копировать код", tv_hint_tabs: "Вкладки", tv_hint_prev: "Пред. вкл.", tv_hint_next: "След. вкл.", tv_hint_top: "Наверх", tv_hint_ok: "Выбрать", tv_hint_back: "Назад / Закрыть", tv_hint_cfg: "Настройки", tv_hint_theme: "Сменить тему", tv_exit_confirm: "Действительно выйти? Нажмите ○ ещё раз для выхода", spd_g_60s: "Последние 60 секунд", spd_g_peak: "Пик {speed}", spd_g_ago: "60 с назад", spd_g_now: "сейчас",
     e_tb_too_large: "Провайдер отклонил файл из-за лимита размера (или отсутствия пароля). Проверьте, нужен ли пароль, попробуйте другой сервис (Real-Debrid / AllDebrid) или торрент.",
     e_extract_incomplete: "Распаковано намного меньше данных, чем ожидалось — исходный архив сохранён для безопасности.",
     lang_name: "Русский",
@@ -5236,7 +5253,7 @@ const I18N = {
     pw_ask_sub: "{host} のリンクはパスワードが必要な場合があります。ある場合は入力し、なければ空のまま続行してください。",
     pw_ask_ph: "パスワード（任意・不要な場合は空欄）",
     pw_ask_go: "続行",
-    limit_all_hint: "ダイレクトストリーミング・ディスク保存・トレントすべてにリアルタイム適用されます。", limit_active_banner: "速度制限が有効です: **{mbps} Mbps** — ダウンロード速度が制限されています。", limit_remove_btn: "制限を解除", tg_comm_btn: "Telegram コミュニティ", tg_comm_t: "ProsperoDrop Telegram コミュニティ", tg_comm_text: "最新リリース、ベータテスト、サポート用の公式コミュニティです（**英語・ポルトガル語・スペイン語**）。", tg_open: "Telegram を開く", tg_send_diag: "サポートに送信", tg_sent_t: "サポートに送信しました", tg_sent_text: "レポート **{code}** をサポートへ送信しました！このコードを保存し、Telegram コミュニティの任意のチャットで **{code}** と入力すると、ステータスや解決状況をいつでも確認できます。", tg_copy_code: "コードをコピー", tv_hint_tabs: "タブ切替", tv_hint_prev: "前のタブ", tv_hint_next: "次のタブ", tv_hint_top: "トップ", tv_hint_ok: "決定", tv_hint_back: "戻る / 閉じる", tv_hint_cfg: "設定", tv_hint_theme: "テーマ切替", spd_g_60s: "直近 60 秒", spd_g_peak: "ピーク {speed}", spd_g_ago: "60 秒前", spd_g_now: "現在",
+    limit_all_hint: "ダイレクトストリーミング・ディスク保存・トレントすべてにリアルタイム適用されます。", limit_active_banner: "速度制限が有効です: **{mbps} Mbps** — ダウンロード速度が制限されています。", limit_remove_btn: "制限を解除", tg_comm_btn: "Telegram コミュニティ", tg_comm_t: "ProsperoDrop Telegram コミュニティ", tg_comm_text: "最新リリース、ベータテスト、サポート用の公式コミュニティです（**英語・ポルトガル語・スペイン語**）。", tg_open: "Telegram を開く", tg_send_diag: "サポートに送信", tg_sent_t: "サポートに送信しました", tg_sent_text: "レポート **{code}** をサポートへ送信しました！このコードを保存し、Telegram コミュニティの任意のチャットで **{code}** と入力すると、ステータスや解決状況をいつでも確認できます。", tg_copy_code: "コードをコピー", tv_hint_tabs: "タブ切替", tv_hint_prev: "前のタブ", tv_hint_next: "次のタブ", tv_hint_top: "トップ", tv_hint_ok: "決定", tv_hint_back: "戻る / 閉じる", tv_hint_cfg: "設定", tv_hint_theme: "テーマ切替", tv_exit_confirm: "本当に終了しますか？もう一度 ○ を押して終了", spd_g_60s: "直近 60 秒", spd_g_peak: "ピーク {speed}", spd_g_ago: "60 秒前", spd_g_now: "現在",
     e_tb_too_large: "サイズ制限（またはリンクのパスワード未入力）によりプロバイダーが拒否しました。パスワードを確認するか、別サービス（Real-Debrid / AllDebrid）やトレントをお試しください。",
     e_extract_incomplete: "展開されたデータ量が想定より極端に少なかったため、安全のため元の圧縮ファイルを保持しました。",
     lang_name: "日本語",
@@ -12703,19 +12720,68 @@ function renderEasySetup() {
 
 /* ---------- TV-mode DualSense shortcuts & bottom dock ---------- */
 const TV_TAB_ORDER = ["dl", "tor", "saved", "fs", "pkg", "help"];
+let tvFocusEl = null, tvNavActive = false, tvLastMouse = null, tvLastActAt = 0;
+let tvExitArmed = false, tvExitTimer = null;
+function tvClearFocusClass() {
+  if (tvFocusEl && tvFocusEl.classList) tvFocusEl.classList.remove("tv-focus");
+}
+function tvCancelExitPrompt(rearm) {
+  if (tvExitTimer) { clearTimeout(tvExitTimer); tvExitTimer = null; }
+  tvExitArmed = false;
+  const toast = $("tv-exit-toast");
+  if (toast) toast.hidden = true;
+  if (rearm && TV && typeof tvArmBackGuard === "function") tvArmBackGuard();
+}
+function tvShowExitPrompt() {
+  tvExitArmed = true;
+  const toast = $("tv-exit-toast");
+  if (toast) {
+    toast.innerHTML = '<span class="tv-key ps-o" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><circle cx="12" cy="12" r="7"/></svg></span><span></span>';
+    const sp = toast.querySelector("span:last-child");
+    if (sp) sp.textContent = t("tv_exit_confirm");
+    toast.hidden = false;
+  }
+  if (tvExitTimer) clearTimeout(tvExitTimer);
+  tvExitTimer = setTimeout(function () {
+    tvExitTimer = null;
+    tvExitArmed = false;
+    if ($("tv-exit-toast")) $("tv-exit-toast").hidden = true;
+    if (TV && typeof tvArmBackGuard === "function") tvArmBackGuard();
+  }, 4000);
+}
+function tvActivateEl(target) {
+  if (!target || !document.contains(target) || target === document.body) return false;
+  const now = Date.now();
+  if (now - tvLastActAt < 120) return false;
+  tvLastActAt = now;
+  tvCancelExitPrompt(true);
+  const tag = (target.tagName || "").toUpperCase();
+  const typ = (target.getAttribute && (target.getAttribute("type") || "").toLowerCase()) || "";
+  if ((tag === "INPUT" && (typ === "text" || typ === "password" || typ === "url" || typ === "search" || typ === "number" || typ === "email" || !typ)) || tag === "TEXTAREA") {
+    try { target.focus(); if (target.select) target.select(); } catch (e) {}
+    return true;
+  }
+  try { target.focus(); } catch (e) {}
+  if (typeof target.click === "function") target.click();
+  return true;
+}
 function cycleTvTab(dir) {
+  tvCancelExitPrompt(true);
+  tvClearFocusClass(); tvFocusEl = null;
   const idx = TV_TAB_ORDER.indexOf(tab);
   const next = TV_TAB_ORDER[((idx < 0 ? 0 : idx) + dir + TV_TAB_ORDER.length) % TV_TAB_ORDER.length];
   showTab(next);
   window.scrollTo(0, 0);
 }
 function cycleThemeQuick() {
+  tvCancelExitPrompt(true);
   const cur = getTheme();
   const idx = THEME_LIST.findIndex(function (p) { return p[0] === cur; });
   const next = THEME_LIST[(idx + 1) % THEME_LIST.length][0];
   applyTheme(next);
 }
 function tvSpatialMove(dir) {
+  tvCancelExitPrompt(true);
   const scope = !$("modal").hidden ? $("modal") : document;
   const all = Array.prototype.slice.call(scope.querySelectorAll("button, a[href], input, select, textarea, summary")).filter(function (el) {
     if (el.disabled || el.hidden || el.offsetParent === null) return false;
@@ -12723,8 +12789,16 @@ function tvSpatialMove(dir) {
     return r.width > 4 && r.height > 4;
   });
   if (!all.length) return;
-  const cur = document.activeElement;
-  if (!cur || all.indexOf(cur) < 0) { all[0].focus(); return; }
+  const cur = (tvFocusEl && all.indexOf(tvFocusEl) >= 0) ? tvFocusEl : document.activeElement;
+  if (!cur || all.indexOf(cur) < 0) {
+    tvClearFocusClass();
+    tvFocusEl = all[0];
+    tvNavActive = true;
+    tvFocusEl.classList.add("tv-focus");
+    tvFocusEl.focus();
+    try { tvFocusEl.scrollIntoView({ behavior: "smooth", block: "nearest" }); } catch (e) {}
+    return;
+  }
   const cr = cur.getBoundingClientRect();
   const cx = cr.left + cr.width / 2, cy = cr.top + cr.height / 2;
   let best = null, bestScore = 1e18;
@@ -12743,6 +12817,10 @@ function tvSpatialMove(dir) {
     if (score < bestScore) { bestScore = score; best = el; }
   });
   if (best) {
+    tvClearFocusClass();
+    tvFocusEl = best;
+    tvNavActive = true;
+    best.classList.add("tv-focus");
     best.focus();
     try { best.scrollIntoView({ behavior: "smooth", block: "nearest" }); } catch (e) {}
   }
@@ -12756,29 +12834,62 @@ function tvBackAction() {
 }
 if ($("tv-k-prev")) $("tv-k-prev").onclick = function () { cycleTvTab(-1); };
 if ($("tv-k-next")) $("tv-k-next").onclick = function () { cycleTvTab(1); };
-if ($("tv-k-back")) $("tv-k-back").onclick = function () { tvBackAction(); };
+if ($("tv-k-back")) $("tv-k-back").onclick = function () {
+  if (tvBackAction()) tvCancelExitPrompt(true);
+  else if (tvExitArmed) { tvCancelExitPrompt(false); try { history.back(); } catch (e) {} }
+  else tvShowExitPrompt();
+};
 if ($("tv-k-cfg")) $("tv-k-cfg").onclick = function () { if ($("quick-settings")) $("quick-settings").click(); };
 if ($("tv-k-theme")) $("tv-k-theme").onclick = cycleThemeQuick;
 if ($("tv-k-top")) $("tv-k-top").onclick = function () { window.scrollTo({ top: 0, behavior: "smooth" }); };
 
+var tvArmBackGuard = function () {};
 if (TV) {
-  /* Capture PS5 DualSense Circle (Back) natively via History popstate so Circle closes modals
-   * and returns to Downloads instead of exiting the Media tab browser immediately. */
-  function tvArmBackGuard() {
+  /* Capture PS5 DualSense Circle (Back) natively via History popstate so Circle closes modals,
+   * returns to Downloads, and asks for a second Circle press before exiting at root. */
+  tvArmBackGuard = function () {
     try {
       if (!history.state || history.state.pdrop !== "guard") {
         history.pushState({ pdrop: "guard" }, "");
       }
     } catch (e) {}
-  }
+  };
   try {
     history.replaceState({ pdrop: "root" }, "");
     history.pushState({ pdrop: "guard" }, "");
   } catch (e) {}
   window.addEventListener("popstate", function () {
-    if (tvBackAction()) tvArmBackGuard();
+    if (tvBackAction()) {
+      tvCancelExitPrompt(true);
+    } else {
+      /* History is now at "root": do NOT re-arm yet so a second Circle press within 4s exits natively. */
+      tvShowExitPrompt();
+    }
   });
-  document.addEventListener("click", function () {
+
+  function onTvPointerMove(e) {
+    if (typeof e.clientX !== "number" || typeof e.clientY !== "number") return;
+    if (tvLastMouse && (Math.abs(e.clientX - tvLastMouse.x) > 8 || Math.abs(e.clientY - tvLastMouse.y) > 8)) {
+      if (tvNavActive) {
+        tvNavActive = false;
+        tvClearFocusClass();
+      }
+    }
+    tvLastMouse = { x: e.clientX, y: e.clientY };
+  }
+  document.addEventListener("mousemove", onTvPointerMove, true);
+  document.addEventListener("pointermove", onTvPointerMove, true);
+
+  document.addEventListener("click", function (e) {
+    /* Path 2 for PS5 DualSense X: when user is navigating with D-pad/arrows and PS5 virtual cursor
+     * clicks elsewhere, redirect activation straight to the spatially focused element. */
+    if (tvNavActive && e.isTrusted && tvFocusEl && document.contains(tvFocusEl) && !tvFocusEl.contains(e.target)) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      tvActivateEl(tvFocusEl);
+      return;
+    }
+    tvCancelExitPrompt(false);
     /* Re-arm guard whenever the user interacts on a sub-tab or opens a modal */
     setTimeout(function () {
       if (modalDone || tab !== "dl" || !$("sup-bar").hidden) tvArmBackGuard();
@@ -12804,11 +12915,16 @@ if (TV) {
         if (edge(4) && !modalDone) { cycleTvTab(-1); tvArmBackGuard(); }
         if (edge(5) && !modalDone) { cycleTvTab(1); tvArmBackGuard(); }
         if (edge(0)) {
+          /* Path 3 for PS5 DualSense X: Gamepad API Cross button */
           const ae = document.activeElement;
-          if (ae && ae !== document.body && ae.click) ae.click();
+          tvActivateEl(ae && ae !== document.body ? ae : tvFocusEl);
         }
-        if (edge(1)) tvBackAction();
-        if (edge(3) && !modalDone) { if ($("quick-settings")) $("quick-settings").click(); }
+        if (edge(1)) {
+          if (tvBackAction()) tvCancelExitPrompt(true);
+          else if (tvExitArmed) { tvCancelExitPrompt(false); try { history.back(); } catch (e) {} }
+          else tvShowExitPrompt();
+        }
+        if (edge(3) && !modalDone) { tvCancelExitPrompt(true); if ($("quick-settings")) $("quick-settings").click(); }
         if (edge(2) && !modalDone) cycleThemeQuick();
         const axX = (pad.axes && pad.axes[0]) || 0, axY = (pad.axes && pad.axes[1]) || 0;
         const dirUp = pressed(12) || axY < -0.55;
@@ -12830,17 +12946,32 @@ if (TV) {
   /* Keyboard / WebKit remote / USB keyboard fallback */
   window.addEventListener("keydown", function (e) {
     const tag = (e.target && e.target.tagName) || "";
-    const inField = (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT");
+    const typ = (e.target && e.target.getAttribute && (e.target.getAttribute("type") || "").toLowerCase()) || "";
+    const isTextField = (tag === "TEXTAREA") || (tag === "INPUT" && (typ === "text" || typ === "password" || typ === "url" || typ === "search" || typ === "number" || typ === "email" || !typ));
+    const inField = isTextField || tag === "SELECT";
     const kc = e.keyCode || 0;
     if (e.key === "Escape" || kc === 461 || (!inField && e.key === "Backspace")) {
-      if (tvBackAction()) { e.preventDefault(); tvArmBackGuard(); }
+      e.preventDefault();
+      if (tvBackAction()) tvCancelExitPrompt(true);
+      else if (tvExitArmed) { tvCancelExitPrompt(false); try { history.back(); } catch (err) {} }
+      else tvShowExitPrompt();
       return;
+    }
+    /* Path 1 for PS5 DualSense X: WebKit keydown Enter/Space/Select/Accept */
+    if (!isTextField && (e.key === "Enter" || e.key === " " || e.key === "Select" || e.key === "Accept" || kc === 13 || kc === 32)) {
+      const ae = document.activeElement;
+      const target = (ae && ae !== document.body && document.contains(ae)) ? ae : tvFocusEl;
+      if (target) {
+        e.preventDefault();
+        tvActivateEl(target);
+        return;
+      }
     }
     if (inField) return;
     if ((e.key === "[" || e.key === "PageUp") && !modalDone) { e.preventDefault(); cycleTvTab(-1); tvArmBackGuard(); }
     else if ((e.key === "]" || e.key === "PageDown") && !modalDone) { e.preventDefault(); cycleTvTab(1); tvArmBackGuard(); }
     else if ((e.key === "t" || e.key === "T") && !modalDone) { e.preventDefault(); cycleThemeQuick(); }
-    else if ((e.key === "s" || e.key === "S") && !modalDone) { e.preventDefault(); if ($("quick-settings")) $("quick-settings").click(); }
+    else if ((e.key === "s" || e.key === "S") && !modalDone) { e.preventDefault(); tvCancelExitPrompt(true); if ($("quick-settings")) $("quick-settings").click(); }
     else if (e.key === "Home") { e.preventDefault(); window.scrollTo({ top: 0, behavior: "smooth" }); }
     else if (e.key === "ArrowUp") { e.preventDefault(); tvSpatialMove("up"); }
     else if (e.key === "ArrowDown") { e.preventDefault(); tvSpatialMove("down"); }

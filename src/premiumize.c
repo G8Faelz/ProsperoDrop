@@ -29,7 +29,7 @@
 #define PM_ITEM_SENTINEL "https://www.premiumize.me/api/psdm_item?id="
 #define MAX_JOBS         16
 #define LINK_MAX         4096
-#define POLL_MS          4000
+#define POLL_MS          2500
 #define RETRY_MS         10000
 #define MAX_TRIES        3
 #define ANSWER_MAX       (512 * 1024)
@@ -272,7 +272,31 @@ static int pm_http(const char *method, const char *url, const char *key,
         log_line("premiumize: TLS fallback enabled for www.premiumize.me");
         ok = http_call(method, url, g_insecure, authp, ctype, body, body_len, out, out_n, status, err, errn);
     }
+    /* Compatibility fallback: if Bearer auth is rejected with 401 / "Not logged in", retry once with ?apikey= */
+    if (ok && key && key[0] && ((status && *status == 401) || (out && strcasestr_bool(out, "Not logged in")))) {
+        char enc_key[SETTINGS_KEY_MAX * 2];
+        url_encode(key, enc_key, sizeof(enc_key));
+        size_t ulen = strlen(url) + strlen(enc_key) + 16;
+        char *fb_url = malloc(ulen);
+        if (fb_url) {
+            snprintf(fb_url, ulen, "%s%capikey=%s", url, strchr(url, '?') ? '&' : '?', enc_key);
+            log_line("premiumize: Bearer auth rejected (HTTP %d), retrying with apikey fallback", status ? *status : 0);
+            ok = http_call(method, fb_url, g_insecure, NULL, ctype, body, body_len, out, out_n, status, err, errn);
+            memset(fb_url, 0, ulen);
+            free(fb_url);
+        }
+        memset(enc_key, 0, sizeof(enc_key));
+    }
+    memset(auth, 0, sizeof(auth));
     return ok;
+}
+
+static void pm_prefix_err(const char *raw, char *out, size_t outn)
+{
+    if (!out || outn == 0) return;
+    const char *m = (raw && raw[0]) ? raw : "error";
+    if (!strncasecmp(m, "Premiumize", 10)) snprintf(out, outn, "%s", m);
+    else snprintf(out, outn, "Premiumize: %s", m);
 }
 
 static int pm_err_from_json(const char *body, char *msg_out, size_t mn)
@@ -280,15 +304,18 @@ static int pm_err_from_json(const char *body, char *msg_out, size_t mn)
     if (msg_out && mn) msg_out[0] = 0;
     const char *p = body ? strchr(body, '{') : NULL;
     if (!p) {
-        if (msg_out && mn) snprintf(msg_out, mn, "unexpected Premiumize response");
+        pm_prefix_err("unexpected response", msg_out, mn);
         return 1;
     }
     char st[32] = "";
     json_str(p, "status", st, sizeof(st));
     if (!strcmp(st, "success")) return 0;
     if (msg_out && mn) {
-        if (!json_str(p, "message", msg_out, mn) || !msg_out[0])
-            snprintf(msg_out, mn, "Premiumize error");
+        char raw[160] = "";
+        if (json_str(p, "message", raw, sizeof(raw)) && raw[0])
+            pm_prefix_err(raw, msg_out, mn);
+        else
+            pm_prefix_err("request failed", msg_out, mn);
     }
     return 1;
 }
@@ -399,7 +426,7 @@ static pm_job_t *find_locked(int id)
 static void fail_locked(pm_job_t *j, const char *err)
 {
     j->state = J_FAILED;
-    snprintf(j->error, sizeof(j->error), "%s", err && err[0] ? err : "Premiumize error");
+    pm_prefix_err(err && err[0] ? err : "request failed", j->error, sizeof(j->error));
     memset(j->password, 0, sizeof(j->password));
     log_line("premiumize %d: failed: %s", j->id, j->error);
     save_locked();
@@ -478,8 +505,9 @@ static int item_details_call(const char *key, const char *item_id,
     if (pm_err_from_json(resp, emsg, sizeof(emsg))) {
         /* Note: /item/details on Premiumize returns the item fields directly (no "status" key on success). */
         char chk[1024] = "";
-        if (!json_str(resp, "link", chk, sizeof(chk)) || !chk[0]) {
-            snprintf(err, errn, "%s", emsg[0] ? emsg : "Premiumize item details failed");
+        if ((!json_str(resp, "link", chk, sizeof(chk)) || !chk[0]) &&
+            (!json_str(resp, "stream_link", chk, sizeof(chk)) || !chk[0])) {
+            snprintf(err, errn, "%s", emsg[0] ? emsg : "Premiumize: item details failed");
             free(resp);
             return 0;
         }
@@ -588,17 +616,42 @@ static int directdl_call(const char *key, const char *src, const char *password,
         if (name_out && nn) snprintf(name_out, nn, "%s", fn);
         if (size_out) *size_out = fs;
     } else if (!loc[0] && carr && *carr == '[' && (dl_url || name_out || size_out)) {
-        const char *first = NULL;
-        json_next(carr, &first);
-        if (first && *first == '{') {
+        const char *scan = carr, *ci2;
+        char best_pkg_url[1024] = "", best_pkg_nm[256] = "";
+        char best_arc_url[1024] = "", best_arc_nm[256] = "";
+        char best_any_url[1024] = "", best_any_nm[256] = "";
+        long long best_pkg_sz = -1, best_arc_sz = -1, best_any_sz = -1;
+        while ((scan = json_next(scan, &ci2)) != NULL) {
+            if (*ci2 != '{') continue;
             char lnk[1024] = "", path[256] = "";
-            if (!json_str(first, "link", lnk, sizeof(lnk)) || !lnk[0])
-                json_str(first, "stream_link", lnk, sizeof(lnk));
-            json_str(first, "path", path, sizeof(path));
-            if (dl_url && un && lnk[0]) snprintf(dl_url, un, "%s", lnk);
-            if (name_out && nn && path[0]) snprintf(name_out, nn, "%s", path);
-            if (size_out) *size_out = json_num(first, "size", 0);
+            if (!json_str(ci2, "link", lnk, sizeof(lnk)) || !lnk[0])
+                json_str(ci2, "stream_link", lnk, sizeof(lnk));
+            if (!lnk[0]) continue;
+            json_str(ci2, "path", path, sizeof(path));
+            if (!path[0]) json_str(ci2, "name", path, sizeof(path));
+            long long sz = json_num(ci2, "size", 0);
+            if (is_pkg_name(path) && sz > best_pkg_sz) {
+                best_pkg_sz = sz;
+                snprintf(best_pkg_url, sizeof(best_pkg_url), "%s", lnk);
+                snprintf(best_pkg_nm, sizeof(best_pkg_nm), "%s", path);
+            }
+            if (is_archive_name(path) && sz > best_arc_sz) {
+                best_arc_sz = sz;
+                snprintf(best_arc_url, sizeof(best_arc_url), "%s", lnk);
+                snprintf(best_arc_nm, sizeof(best_arc_nm), "%s", path);
+            }
+            if (sz > best_any_sz) {
+                best_any_sz = sz;
+                snprintf(best_any_url, sizeof(best_any_url), "%s", lnk);
+                snprintf(best_any_nm, sizeof(best_any_nm), "%s", path);
+            }
         }
+        const char *pick_url = best_pkg_sz >= 0 ? best_pkg_url : (best_arc_sz >= 0 ? best_arc_url : best_any_url);
+        const char *pick_nm = best_pkg_sz >= 0 ? best_pkg_nm : (best_arc_sz >= 0 ? best_arc_nm : best_any_nm);
+        long long pick_sz = best_pkg_sz >= 0 ? best_pkg_sz : (best_arc_sz >= 0 ? best_arc_sz : (best_any_sz >= 0 ? best_any_sz : 0));
+        if (dl_url && un && pick_url[0]) snprintf(dl_url, un, "%s", pick_url);
+        if (name_out && nn && pick_nm[0]) snprintf(name_out, nn, "%s", pick_nm);
+        if (size_out) *size_out = pick_sz;
     }
 
     free(resp);
@@ -750,6 +803,8 @@ int pm_check_key(const char *key, char *err, size_t errn)
 static void append_host_unique(jb_t *b, int *first, const char *dom, char (*seen)[64], int *seen_n, int seen_max)
 {
     if (!dom || !dom[0]) return;
+    while (*dom == '*' || *dom == '.' || isspace((unsigned char)*dom)) dom++;
+    if (!strncasecmp(dom, "www.", 4)) dom += 4;
     char clean[64];
     size_t o = 0;
     for (const char *p = dom; *p && o + 1 < sizeof(clean); p++) {
@@ -774,6 +829,67 @@ static void collect_str_array(const char *arr, jb_t *up, int *f_up, char (*seen)
     while ((p = json_next(p, &item)) != NULL) {
         if (json_str_at(item, dom, sizeof(dom)) && dom[0])
             append_host_unique(up, f_up, dom, seen, n_up, max_seen);
+    }
+}
+
+static const char *skip_json_val(const char *p)
+{
+    while (*p && (*p == ' ' || *p == '\t' || *p == '\r' || *p == '\n')) p++;
+    if (*p == '"') {
+        p++;
+        while (*p && *p != '"') { if (*p == '\\' && p[1]) p++; p++; }
+        if (*p == '"') p++;
+        return p;
+    }
+    if (*p == '[' || *p == '{') {
+        char open = *p, close = (open == '[') ? ']' : '}';
+        int depth = 1;
+        p++;
+        while (*p && depth > 0) {
+            if (*p == '"') {
+                p++;
+                while (*p && *p != '"') { if (*p == '\\' && p[1]) p++; p++; }
+                if (*p == '"') p++;
+                continue;
+            }
+            if (*p == open) depth++;
+            else if (*p == close) depth--;
+            p++;
+        }
+        return p;
+    }
+    while (*p && *p != ',' && *p != '}' && *p != ']' && *p != ' ' && *p != '\t' && *p != '\r' && *p != '\n') p++;
+    return p;
+}
+
+static void collect_obj_hosts(const char *obj, int include_values, jb_t *up, int *f_up, char (*seen)[64], int *n_up, int max_seen)
+{
+    if (!obj || *obj != '{') return;
+    const char *p = obj + 1;
+    while (*p && *p != '}') {
+        while (*p && (*p == ' ' || *p == '\t' || *p == '\r' || *p == '\n' || *p == ',')) p++;
+        if (*p != '"') break;
+        const char *kstart = p + 1;
+        p++;
+        while (*p && *p != '"') { if (*p == '\\' && p[1]) p++; p++; }
+        char key[64];
+        size_t kl = (size_t)(p - kstart);
+        if (kl >= sizeof(key)) kl = sizeof(key) - 1;
+        memcpy(key, kstart, kl);
+        key[kl] = 0;
+        if (*p == '"') p++;
+        append_host_unique(up, f_up, key, seen, n_up, max_seen);
+        while (*p && (*p == ' ' || *p == '\t' || *p == '\r' || *p == '\n' || *p == ':')) p++;
+        if (include_values) {
+            if (*p == '"') {
+                char val[64];
+                if (json_str_at(p, val, sizeof(val)) && val[0])
+                    append_host_unique(up, f_up, val, seen, n_up, max_seen);
+            } else if (*p == '[') {
+                collect_str_array(p, up, f_up, seen, n_up, max_seen);
+            }
+        }
+        p = skip_json_val(p);
     }
 }
 
@@ -820,36 +936,9 @@ void pm_hosters_json(jb_t *b, int force_refresh)
         collect_str_array(json_get(resp, "directdl"), &up, &f_up, seen_up, &n_up, MAX_SEEN);
         collect_str_array(json_get(resp, "queue"), &up, &f_up, seen_up, &n_up, MAX_SEEN);
         collect_str_array(json_get(resp, "cache"), &up, &f_up, seen_up, &n_up, MAX_SEEN);
-        const char *aliases = json_get(resp, "aliases");
-        if (aliases && *aliases == '{') {
-            const char *p = aliases + 1;
-            while (*p && *p != '}') {
-                while (*p && (*p == ' ' || *p == '\t' || *p == '\r' || *p == '\n' || *p == ',')) p++;
-                if (*p != '"') break;
-                p++;
-                while (*p && *p != '"') { if (*p == '\\' && p[1]) p++; p++; }
-                if (*p == '"') p++;
-                while (*p && (*p == ' ' || *p == '\t' || *p == ':')) p++;
-                if (*p == '[') {
-                    collect_str_array(p, &up, &f_up, seen_up, &n_up, MAX_SEEN);
-                    int depth = 1;
-                    p++;
-                    while (*p && depth > 0) {
-                        if (*p == '"') {
-                            p++;
-                            while (*p && *p != '"') { if (*p == '\\' && p[1]) p++; p++; }
-                            if (*p == '"') p++;
-                            continue;
-                        }
-                        if (*p == '[') depth++;
-                        else if (*p == ']') depth--;
-                        p++;
-                    }
-                } else {
-                    break;
-                }
-            }
-        }
+        collect_str_array(json_get(resp, "services"), &up, &f_up, seen_up, &n_up, MAX_SEEN);
+        collect_obj_hosts(json_get(resp, "aliases"), 1, &up, &f_up, seen_up, &n_up, MAX_SEEN);
+        collect_obj_hosts(json_get(resp, "fairusefactor"), 0, &up, &f_up, seen_up, &n_up, MAX_SEEN);
     }
     free(seen_up);
     free(resp);
@@ -888,7 +977,7 @@ static void finish_file_list(const pm_job_t *copy, pm_file_t *files, int nf, con
         int pick = (nf == 1) ? 0 : pick_best_managed_file(files, nf);
         char sentinel[HTTP_URL_MAX];
         if (files[pick].item_id[0]) make_item_sentinel(files[pick].item_id, sentinel, sizeof(sentinel));
-        else if (copy->web) make_directdl_sentinel(copy->link, copy->password, sentinel, sizeof(sentinel));
+        else if (copy->web || nf == 1) make_directdl_sentinel(copy->link, copy->password, sentinel, sizeof(sentinel));
         else snprintf(sentinel, sizeof(sentinel), "%s", files[pick].link);
         int handed = handoff_file(copy->id, sentinel, copy->orig_link[0] ? copy->orig_link : files[pick].link,
                                   files[pick].name[0] ? files[pick].name : fallback_name,
@@ -1008,7 +1097,7 @@ static void step_add(const pm_job_t *copy)
         if (tid[0]) {
             snprintf(j->transfer_id, sizeof(j->transfer_id), "%s", tid);
             j->state = J_WAITING;
-            j->next = now_ms() + 1500;
+            j->next = now_ms() + 1000;
             snprintf(j->pm_state, sizeof(j->pm_state), "queued");
             if (tname[0]) snprintf(j->name, sizeof(j->name), "%s", tname);
             log_line("premiumize %d: transfer accepted (id=%s)", j->id, tid);
@@ -1129,6 +1218,24 @@ static void step_follow(const pm_job_t *copy)
             free(files);
             return;
         }
+        if (copy->link[0]) {
+            pm_file_t *files = calloc(PM_MAX_FILES, sizeof(*files));
+            int nf = 0, need_pw = 0;
+            int gotd = files && directdl_call(key, copy->link, copy->password, files, &nf,
+                                              NULL, 0, NULL, 0, NULL, &need_pw, err, sizeof(err)) && nf > 0;
+            memset(key, 0, sizeof(key));
+            if (gotd) {
+                finish_file_list(copy, files, nf, tname[0] ? tname : copy->name);
+                free(files);
+                return;
+            }
+            free(files);
+            pthread_mutex_lock(&g_lock);
+            pm_job_t *j = find_locked(copy->id);
+            if (j) fail_locked(j, err[0] ? err : "transfer completed with no downloadable files");
+            pthread_mutex_unlock(&g_lock);
+            return;
+        }
     }
 
     memset(key, 0, sizeof(key));
@@ -1247,7 +1354,11 @@ int pm_add_managed(const char *link, const char *dir, int conns, const char *pas
     snprintf(j->link, sizeof(j->link), "%s", link);
     snprintf(j->orig_link, sizeof(j->orig_link), "%s", link);
     if (password && password[0]) snprintf(j->password, sizeof(j->password), "%s", password);
-    snprintf(j->name, sizeof(j->name), "%s", web ? "Premiumize link" : "Premiumize magnet");
+    char guess[256] = "";
+    if (web && http_url_name(link, guess, sizeof(guess)) && guess[0])
+        snprintf(j->name, sizeof(j->name), "%s", guess);
+    else
+        snprintf(j->name, sizeof(j->name), "%s", web ? "Premiumize link" : "Premiumize magnet");
     j->next = now_ms();
     int id = j->id;
     save_locked();
@@ -1358,7 +1469,7 @@ int pm_add_torrent_file(const char *name, const unsigned char *data, size_t len,
     snprintf(j->dir, sizeof(j->dir), "%s", real);
     snprintf(j->name, sizeof(j->name), "%s", tname[0] ? tname : safe);
     snprintf(j->pm_state, sizeof(j->pm_state), "queued");
-    j->next = now_ms() + 1500;
+    j->next = now_ms() + 1000;
     int id = j->id;
     save_locked();
     pthread_mutex_unlock(&g_lock);
