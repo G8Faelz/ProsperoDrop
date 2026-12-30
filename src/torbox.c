@@ -584,6 +584,25 @@ static int tb_apply_cdn_region(const char *key, const char *region, char *err, s
     return ok;
 }
 
+#define TB_ST_MAX 16
+#define TB_ST_PROBE_MAX 8
+#define TB_ST_BYTES (4 * 1024 * 1024)
+#define TB_ST_MS    1500
+
+typedef struct {
+    char region[16];
+    char name[48];
+    char url[256];
+    long long ping_ms;
+    double mbps;
+    int ok;
+} tb_st_res_t;
+
+static pthread_mutex_t g_st_lock = PTHREAD_MUTEX_INITIALIZER;
+static int g_st_running, g_st_done, g_st_done_cnt, g_st_total_cnt, g_st_nres;
+static char g_st_current[16], g_st_applied[16], g_st_error[160];
+static tb_st_res_t g_st_res[TB_ST_MAX];
+
 int tb_set_cdn(const char *region, char *err, size_t errn)
 {
     char key[SETTINGS_KEY_MAX], order[256] = "";
@@ -607,29 +626,13 @@ int tb_set_cdn(const char *region, char *err, size_t errn)
     if (ok) {
         settings_tb_cdn_order(order, sizeof(order));
         settings_set_tb_cdn_order(order, norm);
+        pthread_mutex_lock(&g_st_lock);
+        snprintf(g_st_applied, sizeof(g_st_applied), "%s", norm);
+        pthread_mutex_unlock(&g_st_lock);
         log_line("torbox: CDN switched to %s", norm);
     }
     return ok;
 }
-
-#define TB_ST_MAX 16
-#define TB_ST_PROBE_MAX 8
-#define TB_ST_BYTES (4 * 1024 * 1024)
-#define TB_ST_MS    1500
-
-typedef struct {
-    char region[16];
-    char name[48];
-    char url[256];
-    long long ping_ms;
-    double mbps;
-    int ok;
-} tb_st_res_t;
-
-static pthread_mutex_t g_st_lock = PTHREAD_MUTEX_INITIALIZER;
-static int g_st_running, g_st_done, g_st_done_cnt, g_st_total_cnt, g_st_nres;
-static char g_st_current[16], g_st_applied[16], g_st_error[160];
-static tb_st_res_t g_st_res[TB_ST_MAX];
 
 static int tb_st_cmp(const void *a, const void *b)
 {
