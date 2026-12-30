@@ -19,11 +19,12 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/G8Faelz/ProsperoDrop/releases/latest"><strong>Download Latest Release (<code>ProsperoDrop-PS5-v2.2.6.elf</code>)</strong></a> ·
+  <a href="https://github.com/G8Faelz/ProsperoDrop/releases/latest"><strong>Download Latest Release (<code>ProsperoDrop-PS5-v2.2.7.elf</code>)</strong></a> ·
   <a href="https://t.me/ProsperoDrop"><strong>Telegram Community</strong></a> ·
-  <a href="#whats-new-in-v226">What's New in v2.2.6</a> ·
+  <a href="#whats-new-in-v227">What's New in v2.2.7</a> ·
+  <a href="#community-hoster-health--privacy-notice">Privacy &amp; Hoster Health</a> ·
   <a href="#telegram-community--automated-support-pd-xxxx">Telegram &amp; Support Bot</a> ·
-  <a href="#changes-from-upstream-v211-to-prosperodrop-ps5-v226">Full Changelog vs v2.1.1</a> ·
+  <a href="#changes-from-upstream-v211-to-prosperodrop-ps5-v227">Full Changelog vs v2.1.1</a> ·
   <a href="#step-by-step-installation--setup">Installation Guide</a> ·
   <a href="#support">Support</a>
 </p>
@@ -36,7 +37,7 @@
 
 | Platform | Edition | Status | Release Asset |
 |---|---|---|---|
-| **PlayStation 5** | **ProsperoDrop PS5** | Available now (`13.00–14.42`, live-tested on `14.42`, `14.23`, `14.10` & PS5 Pro `14.00`) | `ProsperoDrop-PS5-v2.2.6.elf` |
+| **PlayStation 5** | **ProsperoDrop PS5** | Available now (`13.00–14.42`, live-tested on `14.42`, `14.23`, `14.10` & PS5 Pro `14.00`) | `ProsperoDrop-PS5-v2.2.7.elf` |
 | **PlayStation 4** | **ProsperoDrop PS4** | Planned / coming soon | Future release |
 
 ---
@@ -75,20 +76,31 @@ Nothing is ever sent automatically — diagnostics are **100% voluntary** and **
 
 ---
 
-## Changes from Upstream (`v2.1.1`) to ProsperoDrop PS5 (`v2.2.6`)
+## Community Hoster Health & Privacy Notice
 
-| Area | Upstream `v2.1.1` | ProsperoDrop PS5 `v2.2.6` |
+Starting with **`v2.2.7`**, ProsperoDrop PS5 includes a **transparent, opt-out Community Hoster Health** feature designed purely to help the community spot server outages faster — **zero personal data, zero filenames, and zero full URLs are ever collected or shared**.
+
+- **What is sent (when enabled):** ONLY the **public hoster domain** (e.g. `1fichier.com`, `vikingfile.com`, `akirabox.com`), the **provider** (`torbox`, `realdebrid`, `alldebrid`, or `direct`), and an aggregate **`ok` / `err`** counter (plus a short generic code such as `down` or `rate_limit`).
+- **What is NEVER sent:** full download links, paths, query strings, archive passwords, game titles, file sizes, API keys, tokens, local IPs, or any device/user identifier.
+- **Short rolling window:** events expire automatically after **2 hours** in Cloudflare KV so alerts clear themselves as soon as a hoster recovers.
+- **Full control:** you can toggle **Community hoster status** OFF anytime right inside **Settings** (gear icon in the header). Manual **Diagnostics / Support Reports** remain 100% voluntary and scrubbed before sending.
+
+---
+
+## Changes from Upstream (`v2.1.1`) to ProsperoDrop PS5 (`v2.2.7`)
+
+| Area | Upstream `v2.1.1` | ProsperoDrop PS5 `v2.2.7` |
 |---|---|---|
 | **PS5 Firmware** | Older SDK offsets | Full **`13.00–14.42`** (`13.x` & `14.x`) support (live-tested on `14.42`, `14.23`, `14.10` & PS5 Pro `14.00`) |
-| **Easy Setup & Pre-Check** | Manual single-link download | **Guided Easy Setup Wizard** (`Base → Update → DLC(s)`), **automated HTTP Range PKG Pre-Check** (Title ID, region, version, min FW, validity, duplicate DLC guard), **Installed PS5 Games Update/DLC Gallery**, `1×`/`2×` mode picker, persistent queue, **hoster password prompt**, & **Debrid cloud pre-caching** of the next queued item |
-| **Debrid Services** | TorBox only | **TorBox + Real-Debrid + AllDebrid** (3-provider hub with PIN/device QR auth, official inline SVG icons, live hoster advisor, pre-selected fastest provider with clear reason, **universal 15s stall recovery**, **live mid-stream & paused provider hot-swap**, and cross-provider exact-byte resume) |
-| **Direct Streaming (`1×` Space)** | `2×` space (download to SSD, then install) | **Direct HTTP Streaming (`1×` space)** through a `256 MiB` RAM ring directly into `sceAppInstUtil` with **Head-of-Line (HOL) slow-socket hedging**, slow Keep-Alive socket discard, adaptive workers, **live manual connections (`Auto / 1–32`)**, **live Mbps speed limit**, **real-time dual-line 60s speed graph**, **Pause & Resume**, and automatic partial-install uninstall on cancel |
-| **Native BitTorrent** | Not available | **Built-in `libtorrent-rasterbar 2.1.3` + OpenSSL 3.5.10** — download magnets & `.torrent` files directly on PS5 with **no Debrid required**, UPnP/NAT-PMP (`28135`), **live Mbps speed limit**, **real-time 60s speed graph**, auto-stop seeding & hands-free PKG auto-install/auto-delete |
-| **Safe Archive Extraction** | Basic libarchive | **Pinned archive format detection (`arc_format`)**, **`< 90%` completeness safety guard** (prevents silent data loss on truncated/multi-part archives), and **auto-delete archives OFF by default** |
+| **Easy Setup & Pre-Check** | Manual single-link download | **Guided Easy Setup Wizard** (`Base → Update → DLC(s)`), **live PKG install progress card on Downloads (`X of Y`)**, **automated HTTP Range PKG Pre-Check**, **Installed PS5 Games Update/DLC Gallery**, `1×`/`2×` mode picker, persistent queue, **hoster password prompt**, & **Debrid cloud pre-caching** |
+| **Debrid Services** | TorBox only | **TorBox + Real-Debrid + AllDebrid** — 3-provider hub, **TorBox PS5 CDN Speedtest & ranked `#1 → #5` failover**, **Community Hoster Health alerts**, direct-link auto-routing, `vik1ngf1le.online` normalization, clean account badges, universal 15s stall recovery, & live hot-swap |
+| **Direct Streaming (`1×` Space)** | `2×` space (download to SSD, then install) | **Direct HTTP Streaming (`1×` space)** through a `256 MiB` RAM ring directly into `sceAppInstUtil` with **HOL slow-socket hedging**, Keep-Alive recycle, **live manual connections (`Auto / 1–32`)**, **live Mbps speed limit**, **real-time dual-line 60s speed graph**, **Pause & Resume**, & automatic partial-install uninstall on cancel |
+| **Native BitTorrent** | Not available | **Built-in `libtorrent-rasterbar 2.1.3` + OpenSSL 3.5.10** — high-speed tuned (`500` connections, `120` conn/s, `3000` queue, `256 MiB` disk queue), **per-torrent Keep Seeding opt-in** (preserves original archives while extracting/installing PKGs), UPnP/NAT-PMP (`28135`), **save `.torrent` & magnets in Saved tab** |
+| **Safe Archive Extraction** | Basic libarchive | **Pinned archive format detection (`arc_format`)**, **`< 90%` completeness safety guard**, **auto-delete archives OFF by default**, and **`installed & deleted (X of Y)`** history badges |
 | **Cloud Libraries ("My Files")** | Not available | Browse **TorBox, Real-Debrid & AllDebrid Libraries**, search, 1-click install, **inline-confirmed delete** (with persistent AllDebrid hidden filter), and **Real-Debrid duplicate collapsing (`×N`)** |
-| **TV Mode & DualSense** | Basic browser view | **Dedicated PS5 TV Mode** with **DualSense bottom shortcut dock** (`×` Select, `○` Back, `△` Settings, `□` Theme, `L1/R1` Tabs), **Gamepad API spatial navigation**, theme-colored focus ring, **Telegram Community QR card**, and enlarged IP access badge |
-| **Diagnostics & Telegram Support** | Basic local log | **One-click sanitized report to Telegram Support** returning a trackable **`PD-XXXX`** ticket ID, **`@ProsperoDropBot`** automated status lookup in EN/PT/ES, **GitHub Diagnostics** (`< 65,536` chars), **Stable + opt-in Beta update channel**, and SHA-256 verification |
-| **Identity & Themes** | PS5 Download Manager (`:8130`) | **ProsperoDrop PS5** (`:8135`, `/data/prosperodrop`, tile `PDRP00001`), glowing hexagon app icon, **7 exclusive custom PS5 themes** (`Prospero`, `Vice VI`, `Astro Sky`, `Yotei Blade`, `GT Apex`, `Neon Web`, `Last Outbreak`), squared modern UI, and default `/data/homebrew` folder |
+| **TV Mode & DualSense** | Basic browser view | **Dedicated PS5 TV Mode** with **clickable Quick Action Bar**, **native DualSense `○` (Back) capture via History `popstate`**, USB keyboard/Gamepad API fallbacks, **Telegram Community QR card**, and enlarged IP access badge |
+| **Diagnostics & Support** | Basic local log | **1-click `Send error to Support (Telegram)` button** on every error box & alert returning a trackable **`PD-XXXX`** ticket ID, **`@ProsperoDropBot`** lookup in EN/PT/ES, **complete 7-language error translations**, opt-out **Community Hoster Health**, & SHA-256 self-updater |
+| **Identity & Themes** | PS5 Download Manager (`:8130`) | **ProsperoDrop PS5** (`:8135`, `/data/prosperodrop`, tile `PDRP00001`), glowing hexagon app icon, **7 Ultra-HD custom PS5 themes** (`Prospero`, `Vice VI`, `Astro Sky`, `Yotei Blade`, `GT Apex`, `Neon Web`, `Last Outbreak`), squared modern UI, & once-per-day Support popup |
 
 ---
 
@@ -100,10 +112,10 @@ Nothing is ever sent automatically — diagnostics are **100% voluntary** and **
 - *(Recommended for best speeds & zero hoster limits)* A **[TorBox](https://torbox.app)** and/or **[Real-Debrid](https://real-debrid.com)** account.
 
 ### 2. Download & Launch
-1. Download **`ProsperoDrop-PS5-v2.2.6.elf`** from the [latest release](https://github.com/G8Faelz/ProsperoDrop/releases/latest).
+1. Download **`ProsperoDrop-PS5-v2.2.7.elf`** from the [latest release](https://github.com/G8Faelz/ProsperoDrop/releases/latest).
 2. Send it to your PS5 using your payload loader (or copy it to your USB/PLDMGR folder) and launch it.
-   - In **PLDMGR**, it displays cleanly as **`ProsperoDrop PS5`** with badge **`v2.2.6`**.
-3. Wait for the PS5 notification confirming: `ProsperoDrop PS5 2.2.6 running — http://<PS5_IP>:8135`.
+   - In **PLDMGR**, it displays cleanly as **`ProsperoDrop PS5`** with badge **`v2.2.7`**.
+3. Wait for the PS5 notification confirming: `ProsperoDrop PS5 2.2.7 running — http://<PS5_IP>:8135`.
 
 ### 3. Open the Dashboard
 - **On the PS5 TV:** open the **ProsperoDrop PS5** tile in the **Media** tab (`PDRP00001`).
@@ -142,6 +154,19 @@ Starting with **`v2.2.3`**, you can control both automatic checks and Beta parti
 - **Download beta / test versions** (**OFF by default**): enable this to opt into future **GitHub pre-release Beta builds** alongside stable releases. Beta updates display an amber **`BETA`** pill in the update banner and verify SHA-256 against GitHub's release digest before launching.
 
 ---
+
+## What's new in `v2.2.7`
+
+- **TorBox Auto-Speedtest & Ranked `#1 → #5` CDN Failover:** run a real CDN speedtest straight from your PS5 inside the **TorBox** card — automatically activates `#1` on your account, displays a crisp squared status banner showing the active CDN and failover chain (`#1 ERTH → #2 LATM → #3 HARE → #4 ENAM → #5 SNAM`), supports manual `Use` / `Use Auto` switching, and cascades automatically through your ranked order if a CDN drops.
+- **Community Hoster Health Alerts (Opt-Out, Anonymous):** transparent domain-only health status powered by Cloudflare KV (2-hour rolling window). Warns you right inside the Hoster Advisor when a hoster is unstable or down across the community — **never sends full URLs, filenames, or personal data**, with a clear toggle in **Settings**.
+- **Per-Torrent Keep Seeding (`Seed`) + High-Speed `libtorrent` Tuning:** torrents now default to **no-seed (`ratio = 0`)** for hands-free download → extract → install → clean. Enable **Keep seeding** per torrent (checkbox at start or live **`🌱 Seeding: ON / OFF`** button) to **keep the original compressed archive intact and seeding** while only the extracted PKG is installed and cleaned! Tuned `libtorrent` (`500` connections, `120` conn/s, `3000`/`4000` request queues, `256 MiB` disk queue, `8 MiB` send watermark, all trackers/tiers).
+- **Save `.torrent` Files & Magnets in Saved Links:** upload or drag-and-drop `.torrent` files directly into the **Saved** tab (pure-JS SHA-1 + bencode parser converts them to magnet links offline on plain HTTP LAN) to download later.
+- **Live PKG Install Progress on Downloads & Smarter History:** active PKG/DLC installations now appear live on the **Downloads** tab (`X of Y`, progress bar, waiting count) instead of disappearing after extraction; Download History now shows **`installed & deleted (X of Y)`** for cleaned multi-DLC archives; and TorBox Stage 1/2 shows an animated progress bar immediately while queueing.
+- **1-Click `Send error to Support (Telegram)` Everywhere:** every error box and inline alert now includes a 1-click button that pre-fills the sanitized Diagnostics modal with the exact stage and error.
+- **Complete 7-Language Error Translations:** translated every Pre-Check, TorBox, Real-Debrid, AllDebrid, and Direct Streaming error message across all 7 languages (**955+ keys, 0 missing**).
+- **PS5 TV Mode Quick Action Bar & Native `○` Back Capture:** replaced system-reserved face-button icons with a clickable TV Quick Action Bar (`Prev tab`, `Next tab`, `Back`, `Settings`, `Theme`, `Top`) + native DualSense **`○` (Back)** handling via History `popstate` and `setInterval`/keyboard fallbacks.
+- **Ultra-HD Remastered PS5 Themes:** all 6 companion wallpapers (**Vice VI**, **Astro Sky**, **Yotei Blade**, **GT Apex**, **Neon Web**, **Last Outbreak**) upgraded from `960×960` to razor-sharp **`2000×1125`** studio artwork alongside **`2000×2000` Prospero**.
+- **Smarter Routing & Quality-of-Life Fixes:** direct file-token URLs (`akirabox.com/download/...`) route directly instead of failing in Debrid; `vik1ngf1le.online` auto-normalizes to `vikingfile.com`; incompatible Debrid retry buttons are hidden; Debrid account header badges stay green on individual link errors; and the Support popup now appears **at most once per calendar day**.
 
 ## What's new in `v2.2.6`
 
