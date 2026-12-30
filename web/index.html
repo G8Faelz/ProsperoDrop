@@ -5535,7 +5535,7 @@ async function downloadSaved(x) {
       }
       return;
     }
-    if (prov === "tb") await api("POST", "/api/torbox", { link: x.url, dir: to, connections: parseInt($("conns").value, 10) });
+    if (prov === "tb") await api("POST", "/api/torbox", { link: normalizeDebridUrl(x.url), dir: to, connections: parseInt($("conns").value, 10) });
     else if (prov === "rd") await api("POST", "/api/realdebrid", { link: x.url, dir: to, connections: parseInt($("conns").value, 10) });
     else if (prov === "ad") await api("POST", "/api/alldebrid", { link: x.url, dir: to, connections: parseInt($("conns").value, 10) });
     else await api("POST", "/api/downloads", { url: x.url, dir: to, connections: parseInt($("conns").value, 10) });
@@ -6673,6 +6673,10 @@ function domainStatus(dom, upSet, downSet) {
   }
   return "no";
 }
+function normalizeDebridUrl(url) {
+  if (!url || !/^https?:\/\//i.test(url)) return url;
+  return url.replace(/^(https?:\/\/)(?:www\.)?vik1ngf1le\.online(?=\/|$)/i, "$1vikingfile.com");
+}
 function hosterCheck(url) {
   const out = { host: "", tb: "no", rd: "no", ad: "no", known: false };
   if (!url || !/^https?:\/\//i.test(url)) return out;
@@ -7368,7 +7372,7 @@ async function enqueueOneLink(url, pw, connsVal, provOverride, installMode) {
     return;
   }
   if (prov === "tb") {
-    const tbBody = { link: url, dir: dlFolder, connections: connsVal };
+    const tbBody = { link: normalizeDebridUrl(url), dir: dlFolder, connections: connsVal };
     if (!magnet && pw) tbBody.password = pw;
     if (installMode === "stream" || installMode === "disk") tbBody.stream = (installMode === "stream");
     await api("POST", "/api/torbox", tbBody);
@@ -8505,7 +8509,9 @@ function renderTorbox() {
         if (pw !== null && pw.length) act(function () { return api("POST", "/api/torbox/" + id + "/password", { password: pw }); });
       }, "primary"));
     }
-    if (j.state === "failed" && j.can_switch_rd) {
+    const jHcRd = j.url ? hosterCheck(j.url) : { known: false };
+    const showSwitchRd = !!(j.can_switch_rd && (!jHcRd.known || jHcRd.rd === "up"));
+    if (j.state === "failed" && showSwitchRd) {
       a.appendChild(actionBtn(t("tb_try_rd"), function () {
         act(function () { return api("POST", "/api/torbox/" + id + "/switch"); });
       }, "primary"));
@@ -8513,7 +8519,7 @@ function renderTorbox() {
     if (j.state === "failed" && j.can_direct) {
       a.appendChild(actionBtn(t("tb_direct_btn"), function () {
         act(function () { return api("POST", "/api/torbox/" + id + "/direct"); });
-      }, (j.need_password || j.can_switch_rd) ? "" : "primary"));
+      }, (j.need_password || showSwitchRd) ? "" : "primary"));
     }
     a.appendChild(actionBtn(t("tb_remove"), function () { act(function () { return api("DELETE", "/api/torbox/" + id); }); }));
     box.appendChild(a);
@@ -8788,7 +8794,9 @@ function renderRealDebrid() {
         if (pw !== null && pw.length) act(function () { return api("POST", "/api/realdebrid/" + id + "/password", { password: pw }); });
       }, "primary"));
     }
-    if (j.state === "failed" && j.can_switch_tb) {
+    const jHcTb = j.url ? hosterCheck(j.url) : { known: false };
+    const showSwitchTb = !!(j.can_switch_tb && (!jHcTb.known || jHcTb.tb === "up"));
+    if (j.state === "failed" && showSwitchTb) {
       a.appendChild(actionBtn(t("rd_try_tb"), function () {
         act(function () { return api("POST", "/api/realdebrid/" + id + "/switch"); });
       }, "primary"));
@@ -8796,7 +8804,7 @@ function renderRealDebrid() {
     if (j.state === "failed" && j.can_direct) {
       a.appendChild(actionBtn(t("tb_direct_btn"), function () {
         act(function () { return api("POST", "/api/realdebrid/" + id + "/direct"); });
-      }, (j.need_password || j.can_switch_tb) ? "" : "primary"));
+      }, (j.need_password || showSwitchTb) ? "" : "primary"));
     }
     a.appendChild(actionBtn(t("tb_remove"), function () { act(function () { return api("DELETE", "/api/realdebrid/" + id); }); }));
     box.appendChild(a);
@@ -10123,9 +10131,9 @@ function errText(s, ctx) {
   const prov = pm ? pm[1] : "Debrid";
   if (/hoster_unsupported|LINK_HOST_NOT_SUPPORTED|UNSUPPORTED_HOSTER|hoster is not supported/i.test(s))
     return t("e_hoster_unsupported", { prov: prov });
-  if (/not a valid .*file link|Folders are not supported|DOWNLOAD_SERVER_ERROR|LINK_IS_FOLDER/i.test(s))
+  if (/not a valid .*file link|Folders are not supported|LINK_IS_FOLDER/i.test(s))
     return t("e_debrid_folder_or_invalid", { prov: prov });
-  if (/hoster_unavailable|file_unavailable|LINK_DOWN|LINK_HOST_UNAVAILABLE|FILE_NOT_FOUND|LINK_NOT_FOUND/i.test(s))
+  if (/error scanning this link|may not be online|inaccessible|hoster_unavailable|file_unavailable|LINK_DOWN|LINK_HOST_UNAVAILABLE|FILE_NOT_FOUND|LINK_NOT_FOUND|DOWNLOAD_SERVER_ERROR/i.test(s))
     return t("e_debrid_hoster_down", { prov: prov });
   if (/hoster_limit_reached|ACTIVE_LIMIT|CONCURRENCY_LIMIT|DAILY_LIMIT|FREE_TRIAL_LIMIT|bandwidth.*limit|too many active/i.test(s))
     return t("e_debrid_limit", { prov: prov });
@@ -11199,6 +11207,7 @@ async function openEasySetupConfirm(items, installedGame) {
         })
       };
       try {
+        (payload.items || []).forEach(function (it) { if (it && it.url) it.url = normalizeDebridUrl(it.url); });
         await api("POST", "/api/easysetup", payload);
         $("url").value = ""; autoSizeUrl();
         if ($("tb-pass")) $("tb-pass").value = "";
@@ -11599,7 +11608,7 @@ function renderEasySetup() {
           nextLabel: t("save")
         });
         if (sw.act === "next" && sw.url) {
-          act(function () { return api("POST", "/api/easysetup/replace", { index: failedItem.index, url: sw.url, password: sw.pw || "" }); });
+          act(function () { return api("POST", "/api/easysetup/replace", { index: failedItem.index, url: normalizeDebridUrl(sw.url), password: sw.pw || "" }); });
         }
       }));
     }
