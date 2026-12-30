@@ -299,9 +299,20 @@ static void check_fw(precheck_info_t *out)
     int c = parse_fw_num(out->console_fw);
     if (m <= 0 || c <= 0) return;
     out->fw_checked = 1;
-    /* PS4 packages (CUSA*) run via backward compatibility on PS5 14.x */
-    if (!strncmp(out->title_id, "CUSA", 4) && m <= 1299 && c >= 1400) out->fw_ok = 1;
-    else out->fw_ok = (m <= c);
+    /* PS4 packages (CUSA*) run via backward compatibility on PS5 across FW 1.00–14.42 */
+    if (!strncmp(out->title_id, "CUSA", 4)) {
+        int max_ps4 = c >= 1300 ? 1350
+                    : c >= 1200 ? 1300
+                    : c >= 1000 ? 1200
+                    : c >= 900  ? 1150
+                    : c >= 700  ? 1071
+                    : c >= 500  ? 960
+                    : c >= 400  ? 900
+                    : 850;
+        out->fw_ok = (m <= max_ps4);
+    } else {
+        out->fw_ok = (m <= c);
+    }
 }
 
 void precheck_url(const char *url, const char *password, precheck_info_t *out)

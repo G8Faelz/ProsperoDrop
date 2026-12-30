@@ -839,12 +839,20 @@ static int install_once(const job_t *j, uint64_t authid, char *content_id, size_
 
 static int installer_submit(const job_t *j, char *content_id, size_t n)
 {
-    /* The firmware is in decimal digits: 0x1360.... is 13.60. The older ones only take a local
-     * package under ShellCore's rights (ProsperoMgr). */
+    /* The firmware is in decimal digits: 0x1360.... is 13.60. Older firmwares (<= 10.xx)
+     * usually require ShellCore rights, while newer ones (>= 11.xx) use System rights.
+     * Try primary -> alternate authid -> own rights so 1.00–14.42 (incl. 12.40) all work. */
     unsigned fw = (unsigned)kernel_get_fw_version() >> 24;
-    int err = install_once(j, (fw >> 4) * 10 + (fw & 15) >= 11 ? AUTHID_SYSTEM : AUTHID_SHELLCORE, content_id, n);
+    unsigned fw_major = (fw >> 4) * 10 + (fw & 15);
+    uint64_t primary = fw_major >= 11 ? AUTHID_SYSTEM : AUTHID_SHELLCORE;
+    uint64_t fallback = fw_major >= 11 ? AUTHID_SHELLCORE : AUTHID_SYSTEM;
+    int err = install_once(j, primary, content_id, n);
     if (!err) return 0;
     /* A refusal leaves the library useless in this process until it is started again (ProsperoMgr) */
+    installer_close();
+    if ((unsigned)err == ERR_SPACE || (unsigned)err == ERR_SPACE_2) return err;
+    err = install_once(j, fallback, content_id, n);
+    if (!err) return 0;
     installer_close();
     if ((unsigned)err == ERR_SPACE || (unsigned)err == ERR_SPACE_2) return err;
     err = install_once(j, 0, content_id, n);
