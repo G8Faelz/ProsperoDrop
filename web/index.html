@@ -1205,13 +1205,21 @@ main > .card, main > section:not(#page-dl), .dl-grid, footer { max-width: 1440px
   content: ""; position: absolute; top: 0; right: 0; bottom: 0; left: 0; pointer-events: none; z-index: 0;
   background: var(--texture,none);
 }
-.pair { display: flex; align-items: center; gap: 2vw; width: 46vw; margin: 1.7vw 0 1vw; }
-.pair .qr { width: 19vw; flex: none; background: white; box-shadow: .45vw .45vw var(--print); }
+.pair { display: flex; align-items: center; gap: 2.2vw; width: 52vw; margin: 1.4vw 0 1.2vw; }
+.pair .qr { width: 18vw; flex: none; background: white; box-shadow: .45vw .45vw var(--print); }
 .pair svg { display: block; width: 100%; }
-.pair h2 { color: inherit; font: 800 2.1vw/1.06 var(--display); margin-bottom: 1vw; }
+.pair h2 { color: inherit; font: 800 2.1vw/1.08 var(--display); margin-bottom: .95vw; }
 .pair ol { padding: 0; margin: 0; list-style: none; counter-reset: step; }
-.pair li { font-size: max(14px,1.19vw); line-height: 1.25; position: relative; padding-left: 2.3em; margin: .7em 0; }
-.pair li::before { counter-increment: step; content: "0" counter(step); font: bold 1em monospace; position: absolute; left: 0; top: .1em; border-bottom: 2px solid; }
+.pair li { font-size: max(14px,1.12vw); line-height: 1.35; position: relative; padding-left: 2.75em; margin: .68em 0; }
+.pair li::before {
+  counter-increment: step; content: "0" counter(step);
+  position: absolute; left: 0; top: .04em;
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 2.15em; padding: 2px 7px; border-radius: 999px;
+  font: 800 .78em/1.2 Consolas, monospace; letter-spacing: .03em;
+  background: var(--ps-cyan); color: var(--bg-deep);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .28);
+}
 .scene p { margin: 0; }
 /* The PS5's browser shows no scroll bar: a small arrow says the page goes on below */
 .scroll-more { position: absolute; left: 50%; bottom: 1.2vw; z-index: 2; margin-left: -22px; width: 44px; height: 44px; border-radius: 50%;
@@ -1247,10 +1255,43 @@ main > .card, main > section:not(#page-dl), .dl-grid, footer { max-width: 1440px
 body:not(.tv) .scroll-more { display: none; }
 body.tv .scene { padding-bottom: max(3vw, 64px); }
 @media (max-width: 520px) { #tab-help { flex: 0 0 auto; } #tab-help span { display: inline; } }
-.scene .or { font: 700 max(14px,1.05vw) var(--display); text-transform: uppercase; }
-.scene .addr { display: block; font: 900 4vw/1.18 Consolas,monospace; letter-spacing: -.055em; }
+.scene .or {
+  display: inline-flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  width: fit-content; max-width: 52vw; margin-top: .4vw;
+  padding: 9px 18px 9px 12px;
+  background: var(--bg-deep); color: var(--ink);
+  border: 1.5px solid var(--ps-cyan); border-radius: var(--radius);
+  box-shadow: .32vw .32vw var(--print);
+  font: 700 max(13px,.95vw) var(--display);
+}
+.scene .or > span:first-child {
+  display: inline-flex; align-items: center;
+  padding: 4px 11px; border-radius: 999px;
+  font-size: .78em; font-weight: 800; letter-spacing: .06em; text-transform: uppercase;
+  background: var(--ps-cyan); color: var(--bg-deep); white-space: nowrap;
+}
+.scene .addr {
+  display: inline-block; font: 900 clamp(20px, 2.35vw, 36px)/1.1 Consolas, monospace;
+  letter-spacing: -.02em; color: var(--ps-cyan);
+}
+[data-theme="prospero"] .scene .or {
+  background: linear-gradient(135deg, #0f172a, #070b14);
+  border-color: rgba(56, 189, 248, .58);
+  box-shadow: 0 12px 30px rgba(2, 6, 23, .72), 0 0 18px rgba(56, 189, 248, .20);
+}
+[data-theme="arcade"] .scene .or { box-shadow: .32vw .32vw #ff2695, -.25vw -.25vw #24f9ff; }
+[data-theme="sky"] .scene .or { box-shadow: .32vw .32vw #ff8520; }
+[data-theme="akira"] .scene .or { box-shadow: .32vw .32vw #d52318; }
+[data-theme="neko"] .scene .or { box-shadow: .32vw .32vw #ff48ae, -.22vw -.22vw #56f4ff; }
 #phone-on { font-weight: 800; margin-top: 1em; }
-.scene .by-hand { margin: .8vw 0 0; background: transparent; color: inherit; border: 1px solid; border-radius: 0; font-size: max(13px,1.12vw); padding: .35em .8em; }
+.scene .by-hand {
+  margin: .9vw 0 0; display: inline-flex; align-items: center; gap: 6px;
+  background: var(--bg-deep); color: var(--ps-cyan);
+  border: 1.5px solid var(--ps-cyan); border-radius: 999px;
+  font-size: max(13px, 1.02vw); font-weight: 700; padding: .45em 1.2em;
+  transition: transform .15s, background .15s, color .15s;
+}
+.scene .by-hand:hover { background: var(--ps-cyan); color: var(--bg-deep); transform: translateY(-1px); }
 [data-theme="cartucho"] { --texture: repeating-linear-gradient(0deg,#1326000c 0 1px,transparent 1px 4px); }
 [data-theme="cartucho"] .scene { border-block: .7vw double var(--print); }
 [data-theme="arcade"] {
@@ -1716,22 +1757,18 @@ main #page-fs { max-width: none; min-height: 70vh; padding-bottom: 24px; }
   letter-spacing: -.025em;
 }
 [data-theme="prospero"] .pair li::before {
+  background: rgba(56, 189, 248, .16);
   color: var(--ps-cyan);
-  border: 1px solid rgba(56, 189, 248, .45);
-  background: rgba(56, 189, 248, .12);
-  border-radius: 6px;
-  padding: 1px 6px;
-  font-size: .82em;
-}
-[data-theme="prospero"] .scene .addr {
-  color: var(--ps-cyan);
-  letter-spacing: -.03em;
+  border: 1px solid rgba(56, 189, 248, .55);
 }
 [data-theme="prospero"] .scene .by-hand {
-  border-radius: 999px;
-  border-color: var(--line-bright);
-  padding: .45em 1.1em;
-  background: rgba(15, 23, 42, .65);
+  background: rgba(15, 23, 42, .82);
+  border-color: rgba(56, 189, 248, .55);
+  color: #e0f2fe;
+}
+[data-theme="prospero"] .scene .by-hand:hover {
+  background: var(--ps-cyan);
+  color: #070b14;
 }
 [data-theme="prospero"] .live-strip.dl {
   border-radius: var(--radius);
@@ -2328,7 +2365,7 @@ const I18N = {
     pick_title: "Choose the folder", pick_this: "Use this folder", folder_set: "Downloads will go to {path}",
     exit: "Stop the payload", confirm_exit_t: "Stop ProsperoDrop PS5?", confirm_exit: "Running downloads are saved and resume on the next start.",
     yes_exit: "Stop", stopped: "The payload stopped. Send the ELF again to use it.", offline: "No answer from the PS5.",
-    phone_title: "Paste the link on your phone", phone_1: "Point the phone's camera at the code.", phone_2: "Paste the link on the page that opens.",
+    phone_title: "Paste the link on your phone", phone_1: "Scan the QR code with your phone.", phone_2: "Paste the link on the page that opens.",
     phone_3: "Press Download. The PS5 does the rest.", phone_or: "or go to", phone_on: "✓ Phone connected. Paste the link there.", by_hand: "Type with the controller",
     history: "Download history", no_history: "Finished and cancelled downloads show up here.",
     h_done: "on the PS5", h_missing: "not found", h_deleted: "deleted", h_cancelled: "cancelled", h_installed: "installed", h_took: "took {time}",
@@ -2678,7 +2715,7 @@ const I18N = {
     pick_title: "Escolha a pasta", pick_this: "Usar esta pasta", folder_set: "Os downloads vão para {path}",
     exit: "Parar o payload", confirm_exit_t: "Parar o ProsperoDrop PS5?", confirm_exit: "Os downloads em andamento são salvos e continuam no próximo início.",
     yes_exit: "Parar", stopped: "O payload parou. Mande o ELF de novo para usar.", offline: "O PS5 não responde.",
-    phone_title: "Cole o link pelo celular", phone_1: "Aponte a câmera do celular para o código.", phone_2: "Cole o link na página que abrir.",
+    phone_title: "Cole o link pelo celular", phone_1: "Escaneie o QR Code com o celular.", phone_2: "Cole o link na página que abrir.",
     phone_3: "Aperte Baixar. O PS5 faz o resto.", phone_or: "ou acesse", phone_on: "✓ Celular conectado. Cole o link por lá.", by_hand: "Digitar com o controle",
     history: "Histórico de downloads", no_history: "Downloads concluídos e cancelados aparecem aqui.",
     h_done: "no PS5", h_missing: "não encontrado", h_deleted: "excluído", h_cancelled: "cancelado", h_installed: "instalado", h_took: "levou {time}",
@@ -3028,7 +3065,7 @@ const I18N = {
     pick_title: "Elige la carpeta", pick_this: "Usar esta carpeta", folder_set: "Las descargas irán a {path}",
     exit: "Detener el payload", confirm_exit_t: "¿Detener ProsperoDrop PS5?", confirm_exit: "Las descargas en curso se guardan y siguen en el próximo inicio.",
     yes_exit: "Detener", stopped: "El payload se detuvo. Envía el ELF de nuevo para usarlo.", offline: "La PS5 no responde.",
-    phone_title: "Pega el enlace en el móvil", phone_1: "Apunta la cámara del móvil al código.", phone_2: "Pega el enlace en la página que se abre.",
+    phone_title: "Pega el enlace en el móvil", phone_1: "Escanea el código QR con tu móvil.", phone_2: "Pega el enlace en la página que se abre.",
     phone_3: "Pulsa Descargar. La PS5 hace el resto.", phone_or: "o entra en", phone_on: "✓ Móvil conectado. Pega el enlace allí.", by_hand: "Escribir con el mando",
     history: "Historial de descargas", no_history: "Las descargas terminadas y canceladas aparecen aquí.",
     h_done: "en la PS5", h_missing: "no encontrado", h_deleted: "borrado", h_cancelled: "cancelado", h_installed: "instalado", h_took: "tardó {time}",
@@ -3378,7 +3415,7 @@ const I18N = {
     pick_title: "Choisissez le dossier", pick_this: "Utiliser ce dossier", folder_set: "Les téléchargements iront dans {path}",
     exit: "Arrêter le payload", confirm_exit_t: "Arrêter ProsperoDrop PS5 ?", confirm_exit: "Les téléchargements en cours sont enregistrés et reprennent au prochain démarrage.",
     yes_exit: "Arrêter", stopped: "Le payload s'est arrêté. Renvoyez l'ELF pour l'utiliser.", offline: "La PS5 ne répond pas.",
-    phone_title: "Collez le lien sur votre téléphone", phone_1: "Visez le code avec l'appareil photo du téléphone.", phone_2: "Collez le lien sur la page qui s'ouvre.",
+    phone_title: "Collez le lien sur votre téléphone", phone_1: "Scannez le QR code avec votre mobile.", phone_2: "Collez le lien sur la page qui s'ouvre.",
     phone_3: "Appuyez sur Télécharger. La PS5 fait le reste.", phone_or: "ou allez sur", phone_on: "✓ Téléphone connecté. Collez le lien là-bas.", by_hand: "Saisir avec la manette",
     history: "Historique des téléchargements", no_history: "Les téléchargements terminés et annulés apparaissent ici.",
     h_done: "sur la PS5", h_missing: "introuvable", h_deleted: "supprimé", h_cancelled: "annulé", h_installed: "installé", h_took: "durée {time}",
@@ -3728,7 +3765,7 @@ const I18N = {
     pick_title: "Ordner wählen", pick_this: "Diesen Ordner verwenden", folder_set: "Downloads landen in {path}",
     exit: "Payload beenden", confirm_exit_t: "ProsperoDrop PS5 beenden?", confirm_exit: "Laufende Downloads werden gespeichert und beim nächsten Start fortgesetzt.",
     yes_exit: "Beenden", stopped: "Der Payload wurde beendet. Sende die ELF erneut, um ihn zu nutzen.", offline: "Die PS5 antwortet nicht.",
-    phone_title: "Link am Handy einfügen", phone_1: "Richte die Handykamera auf den Code.", phone_2: "Füge den Link auf der Seite ein, die sich öffnet.",
+    phone_title: "Link am Handy einfügen", phone_1: "QR-Code mit dem Handy scannen.", phone_2: "Füge den Link auf der Seite ein, die sich öffnet.",
     phone_3: "Tippe auf Herunterladen. Die PS5 erledigt den Rest.", phone_or: "oder öffne", phone_on: "✓ Handy verbunden. Füge den Link dort ein.", by_hand: "Mit dem Controller tippen",
     history: "Download-Verlauf", no_history: "Fertige und abgebrochene Downloads erscheinen hier.",
     h_done: "auf der PS5", h_missing: "nicht gefunden", h_deleted: "gelöscht", h_cancelled: "abgebrochen", h_installed: "installiert", h_took: "dauerte {time}",
@@ -4078,7 +4115,7 @@ const I18N = {
     pick_title: "Выберите папку", pick_this: "Выбрать эту папку", folder_set: "Загрузки будут сохраняться в {path}",
     exit: "Остановить payload", confirm_exit_t: "Остановить ProsperoDrop PS5?", confirm_exit: "Текущие загрузки сохранятся и продолжатся при следующем запуске.",
     yes_exit: "Остановить", stopped: "Payload остановлен. Отправьте ELF снова, чтобы им пользоваться.", offline: "PS5 не отвечает.",
-    phone_title: "Вставьте ссылку на телефоне", phone_1: "Наведите камеру телефона на код.", phone_2: "Вставьте ссылку на открывшейся странице.",
+    phone_title: "Вставьте ссылку на телефоне", phone_1: "Отсканируйте QR-код с телефона.", phone_2: "Вставьте ссылку на открывшейся странице.",
     phone_3: "Нажмите Скачать. Остальное сделает PS5.", phone_or: "или откройте", phone_on: "✓ Телефон подключён. Вставьте ссылку там.", by_hand: "Ввести с геймпада",
     history: "История загрузок", no_history: "Здесь появятся завершённые и отменённые загрузки.",
     h_done: "на PS5", h_missing: "не найден", h_deleted: "удалён", h_cancelled: "отменён", h_installed: "установлено", h_took: "заняло {time}",
@@ -4428,7 +4465,7 @@ const I18N = {
     pick_title: "フォルダーを選択", pick_this: "このフォルダーを使う", folder_set: "ダウンロード先: {path}",
     exit: "ペイロードを停止", confirm_exit_t: "ProsperoDrop PS5 を停止しますか？", confirm_exit: "実行中のダウンロードは保存され、次回起動時に再開します。",
     yes_exit: "停止", stopped: "ペイロードは停止しました。使うには ELF をもう一度送信してください。", offline: "PS5 が応答しません。",
-    phone_title: "スマホでリンクを貼り付け", phone_1: "スマホのカメラでコードを読み取ってください。", phone_2: "開いたページにリンクを貼り付けてください。",
+    phone_title: "スマホでリンクを貼り付け", phone_1: "スマホで QR コードを読み取る。", phone_2: "開いたページにリンクを貼り付けてください。",
     phone_3: "ダウンロードを押せば、あとは PS5 が行います。", phone_or: "または次を開く:", phone_on: "✓ スマホが接続されました。そちらにリンクを貼り付けてください。", by_hand: "コントローラーで入力",
     history: "ダウンロード履歴", no_history: "完了またはキャンセルしたダウンロードがここに表示されます。",
     h_done: "PS5 内", h_missing: "見つかりません", h_deleted: "削除済み", h_cancelled: "キャンセル済み", h_installed: "インストール済み", h_took: "所要 {time}",
