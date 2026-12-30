@@ -2074,6 +2074,13 @@ header .ver,
 @media (max-width: 390px) {
   header h1 { font-size: 1.02em !important; }
 }
+
+#tab-pkg.pkg-busy { position: relative; }
+#tab-pkg.pkg-busy::after {
+  content: ""; width: 7px; height: 7px; border-radius: 50%;
+  background: var(--ps-cyan); box-shadow: 0 0 8px var(--ps-cyan);
+  display: inline-block; margin-left: 4px;
+}
 </style>
 </head>
 <body>
@@ -6218,9 +6225,9 @@ async function poll() {
     const dlEnded = lastDlActive && !dlOn, exEnded = lastExActive && !exOn, streamEnded = lastStreamActive && !streamOn;
     const autoInst = !!(state && state.settings && state.settings.pkg_auto_install);
     const arcAuto = !!(state && state.settings && state.settings.arc_auto_extract);
-    if (pkgOn && !lastPkgActive && tab !== "pkg") { showTab("pkg"); window.scrollTo(0, 0); }
-    else if (TV && dlOn && !lastDlActive && !pkgOn) { focusDownloads(); }
-    else if (TV && exOn && !lastExActive && !pkgOn && !dlOn) { if (tab !== "dl") showTab("dl"); scrollToEl($("ex-card")); }
+    if (TV && dlOn && !lastDlActive) { focusDownloads(); }
+    else if (TV && exOn && !lastExActive && !dlOn) { if (tab !== "dl") showTab("dl"); scrollToEl($("ex-card")); }
+    if ($("tab-pkg")) $("tab-pkg").classList.toggle("pkg-busy", pkgOn);
     lastPkgActive = pkgOn;
     lastDlActive = dlOn;
     lastExActive = exOn;
@@ -9967,7 +9974,7 @@ async function installPkgs(asked) {
     try { await api("POST", "/api/pkg/install", { path: paths[i], delete_after: res.deleteAfter }); }
     catch (e) { errors.push(baseName(paths[i]) + ": " + errText(e.message)); }
   }
-  if (errors.length < paths.length) { selected = {}; showTab("pkg"); window.scrollTo(0, 0); }
+  if (errors.length < paths.length) { selected = {}; if (tab !== "dl" && tab !== "tor") { showTab("pkg"); window.scrollTo(0, 0); } else poll(); }
   if (errors.length) modal({ title: t("pkg_failed"), items: errors, no: null });
 }
 async function autoInstallPkg(path) {
@@ -9986,7 +9993,7 @@ async function autoInstallPkgs(paths) {
       if (!/already being installed/i.test(e.message || "")) errors.push(baseName(paths[i]) + ": " + errText(e.message));
     }
   }
-  if (queued > 0) { showTab("pkg"); window.scrollTo(0, 0); poll(); }
+  if (queued > 0) { poll(); }
   else if (skipped > 0 && !errors.length) { addMsg(t("es_dlc_installed"), false); poll(); }
   if (errors.length) modal({ title: t("pkg_failed"), items: errors, no: null });
 }
