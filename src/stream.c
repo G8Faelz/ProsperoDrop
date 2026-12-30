@@ -417,7 +417,7 @@ static int is_pm_source(const char *url)
 static int is_pm_host(const char *host)
 {
     if (!host || !host[0]) return 0;
-    return strstr(host, "premiumize.me") != NULL || strstr(host, "energycdn.com") != NULL;
+    return strstr(host, "premiumize.me") != NULL || strstr(host, "energycdn.com") != NULL || strstr(host, "fastcdn.me") != NULL;
 }
 
 static void host_from_url(const char *url, char *out, size_t n);
