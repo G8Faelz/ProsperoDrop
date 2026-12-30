@@ -2044,6 +2044,22 @@ header .ver,
   border: 1px solid rgba(56, 189, 248, .45);
   color: var(--ink); font-size: .90em; line-height: 1.4;
 }
+
+@media (max-width: 640px) {
+  header h1 {
+    font-size: 1.16em !important;
+    font-weight: 800 !important;
+    letter-spacing: -.02em !important;
+    line-height: 1.1 !important;
+    background: linear-gradient(90deg, #ffffff 0%, var(--ps-cyan) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .logo { width: 36px !important; height: 36px !important; }
+}
+@media (max-width: 390px) {
+  header h1 { font-size: 1.02em !important; }
+}
 </style>
 </head>
 <body>
@@ -2233,7 +2249,11 @@ header .ver,
         <div class="card tb-quick" id="tb-quick" hidden>
           <h3 data-t="tb_quick_title"></h3>
           <p data-t="tb_quick_text"></p>
-          <button type="button" class="btn primary small" id="tb-quick-btn" data-t="tb_quick_btn"></button>
+          <div class="actions" style="gap:8px">
+            <button type="button" class="btn primary small" id="tb-quick-btn"><svg class="db-ico sm" aria-hidden="true"><use href="#ico-tb"/></svg> TorBox</button>
+            <button type="button" class="btn small" id="rd-quick-btn"><svg class="db-ico sm" aria-hidden="true"><use href="#ico-rd"/></svg> Real-Debrid</button>
+            <button type="button" class="btn small" id="ad-quick-btn"><svg class="db-ico sm" aria-hidden="true"><use href="#ico-ad"/></svg> AllDebrid</button>
+          </div>
         </div>
         <details class="card" id="tb-card">
           <summary id="tb-card-sum"><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg><i class="tb-sum-dot" aria-hidden="true"></i><svg class="db-ico" aria-hidden="true"><use href="#ico-tb"/></svg><span id="tb-card-lbl">TorBox</span></summary>
@@ -2594,7 +2614,7 @@ const I18N = {
     preview_multi: "{n} links detected — will queue all automatically", preview_multi_edit: "Edit passwords per link",
     preview_hoster_tb: "This hoster may limit speed or show captchas. Connect TorBox for max speed.",
     preview_hoster_notb: "TorBox does not support this hoster — will download directly (or open the page on PS5 if it asks for a captcha).",
-    tb_quick_title: "Speed up downloads with TorBox", tb_quick_text: "Skip captchas, wait timers, and speed caps — download directly at full speed.", tb_quick_btn: "Connect TorBox",
+    tb_quick_title: "Speed up downloads with Debrid", tb_quick_text: "Skip captchas, wait timers, and speed caps — connect TorBox, Real-Debrid, or AllDebrid.", tb_quick_btn: "Connect TorBox",
     step_tb: "TorBox", step_dl: "Downloading", step_extract: "Extract", step_inst: "Install", step_done: "Ready", spd_dl: "Download", spd_write: "Write", tech_details: "Technical details",
     ui_simple_mode: "Simple mode (Plug & Play)", ui_simple_hint: "Keeps the download screen clean and hides technical details under Advanced options.", tb_connected_short: "TorBox connected",
     conns_auto_short: "Auto (best)", tb_dot_ok: "TorBox connected · open library", tb_dot_warn: "TorBox waiting / retrying", tb_dot_bad: "TorBox error · check status", tb_dot_off: "TorBox not connected · click to connect",
@@ -2944,7 +2964,7 @@ const I18N = {
     preview_multi: "{n} links detectados — todos serão enviados juntos", preview_multi_edit: "Editar senhas por link",
     preview_hoster_tb: "Este servidor pode limitar velocidade ou pedir captcha. Conecte o TorBox para velocidade máxima.",
     preview_hoster_notb: "O TorBox não suporta este servidor — vai baixar direto (ou abra a página no PS5 se pedir captcha).",
-    tb_quick_title: "Acelere seus downloads com TorBox", tb_quick_text: "Sem captchas, espera ou limite de velocidade — baixe direto na velocidade máxima.", tb_quick_btn: "Conectar TorBox",
+    tb_quick_title: "Acelere seus downloads com Debrid", tb_quick_text: "Sem captchas, espera ou limite — conecte TorBox, Real-Debrid ou AllDebrid.", tb_quick_btn: "Conectar TorBox",
     step_tb: "TorBox", step_dl: "Baixando", step_extract: "Extrair", step_inst: "Instalar", step_done: "Pronto", spd_dl: "Download", spd_write: "Gravação", tech_details: "Detalhes técnicos",
     ui_simple_mode: "Modo Simples (Plug & Play)", ui_simple_hint: "Deixa a tela de download limpa e guarda opções técnicas em Opções avançadas.", tb_connected_short: "TorBox conectado",
     conns_auto_short: "Auto (rec.)", tb_dot_ok: "TorBox conectado · abrir biblioteca", tb_dot_warn: "TorBox aguardando / tentando", tb_dot_bad: "Erro no TorBox · ver status", tb_dot_off: "TorBox desconectado · clique para conectar",
@@ -3294,7 +3314,7 @@ const I18N = {
     preview_multi: "{n} enlaces detectados — se enviarán todos", preview_multi_edit: "Editar contraseñas por enlace",
     preview_hoster_tb: "Este servidor puede limitar la velocidad o pedir captcha. Conecta TorBox para máxima velocidad.",
     preview_hoster_notb: "TorBox no soporta este servidor — se descargará directamente (o abre la página en PS5 si pide captcha).",
-    tb_quick_title: "Acelera tus descargas con TorBox", tb_quick_text: "Sin captchas, esperas ni límites de velocidad — descarga al máximo.", tb_quick_btn: "Conectar TorBox",
+    tb_quick_title: "Acelera tus descargas con Debrid", tb_quick_text: "Sin captchas, esperas ni límites — conecta TorBox, Real-Debrid o AllDebrid.", tb_quick_btn: "Conectar TorBox",
     step_tb: "TorBox", step_dl: "Descargando", step_extract: "Extraer", step_inst: "Instalar", step_done: "Listo", spd_dl: "Descarga", spd_write: "Escritura", tech_details: "Detalles técnicos",
     ui_simple_mode: "Modo simple (Plug & Play)", ui_simple_hint: "Mantiene limpia la pantalla de descargas y oculta opciones técnicas.", tb_connected_short: "TorBox conectado",
     conns_auto_short: "Auto (rec.)", tb_dot_ok: "TorBox conectado · abrir biblioteca", tb_dot_warn: "TorBox esperando / reintentando", tb_dot_bad: "Error de TorBox · ver estado", tb_dot_off: "TorBox sin conectar · clic para conectar",
@@ -3644,7 +3664,7 @@ const I18N = {
     preview_multi: "{n} liens détectés — ajout groupé automatique", preview_multi_edit: "Modifier les mots de passe",
     preview_hoster_tb: "Cet hébergeur peut limiter le débit ou afficher un captcha. Connectez TorBox.",
     preview_hoster_notb: "TorBox ne prend pas en charge cet hébergeur — téléchargement direct (ou ouvrez la page sur PS5 si captcha).",
-    tb_quick_title: "Accélérez vos téléchargements avec TorBox", tb_quick_text: "Sans captchas, attente ni limite — téléchargez à pleine vitesse.", tb_quick_btn: "Connecter TorBox",
+    tb_quick_title: "Accélérez vos téléchargements avec Debrid", tb_quick_text: "Sans captchas, attente ni limite — connectez TorBox, Real-Debrid ou AllDebrid.", tb_quick_btn: "Connecter TorBox",
     step_tb: "TorBox", step_dl: "Téléchargement", step_extract: "Extraire", step_inst: "Installer", step_done: "Prêt", spd_dl: "Téléch.", spd_write: "Écriture", tech_details: "Détails techniques",
     ui_simple_mode: "Mode simple (Plug & Play)", ui_simple_hint: "Garde l'écran de téléchargement épuré et range les options techniques.", tb_connected_short: "TorBox connecté",
     conns_auto_short: "Auto (rec.)", tb_dot_ok: "TorBox connecté · ouvrir la bibliothèque", tb_dot_warn: "TorBox en attente / nouvelle tentative", tb_dot_bad: "Erreur TorBox · voir le statut", tb_dot_off: "TorBox déconnecté · cliquer pour connecter",
@@ -3994,7 +4014,7 @@ const I18N = {
     preview_multi: "{n} Links erkannt — werden automatisch eingereiht", preview_multi_edit: "Passwörter pro Link",
     preview_hoster_tb: "Dieser Hoster kann drosseln oder Captchas zeigen. Verbinde TorBox für volles Tempo.",
     preview_hoster_notb: "TorBox unterstützt diesen Hoster nicht — direkter Download (oder Seite auf PS5 öffnen bei Captcha).",
-    tb_quick_title: "Downloads mit TorBox beschleunigen", tb_quick_text: "Ohne Captchas, Wartezeit oder Drosselung — direkt mit vollem Tempo.", tb_quick_btn: "TorBox verbinden",
+    tb_quick_title: "Downloads mit Debrid beschleunigen", tb_quick_text: "Ohne Captchas, Wartezeit oder Limit — verbinde TorBox, Real-Debrid oder AllDebrid.", tb_quick_btn: "TorBox verbinden",
     step_tb: "TorBox", step_dl: "Lädt", step_extract: "Entpacken", step_inst: "Installieren", step_done: "Fertig", spd_dl: "Download", spd_write: "Schreiben", tech_details: "Technische Details",
     ui_simple_mode: "Einfacher Modus (Plug & Play)", ui_simple_hint: "Hält den Download-Bildschirm übersichtlich und verbirgt technische Details.", tb_connected_short: "TorBox verbunden",
     conns_auto_short: "Auto (empf.)", tb_dot_ok: "TorBox verbunden · Bibliothek öffnen", tb_dot_warn: "TorBox wartet / versucht erneut", tb_dot_bad: "TorBox-Fehler · Status prüfen", tb_dot_off: "TorBox nicht verbunden · verbinden",
@@ -4344,7 +4364,7 @@ const I18N = {
     preview_multi: "Найдено ссылок: {n} — все добавятся автоматически", preview_multi_edit: "Пароли по ссылкам",
     preview_hoster_tb: "Этот хостинг может резать скорость или просить капчу. Подключите TorBox.",
     preview_hoster_notb: "TorBox не поддерживает этот хостинг — загрузка напрямую (или откройте страницу на PS5 при капче).",
-    tb_quick_title: "Ускорьте загрузки с TorBox", tb_quick_text: "Без капчи, ожидания и лимитов скорости — качайте на максимуме.", tb_quick_btn: "Подключить TorBox",
+    tb_quick_title: "Ускорьте загрузки с Debrid", tb_quick_text: "Без капчи, ожидания и лимитов — подключите TorBox, Real-Debrid или AllDebrid.", tb_quick_btn: "Подключить TorBox",
     step_tb: "TorBox", step_dl: "Загрузка", step_extract: "Распаковка", step_inst: "Установка", step_done: "Готово", spd_dl: "Загрузка", spd_write: "Запись", tech_details: "Технические детали",
     ui_simple_mode: "Простой режим (Plug & Play)", ui_simple_hint: "Убирает лишние настройки в «Доп. параметры».", tb_connected_short: "TorBox подключён",
     conns_auto_short: "Авто (рек.)", tb_dot_ok: "TorBox подключён · открыть библиотеку", tb_dot_warn: "TorBox ожидание / повтор", tb_dot_bad: "Ошибка TorBox · проверить статус", tb_dot_off: "TorBox не подключён · подключить",
@@ -4694,7 +4714,7 @@ const I18N = {
     preview_multi: "{n} 件のリンクを検出 — すべて自動追加します", preview_multi_edit: "リンクごとにパスワード編集",
     preview_hoster_tb: "このサイトは速度制限やキャプチャが出ることがあります。TorBox 接続がおすすめです。",
     preview_hoster_notb: "TorBox はこのサイト非対応です — 直接ダウンロードします（CAPTCHA がある場合は PS5 で開いてください）。",
-    tb_quick_title: "TorBox でダウンロードを高速化", tb_quick_text: "キャプチャ・待ち時間・速度制限なし。最高速度で直接ダウンロード。", tb_quick_btn: "TorBox を接続",
+    tb_quick_title: "Debrid でダウンロードを高速化", tb_quick_text: "キャプチャや速度制限なし — TorBox・Real-Debrid・AllDebrid を接続。", tb_quick_btn: "TorBox を接続",
     step_tb: "TorBox", step_dl: "ダウンロード中", step_extract: "展開", step_inst: "インストール", step_done: "完了", spd_dl: "受信", spd_write: "書込", tech_details: "技術詳細",
     ui_simple_mode: "シンプルモード (Plug & Play)", ui_simple_hint: "ダウンロード画面をすっきり保ち、詳細設定を折りたたみます。", tb_connected_short: "TorBox 接続済み",
     conns_auto_short: "自動 (推奨)", tb_dot_ok: "TorBox 接続済み · ライブラリを開く", tb_dot_warn: "TorBox 待機中 / 再試行中", tb_dot_bad: "TorBox エラー · 状態を確認", tb_dot_off: "TorBox 未接続 · クリックして接続",
@@ -5885,22 +5905,58 @@ $("tab-help").onclick = function () { showTab("help"); };
 (function initMobileNavHint() {
   const nav = document.querySelector("header nav");
   if (!nav) return;
+  let userTouched = false, animating = false;
   function updateMask() {
     const atEnd = nav.scrollLeft + nav.clientWidth >= nav.scrollWidth - 4;
     nav.classList.toggle("nav-scrolled", atEnd || nav.scrollWidth <= nav.clientWidth + 4);
   }
-  if (!store("pdrop.nav_swiped") && nav.scrollWidth > nav.clientWidth + 4) {
-    nav.classList.add("nav-hint");
+  function stopHint() {
+    userTouched = true;
+    animating = false;
+  }
+  function smoothScrollTo(target, dur, cb) {
+    const start = nav.scrollLeft, diff = target - start, t0 = performance.now();
+    function step(now) {
+      if (userTouched) return;
+      const p = Math.min(1, (now - t0) / dur);
+      const ease = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+      nav.scrollLeft = start + diff * ease;
+      if (p < 1) requestAnimationFrame(step);
+      else if (cb) cb();
+    }
+    requestAnimationFrame(step);
+  }
+  function runPeek(cyclesLeft) {
+    if (userTouched || cyclesLeft <= 0) { animating = false; return; }
+    const maxS = nav.scrollWidth - nav.clientWidth;
+    if (maxS < 16) { animating = false; return; }
+    animating = true;
+    const dist = Math.min(110, maxS);
+    smoothScrollTo(dist, 520, function () {
+      setTimeout(function () {
+        if (userTouched) return;
+        smoothScrollTo(0, 520, function () {
+          setTimeout(function () { runPeek(cyclesLeft - 1); }, 450);
+        });
+      }, 260);
+    });
   }
   updateMask();
+  nav.addEventListener("touchstart", stopHint, { passive: true });
+  nav.addEventListener("pointerdown", stopHint, { passive: true });
+  nav.addEventListener("wheel", stopHint, { passive: true });
   nav.addEventListener("scroll", function () {
     updateMask();
-    if (nav.scrollLeft > 8 && nav.classList.contains("nav-hint")) {
-      nav.classList.remove("nav-hint");
-      store("pdrop.nav_swiped", "1");
-    }
+    if (!animating && nav.scrollLeft > 8) userTouched = true;
   }, { passive: true });
   window.addEventListener("resize", updateMask, { passive: true });
+  const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (!reduced) {
+    setTimeout(function () {
+      updateMask();
+      if (!userTouched && nav.scrollWidth > nav.clientWidth + 16) runPeek(3);
+    }, 800);
+  }
 })();
 $("show-log").onclick = function () { showTab("log"); window.scrollTo(0, 0); };
 function cdSec(key, def) {
@@ -6884,6 +6940,14 @@ $("paste-btn").onclick = async function () {
     }
   } catch (e) { /* clipboard blocked on http:// */ }
   $("url").focus();
+};
+if ($("rd-quick-btn")) $("rd-quick-btn").onclick = function () {
+  if ($("rd-card")) { $("rd-card").open = true; scrollToEl($("rd-card")); }
+  if ($("rd-connect")) $("rd-connect").click();
+};
+if ($("ad-quick-btn")) $("ad-quick-btn").onclick = function () {
+  if ($("ad-card")) { $("ad-card").open = true; scrollToEl($("ad-card")); }
+  if ($("ad-connect")) $("ad-connect").click();
 };
 $("tb-quick-btn").onclick = async function () {
   const b = $("tb-quick-btn"); b.disabled = true;
