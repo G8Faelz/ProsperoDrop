@@ -1,4 +1,5 @@
 #include "alldebrid.h"
+#include "premiumize.h"
 #include "catch.h"
 #include "dl.h"
 #include "easysetup.h"
@@ -133,7 +134,7 @@ static void path_changed(const char *from, const char *to)
 /* An update waits while the console works */
 static int console_busy(void)
 {
-    return dl_is_active() || fs_job_running() || pkg_is_active() || stream_is_active() || easysetup_is_active() || catch_is_active() || tb_is_active() || rd_is_active() || ad_is_active() || tor_is_active();
+    return dl_is_active() || fs_job_running() || pkg_is_active() || stream_is_active() || easysetup_is_active() || catch_is_active() || tb_is_active() || rd_is_active() || ad_is_active() || pm_is_active() || tor_is_active();
 }
 
 static int busy_path(const char *path)
@@ -204,6 +205,7 @@ int main(void)
     if (!tb_init(STATE_DIR)) log_line("main: TorBox did not start");
     if (!rd_init(STATE_DIR)) log_line("main: Real-Debrid did not start");
     if (!ad_init(STATE_DIR)) log_line("main: AllDebrid did not start");
+    if (!pm_init(STATE_DIR)) log_line("main: Premiumize did not start");
     if (!tor_init(STATE_DIR, dl_speed)) log_line("main: native torrents did not start");
     int keep_days = settings_history_days();
     if (keep_days > 0) {
@@ -264,6 +266,7 @@ int main(void)
     tb_stop();
     rd_stop();
     ad_stop();
+    pm_stop();
     dl_stop();
     fs_stop();
     pkg_stop();

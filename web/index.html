@@ -184,7 +184,7 @@ a.sup-qr-card:hover {
 .tb-dot-btn .db-ico { width: 14px; height: 14px; }
 .dp-cd { margin-left: auto; font-size: .78em; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: rgba(56, 189, 248, .18); border: 1px solid rgba(56, 189, 248, .45); color: var(--ps-cyan); font-variant-numeric: tabular-nums; }
 .cd-hint { margin: 10px 0 0; font-size: .82em; color: var(--ps-cyan); text-align: center; font-weight: 600; font-variant-numeric: tabular-nums; }
-#tb-lib-top, #rd-lib-top, #ad-lib-top { display: inline-flex; align-items: center; gap: 6px; }
+#tb-lib-top, #rd-lib-top, #ad-lib-top, #pm-lib-top { display: inline-flex; align-items: center; gap: 6px; }
 .sum-pill.tb, .sum-pill.rd { display: inline-flex; align-items: center; gap: 5px; }
 
 nav {
@@ -531,11 +531,11 @@ select {
 .sum-pill.warn .sum-free, .sum-pill.bad .sum-free { color: inherit; }
 .dl-space:not(.warn):not(.bad) .dl-space-top span { color: var(--ps-cyan); font-weight: 600; }
 #adv-box { margin-top: 12px; }
-#adv-box > summary, #tb-card > summary, #rd-card > summary, #ad-card > summary {
+#adv-box > summary, #tb-card > summary, #rd-card > summary, #ad-card > summary, #pm-card > summary {
   list-style: none; display: flex; align-items: center; gap: 8px;
   cursor: pointer; font-weight: 600; user-select: none;
 }
-#adv-box > summary::-webkit-details-marker, #tb-card > summary::-webkit-details-marker, #rd-card > summary::-webkit-details-marker, #ad-card > summary::-webkit-details-marker { display: none; }
+#adv-box > summary::-webkit-details-marker, #tb-card > summary::-webkit-details-marker, #rd-card > summary::-webkit-details-marker, #ad-card > summary::-webkit-details-marker, #pm-card > summary::-webkit-details-marker { display: none; }
 #adv-box > summary {
   padding: 9px 12px; border-radius: 11px; font-size: .85em; color: var(--ink-dim);
   background: rgba(255, 255, 255, .04); border: 1px solid var(--line);
@@ -718,8 +718,8 @@ body.has-job .upd-toast { transform: translate(-50%, 60px); }
 .dl:first-child { border-top: 0; padding-top: 0; }
 .dl:last-child { padding-bottom: 0; }
 #tb-list .dl:last-child { padding-bottom: 18px; }
-#tb-card summary, #rd-card summary, #ad-card summary { cursor: pointer; font-weight: 600; color: var(--ink); }
-#tb-card[open] summary, #rd-card[open] summary, #ad-card[open] summary { margin-bottom: 12px; }
+#tb-card summary, #rd-card summary, #ad-card summary, #pm-card summary { cursor: pointer; font-weight: 600; color: var(--ink); }
+#tb-card[open] summary, #rd-card[open] summary, #ad-card[open] summary, #pm-card[open] summary { margin-bottom: 12px; }
 .tb-auth {
   display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px;
   margin-top: 8px; padding: 14px 12px; border-radius: 12px;
@@ -1147,10 +1147,10 @@ header nav { justify-self: center; }
 .tb-dot-btn.bad { color: #f87171; border-color: rgba(248, 113, 113, .5); background: rgba(248, 113, 113, .14); }
 .tb-dot-btn.bad .tb-dot { background: #f87171; box-shadow: 0 0 8px #f87171; }
 .tb-dot-btn:hover { border-color: var(--line-bright); background: rgba(255, 255, 255, .12); }
-#tb-card-sum .tb-sum-dot, #rd-card-sum .tb-sum-dot, #ad-card-sum .tb-sum-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--ink-mute); }
-#tb-card-sum.ok .tb-sum-dot, #rd-card-sum.ok .tb-sum-dot, #ad-card-sum.ok .tb-sum-dot { background: #34d399; box-shadow: 0 0 7px #34d399; }
-#tb-card-sum.warn .tb-sum-dot, #rd-card-sum.warn .tb-sum-dot, #ad-card-sum.warn .tb-sum-dot { background: #fbbf24; }
-#tb-card-sum.bad .tb-sum-dot, #rd-card-sum.bad .tb-sum-dot, #ad-card-sum.bad .tb-sum-dot { background: #f87171; }
+#tb-card-sum .tb-sum-dot, #rd-card-sum .tb-sum-dot, #ad-card-sum .tb-sum-dot, #pm-card-sum .tb-sum-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--ink-mute); }
+#tb-card-sum.ok .tb-sum-dot, #rd-card-sum.ok .tb-sum-dot, #ad-card-sum.ok .tb-sum-dot, #pm-card-sum.ok .tb-sum-dot { background: #34d399; box-shadow: 0 0 7px #34d399; }
+#tb-card-sum.warn .tb-sum-dot, #rd-card-sum.warn .tb-sum-dot, #ad-card-sum.warn .tb-sum-dot, #pm-card-sum.warn .tb-sum-dot { background: #fbbf24; }
+#tb-card-sum.bad .tb-sum-dot, #rd-card-sum.bad .tb-sum-dot, #ad-card-sum.bad .tb-sum-dot, #pm-card-sum.bad .tb-sum-dot { background: #f87171; }
 #theme {
   -webkit-appearance: none; appearance: none;
   font: inherit; font-weight: 700; padding: 2px 20px 2px 4px; color: var(--ps-cyan);
@@ -2120,7 +2120,7 @@ header .ver,
 </style>
 </head>
 <body>
-<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true"><symbol id="ico-tb" viewBox="0 0 765.5 883.92"><polygon fill="#00444D" points="382.74,441.95 382.74,883.92 0,662.93 0,220.97"/><polygon fill="#34BA90" points="765.5,220.97 765.5,662.93 382.74,883.92 382.74,441.95 505.62,371.01 589.46,322.62"/><polygon fill="#52A153" points="765.5,220.97 382.74,441.95 0,220.97 382.74,0"/><polygon fill="#FFFFFF" points="675.79,431.32 591.41,749.04 585.15,543.8 472.46,607.35 505.62,371.01 589.46,322.62 564.56,491.17"/></symbol><symbol id="ico-rd" viewBox="0 0 90 90"><g fill="none"><path fill="#B8D995" d="M45.155.025c-.033.034-1.094.1-2.34.167-1.245.05-2.49.134-2.776.168-.27.05-1.077.167-1.767.267-3.282.468-7.49 1.656-10.738 3.043A45.53 45.53 0 0 0 3.787 27.014C1.867 31.28.52 36.462.117 41.027-.1 43.57 0 48.97.304 50.56c.033.167.117.736.168 1.237.084.753.522 2.793 1.027 4.766.05.184.134.585.185.87.05.3.151.552.219.552.067 0 .134.1.134.234 0 .518.943 3.093 1.111 2.993.1-.05.118-.017.067.067-.151.25.286 1.254.472 1.103.067-.083.084-.033.016.084-.084.134.085.72.421 1.421.572 1.238 2.541 4.816 2.844 5.184.101.117.489.686.859 1.271.64 1.003 2.827 3.78 3.787 4.833 6.547 7.04 14.39 11.655 23.293 13.729 1.161.267 2.474.535 2.911.602.455.05.993.133 1.178.184 2.188.418 11.075.418 12.74-.017.136-.05.523-.117.842-.167 2.794-.435 7.204-1.64 9.257-2.525.32-.15.74-.318.926-.385.185-.067 1.094-.485 2.02-.92 7.304-3.444 13.598-8.88 18.193-15.735 1.8-2.659 2.912-4.816 4.207-8.16.556-1.422 1.549-4.633 1.7-5.469.034-.234.135-.685.22-1.003.083-.318.201-.853.252-1.17.05-.318.117-.77.168-1.004.505-2.642.64-8.31.27-11.12-.203-1.555-.809-4.348-1.01-4.732-.068-.117-.455.953-.876 2.458-.404 1.455-.757 2.642-.774 2.625s-.084-.485-.135-1.02c-.185-1.923-.269-2.525-.673-4.515-.437-2.19-1.313-5.05-2.053-6.772-.572-1.304-1.767-3.512-1.902-3.512-.067 0-.118 1.305-.118 2.876-.05 8.78-1.144 16.455-3.231 22.558-1.094 3.228-3.333 8.01-4.965 10.652-3.905 6.271-9.863 11.187-16.763 13.846-1.464.552-4.746 1.472-5.975 1.656-4.948.769-8.87.685-13.33-.268-12.942-2.76-23.377-13.36-25.868-26.32-.387-1.99-.42-2.174-.555-3.997-.168-2.408-.084-5.802.202-7.124.034-.217.118-.685.168-1.02s.286-1.354.522-2.257c.236-.92.438-1.773.471-1.906.354-1.505 2.44-5.987 3.67-7.943 2.558-4.014 6.479-7.927 10.586-10.552 3.786-2.408 9.054-4.33 13.784-5.017 1.211-.167 6.361-.217 7.657-.05 3.3.385 3.753.452 5.89.836 7.71 1.405 15.4 4.716 24.455 10.569 1.212.802 2.222 1.354 2.222 1.237 0-.334-1.633-3.06-2.66-4.448-1.834-2.508-4.291-5.033-6.832-7.023-.808-.652-1.448-1.187-1.38-1.187.05 0 .387.1.723.234 1.515.568 4.46 1.455 4.612 1.404.1-.033-.522-.769-1.397-1.622-4.208-4.197-9.678-7.441-15.905-9.43C56.465 1.63 53.587.91 52.325.726c-.37-.066-1.28-.2-2.02-.317-.757-.117-2.154-.234-3.113-.268-.976-.017-1.801-.067-1.868-.117-.05-.033-.135-.033-.169 0Z"/><path fill="#9FD3EE" d="m44.845 89.975.048-.012.296-.031.676-.048 1.32-.076 1.47-.073 1.167-.08.14-.015.195-.033.803-.122.768-.112c3.282-.468 7.49-1.656 10.738-3.043a45.53 45.53 0 0 0 23.747-23.344c1.92-4.265 3.266-9.448 3.67-14.013q.035-.416.06-.92l.027-.699.019-.751.01-.788c-.01-1.452-.079-2.806-.21-3.8l-.056-.396-.068-.432-.08-.456-.133-.708-.192-.926-.143-.634-.09-.372-.084-.319-.075-.254a2 2 0 0 0-.089-.236q-.019-.032-.066.05l-.054.104-.066.153-.119.314-.138.404-.154.483-.164.55-.606 2.13-.222.731-.056.16q-.003.005-.004.004l-.014-.051-.021-.128-.041-.302-.045-.395-.116-1.16-.065-.567-.069-.521-.079-.516-.045-.267-.106-.579-.207-1.049c-.437-2.19-1.313-5.05-2.053-6.772l-.142-.316-.245-.515-.178-.358-.368-.716-.27-.502-.248-.44-.144-.246-.124-.196c-.092-.141-.157-.223-.183-.223q-.014 0-.026.07l-.017.12-.015.173-.026.486-.023.822-.01.993v.212c-.051 8.78-1.145 16.455-3.232 22.558a45 45 0 0 1-1.008 2.655l-.403.954c-1.108 2.57-2.466 5.282-3.554 7.043-3.905 6.271-9.863 11.187-16.763 13.846l-.233.086-.536.184-.297.097-.638.2-.678.201-.346.1-.694.193-.34.091-.657.17-.603.144c-.38.087-.707.153-.953.19-4.767.74-8.58.69-12.841-.167l-.862-.122-.822-.132-.938-.164-.365-.065c-7.708-1.405-15.4-4.716-24.454-10.569l-.505-.327-.466-.29-.412-.244-.346-.191-.186-.095-.078-.036-.125-.051q-.102-.035-.104-.003c0 .048.033.144.094.279l.109.229.145.277.175.318.309.536.35.58.374.6.382.59.25.373.243.35.228.316c1.72 2.351 3.987 4.718 6.358 6.644l.616.493.734.603.336.289.107.098q.084.082.062.083l-.072-.014-.14-.04-.185-.06-.214-.076-.274-.104-.536-.19-.59-.2-.823-.265-.993-.305-.833-.238-.369-.095-.174-.038-.106-.015-.026.002c-.028.009 0 .072.074.178l.11.145.149.18.185.211.218.237.247.257.27.273.144.14c4.067 4.058 9.314 7.225 15.285 9.229l.62.203q.298.098.625.198l.673.2.702.198.714.191.356.092.696.173.662.155.61.133.538.106q.249.046.449.076l.584.095 1.436.222.245.035.58.068q.315.033.656.062l.68.052c.337.023.664.04.952.05l.53.014.745.033.327.025.153.018.092.019.021.009c.05.033.135.033.169 0"/></g></symbol><symbol id="ico-ad" viewBox="0 0 16 16"><clipPath id="ad-clip"><rect width="16" height="16" rx="3.5"/></clipPath><image clip-path="url(#ad-clip)" width="16" height="16" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAACPklEQVR42m2RXWhSYRjHzy7CG8VvRcyPmyAsCBybItE2ERb0AUn5wS6E8sKb8Ma7KIQkGNQgQytXROCOlDfB0QaCqGszR4WDDYvWRkiUlYSEH+97zqHTo6f2hQ8PB973PL//+3//L4HfzaCqH1ev7Gk/9Nrz0/nE5OJ9Bzl7qpK6gNf8/X7rIXrtZq/b6XXbO839YSuvVxQKhUwmg69AIAiHw7DZH/v9lejtL4QQy7Jer1cul+t0Or1eL5FI4vE4x3H8wEEAfmSzWRDWarVGoxEAOCeVSg0HMMadTsdut0ulUqvV6nQ61Wq1UqnMZDLDAdglSRIkwUYikQgEAmBMpVLl8/khAE3TrVYLhAGwWCztdtvj8YA3OKRYLO4CqJ7ekY9Go2AG5GOxGCzdbjcPlEolHkDbCQIv29D3JYZhms2m2WwGDzabrdFodLtdl8vFA4VCAQD05QVePjmCtmIj38hDJ+bnHr6MRCJCoVAyKAgAHKJBJZNJx7iE3QhyWj+B14PM5uzPwhmT6ShECXq8KyhYGgwGODNPPcDlCfTpHq5eJvDSKFoP3b4xIxaLIRCfzwfvkMvlKIqCq2s0GnBVeDSFa9fxRgiG+8CPxdHjpiPqQdVqNe5/wWVEIpHxsHghdpV5fw0m/wHUnWPnpwyXzo7dCjl+vQmyLAu+IdZ0Or26MP2Bukhv3YWxXYDvTnGcrT9BZQfanOODZj7exKvn2Ppj/GpsCABNV6ZRnewHXX+GtudxeRJ9fopXJvbO/AWkktpuwgZDJQAAAABJRU5ErkJggg==" xlink:href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAACPklEQVR42m2RXWhSYRjHzy7CG8VvRcyPmyAsCBybItE2ERb0AUn5wS6E8sKb8Ma7KIQkGNQgQytXROCOlDfB0QaCqGszR4WDDYvWRkiUlYSEH+97zqHTo6f2hQ8PB973PL//+3//L4HfzaCqH1ev7Gk/9Nrz0/nE5OJ9Bzl7qpK6gNf8/X7rIXrtZq/b6XXbO839YSuvVxQKhUwmg69AIAiHw7DZH/v9lejtL4QQy7Jer1cul+t0Or1eL5FI4vE4x3H8wEEAfmSzWRDWarVGoxEAOCeVSg0HMMadTsdut0ulUqvV6nQ61Wq1UqnMZDLDAdglSRIkwUYikQgEAmBMpVLl8/khAE3TrVYLhAGwWCztdtvj8YA3OKRYLO4CqJ7ekY9Go2AG5GOxGCzdbjcPlEolHkDbCQIv29D3JYZhms2m2WwGDzabrdFodLtdl8vFA4VCAQD05QVePjmCtmIj38hDJ+bnHr6MRCJCoVAyKAgAHKJBJZNJx7iE3QhyWj+B14PM5uzPwhmT6ShECXq8KyhYGgwGODNPPcDlCfTpHq5eJvDSKFoP3b4xIxaLIRCfzwfvkMvlKIqCq2s0GnBVeDSFa9fxRgiG+8CPxdHjpiPqQdVqNe5/wWVEIpHxsHghdpV5fw0m/wHUnWPnpwyXzo7dCjl+vQmyLAu+IdZ0Or26MP2Bukhv3YWxXYDvTnGcrT9BZQfanOODZj7exKvn2Ppj/GpsCABNV6ZRnewHXX+GtudxeRJ9fopXJvbO/AWkktpuwgZDJQAAAABJRU5ErkJggg==" preserveAspectRatio="xMidYMid slice"/></symbol></svg>
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true"><symbol id="ico-tb" viewBox="0 0 765.5 883.92"><polygon fill="#00444D" points="382.74,441.95 382.74,883.92 0,662.93 0,220.97"/><polygon fill="#34BA90" points="765.5,220.97 765.5,662.93 382.74,883.92 382.74,441.95 505.62,371.01 589.46,322.62"/><polygon fill="#52A153" points="765.5,220.97 382.74,441.95 0,220.97 382.74,0"/><polygon fill="#FFFFFF" points="675.79,431.32 591.41,749.04 585.15,543.8 472.46,607.35 505.62,371.01 589.46,322.62 564.56,491.17"/></symbol><symbol id="ico-rd" viewBox="0 0 90 90"><g fill="none"><path fill="#B8D995" d="M45.155.025c-.033.034-1.094.1-2.34.167-1.245.05-2.49.134-2.776.168-.27.05-1.077.167-1.767.267-3.282.468-7.49 1.656-10.738 3.043A45.53 45.53 0 0 0 3.787 27.014C1.867 31.28.52 36.462.117 41.027-.1 43.57 0 48.97.304 50.56c.033.167.117.736.168 1.237.084.753.522 2.793 1.027 4.766.05.184.134.585.185.87.05.3.151.552.219.552.067 0 .134.1.134.234 0 .518.943 3.093 1.111 2.993.1-.05.118-.017.067.067-.151.25.286 1.254.472 1.103.067-.083.084-.033.016.084-.084.134.085.72.421 1.421.572 1.238 2.541 4.816 2.844 5.184.101.117.489.686.859 1.271.64 1.003 2.827 3.78 3.787 4.833 6.547 7.04 14.39 11.655 23.293 13.729 1.161.267 2.474.535 2.911.602.455.05.993.133 1.178.184 2.188.418 11.075.418 12.74-.017.136-.05.523-.117.842-.167 2.794-.435 7.204-1.64 9.257-2.525.32-.15.74-.318.926-.385.185-.067 1.094-.485 2.02-.92 7.304-3.444 13.598-8.88 18.193-15.735 1.8-2.659 2.912-4.816 4.207-8.16.556-1.422 1.549-4.633 1.7-5.469.034-.234.135-.685.22-1.003.083-.318.201-.853.252-1.17.05-.318.117-.77.168-1.004.505-2.642.64-8.31.27-11.12-.203-1.555-.809-4.348-1.01-4.732-.068-.117-.455.953-.876 2.458-.404 1.455-.757 2.642-.774 2.625s-.084-.485-.135-1.02c-.185-1.923-.269-2.525-.673-4.515-.437-2.19-1.313-5.05-2.053-6.772-.572-1.304-1.767-3.512-1.902-3.512-.067 0-.118 1.305-.118 2.876-.05 8.78-1.144 16.455-3.231 22.558-1.094 3.228-3.333 8.01-4.965 10.652-3.905 6.271-9.863 11.187-16.763 13.846-1.464.552-4.746 1.472-5.975 1.656-4.948.769-8.87.685-13.33-.268-12.942-2.76-23.377-13.36-25.868-26.32-.387-1.99-.42-2.174-.555-3.997-.168-2.408-.084-5.802.202-7.124.034-.217.118-.685.168-1.02s.286-1.354.522-2.257c.236-.92.438-1.773.471-1.906.354-1.505 2.44-5.987 3.67-7.943 2.558-4.014 6.479-7.927 10.586-10.552 3.786-2.408 9.054-4.33 13.784-5.017 1.211-.167 6.361-.217 7.657-.05 3.3.385 3.753.452 5.89.836 7.71 1.405 15.4 4.716 24.455 10.569 1.212.802 2.222 1.354 2.222 1.237 0-.334-1.633-3.06-2.66-4.448-1.834-2.508-4.291-5.033-6.832-7.023-.808-.652-1.448-1.187-1.38-1.187.05 0 .387.1.723.234 1.515.568 4.46 1.455 4.612 1.404.1-.033-.522-.769-1.397-1.622-4.208-4.197-9.678-7.441-15.905-9.43C56.465 1.63 53.587.91 52.325.726c-.37-.066-1.28-.2-2.02-.317-.757-.117-2.154-.234-3.113-.268-.976-.017-1.801-.067-1.868-.117-.05-.033-.135-.033-.169 0Z"/><path fill="#9FD3EE" d="m44.845 89.975.048-.012.296-.031.676-.048 1.32-.076 1.47-.073 1.167-.08.14-.015.195-.033.803-.122.768-.112c3.282-.468 7.49-1.656 10.738-3.043a45.53 45.53 0 0 0 23.747-23.344c1.92-4.265 3.266-9.448 3.67-14.013q.035-.416.06-.92l.027-.699.019-.751.01-.788c-.01-1.452-.079-2.806-.21-3.8l-.056-.396-.068-.432-.08-.456-.133-.708-.192-.926-.143-.634-.09-.372-.084-.319-.075-.254a2 2 0 0 0-.089-.236q-.019-.032-.066.05l-.054.104-.066.153-.119.314-.138.404-.154.483-.164.55-.606 2.13-.222.731-.056.16q-.003.005-.004.004l-.014-.051-.021-.128-.041-.302-.045-.395-.116-1.16-.065-.567-.069-.521-.079-.516-.045-.267-.106-.579-.207-1.049c-.437-2.19-1.313-5.05-2.053-6.772l-.142-.316-.245-.515-.178-.358-.368-.716-.27-.502-.248-.44-.144-.246-.124-.196c-.092-.141-.157-.223-.183-.223q-.014 0-.026.07l-.017.12-.015.173-.026.486-.023.822-.01.993v.212c-.051 8.78-1.145 16.455-3.232 22.558a45 45 0 0 1-1.008 2.655l-.403.954c-1.108 2.57-2.466 5.282-3.554 7.043-3.905 6.271-9.863 11.187-16.763 13.846l-.233.086-.536.184-.297.097-.638.2-.678.201-.346.1-.694.193-.34.091-.657.17-.603.144c-.38.087-.707.153-.953.19-4.767.74-8.58.69-12.841-.167l-.862-.122-.822-.132-.938-.164-.365-.065c-7.708-1.405-15.4-4.716-24.454-10.569l-.505-.327-.466-.29-.412-.244-.346-.191-.186-.095-.078-.036-.125-.051q-.102-.035-.104-.003c0 .048.033.144.094.279l.109.229.145.277.175.318.309.536.35.58.374.6.382.59.25.373.243.35.228.316c1.72 2.351 3.987 4.718 6.358 6.644l.616.493.734.603.336.289.107.098q.084.082.062.083l-.072-.014-.14-.04-.185-.06-.214-.076-.274-.104-.536-.19-.59-.2-.823-.265-.993-.305-.833-.238-.369-.095-.174-.038-.106-.015-.026.002c-.028.009 0 .072.074.178l.11.145.149.18.185.211.218.237.247.257.27.273.144.14c4.067 4.058 9.314 7.225 15.285 9.229l.62.203q.298.098.625.198l.673.2.702.198.714.191.356.092.696.173.662.155.61.133.538.106q.249.046.449.076l.584.095 1.436.222.245.035.58.068q.315.033.656.062l.68.052c.337.023.664.04.952.05l.53.014.745.033.327.025.153.018.092.019.021.009c.05.033.135.033.169 0"/></g></symbol><symbol id="ico-ad" viewBox="0 0 16 16"><clipPath id="ad-clip"><rect width="16" height="16" rx="3.5"/></clipPath><image clip-path="url(#ad-clip)" width="16" height="16" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAACPklEQVR42m2RXWhSYRjHzy7CG8VvRcyPmyAsCBybItE2ERb0AUn5wS6E8sKb8Ma7KIQkGNQgQytXROCOlDfB0QaCqGszR4WDDYvWRkiUlYSEH+97zqHTo6f2hQ8PB973PL//+3//L4HfzaCqH1ev7Gk/9Nrz0/nE5OJ9Bzl7qpK6gNf8/X7rIXrtZq/b6XXbO839YSuvVxQKhUwmg69AIAiHw7DZH/v9lejtL4QQy7Jer1cul+t0Or1eL5FI4vE4x3H8wEEAfmSzWRDWarVGoxEAOCeVSg0HMMadTsdut0ulUqvV6nQ61Wq1UqnMZDLDAdglSRIkwUYikQgEAmBMpVLl8/khAE3TrVYLhAGwWCztdtvj8YA3OKRYLO4CqJ7ekY9Go2AG5GOxGCzdbjcPlEolHkDbCQIv29D3JYZhms2m2WwGDzabrdFodLtdl8vFA4VCAQD05QVePjmCtmIj38hDJ+bnHr6MRCJCoVAyKAgAHKJBJZNJx7iE3QhyWj+B14PM5uzPwhmT6ShECXq8KyhYGgwGODNPPcDlCfTpHq5eJvDSKFoP3b4xIxaLIRCfzwfvkMvlKIqCq2s0GnBVeDSFa9fxRgiG+8CPxdHjpiPqQdVqNe5/wWVEIpHxsHghdpV5fw0m/wHUnWPnpwyXzo7dCjl+vQmyLAu+IdZ0Or26MP2Bukhv3YWxXYDvTnGcrT9BZQfanOODZj7exKvn2Ppj/GpsCABNV6ZRnewHXX+GtudxeRJ9fopXJvbO/AWkktpuwgZDJQAAAABJRU5ErkJggg==" xlink:href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAACPklEQVR42m2RXWhSYRjHzy7CG8VvRcyPmyAsCBybItE2ERb0AUn5wS6E8sKb8Ma7KIQkGNQgQytXROCOlDfB0QaCqGszR4WDDYvWRkiUlYSEH+97zqHTo6f2hQ8PB973PL//+3//L4HfzaCqH1ev7Gk/9Nrz0/nE5OJ9Bzl7qpK6gNf8/X7rIXrtZq/b6XXbO839YSuvVxQKhUwmg69AIAiHw7DZH/v9lejtL4QQy7Jer1cul+t0Or1eL5FI4vE4x3H8wEEAfmSzWRDWarVGoxEAOCeVSg0HMMadTsdut0ulUqvV6nQ61Wq1UqnMZDLDAdglSRIkwUYikQgEAmBMpVLl8/khAE3TrVYLhAGwWCztdtvj8YA3OKRYLO4CqJ7ekY9Go2AG5GOxGCzdbjcPlEolHkDbCQIv29D3JYZhms2m2WwGDzabrdFodLtdl8vFA4VCAQD05QVePjmCtmIj38hDJ+bnHr6MRCJCoVAyKAgAHKJBJZNJx7iE3QhyWj+B14PM5uzPwhmT6ShECXq8KyhYGgwGODNPPcDlCfTpHq5eJvDSKFoP3b4xIxaLIRCfzwfvkMvlKIqCq2s0GnBVeDSFa9fxRgiG+8CPxdHjpiPqQdVqNe5/wWVEIpHxsHghdpV5fw0m/wHUnWPnpwyXzo7dCjl+vQmyLAu+IdZ0Or26MP2Bukhv3YWxXYDvTnGcrT9BZQfanOODZj7exKvn2Ppj/GpsCABNV6ZRnewHXX+GtudxeRJ9fopXJvbO/AWkktpuwgZDJQAAAABJRU5ErkJggg==" preserveAspectRatio="xMidYMid slice"/></symbol><symbol id="ico-pm" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#F59E0B"/><path fill="#0F172A" d="M6.5 6h6.2c2.8 0 4.6 1.5 4.6 4.1 0 2.7-1.8 4.2-4.6 4.2H9.6V18H6.5V6zm3.1 2.5v3.3h2.8c1.1 0 1.8-.6 1.8-1.6 0-1.1-.7-1.7-1.8-1.7H9.6z"/></symbol></svg>
 <header>
   <div class="head-inner">
     <div class="brand">
@@ -2285,6 +2285,7 @@ header .ver,
               <label class="check" id="use-tb-row" style="margin-top:4px" hidden><input type="checkbox" id="use-tb"><span data-t="tb_use"></span></label>
               <label class="check" id="use-rd-row" style="margin-top:4px" hidden><input type="checkbox" id="use-rd"><span data-t="rd_use"></span></label>
               <label class="check" id="use-ad-row" style="margin-top:4px" hidden><input type="checkbox" id="use-ad"><span data-t="ad_use"></span></label>
+              <label class="check" id="use-pm-row" style="margin-top:4px" hidden><input type="checkbox" id="use-pm"><span data-t="pm_use"></span></label>
               <label data-t="folder"></label>
               <div class="folder-row"><div class="folder" id="dl-folder"></div><button type="button" class="btn" id="pick-folder" data-t="choose"></button></div>
               <div class="dl-space" id="dl-space" hidden></div>
@@ -2310,6 +2311,7 @@ header .ver,
             <button type="button" class="btn primary small" id="tb-quick-btn"><svg class="db-ico sm" aria-hidden="true"><use href="#ico-tb"/></svg> TorBox</button>
             <button type="button" class="btn small" id="rd-quick-btn"><svg class="db-ico sm" aria-hidden="true"><use href="#ico-rd"/></svg> Real-Debrid</button>
             <button type="button" class="btn small" id="ad-quick-btn"><svg class="db-ico sm" aria-hidden="true"><use href="#ico-ad"/></svg> AllDebrid</button>
+            <button type="button" class="btn small" id="pm-quick-btn"><svg class="db-ico sm" aria-hidden="true"><use href="#ico-pm"/></svg> Premiumize</button>
           </div>
         </div>
         <details class="card" id="tb-card">
@@ -2324,6 +2326,10 @@ header .ver,
           <summary id="ad-card-sum"><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg><i class="tb-sum-dot" aria-hidden="true"></i><svg class="db-ico" aria-hidden="true"><use href="#ico-ad"/></svg><span id="ad-card-lbl">AllDebrid</span></summary>
           <div id="ad-key"></div>
         </details>
+        <details class="card" id="pm-card">
+          <summary id="pm-card-sum"><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg><i class="tb-sum-dot" aria-hidden="true"></i><svg class="db-ico" aria-hidden="true"><use href="#ico-pm"/></svg><span id="pm-card-lbl">Premiumize</span></summary>
+          <div id="pm-key"></div>
+        </details>
       </div>
       <div class="dl-main">
         <div class="card" id="dl-card">
@@ -2333,6 +2339,7 @@ header .ver,
               <button type="button" class="btn small" id="tb-lib-top" hidden><svg class="db-ico sm" aria-hidden="true"><use href="#ico-tb"/></svg><span data-t="tb_lib_btn"></span></button>
               <button type="button" class="btn small" id="rd-lib-top" hidden><svg class="db-ico sm" aria-hidden="true"><use href="#ico-rd"/></svg><span data-t="rd_lib_btn"></span></button>
               <button type="button" class="btn small" id="ad-lib-top" hidden><svg class="db-ico sm" aria-hidden="true"><use href="#ico-ad"/></svg><span data-t="ad_lib_btn"></span></button>
+              <button type="button" class="btn small" id="pm-lib-top" hidden><svg class="db-ico sm" aria-hidden="true"><use href="#ico-pm"/></svg><span data-t="pm_lib_btn"></span></button>
             </div>
           </div>
           <div class="limit-alert" id="limit-alert-dl" hidden></div>
@@ -2343,6 +2350,7 @@ header .ver,
           <div id="tb-list"></div>
           <div id="rd-list"></div>
           <div id="ad-list"></div>
+          <div id="pm-list"></div>
           <div id="dl-list"></div>
         </div>
         <div class="card" id="ex-card" hidden>
@@ -2800,6 +2808,36 @@ const I18N = {
     es_prov_ad_rec: "AllDebrid (subscribed — recommended)",
     adv_connect_ad: "Connect AllDebrid",
     adv_ad_only: "{host} is supported by AllDebrid.",
+    pm_use: "Use Premiumize for this link",
+    pm_default: "Use Premiumize by default",
+    pm_connected_short: "Premiumize connected",
+    pm_hint: "Connect your Premiumize.me account to unlock hosters, cached magnets, and cloud transfers at full speed. (Beta support with u/xxiijm)",
+    pm_key: "Premiumize API key",
+    pm_key_ok: "Premiumize API key saved!",
+    pm_save: "Save key",
+    pm_remove_key: "Disconnect",
+    pm_key_open: "Get API key",
+    pm_no_prem_badge: "Free",
+    pm_saved_free: "Account {user}: no active Premium plan.",
+    pm_lib_btn: "Premiumize Library",
+    pm_lib_title: "My Premiumize Cloud",
+    pm_lib_empty: "No files in your Premiumize cloud yet.",
+    pm_lib_loading: "Loading Premiumize cloud…",
+    pm_lib_dl: "Download",
+    pm_lib_install: "Install on PS5",
+    pm_lib_added: "Added {n} file(s) from Premiumize.",
+    pm_st_adding: "Sending",
+    pm_st_waiting: "Transferring on PM",
+    pm_st_choose: "Choose files",
+    pm_st_failed: "Failed",
+    pm_magnet: "Premiumize transfer",
+    pm_lib_folder: "Folder",
+    pm_lib_file: "File",
+    debrid_pm_sub: "Direct hosters, cache & cloud",
+    src_premiumize: "Premiumize",
+    es_prov_pm_rec: "Premiumize (subscribed — recommended)",
+    adv_connect_pm: "Connect Premiumize",
+    adv_pm_only: "{host} is supported by Premiumize.",
     adv_provs_up: "{host} — operating on: {up}.",
     adv_provs_up_down: "{host} — operating on: {up} (down on: {down}).",
     es_interrupted: "Interrupted before finishing — click Resume to continue.",
@@ -2819,7 +2857,7 @@ const I18N = {
     es_step_of: "Step {a} of {b}",
     es_space_sum_one: "1 item · Total: {total} · Peak SSD: {peak}",
     es_space_sum_many: "{n} items · Total: {total} · Peak SSD: {peak}",
-    es_prov_smart_dual: "Smart — prioritizes your subscription (TorBox / Real-Debrid / AllDebrid)",
+    es_prov_smart_dual: "Smart — prioritizes your subscription (TorBox / Real-Debrid / AllDebrid / Premiumize)",
     es_prov_smart_none: "Smart — Direct link or P2P Torrent",
     es_prov_tb_rec: "TorBox (active subscription — recommended)",
     es_prov_rd_rec: "Real-Debrid (active subscription — recommended)",
@@ -2828,6 +2866,7 @@ const I18N = {
     hub_sec_hint: "Configured once here — applies automatically to Easy Setup, Update/DLC, and Single Link.",
     e_hoster_unavail: "This link is unavailable on the hoster website (removed or temporary limit).",
     sw_to_ad: "Resume via AllDebrid",
+    sw_to_pm: "Resume via Premiumize",
     live_conns_lbl: "Connections (live):",
     choice_t: "What do you want to do?",
     choice_sub: "Choose how you want to install this link:",
@@ -3155,6 +3194,36 @@ const I18N = {
     es_prov_ad_rec: "AllDebrid (assinatura ativa — recomendado)",
     adv_connect_ad: "Conectar AllDebrid",
     adv_ad_only: "{host} está operando no AllDebrid.",
+    pm_use: "Usar Premiumize neste link",
+    pm_default: "Usar Premiumize por padrão",
+    pm_connected_short: "Premiumize conectado",
+    pm_hint: "Conecte sua conta Premiumize.me para destravar hosters, magnets em cache e nuvem em velocidade máxima. (Beta com u/xxiijm)",
+    pm_key: "Chave de API Premiumize",
+    pm_key_ok: "Chave Premiumize salva!",
+    pm_save: "Salvar chave",
+    pm_remove_key: "Desconectar",
+    pm_key_open: "Obter chave de API",
+    pm_no_prem_badge: "Grátis",
+    pm_saved_free: "Conta {user}: sem plano Premium ativo.",
+    pm_lib_btn: "Biblioteca Premiumize",
+    pm_lib_title: "Minha Nuvem Premiumize",
+    pm_lib_empty: "Nenhum arquivo na sua nuvem Premiumize ainda.",
+    pm_lib_loading: "Carregando nuvem Premiumize…",
+    pm_lib_dl: "Baixar",
+    pm_lib_install: "Instalar no PS5",
+    pm_lib_added: "{n} arquivo(s) adicionado(s) do Premiumize.",
+    pm_st_adding: "Enviando",
+    pm_st_waiting: "Transferindo no PM",
+    pm_st_choose: "Escolher arquivos",
+    pm_st_failed: "Falhou",
+    pm_magnet: "Transferência Premiumize",
+    pm_lib_folder: "Pasta",
+    pm_lib_file: "Arquivo",
+    debrid_pm_sub: "Hosters diretos, cache e nuvem",
+    src_premiumize: "Premiumize",
+    es_prov_pm_rec: "Premiumize (assinatura ativa — recomendado)",
+    adv_connect_pm: "Conectar Premiumize",
+    adv_pm_only: "{host} está operando no Premiumize.",
     adv_provs_up: "{host} — operando em: {up}.",
     adv_provs_up_down: "{host} — operando em: {up} (fora em: {down}).",
     es_interrupted: "Interrompido antes de concluir — clique em Retomar para continuar.",
@@ -3174,7 +3243,7 @@ const I18N = {
     es_step_of: "Etapa {a} de {b}",
     es_space_sum_one: "1 item · Total: {total} · Pico no SSD: {peak}",
     es_space_sum_many: "{n} itens · Total: {total} · Pico no SSD: {peak}",
-    es_prov_smart_dual: "Inteligente — prioriza sua assinatura (TorBox / Real-Debrid / AllDebrid)",
+    es_prov_smart_dual: "Inteligente — prioriza sua assinatura (TorBox / Real-Debrid / AllDebrid / Premiumize)",
     es_prov_smart_none: "Inteligente — Link direto ou Torrent P2P",
     es_prov_tb_rec: "TorBox (assinatura ativa — recomendado)",
     es_prov_rd_rec: "Real-Debrid (assinatura ativa — recomendado)",
@@ -3183,6 +3252,7 @@ const I18N = {
     hub_sec_hint: "Configure uma vez aqui — vale automaticamente para Easy Setup, Update/DLC e Link individual.",
     e_hoster_unavail: "Este link não está disponível no servidor de hospedagem (removido ou limite temporário).",
     sw_to_ad: "Retomar pelo AllDebrid",
+    sw_to_pm: "Retomar pelo Premiumize",
     live_conns_lbl: "Conexões (ao vivo):",
     choice_t: "O que você deseja fazer?",
     choice_sub: "Escolha como deseja baixar e instalar:",
@@ -3510,6 +3580,36 @@ const I18N = {
     es_prov_ad_rec: "AllDebrid (suscrito — recomendado)",
     adv_connect_ad: "Conectar AllDebrid",
     adv_ad_only: "{host} funciona en AllDebrid.",
+    pm_use: "Usar Premiumize para este enlace",
+    pm_default: "Usar Premiumize por defecto",
+    pm_connected_short: "Premiumize conectado",
+    pm_hint: "Conecta tu cuenta de Premiumize.me para desbloquear hosters, magnets en caché y tu nube a máxima velocidad. (Beta con u/xxiijm)",
+    pm_key: "Clave API de Premiumize",
+    pm_key_ok: "¡Clave de Premiumize guardada!",
+    pm_save: "Guardar clave",
+    pm_remove_key: "Desconectar",
+    pm_key_open: "Obtener clave API",
+    pm_no_prem_badge: "Gratis",
+    pm_saved_free: "Cuenta {user}: sin plan Premium activo.",
+    pm_lib_btn: "Biblioteca Premiumize",
+    pm_lib_title: "Mi nube Premiumize",
+    pm_lib_empty: "Aún no hay archivos en tu nube Premiumize.",
+    pm_lib_loading: "Cargando nube Premiumize…",
+    pm_lib_dl: "Descargar",
+    pm_lib_install: "Instalar en PS5",
+    pm_lib_added: "Se añadieron {n} archivo(s) de Premiumize.",
+    pm_st_adding: "Enviando",
+    pm_st_waiting: "Transfiriendo en PM",
+    pm_st_choose: "Elegir archivos",
+    pm_st_failed: "Falló",
+    pm_magnet: "Transferencia Premiumize",
+    pm_lib_folder: "Carpeta",
+    pm_lib_file: "Archivo",
+    debrid_pm_sub: "Hosters directos, caché y nube",
+    src_premiumize: "Premiumize",
+    es_prov_pm_rec: "Premiumize (suscrito — recomendado)",
+    adv_connect_pm: "Conectar Premiumize",
+    adv_pm_only: "{host} es compatible con Premiumize.",
     adv_provs_up: "{host} — operando en: {up}.",
     adv_provs_up_down: "{host} — operando en: {up} (caído en: {down}).",
     es_interrupted: "Interrumpido antes de terminar — pulsa Reanudar para continuar.",
@@ -3529,7 +3629,7 @@ const I18N = {
     es_step_of: "Paso {a} de {b}",
     es_space_sum_one: "1 ítem · Total: {total} · Pico SSD: {peak}",
     es_space_sum_many: "{n} ítems · Total: {total} · Pico SSD: {peak}",
-    es_prov_smart_dual: "Inteligente — prioriza tu suscripción (TorBox / Real-Debrid / AllDebrid)",
+    es_prov_smart_dual: "Inteligente — prioriza tu suscripción (TorBox / Real-Debrid / AllDebrid / Premiumize)",
     es_prov_smart_none: "Inteligente — Enlace directo o Torrent P2P",
     es_prov_tb_rec: "TorBox (suscripción activa — recomendado)",
     es_prov_rd_rec: "Real-Debrid (suscripción activa — recomendado)",
@@ -3538,6 +3638,7 @@ const I18N = {
     hub_sec_hint: "Configúralo una vez aquí: se aplica automáticamente a Easy Setup, Update/DLC y enlace individual.",
     e_hoster_unavail: "Este enlace no está disponible en el servidor de alojamiento (eliminado o límite temporal).",
     sw_to_ad: "Reanudar por AllDebrid",
+    sw_to_pm: "Reanudar por Premiumize",
     live_conns_lbl: "Conexiones (en vivo):",
     choice_t: "¿Qué deseas hacer?",
     choice_sub: "Elige cómo quieres descargar e instalar:",
@@ -3865,6 +3966,36 @@ const I18N = {
     es_prov_ad_rec: "AllDebrid (abonné — recommandé)",
     adv_connect_ad: "Connecter AllDebrid",
     adv_ad_only: "{host} est supporté par AllDebrid.",
+    pm_use: "Utiliser Premiumize pour ce lien",
+    pm_default: "Utiliser Premiumize par défaut",
+    pm_connected_short: "Premiumize connecté",
+    pm_hint: "Connectez votre compte Premiumize.me pour débrider les hébergeurs, magnets en cache et transferts cloud à pleine vitesse. (Bêta avec u/xxiijm)",
+    pm_key: "Clé API Premiumize",
+    pm_key_ok: "Clé API Premiumize enregistrée !",
+    pm_save: "Enregistrer",
+    pm_remove_key: "Déconnecter",
+    pm_key_open: "Obtenir la clé API",
+    pm_no_prem_badge: "Gratuit",
+    pm_saved_free: "Compte {user} : aucun abonnement Premium actif.",
+    pm_lib_btn: "Bibliothèque Premiumize",
+    pm_lib_title: "Mon cloud Premiumize",
+    pm_lib_empty: "Aucun fichier dans votre cloud Premiumize.",
+    pm_lib_loading: "Chargement du cloud Premiumize…",
+    pm_lib_dl: "Télécharger",
+    pm_lib_install: "Installer sur PS5",
+    pm_lib_added: "{n} fichier(s) ajouté(s) depuis Premiumize.",
+    pm_st_adding: "Envoi",
+    pm_st_waiting: "Transfert sur PM",
+    pm_st_choose: "Choisir les fichiers",
+    pm_st_failed: "Échec",
+    pm_magnet: "Transfert Premiumize",
+    pm_lib_folder: "Dossier",
+    pm_lib_file: "Fichier",
+    debrid_pm_sub: "Hébergeurs, cache et cloud",
+    src_premiumize: "Premiumize",
+    es_prov_pm_rec: "Premiumize (abonné — recommandé)",
+    adv_connect_pm: "Connecter Premiumize",
+    adv_pm_only: "{host} est pris en charge par Premiumize.",
     adv_provs_up: "{host} — actif sur : {up}.",
     adv_provs_up_down: "{host} — actif sur : {up} (hors ligne sur : {down}).",
     es_interrupted: "Interrompu avant la fin — cliquez sur Reprendre pour continuer.",
@@ -3884,7 +4015,7 @@ const I18N = {
     es_step_of: "Étape {a} sur {b}",
     es_space_sum_one: "1 élément · Total : {total} · Pic SSD : {peak}",
     es_space_sum_many: "{n} éléments · Total : {total} · Pic SSD : {peak}",
-    es_prov_smart_dual: "Intelligent — priorise votre abonnement (TorBox / Real-Debrid / AllDebrid)",
+    es_prov_smart_dual: "Intelligent — priorise votre abonnement (TorBox / Real-Debrid / AllDebrid / Premiumize)",
     es_prov_smart_none: "Intelligent — Lien direct ou Torrent P2P",
     es_prov_tb_rec: "TorBox (abonnement actif — recommandé)",
     es_prov_rd_rec: "Real-Debrid (abonnement actif — recommandé)",
@@ -3893,6 +4024,7 @@ const I18N = {
     hub_sec_hint: "Configuré une fois ici : s’applique automatiquement à Easy Setup, Update/DLC et lien unique.",
     e_hoster_unavail: "Ce lien est indisponible sur l’hébergeur (supprimé ou limite temporaire).",
     sw_to_ad: "Reprendre via AllDebrid",
+    sw_to_pm: "Reprendre via Premiumize",
     live_conns_lbl: "Connexions (en direct) :",
     choice_t: "Que souhaitez-vous faire ?",
     choice_sub: "Choisissez comment installer ce lien :",
@@ -4220,6 +4352,36 @@ const I18N = {
     es_prov_ad_rec: "AllDebrid (aktiv — empfohlen)",
     adv_connect_ad: "AllDebrid verbinden",
     adv_ad_only: "{host} wird von AllDebrid unterstützt.",
+    pm_use: "Premiumize für diesen Link verwenden",
+    pm_default: "Premiumize standardmäßig verwenden",
+    pm_connected_short: "Premiumize verbunden",
+    pm_hint: "Verbinde dein Premiumize.me-Konto für Hoster, gecachte Magnets und Cloud-Transfers mit voller Geschwindigkeit. (Beta mit u/xxiijm)",
+    pm_key: "Premiumize-API-Schlüssel",
+    pm_key_ok: "Premiumize-API-Schlüssel gespeichert!",
+    pm_save: "Speichern",
+    pm_remove_key: "Trennen",
+    pm_key_open: "API-Schlüssel abrufen",
+    pm_no_prem_badge: "Gratis",
+    pm_saved_free: "Konto {user}: kein aktives Premium-Abo.",
+    pm_lib_btn: "Premiumize-Bibliothek",
+    pm_lib_title: "Meine Premiumize-Cloud",
+    pm_lib_empty: "Noch keine Dateien in deiner Premiumize-Cloud.",
+    pm_lib_loading: "Premiumize-Cloud wird geladen…",
+    pm_lib_dl: "Herunterladen",
+    pm_lib_install: "Auf PS5 installieren",
+    pm_lib_added: "{n} Datei(en) von Premiumize hinzugefügt.",
+    pm_st_adding: "Senden",
+    pm_st_waiting: "Übertragung auf PM",
+    pm_st_choose: "Dateien wählen",
+    pm_st_failed: "Fehlgeschlagen",
+    pm_magnet: "Premiumize-Transfer",
+    pm_lib_folder: "Ordner",
+    pm_lib_file: "Datei",
+    debrid_pm_sub: "Direkte Hoster, Cache & Cloud",
+    src_premiumize: "Premiumize",
+    es_prov_pm_rec: "Premiumize (abonniert — empfohlen)",
+    adv_connect_pm: "Premiumize verbinden",
+    adv_pm_only: "{host} wird von Premiumize unterstützt.",
     adv_provs_up: "{host} — aktiv auf: {up}.",
     adv_provs_up_down: "{host} — aktiv auf: {up} (offline auf: {down}).",
     es_interrupted: "Vor Abschluss unterbrochen — zum Fortsetzen auf Fortfahren klicken.",
@@ -4239,7 +4401,7 @@ const I18N = {
     es_step_of: "Schritt {a} von {b}",
     es_space_sum_one: "1 Element · Gesamt: {total} · Peak SSD: {peak}",
     es_space_sum_many: "{n} Elemente · Gesamt: {total} · Peak SSD: {peak}",
-    es_prov_smart_dual: "Intelligent — priorisiert dein Abo (TorBox / Real-Debrid / AllDebrid)",
+    es_prov_smart_dual: "Intelligent — priorisiert dein Abo (TorBox / Real-Debrid / AllDebrid / Premiumize)",
     es_prov_smart_none: "Intelligent — Direktlink oder P2P-Torrent",
     es_prov_tb_rec: "TorBox (aktives Abo — empfohlen)",
     es_prov_rd_rec: "Real-Debrid (aktives Abo — empfohlen)",
@@ -4248,6 +4410,7 @@ const I18N = {
     hub_sec_hint: "Einmal hier einstellen – gilt automatisch für Easy Setup, Update/DLC und Einzellink.",
     e_hoster_unavail: "Dieser Link ist beim Hoster nicht verfügbar (entfernt oder temporäres Limit).",
     sw_to_ad: "Über AllDebrid fortsetzen",
+    sw_to_pm: "Über Premiumize fortsetzen",
     live_conns_lbl: "Verbindungen (live):",
     choice_t: "Was möchtest du tun?",
     choice_sub: "Wähle, wie dieser Link installiert werden soll:",
@@ -4575,6 +4738,36 @@ const I18N = {
     es_prov_ad_rec: "AllDebrid (подписка — реком.)",
     adv_connect_ad: "Подключить AllDebrid",
     adv_ad_only: "{host} поддерживается в AllDebrid.",
+    pm_use: "Использовать Premiumize для этой ссылки",
+    pm_default: "Использовать Premiumize по умолчанию",
+    pm_connected_short: "Premiumize подключён",
+    pm_hint: "Подключите аккаунт Premiumize.me для разблокировки хостеров, кэшированных magnet-ссылок и облачных загрузок. (Бета с u/xxiijm)",
+    pm_key: "API-ключ Premiumize",
+    pm_key_ok: "API-ключ Premiumize сохранён!",
+    pm_save: "Сохранить",
+    pm_remove_key: "Отключить",
+    pm_key_open: "Получить API-ключ",
+    pm_no_prem_badge: "Бесплатно",
+    pm_saved_free: "Аккаунт {user}: нет активного Premium.",
+    pm_lib_btn: "Библиотека Premiumize",
+    pm_lib_title: "Моё облако Premiumize",
+    pm_lib_empty: "В вашем облаке Premiumize пока нет файлов.",
+    pm_lib_loading: "Загрузка облака Premiumize…",
+    pm_lib_dl: "Скачать",
+    pm_lib_install: "Установить на PS5",
+    pm_lib_added: "Добавлено файлов из Premiumize: {n}.",
+    pm_st_adding: "Отправка",
+    pm_st_waiting: "Передача в PM",
+    pm_st_choose: "Выбрать файлы",
+    pm_st_failed: "Ошибка",
+    pm_magnet: "Загрузка Premiumize",
+    pm_lib_folder: "Папка",
+    pm_lib_file: "Файл",
+    debrid_pm_sub: "Хостеры, кэш и облако",
+    src_premiumize: "Premiumize",
+    es_prov_pm_rec: "Premiumize (подписка активна — рекомендуется)",
+    adv_connect_pm: "Подключить Premiumize",
+    adv_pm_only: "{host} поддерживается Premiumize.",
     adv_provs_up: "{host} — работает в: {up}.",
     adv_provs_up_down: "{host} — работает в: {up} (недоступен в: {down}).",
     es_interrupted: "Прервано до завершения — нажмите Продолжить.",
@@ -4594,7 +4787,7 @@ const I18N = {
     es_step_of: "Шаг {a} из {b}",
     es_space_sum_one: "1 файл · Всего: {total} · Пик SSD: {peak}",
     es_space_sum_many: "{n} файлов · Всего: {total} · Пик SSD: {peak}",
-    es_prov_smart_dual: "Умный — приоритет вашей подписке (TorBox / Real-Debrid / AllDebrid)",
+    es_prov_smart_dual: "Умный — приоритет вашей подписке (TorBox / Real-Debrid / AllDebrid / Premiumize)",
     es_prov_smart_none: "Умный — прямая ссылка или P2P Torrent",
     es_prov_tb_rec: "TorBox (активная подписка — рекомендуется)",
     es_prov_rd_rec: "Real-Debrid (активная подписка — рекомендуется)",
@@ -4603,6 +4796,7 @@ const I18N = {
     hub_sec_hint: "Настраивается один раз здесь — автоматически действует для Easy Setup, Update/DLC и одиночных ссылок.",
     e_hoster_unavail: "Эта ссылка недоступна на файлообменнике (удалена или временный лимит).",
     sw_to_ad: "Продолжить через AllDebrid",
+    sw_to_pm: "Продолжить через Premiumize",
     live_conns_lbl: "Потоки (на лету):",
     choice_t: "Что вы хотите сделать?",
     choice_sub: "Выберите способ загрузки и установки:",
@@ -4930,6 +5124,36 @@ const I18N = {
     es_prov_ad_rec: "AllDebrid（加入中 — 推奨）",
     adv_connect_ad: "AllDebrid を接続",
     adv_ad_only: "{host} は AllDebrid に対応しています。",
+    pm_use: "このリンクで Premiumize を使う",
+    pm_default: "既定で Premiumize を使う",
+    pm_connected_short: "Premiumize 接続済み",
+    pm_hint: "Premiumize.me アカウントを接続して、ホスターやキャッシュ済み magnet、クラウド転送を高速利用できます。(u/xxiijm とベータ検証中)",
+    pm_key: "Premiumize API キー",
+    pm_key_ok: "Premiumize API キーを保存しました！",
+    pm_save: "保存",
+    pm_remove_key: "切断",
+    pm_key_open: "API キーを取得",
+    pm_no_prem_badge: "無料",
+    pm_saved_free: "アカウント {user}: 有効な Premium プランなし。",
+    pm_lib_btn: "Premiumize ライブラリ",
+    pm_lib_title: "Premiumize クラウド",
+    pm_lib_empty: "Premiumize クラウドにファイルがありません。",
+    pm_lib_loading: "Premiumize クラウドを読み込み中…",
+    pm_lib_dl: "ダウンロード",
+    pm_lib_install: "PS5 にインストール",
+    pm_lib_added: "Premiumize から {n} 件追加しました。",
+    pm_st_adding: "送信中",
+    pm_st_waiting: "PM で転送中",
+    pm_st_choose: "ファイルを選択",
+    pm_st_failed: "失敗",
+    pm_magnet: "Premiumize 転送",
+    pm_lib_folder: "フォルダー",
+    pm_lib_file: "ファイル",
+    debrid_pm_sub: "ホスター・キャッシュ・クラウド",
+    src_premiumize: "Premiumize",
+    es_prov_pm_rec: "Premiumize（契約中 — 推奨）",
+    adv_connect_pm: "Premiumize を接続",
+    adv_pm_only: "{host} は Premiumize に対応しています。",
     adv_provs_up: "{host} — 対応中: {up}。",
     adv_provs_up_down: "{host} — 対応中: {up}（停止中: {down}）。",
     es_interrupted: "完了前に中断されました — 再開をクリックしてください。",
@@ -4949,7 +5173,7 @@ const I18N = {
     es_step_of: "ステップ {a} / {b}",
     es_space_sum_one: "1 件 · 合計: {total} · 最大SSD: {peak}",
     es_space_sum_many: "{n} 件 · 合計: {total} · 最大SSD: {peak}",
-    es_prov_smart_dual: "スマート — 加入中のサービスを優先 (TorBox / Real-Debrid / AllDebrid)",
+    es_prov_smart_dual: "スマート — 加入中のサービスを優先 (TorBox / Real-Debrid / AllDebrid / Premiumize)",
     es_prov_smart_none: "スマート — 直接リンクまたは P2P トレント",
     es_prov_tb_rec: "TorBox（加入中 — 推奨）",
     es_prov_rd_rec: "Real-Debrid（加入中 — 推奨）",
@@ -4958,6 +5182,7 @@ const I18N = {
     hub_sec_hint: "ここで設定すると Easy Setup・Update/DLC・単体リンクのすべてに自動で適用されます。",
     e_hoster_unavail: "このリンクはホスター側で利用できません（削除済みまたは一時制限）。",
     sw_to_ad: "AllDebrid で再開",
+    sw_to_pm: "Premiumize で再開",
     live_conns_lbl: "接続数（リアルタイム）:",
     choice_t: "どうしますか？",
     choice_sub: "ダウンロードとインストール方法を選んでください：",
@@ -5077,7 +5302,7 @@ function applyLang() {
   if ($("quick-settings")) { $("quick-settings").title = t("quick_settings"); $("quick-settings").setAttribute("aria-label", t("quick_settings")); }
   showFolder(); renderDownloads(); renderHistory(); renderExtractions(); renderFaq(); renderFs(); renderPkg(); renderCatch(); renderSaved(); settingsShown = ""; renderSettings();
   renderDlSpace(); renderPassBox(); renderDlSummary(); renderLinkPreview(); renderHelpDiag();
-  tbKeyShown = tbListShown = torShown = torSetShown = ""; rdKeyShown = rdListShown = ""; adKeyShown = adListShown = ""; renderTorbox(); renderRealDebrid(); renderAllDebrid(); renderTorrents(); renderTorboxStatus();
+  tbKeyShown = tbListShown = torShown = torSetShown = ""; rdKeyShown = rdListShown = ""; adKeyShown = adListShown = ""; pmKeyShown = pmListShown = ""; renderTorbox(); renderRealDebrid(); renderAllDebrid(); renderPremiumize(); renderTorrents(); renderTorboxStatus();
 }
 
 function fmtBytes(n) {
@@ -5414,6 +5639,7 @@ function collectActiveDownloadKeys(st) {
   (st.torbox || []).forEach(function (j) { if (j.state === "adding" || j.state === "waiting") keys.push("tb:" + j.id); });
   (st.realdebrid || []).forEach(function (j) { if (j.state === "adding" || j.state === "waiting") keys.push("rd:" + j.id); });
   (st.alldebrid || []).forEach(function (j) { if (j.state === "adding" || j.state === "waiting") keys.push("ad:" + j.id); });
+  (st.premiumize || []).forEach(function (j) { if (j.state === "adding" || j.state === "waiting") keys.push("pm:" + j.id); });
   if (st.easysetup && st.easysetup.state === "running") keys.push("es:" + (st.easysetup.started_at || 1));
   (st.torrents || []).forEach(function (x) { if ((x.state === "downloading" || x.state === "getting") && x.sub !== "paused") keys.push("tor:" + x.id); });
   return keys;
@@ -5711,6 +5937,7 @@ async function downloadSaved(x) {
     if (prov === "tb") await api("POST", "/api/torbox", { link: normalizeDebridUrl(x.url), dir: to, connections: parseInt($("conns").value, 10) });
     else if (prov === "rd") await api("POST", "/api/realdebrid", { link: x.url, dir: to, connections: parseInt($("conns").value, 10) });
     else if (prov === "ad") await api("POST", "/api/alldebrid", { link: x.url, dir: to, connections: parseInt($("conns").value, 10) });
+    else if (prov === "pm") await api("POST", "/api/premiumize", { link: x.url, dir: to, connections: parseInt($("conns").value, 10) });
     else await api("POST", "/api/downloads", { url: x.url, dir: to, connections: parseInt($("conns").value, 10) });
     await api("POST", "/api/saved/" + x.id + "/done");
     savedMsg(t("saved_sent", { folder: placeText(to) }), false);
@@ -5766,7 +5993,7 @@ function hhDomainFromUrl(url) {
   let host = m[1].toLowerCase();
   if (host === "vik1ngf1le.online" || host.endsWith(".vik1ngf1le.online")) host = "vikingfile.com";
   if (host === "localhost" || /^127\./.test(host) || /^192\.168\./.test(host) || /^10\./.test(host) || /^\d+\.\d+\.\d+\.\d+$/.test(host)) return "";
-  if (/\.tb-cdn\.|real-debrid\.com$|alldebrid\.com$|torbox\.app$/.test(host)) return "";
+  if (/\.tb-cdn\.|real-debrid\.com$|alldebrid\.com$|torbox\.app$|premiumize\.me$|energycdn\.com$/.test(host)) return "";
   if (!/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/.test(host)) return "";
   return host;
 }
@@ -5803,7 +6030,7 @@ function reportHosterHealth(urlOrHost, provider, status, code) {
   if (!hhEnabled()) return;
   const host = urlOrHost && urlOrHost.indexOf("://") >= 0 ? hhDomainFromUrl(urlOrHost) : String(urlOrHost || "").toLowerCase();
   if (!host || !provider || (status !== "ok" && status !== "err")) return;
-  if (host === "localhost" || /\.tb-cdn\.|real-debrid\.com$|alldebrid\.com$|torbox\.app$/.test(host)) return;
+  if (host === "localhost" || /\.tb-cdn\.|real-debrid\.com$|alldebrid\.com$|torbox\.app$|premiumize\.me$|energycdn\.com$/.test(host)) return;
   const rk = host + "|" + provider + "|" + status;
   const now = Date.now();
   if (hhRateMap[rk] && now - hhRateMap[rk] < 600000) return;
@@ -5821,7 +6048,8 @@ function watchJobsForCommunityHealth(st) {
   const lists = [
     { key: "torbox", prov: "torbox" },
     { key: "realdebrid", prov: "realdebrid" },
-    { key: "alldebrid", prov: "alldebrid" }
+    { key: "alldebrid", prov: "alldebrid" },
+    { key: "premiumize", prov: "premiumize" }
   ];
   lists.forEach(function (info) {
     (st[info.key] || []).forEach(function (j) {
@@ -6387,6 +6615,13 @@ $("quick-settings").onclick = function () {
     adRow.appendChild(adChk); adRow.appendChild(el("span", "", t("ad_default")));
     wrap.appendChild(adRow);
   }
+  if (s.premiumize) {
+    const pmRow = el("label", "check"), pmChk = el("input");
+    pmChk.type = "checkbox"; pmChk.checked = !!s.premiumize_default;
+    pmChk.onchange = function () { act(function () { return api("POST", "/api/premiumize/default", { on: pmChk.checked }); }); };
+    pmRow.appendChild(pmChk); pmRow.appendChild(el("span", "", t("pm_default")));
+    wrap.appendChild(pmRow);
+  }
   wrap.appendChild(el("h4", "", t("cd_sec_title")));
   wrap.appendChild(el("p", "hint", t("cd_sec_hint")));
   const cdGrid = el("div", "cd-grid");
@@ -6526,6 +6761,7 @@ async function poll() {
       || (state.torbox || []).some(function (j) { return j.state === "adding" || j.state === "waiting" || j.state === "choose"; })
       || (state.realdebrid || []).some(function (j) { return j.state === "adding" || j.state === "waiting" || j.state === "choose"; })
       || (state.alldebrid || []).some(function (j) { return j.state === "adding" || j.state === "waiting" || j.state === "choose"; })
+      || (state.premiumize || []).some(function (j) { return j.state === "adding" || j.state === "waiting" || j.state === "choose"; })
       || (state.easysetup && (state.easysetup.state === "running" || state.easysetup.state === "paused_error")));
     const exOn = !!(state.job && state.job.op === "extract" && state.job.state === "running");
     const dlEnded = lastDlActive && !dlOn, exEnded = lastExActive && !exOn, streamEnded = lastStreamActive && !streamOn;
@@ -6541,7 +6777,7 @@ async function poll() {
     if (!roots.length || dlEnded || exEnded || streamEnded || Date.now() - rootsLoadedAt > 15000) loadRoots().then(renderDlSpace);
     renderPhone();
     checkNewDownloadForSupport(state);
-    renderEasySetup(); renderDlPkgNow(); renderStream(); renderDownloads(); renderJob(); renderExNow(); renderRestHint(); renderLimitBanner(); renderSettings(); renderCatch(); renderTorbox(); renderRealDebrid(); renderAllDebrid(); renderUseTb(); renderTorrents(); renderUpdate(); renderSupportAsk(); renderHelpDiag();
+    renderEasySetup(); renderDlPkgNow(); renderStream(); renderDownloads(); renderJob(); renderExNow(); renderRestHint(); renderLimitBanner(); renderSettings(); renderCatch(); renderTorbox(); renderRealDebrid(); renderAllDebrid(); renderPremiumize(); renderUseTb(); renderTorrents(); renderUpdate(); renderSupportAsk(); renderHelpDiag();
     if (!initialDlScroll) {
       initialDlScroll = true;
       if (tab === "dl" && !pkgOn && dlOn) {
@@ -6762,17 +6998,17 @@ function dbSvg(kind, cls) {
   s.setAttribute("class", "db-ico" + (cls ? " " + cls : ""));
   s.setAttribute("aria-hidden", "true");
   const u = document.createElementNS(NS, "use");
-  const icoHref = kind === "rd" ? "#ico-rd" : kind === "ad" ? "#ico-ad" : "#ico-tb";
+  const icoHref = kind === "rd" ? "#ico-rd" : kind === "ad" ? "#ico-ad" : kind === "pm" ? "#ico-pm" : "#ico-tb";
   u.setAttribute("href", icoHref);
   u.setAttributeNS("http://www.w3.org/1999/xlink", "xlink:href", icoHref);
   s.appendChild(u);
   return s;
 }
-let provSpeeds = { tb: 0, rd: 0, ad: 0 };
-try { const _ps = JSON.parse(localStorage.getItem("ps5dm.prov_spd") || "null"); if (_ps) provSpeeds = { tb: +_ps.tb || 0, rd: +_ps.rd || 0, ad: +_ps.ad || 0 }; } catch (e) {}
+let provSpeeds = { tb: 0, rd: 0, ad: 0, pm: 0 };
+try { const _ps = JSON.parse(localStorage.getItem("ps5dm.prov_spd") || "null"); if (_ps) provSpeeds = { tb: +_ps.tb || 0, rd: +_ps.rd || 0, ad: +_ps.ad || 0, pm: +_ps.pm || 0 }; } catch (e) {}
 function recordProvSpeed(kind, bps) {
   if (!(bps > 1048576)) return;
-  const k = kind === "torbox" ? "tb" : kind === "alldebrid" ? "ad" : (kind && kind.indexOf("rd_") === 0 ? "rd" : "");
+  const k = kind === "torbox" ? "tb" : kind === "alldebrid" ? "ad" : kind === "premiumize" ? "pm" : (kind && kind.indexOf("rd_") === 0 ? "rd" : "");
   if (!k) return;
   provSpeeds[k] = provSpeeds[k] > 0 ? provSpeeds[k] * 0.7 + bps * 0.3 : bps;
   try { localStorage.setItem("ps5dm.prov_spd", JSON.stringify(provSpeeds)); } catch (e) {}
@@ -6797,10 +7033,12 @@ function renderDlSummary() {
   const tbOn = !!(s && s.torbox && !$("use-tb-row").hidden && $("use-tb").checked && (!hcSum.known || hcSum.tb === "up"));
   const rdOn = !!(s && s.realdebrid && $("use-rd-row") && !$("use-rd-row").hidden && $("use-rd").checked && (!hcSum.known || hcSum.rd === "up"));
   const adOn = !!(s && s.alldebrid && $("use-ad-row") && !$("use-ad-row").hidden && $("use-ad").checked && (!hcSum.known || hcSum.ad === "up"));
+  const pmOn = !!(s && s.premiumize && $("use-pm-row") && !$("use-pm-row").hidden && $("use-pm").checked && (!hcSum.known || hcSum.pm === "up"));
   const activeDeb = [];
   if (tbOn) activeDeb.push({ k: "tb", full: "TorBox", short: "TorBox" });
   if (rdOn) activeDeb.push({ k: "rd", full: "Real-Debrid", short: "RD" });
   if (adOn) activeDeb.push({ k: "ad", full: "AllDebrid", short: "AD" });
+  if (pmOn) activeDeb.push({ k: "pm", full: "Premiumize", short: "PM" });
   if (activeDeb.length === 1) {
     const p0 = activeDeb[0];
     const sp = el("span", "sum-pill " + (p0.k === "rd" ? "rd" : "tb"));
@@ -6902,18 +7140,20 @@ const BASE_TB_DOWN = ["rapidgator.net","rg.to","ddownload.com","ddl.to","nitrofl
 const BASE_RD_UP = ["1fichier.com","alterupload.com","desfichiers.com","dfichiers.com","dl4free.com","megadl.fr","rapidgator.net","rapidgator.asia","ddownload.com","katfile.com","katfile.cloud","katfile.co","katfile.online","katfile.space","katfile.vip","katfile.ws","nitroflare.com","mediafire.com","mega.nz","mega.co.nz","turbobit.net","turbobit.cc","turbobit.pw","turbobit5.net","turbobita.net","send.cm","clickndownload.link","clickndownload.name","clickndownload.org","clickndownload.space","clickndownload.xyz","mixdrop.ag","mixdrop.cfd","mixdrop.club","mixdrop.co","mixdrop.sx","mixdrop.to","usersdrive.com","drive.google.com","dropbox.com"];
 const BASE_AD_UP = ["1fichier.com","megadl.fr","alterupload.com","cjoint.net","desfichiers.com","dfichiers.com","mesfichiers.org","piecejointe.net","pjointe.com","tenvoi.com","dl4free.com","rapidgator.net","rg.to","rapidgator.asia","turbobit.net","wayupload.com","turbobit.cloud","htfl.net","turbobit.cc","tourbobit.net","torbobit.net","turbo.to","turb.cc","turb.pw","hitf.cc","hitf.to","turbobif.com","turbobif.cc","turbobif.net","trbbt.net","trbt.cc","mega.co.nz","mega.nz","mediafire.com","drive.google.com","dropbox.com","send.cm","mixdrop.ag","mixdrop.co","mixdrop.to","ddownload.com","ddl.to","nitroflare.com","nitro.download","hexload.com","usersdrive.com","scribd.com"];
 const BASE_AD_DOWN = ["katfile.com","katfile.cloud","katfile.online","katfile.vip","katfile.biz","katfile.space","katfile.co"];
+const BASE_PM_UP = ["1fichier.com","alterupload.com","desfichiers.com","dfichiers.com","dl4free.com","megadl.fr","rapidgator.net","rg.to","rapidgator.asia","mega.nz","mega.co.nz","katfile.com","katfile.cloud","katfile.online","katfile.biz","katfile.vip","katfile.space","turbobit.net","turb.pw","turb.cc","trbt.cc","hitfile.net","hitf.cc","hitf.to","mediafire.com","gofile.io","filefactory.com","ddownload.com","ddl.to","fikper.com","hexupload.net","send.cm","send.now","uploady.io","drop.download","file.al","clicknupload.click","clicknupload.space","clicknupload.com","clicknupload.org","clicknupload.cc","dailymotion.com","soundcloud.com","vimeo.com","youtube.com","youtu.be","drive.google.com","dropbox.com","pixeldrain.com","buzzheavier.com","vikingfile.com","vik1ngf1le.online","qiwi.gg","usersdrive.com","hexload.com"];
 const KNOWN_NO_DEBRID = ["filekeeper.net","mocha.my"];
 const hostersLive = {
   tbLive: false, tbUp: new Set(BASE_TB_UP), tbDown: new Set(BASE_TB_DOWN),
   rdLive: false, rdUp: new Set(BASE_RD_UP), rdDown: new Set(),
   adLive: false, adUp: new Set(BASE_AD_UP), adDown: new Set(BASE_AD_DOWN),
+  pmLive: false, pmUp: new Set(BASE_PM_UP), pmDown: new Set(),
   lastConnKey: "", loading: false
 };
 function syncDebridHostersIfNeeded() {
   const s = state && state.settings;
   if (!s) return;
-  const key = (s.torbox ? "1" : "0") + (s.realdebrid ? "1" : "0") + (s.alldebrid ? "1" : "0");
-  if (key === "000" || key === hostersLive.lastConnKey || hostersLive.loading) return;
+  const key = (s.torbox ? "1" : "0") + (s.realdebrid ? "1" : "0") + (s.alldebrid ? "1" : "0") + (s.premiumize ? "1" : "0");
+  if (key === "0000" || key === hostersLive.lastConnKey || hostersLive.loading) return;
   hostersLive.lastConnKey = key;
   hostersLive.loading = true;
   api("GET", "/api/debrid/hosters").then(function (res) {
@@ -6931,6 +7171,11 @@ function syncDebridHostersIfNeeded() {
       hostersLive.adLive = true;
       hostersLive.adUp = new Set(res.alldebrid.up || []);
       hostersLive.adDown = new Set(res.alldebrid.down || []);
+    }
+    if (res && res.premiumize && res.premiumize.live) {
+      hostersLive.pmLive = true;
+      hostersLive.pmUp = new Set(res.premiumize.up || []);
+      hostersLive.pmDown = new Set(res.premiumize.down || []);
     }
     renderLinkPreview();
     renderUseTb();
@@ -6951,7 +7196,7 @@ function normalizeDebridUrl(url) {
   return url.replace(/^(https?:\/\/)(?:www\.)?vik1ngf1le\.online(?=\/|$)/i, "$1vikingfile.com");
 }
 function hosterCheck(url) {
-  const out = { host: "", tb: "no", rd: "no", ad: "no", known: false };
+  const out = { host: "", tb: "no", rd: "no", ad: "no", pm: "no", known: false };
   if (!url || !/^https?:\/\//i.test(url)) return out;
   const m = url.match(/^https?:\/\/(?:www\.)?([^\/?#:]+)/i);
   if (!m) return out;
@@ -6967,8 +7212,9 @@ function hosterCheck(url) {
   out.tb = domainStatus(normHost, hostersLive.tbUp, hostersLive.tbDown);
   out.rd = domainStatus(normHost, hostersLive.rdUp, hostersLive.rdDown);
   out.ad = hostersLive.adUp ? domainStatus(normHost, hostersLive.adUp, hostersLive.adDown) : "no";
+  out.pm = hostersLive.pmUp ? domainStatus(normHost, hostersLive.pmUp, hostersLive.pmDown) : "no";
   const noDeb = KNOWN_NO_DEBRID.some(function (d) { return host === d || host.endsWith("." + d); });
-  out.known = noDeb || out.tb !== "no" || out.rd !== "no" || out.ad !== "no";
+  out.known = noDeb || out.tb !== "no" || out.rd !== "no" || out.ad !== "no" || out.pm !== "no";
   return out;
 }
 function debridInfo() {
@@ -6976,12 +7222,14 @@ function debridInfo() {
   const hasTb = !!(s && s.torbox), tbLic = !!(hasTb && s.torbox_licensed), tbDef = !!(hasTb && s.torbox_default);
   const hasRd = !!(s && s.realdebrid), rdLic = !!(hasRd && s.realdebrid_licensed), rdDef = !!(hasRd && s.realdebrid_default);
   const hasAd = !!(s && s.alldebrid), adLic = !!(hasAd && s.alldebrid_licensed), adDef = !!(hasAd && s.alldebrid_default);
-  const licCnt = (tbLic ? 1 : 0) + (rdLic ? 1 : 0) + (adLic ? 1 : 0);
+  const hasPm = !!(s && s.premiumize), pmLic = !!(hasPm && s.premiumize_licensed), pmDef = !!(hasPm && s.premiumize_default);
+  const licCnt = (tbLic ? 1 : 0) + (rdLic ? 1 : 0) + (adLic ? 1 : 0) + (pmLic ? 1 : 0);
   return {
     hasTb: hasTb, tbLic: tbLic, tbDef: tbDef,
     hasRd: hasRd, rdLic: rdLic, rdDef: rdDef,
     hasAd: hasAd, adLic: adLic, adDef: adDef,
-    anyConn: hasTb || hasRd || hasAd,
+    hasPm: hasPm, pmLic: pmLic, pmDef: pmDef,
+    anyConn: hasTb || hasRd || hasAd || hasPm,
     bothLicensed: licCnt >= 2
   };
 }
@@ -6989,12 +7237,13 @@ async function pickDebridModal(sampleUrl, isTorrentFile, allowDirect, allowNativ
   let choice = null;
   const wrap = el("div");
   wrap.appendChild(el("p", "hint", t("debrid_pick_desc")));
-  const hc = !isTorrentFile ? hosterCheck(sampleUrl) : { host: "", tb: "up", rd: "up", ad: "up", known: false };
+  const hc = !isTorrentFile ? hosterCheck(sampleUrl) : { host: "", tb: "up", rd: "up", ad: "up", pm: "up", known: false };
   const diPre = debridInfo();
   const avail = [];
-  if (diPre.tbLic || (!diPre.rdLic && !diPre.adLic && diPre.hasTb)) avail.push("tb");
-  if (diPre.rdLic || (!diPre.tbLic && !diPre.adLic && diPre.hasRd)) avail.push("rd");
-  if (diPre.adLic || (!diPre.tbLic && !diPre.rdLic && diPre.hasAd)) avail.push("ad");
+  if (diPre.tbLic || (!diPre.rdLic && !diPre.adLic && !diPre.pmLic && diPre.hasTb)) avail.push("tb");
+  if (diPre.rdLic || (!diPre.tbLic && !diPre.adLic && !diPre.pmLic && diPre.hasRd)) avail.push("rd");
+  if (diPre.adLic || (!diPre.tbLic && !diPre.rdLic && !diPre.pmLic && diPre.hasAd)) avail.push("ad");
+  if (diPre.pmLic || (!diPre.tbLic && !diPre.rdLic && !diPre.adLic && diPre.hasPm)) avail.push("pm");
   let rec = "";
   if (!isTorrentFile && hc.known) {
     const upAvail = avail.filter(function (k) { return hc[k] === "up"; });
@@ -7037,10 +7286,11 @@ async function pickDebridModal(sampleUrl, isTorrentFile, allowDirect, allowNativ
   }
   const diM = debridInfo();
   let cardCnt = 0;
-  if (diM.tbLic || (!diM.rdLic && !diM.adLic && diM.hasTb)) { grid.appendChild(mkCard("tb", "TorBox", t("debrid_tb_sub"), hc.tb)); cardCnt++; }
-  if (diM.rdLic || (!diM.tbLic && !diM.adLic && diM.hasRd)) { grid.appendChild(mkCard("rd", "Real-Debrid", t("debrid_rd_sub"), hc.rd)); cardCnt++; }
-  if (diM.adLic || (!diM.tbLic && !diM.rdLic && diM.hasAd)) { grid.appendChild(mkCard("ad", "AllDebrid", t("debrid_ad_sub"), hc.ad)); cardCnt++; }
-  if (cardCnt >= 3) grid.classList.add("tri");
+  if (diM.tbLic || (!diM.rdLic && !diM.adLic && !diM.pmLic && diM.hasTb)) { grid.appendChild(mkCard("tb", "TorBox", t("debrid_tb_sub"), hc.tb)); cardCnt++; }
+  if (diM.rdLic || (!diM.tbLic && !diM.adLic && !diM.pmLic && diM.hasRd)) { grid.appendChild(mkCard("rd", "Real-Debrid", t("debrid_rd_sub"), hc.rd)); cardCnt++; }
+  if (diM.adLic || (!diM.tbLic && !diM.rdLic && !diM.pmLic && diM.hasAd)) { grid.appendChild(mkCard("ad", "AllDebrid", t("debrid_ad_sub"), hc.ad)); cardCnt++; }
+  if (diM.pmLic || (!diM.tbLic && !diM.rdLic && !diM.adLic && diM.hasPm)) { grid.appendChild(mkCard("pm", "Premiumize", t("debrid_pm_sub"), hc.pm)); cardCnt++; }
+  if (cardCnt === 3) grid.classList.add("tri");
   wrap.appendChild(grid);
   const cdHint = cdTotal > 0 ? el("p", "cd-hint", t("auto_pick_in", { s: cdTotal })) : null;
   if (cdHint) wrap.appendChild(cdHint);
@@ -7077,13 +7327,14 @@ async function pickDebridModal(sampleUrl, isTorrentFile, allowDirect, allowNativ
 }
 async function chooseDebridProvider(url, isTorrentFile, mustDebrid) {
   const di = debridInfo();
-  const hc = !isTorrentFile && !mustDebrid ? hosterCheck(url) : { known: false, tb: "up", rd: "up", ad: "up" };
+  const hc = !isTorrentFile && !mustDebrid ? hosterCheck(url) : { known: false, tb: "up", rd: "up", ad: "up", pm: "up" };
   /* For known hosters, always honor live provider compatibility first (e.g. akirabox.com -> TorBox only) */
   if (!isTorrentFile && !mustDebrid && hc.known) {
     const upConn = [];
     if ((di.tbLic || di.hasTb) && hc.tb === "up") upConn.push("tb");
     if ((di.rdLic || di.hasRd) && hc.rd === "up") upConn.push("rd");
     if ((di.adLic || di.hasAd) && hc.ad === "up") upConn.push("ad");
+    if ((di.pmLic || di.hasPm) && hc.pm === "up") upConn.push("pm");
     if (upConn.length === 0 && tbUseOverride !== true && rdUseOverride !== true) return "direct";
     if (upConn.length === 1) return upConn[0];
     if (upConn.length >= 2) {
@@ -7094,7 +7345,8 @@ async function chooseDebridProvider(url, isTorrentFile, mustDebrid) {
     const wantTb = isTorrentFile || mustDebrid || (!$("use-tb-row").hidden && $("use-tb").checked);
     const wantRd = isTorrentFile || mustDebrid || ($("use-rd-row") && !$("use-rd-row").hidden && $("use-rd").checked);
     const wantAd = isTorrentFile || mustDebrid || ($("use-ad-row") && !$("use-ad-row").hidden && $("use-ad").checked);
-    if (wantTb || wantRd || wantAd)
+    const wantPm = isTorrentFile || mustDebrid || ($("use-pm-row") && !$("use-pm-row").hidden && $("use-pm").checked);
+    if (wantTb || wantRd || wantAd || wantPm)
       return await pickDebridModal(url, isTorrentFile, !isTorrentFile && !mustDebrid, isTorrentFile || mustDebrid);
     return "direct";
   }
@@ -7102,19 +7354,24 @@ async function chooseDebridProvider(url, isTorrentFile, mustDebrid) {
     if (di.tbLic) return "tb";
     if (di.rdLic) return "rd";
     if (di.adLic) return "ad";
+    if (di.pmLic) return "pm";
     if (di.hasTb) return "tb";
     if (di.hasRd) return "rd";
     if (di.hasAd) return "ad";
+    if (di.hasPm) return "pm";
     return null;
   }
   const wantTb = !$("use-tb-row").hidden && $("use-tb").checked;
   const wantRd = $("use-rd-row") && !$("use-rd-row").hidden && $("use-rd").checked;
   const wantAd = $("use-ad-row") && !$("use-ad-row").hidden && $("use-ad").checked;
-  if (wantAd && di.hasAd && !wantTb && !wantRd) return "ad";
-  if (wantRd && di.hasRd && !wantTb && !wantAd) return "rd";
-  if (wantTb && di.hasTb && !wantRd && !wantAd) return "tb";
+  const wantPm = $("use-pm-row") && !$("use-pm-row").hidden && $("use-pm").checked;
+  if (wantPm && di.hasPm && !wantTb && !wantRd && !wantAd) return "pm";
+  if (wantAd && di.hasAd && !wantTb && !wantRd && !wantPm) return "ad";
+  if (wantRd && di.hasRd && !wantTb && !wantAd && !wantPm) return "rd";
+  if (wantTb && di.hasTb && !wantRd && !wantAd && !wantPm) return "tb";
   if (wantRd && di.rdLic) return "rd";
   if (wantAd && di.adLic) return "ad";
+  if (wantPm && di.pmLic) return "pm";
   if (wantTb && di.tbLic) return "tb";
   return "direct";
 }
@@ -7150,11 +7407,12 @@ function renderLinkPreview() {
     box.appendChild(cb);
   }
   if (hc.known) {
-    const hasAd = !!(s && s.alldebrid);
+    const hasAd = !!(s && s.alldebrid), hasPm = !!(s && s.premiumize);
     const provs = [
       { id: "tb", name: "TorBox", st: hc.tb, conn: hasTb, card: "tb-card", btn: "adv_connect_tb" },
       { id: "rd", name: "Real-Debrid", st: hc.rd, conn: hasRd, card: "rd-card", btn: "adv_connect_rd" },
-      { id: "ad", name: "AllDebrid", st: hc.ad, conn: hasAd, card: "ad-card", btn: "adv_connect_ad" }
+      { id: "ad", name: "AllDebrid", st: hc.ad, conn: hasAd, card: "ad-card", btn: "adv_connect_ad" },
+      { id: "pm", name: "Premiumize", st: hc.pm, conn: hasPm, card: "pm-card", btn: "adv_connect_pm" }
     ];
     const upList = provs.filter(function (p) { return p.st === "up"; });
     const downList = provs.filter(function (p) { return p.st === "down"; });
@@ -7168,13 +7426,13 @@ function renderLinkPreview() {
         : t("adv_provs_up", { host: hc.host, up: upNames });
       box.appendChild(el("span", "", msg));
       const hhHost = hhDomainFromUrl(raw) || hc.host;
-      const provNameMap = { torbox: "TorBox", realdebrid: "Real-Debrid", alldebrid: "AllDebrid" };
+      const provNameMap = { torbox: "TorBox", realdebrid: "Real-Debrid", alldebrid: "AllDebrid", premiumize: "Premiumize" };
       let hhHits = 0, hhAffectedConn = 0;
-      ["torbox", "realdebrid", "alldebrid"].forEach(function (pk) {
+      ["torbox", "realdebrid", "alldebrid", "premiumize"].forEach(function (pk) {
         const it = communityHealth[hhHost + "|" + pk];
         if (!it || (it.state !== "down" && it.state !== "degraded")) return;
         hhHits++;
-        const isConnP = (pk === "torbox" && hasTb) || (pk === "realdebrid" && hasRd) || (pk === "alldebrid" && hasAd);
+        const isConnP = (pk === "torbox" && hasTb) || (pk === "realdebrid" && hasRd) || (pk === "alldebrid" && hasAd) || (pk === "premiumize" && hasPm);
         if (isConnP) hhAffectedConn++;
         const k = it.state === "down"
           ? ((it.ago_min || 0) <= 1 ? "hh_warn_down_now" : "hh_warn_down")
@@ -7260,7 +7518,7 @@ async function uploadTorrentFile(file) {
     if (u8[0] !== 0x64) { addMsg(t("tb_torrent_bad"), true); return; }
     addMsg(t("tb_torrent_sending", { name: file.name || "upload.torrent" }), false);
     if ($("chip-torrent")) $("chip-torrent").disabled = true;
-    await api("POST", prov === "rd" ? "/api/realdebrid/torrent" : prov === "ad" ? "/api/alldebrid/torrent" : "/api/torbox/torrent", {
+    await api("POST", prov === "rd" ? "/api/realdebrid/torrent" : prov === "ad" ? "/api/alldebrid/torrent" : prov === "pm" ? "/api/premiumize/torrent" : "/api/torbox/torrent", {
       name: file.name || "upload.torrent",
       dir: dlFolder,
       connections: parseInt($("conns").value, 10),
@@ -7341,6 +7599,9 @@ if ($("rd-quick-btn")) $("rd-quick-btn").onclick = function () {
 if ($("ad-quick-btn")) $("ad-quick-btn").onclick = function () {
   if ($("ad-card")) { $("ad-card").open = true; scrollToEl($("ad-card")); }
   if ($("ad-connect")) $("ad-connect").click();
+};
+if ($("pm-quick-btn")) $("pm-quick-btn").onclick = function () {
+  if ($("pm-card")) { $("pm-card").open = true; scrollToEl($("pm-card")); }
 };
 $("tb-quick-btn").onclick = async function () {
   const b = $("tb-quick-btn"); b.disabled = true;
@@ -7523,6 +7784,7 @@ const PIPELINE_HUB = {
     if (di.hasTb) activeDebrids.push({ id: "tb", key: "torbox", name: "TorBox", lic: di.tbLic });
     if (di.hasRd) activeDebrids.push({ id: "rd", key: "realdebrid", name: "Real-Debrid", lic: di.rdLic });
     if (di.hasAd) activeDebrids.push({ id: "ad", key: "alldebrid", name: "AllDebrid", lic: di.adLic });
+    if (di.hasPm) activeDebrids.push({ id: "pm", key: "premiumize", name: "Premiumize", lic: di.pmLic });
     const defaultProv = activeDebrids.length === 1 ? activeDebrids[0].key : "auto";
     return {
       autoInstall: !!s.pkg_auto_install,
@@ -7534,6 +7796,7 @@ const PIPELINE_HUB = {
       hasTb: di.hasTb,
       hasRd: di.hasRd,
       hasAd: di.hasAd,
+      hasPm: di.hasPm,
       activeDebrids: activeDebrids,
       debridCount: activeDebrids.length,
       defaultProv: defaultProv
@@ -7575,17 +7838,18 @@ const PIPELINE_HUB = {
   recommendProvider: function (urls) {
     const di = debridInfo();
     const cands = [];
-    if (di.tbLic || (!di.rdLic && !di.adLic && di.hasTb)) cands.push({ short: "tb", key: "torbox", name: "TorBox", spd: provSpeeds.tb || 0, def: di.tbDef });
-    if (di.rdLic || (!di.tbLic && !di.adLic && di.hasRd)) cands.push({ short: "rd", key: "realdebrid", name: "Real-Debrid", spd: provSpeeds.rd || 0, def: di.rdDef });
-    if (di.adLic || (!di.tbLic && !di.rdLic && di.hasAd)) cands.push({ short: "ad", key: "alldebrid", name: "AllDebrid", spd: provSpeeds.ad || 0, def: di.adDef });
+    if (di.tbLic || (!di.rdLic && !di.adLic && !di.pmLic && di.hasTb)) cands.push({ short: "tb", key: "torbox", name: "TorBox", spd: provSpeeds.tb || 0, def: di.tbDef });
+    if (di.rdLic || (!di.tbLic && !di.adLic && !di.pmLic && di.hasRd)) cands.push({ short: "rd", key: "realdebrid", name: "Real-Debrid", spd: provSpeeds.rd || 0, def: di.rdDef });
+    if (di.adLic || (!di.tbLic && !di.rdLic && !di.pmLic && di.hasAd)) cands.push({ short: "ad", key: "alldebrid", name: "AllDebrid", spd: provSpeeds.ad || 0, def: di.adDef });
+    if (di.pmLic || (!di.tbLic && !di.rdLic && !di.adLic && di.hasPm)) cands.push({ short: "pm", key: "premiumize", name: "Premiumize", spd: provSpeeds.pm || 0, def: di.pmDef });
     if (!cands.length) {
       return { key: "direct", name: t("es_rev_prov_direct"), why: t("es_prov_hint_none"), host: "", cands: [] };
     }
     const sample = (urls && urls.length) ? urls[0] : "";
     const isMag = /^magnet:/i.test(sample);
-    const hc = (!isMag && sample) ? hosterCheck(sample) : { host: "", known: false, tb: "up", rd: "up", ad: "up" };
+    const hc = (!isMag && sample) ? hosterCheck(sample) : { host: "", known: false, tb: "up", rd: "up", ad: "up", pm: "up" };
     const hostLbl = hc.host || (isMag ? "Torrent/Magnet" : "HTTP");
-    if (!isMag && hc.known && hc.tb !== "up" && hc.rd !== "up" && hc.ad !== "up") {
+    if (!isMag && hc.known && hc.tb !== "up" && hc.rd !== "up" && hc.ad !== "up" && hc.pm !== "up") {
       return { key: "direct", name: t("es_rev_prov_direct"), why: t("es_why_direct"), host: hostLbl, cands: cands };
     }
     const compat = (!isMag && hc.known) ? cands.filter(function (c) { return hc[c.short] === "up"; }) : cands.slice();
@@ -7604,7 +7868,7 @@ const PIPELINE_HUB = {
       if (c.spd > best.spd + 524288) best = c;
       else if (best.spd === 0 && c.spd === 0) {
         /* Prefer Real-Debrid > TorBox > AllDebrid when unmeasured unless user explicitly marked default */
-        const rank = { realdebrid: 3, torbox: 2, alldebrid: 1 };
+        const rank = { realdebrid: 3, torbox: 2, alldebrid: 1, premiumize: 1 };
         if ((c.def && !best.def) || (c.def === best.def && (rank[c.key] || 0) > (rank[best.key] || 0))) best = c;
       }
     });
@@ -7644,15 +7908,17 @@ async function enqueueOneLink(url, pw, connsVal, provOverride, installMode) {
   let prov = provOverride || null;
   if (!prov) {
     if (magnet) {
-      prov = di.tbLic ? "tb" : di.rdLic ? "rd" : di.adLic ? "ad" : di.hasTb ? "tb" : di.hasRd ? "rd" : di.hasAd ? "ad" : "native_tor";
+      prov = di.tbLic ? "tb" : di.rdLic ? "rd" : di.adLic ? "ad" : di.pmLic ? "pm" : di.hasTb ? "tb" : di.hasRd ? "rd" : di.hasAd ? "ad" : di.hasPm ? "pm" : "native_tor";
     } else {
       const wantTb = !$("use-tb-row").hidden && $("use-tb").checked;
       const wantRd = $("use-rd-row") && !$("use-rd-row").hidden && $("use-rd").checked;
       const wantAd = $("use-ad-row") && !$("use-ad-row").hidden && $("use-ad").checked;
+      const wantPm = $("use-pm-row") && !$("use-pm-row").hidden && $("use-pm").checked;
       const picks = [];
       if (wantTb) picks.push({ id: "tb", lic: di.tbLic });
       if (wantRd) picks.push({ id: "rd", lic: di.rdLic });
       if (wantAd) picks.push({ id: "ad", lic: di.adLic });
+      if (wantPm) picks.push({ id: "pm", lic: di.pmLic });
       if (picks.length === 1) prov = picks[0].id;
       else if (picks.length > 1) {
         const licPick = picks.find(function (p) { return p.lic; });
@@ -7683,6 +7949,12 @@ async function enqueueOneLink(url, pw, connsVal, provOverride, installMode) {
     if (!magnet && pw) adBody.password = pw;
     if (installMode === "stream" || installMode === "disk") adBody.stream = (installMode === "stream");
     await api("POST", "/api/alldebrid", adBody);
+  } else if (prov === "pm") {
+    const hRememberPm = hhDomainFromUrl(url); if (hRememberPm) lastPastedHoster = { host: hRememberPm, at: Date.now() };
+    const pmBody = { link: normalizeDebridUrl(url), dir: dlFolder, connections: connsVal };
+    if (!magnet && pw) pmBody.password = pw;
+    if (installMode === "stream" || installMode === "disk") pmBody.stream = (installMode === "stream");
+    await api("POST", "/api/premiumize", pmBody);
   } else {
     const parsed = readLink(url);
     const hasHdrs = !!(parsed.cookie || parsed.auth || parsed.referer || parsed.agent);
@@ -7863,12 +8135,22 @@ function renderUseTb() {
     else if (isCurl) $("use-ad").checked = false;
     else $("use-ad").checked = !!(s && s.alldebrid_default);
   }
+  const hasPm = !!(s && s.premiumize);
+  if ($("use-pm-row")) {
+    $("use-pm-row").hidden = !hasPm;
+    $("use-pm").disabled = magnet || isCurl;
+    if (magnet) $("use-pm").checked = hasPm;
+    else if (isCurl) $("use-pm").checked = false;
+    else $("use-pm").checked = !!(s && s.premiumize_default);
+  }
   if ($("rd-lib-top")) $("rd-lib-top").hidden = !hasRd;
   if ($("ad-lib-top")) $("ad-lib-top").hidden = !hasAd;
-  if ($("tb-quick")) $("tb-quick").hidden = (has || hasRd || hasAd) || TV;
+  if ($("pm-lib-top")) $("pm-lib-top").hidden = !hasPm;
+  if ($("tb-quick")) $("tb-quick").hidden = (has || hasRd || hasAd || hasPm) || TV;
   if ($("tb-card-lbl")) $("tb-card-lbl").textContent = has ? t("tb_connected_short") : "TorBox";
   if ($("rd-card-lbl")) $("rd-card-lbl").textContent = hasRd ? t("rd_connected_short") : "Real-Debrid";
   if ($("ad-card-lbl")) $("ad-card-lbl").textContent = hasAd ? t("ad_connected_short") : "AllDebrid";
+  if ($("pm-card-lbl")) $("pm-card-lbl").textContent = hasPm ? t("pm_connected_short") : "Premiumize";
   renderPassBox();
   renderDlSummary();
   renderTorboxStatus();
@@ -8149,6 +8431,9 @@ function renderStream() {
       } else if (s.source_kind === "alldebrid") {
         sBadge.appendChild(dbSvg("ad", "sm"));
         sBadge.appendChild(document.createTextNode(t("src_alldebrid")));
+      } else if (s.source_kind === "premiumize") {
+        sBadge.appendChild(dbSvg("pm", "sm"));
+        sBadge.appendChild(document.createTextNode(t("src_premiumize")));
       } else {
         sBadge.appendChild(document.createTextNode("🔗 " + t("src_direct")));
       }
@@ -8237,13 +8522,16 @@ function renderStream() {
       tech.appendChild(cRow);
     }
     card.appendChild(tech);
+    const hasPmS = !!(state && state.settings && state.settings.premiumize);
     const curProvKey = s.source_kind === "torbox" ? "torbox"
       : s.source_kind === "alldebrid" ? "alldebrid"
+      : s.source_kind === "premiumize" ? "premiumize"
       : (s.source_kind && s.source_kind.indexOf("rd_") === 0 ? "realdebrid" : "direct");
     const swProvs = [];
     if (hasTbS) swProvs.push({ key: "torbox", ico: "tb", name: "TorBox" });
     if (hasRdS) swProvs.push({ key: "realdebrid", ico: "rd", name: "Real-Debrid" });
     if (hasAdS) swProvs.push({ key: "alldebrid", ico: "ad", name: "AllDebrid" });
+    if (hasPmS) swProvs.push({ key: "premiumize", ico: "pm", name: "Premiumize" });
     if (s.can_switch && swProvs.length >= 2 && (s.state === "probing" || s.state === "streaming" || s.state === "paused" || s.state === "failed")) {
       const pBar = el("div", "live-prov-bar");
       pBar.appendChild(el("span", "", t("live_prov_lbl")));
@@ -8387,6 +8675,8 @@ function renderDownloads() {
     const emptyMsg = !(state && state.torbox && state.torbox.length)
       && !(state && state.realdebrid && state.realdebrid.length)
       && !(state && state.alldebrid && state.alldebrid.length)
+      && !(state && state.premiumize && state.premiumize.length)
+      && !(state && state.premiumize && state.premiumize.length)
       && !(state && state.stream)
       && !(state && state.pkg_active)
       && !(state && state.job && state.job.state === "running")
@@ -8400,8 +8690,8 @@ function renderDownloads() {
   }
   const okKey = items.map(function (d) {
     const page = d.state === "failed" && pageOpen(d.id);
-    const hasTb = !!(state && state.settings && state.settings.torbox), hasRd = !!(state && state.settings && state.settings.realdebrid), hasAd = !!(state && state.settings && state.settings.alldebrid);
-    return d.id + "|" + d.state + "|" + dlStageKind(d.name) + "|" + lang + "|" + simpleMode + "|" + (page ? 1 : 0) + "|" + (d.error || "") + "|" + (d.cert_error ? 1 : 0) + "|" + (d.page_error ? 1 : 0) + "|" + (d.ranges ? 1 : 0) + "|" + (d.host || "") + "|" + (d.provider || "") + "|" + (d.done > 0 ? 1 : 0) + "|" + (hasTb ? 1 : 0) + "|" + (hasRd ? 1 : 0) + "|" + (hasAd ? 1 : 0) + "|" + (d.auto_conns ? "a" : d.conns);
+    const hasTb = !!(state && state.settings && state.settings.torbox), hasRd = !!(state && state.settings && state.settings.realdebrid), hasAd = !!(state && state.settings && state.settings.alldebrid), hasPm = !!(state && state.settings && state.settings.premiumize);
+    return d.id + "|" + d.state + "|" + dlStageKind(d.name) + "|" + lang + "|" + simpleMode + "|" + (page ? 1 : 0) + "|" + (d.error || "") + "|" + (d.cert_error ? 1 : 0) + "|" + (d.page_error ? 1 : 0) + "|" + (d.ranges ? 1 : 0) + "|" + (d.host || "") + "|" + (d.provider || "") + "|" + (d.done > 0 ? 1 : 0) + "|" + (hasTb ? 1 : 0) + "|" + (hasRd ? 1 : 0) + "|" + (hasAd ? 1 : 0) + "|" + (hasPm ? 1 : 0) + "|" + (d.auto_conns ? "a" : d.conns);
   }).join(";");
   if (okKey !== dlOrderKey) {
     dlOrderKey = okKey; dlViews = {}; list.innerHTML = "";
@@ -8500,6 +8790,9 @@ function renderDownloads() {
       if (canSwitch && state && state.settings && state.settings.alldebrid && d.provider !== "alldebrid") {
         a.appendChild(actionBtn(t("sw_to_ad"), function () { switchDlProvider(id, "alldebrid"); }));
       }
+      if (canSwitch && state && state.settings && state.settings.premiumize && d.provider !== "premiumize") {
+        a.appendChild(actionBtn(t("sw_to_pm"), function () { switchDlProvider(id, "premiumize"); }));
+      }
       if (canSwitch) {
         a.appendChild(actionBtn(t("sw_mirror"), async function () {
           const url = await modal({ title: t("sw_mirror_t"), input: "", multiline: true, hint: t("sw_mirror_hint"), yes: t("save") });
@@ -8535,6 +8828,7 @@ function renderDownloads() {
       if (d.provider === "torbox") recordProvSpeed("torbox", d.speed);
       else if (d.provider === "realdebrid") recordProvSpeed("rd_cloud", d.speed);
       else if (d.provider === "alldebrid") recordProvSpeed("alldebrid", d.speed);
+      else if (d.provider === "premiumize") recordProvSpeed("premiumize", d.speed);
       if (v.spdChart) updateSpeedChart(v.spdChart, pushSpeedSample("d:" + d.id, d.speed, wrSpd));
       v.hc.dlEl.textContent = fmtSpeed(d.speed);
       v.hc.wrEl.textContent = fmtSpeed(wrSpd);
@@ -8595,36 +8889,44 @@ function adStatusState() {
   if (auth && auth.state === "waiting") return "warn";
   return has ? (s.alldebrid_licensed ? "ok" : "warn") : "off";
 }
+function pmStatusState() {
+  const s = state && state.settings, has = !!(s && s.premiumize);
+  return has ? (s.premiumize_licensed ? "ok" : "warn") : "off";
+}
 function renderTorboxStatus() {
-  const tbSt = torboxStatusState(), rdSt = rdStatusState(), adSt = adStatusState();
+  const tbSt = torboxStatusState(), rdSt = rdStatusState(), adSt = adStatusState(), pmSt = pmStatusState();
   const rank = { bad: 3, warn: 2, ok: 1, off: 0 };
   let combined = rank[rdSt] > rank[tbSt] ? rdSt : tbSt;
   if (rank[adSt] > rank[combined]) combined = adSt;
+  if (rank[pmSt] > rank[combined]) combined = pmSt;
   const btn = $("tb-status-btn");
   if (btn) {
     const hasTb = !!(state && state.settings && state.settings.torbox);
     const hasRd = !!(state && state.settings && state.settings.realdebrid);
     const hasAd = !!(state && state.settings && state.settings.alldebrid);
-    const cnt = (hasTb ? 1 : 0) + (hasRd ? 1 : 0) + (hasAd ? 1 : 0);
+    const hasPm = !!(state && state.settings && state.settings.premiumize);
+    const cnt = (hasTb ? 1 : 0) + (hasRd ? 1 : 0) + (hasAd ? 1 : 0) + (hasPm ? 1 : 0);
     btn.className = "tb-dot-btn " + combined + (cnt >= 2 ? " dual" : "");
     btn.title = combined === "off" ? "Debrid" : t("tb_dot_" + combined);
     btn.setAttribute("aria-label", btn.title);
     const icos = $("tb-status-icos");
     if (icos) {
-      const ik = (hasTb ? "tb" : "") + (hasRd ? "rd" : "") + (hasAd ? "ad" : "");
+      const ik = (hasTb ? "tb" : "") + (hasRd ? "rd" : "") + (hasAd ? "ad" : "") + (hasPm ? "pm" : "");
       if (icos.dataset.ik !== ik) {
         icos.dataset.ik = ik;
         icos.innerHTML = "";
         if (hasTb) icos.appendChild(dbSvg("tb"));
         if (hasRd) icos.appendChild(dbSvg("rd"));
         if (hasAd) icos.appendChild(dbSvg("ad"));
-        if (!hasTb && !hasRd && !hasAd) icos.appendChild(dbSvg("tb"));
+        if (hasPm) icos.appendChild(dbSvg("pm"));
+        if (!hasTb && !hasRd && !hasAd && !hasPm) icos.appendChild(dbSvg("tb"));
       }
     }
   }
   const sum = $("tb-card-sum"); if (sum) sum.className = tbSt;
   const rsum = $("rd-card-sum"); if (rsum) rsum.className = rdSt;
   const asum = $("ad-card-sum"); if (asum) asum.className = adSt;
+  const psum = $("pm-card-sum"); if (psum) psum.className = pmSt;
 }
 async function openDebridLibraryMenu() {
   const s = state && state.settings;
@@ -8641,21 +8943,24 @@ async function openDebridLibraryMenu() {
   if (s && s.torbox) grid.appendChild(mk("tb", t("tb_lib_btn"), t("debrid_tb_sub")));
   if (s && s.realdebrid) grid.appendChild(mk("rd", t("rd_lib_btn"), t("debrid_rd_sub")));
   if (s && s.alldebrid) grid.appendChild(mk("ad", t("ad_lib_btn"), t("debrid_ad_sub")));
+  if (s && s.premiumize) grid.appendChild(mk("pm", t("pm_lib_btn"), t("debrid_pm_sub")));
   wrap.appendChild(grid);
   await modal({ title: t("debrid_lib_t"), node: wrap, yes: null, no: t("support_close") });
   if (pick === "tb") openTorboxLibrary();
   else if (pick === "rd") openRdLibrary();
   else if (pick === "ad") openAdLibrary();
+  else if (pick === "pm") openPmLibrary();
 }
 $("tb-status-btn").onclick = function () {
   const s = state && state.settings;
-  const hasTb = !!(s && s.torbox), hasRd = !!(s && s.realdebrid), hasAd = !!(s && s.alldebrid);
-  const cnt = (hasTb ? 1 : 0) + (hasRd ? 1 : 0) + (hasAd ? 1 : 0);
+  const hasTb = !!(s && s.torbox), hasRd = !!(s && s.realdebrid), hasAd = !!(s && s.alldebrid), hasPm = !!(s && s.premiumize);
+  const cnt = (hasTb ? 1 : 0) + (hasRd ? 1 : 0) + (hasAd ? 1 : 0) + (hasPm ? 1 : 0);
   if (cnt > 0) {
     if (cnt >= 2) openDebridLibraryMenu();
     else if (hasTb) openTorboxLibrary();
     else if (hasRd) openRdLibrary();
-    else openAdLibrary();
+    else if (hasAd) openAdLibrary();
+    else openPmLibrary();
     return;
   }
   showTab("dl");
@@ -9625,6 +9930,214 @@ async function openAdLibrary() {
   load();
   await modal({ title: t("ad_lib_title"), node: wrap, yes: t("support_close"), no: null, wide: true });
 }
+
+/* ---------- Premiumize ---------- */
+let pmKeyShown = "", pmListShown = "";
+const pmUnticked = {};
+function renderPremiumize() {
+  renderTorboxStatus();
+  if (!state || !state.settings) return;
+  const s = state.settings;
+  const has = !!s.premiumize, def = !!s.premiumize_default, lic = !!s.premiumize_licensed;
+  const days = s.premiumize_days || 0, user = s.premiumize_user || "";
+  const nowKey = lang + "|" + has + "|" + def + "|" + lic + "|" + days + "|" + user;
+  if (nowKey !== pmKeyShown) {
+    pmKeyShown = nowKey;
+    const box = $("pm-key"); if (!box) return;
+    box.innerHTML = "";
+    if (has) {
+      const brow = el("div", "debrid-badges");
+      const pmBadge = el("span", "db-badge " + (lic ? "ok" : "warn"));
+      pmBadge.appendChild(dbSvg("pm", "sm")); pmBadge.appendChild(document.createTextNode(lic ? "Premium" : t("pm_no_prem_badge")));
+      brow.appendChild(pmBadge);
+      if (user) brow.appendChild(el("span", "db-badge", "👤 " + user));
+      if (lic && days > 0) brow.appendChild(el("span", "db-badge cyan", "⏳ " + t("days_left_short", { days: days })));
+      box.appendChild(brow);
+      box.appendChild(el("p", "hint", lic ? t("debrid_ready_sub") : t("pm_saved_free", { user: user || "—" })));
+      const row = el("label", "check"), chk = el("input");
+      chk.type = "checkbox"; chk.checked = def;
+      chk.onchange = function () { act(function () { return api("POST", "/api/premiumize/default", { on: chk.checked }); }); };
+      row.appendChild(chk); row.appendChild(el("span", "", t("pm_default")));
+      box.appendChild(row);
+      const a = el("div", "actions");
+      a.appendChild(actionBtn(t("pm_lib_btn"), openPmLibrary, "primary"));
+      a.appendChild(actionBtn(t("pm_remove_key"), function () { act(function () { return api("POST", "/api/premiumize/key", { key: "" }); }); }));
+      box.appendChild(a);
+    } else {
+      box.appendChild(el("p", "hint", t("pm_hint")));
+      const msg = el("p", "msg"); msg.hidden = true;
+      if (!TV) {
+        const settingsLink = el("div", "actions");
+        const sa = el("a", "btn small", t("pm_key_open"));
+        sa.href = "https://www.premiumize.me/account"; sa.target = "_blank"; sa.rel = "noopener";
+        settingsLink.appendChild(sa); box.appendChild(settingsLink);
+      }
+      const input = el("input"); input.type = "password"; input.autocomplete = "off"; input.placeholder = t("pm_key"); input.setAttribute("aria-label", t("pm_key"));
+      box.appendChild(input);
+      const a = el("div", "actions");
+      a.appendChild(actionBtn(t("pm_save"), async function () {
+        const key = input.value.trim(); if (!key) return;
+        this.disabled = true;
+        try { await api("POST", "/api/premiumize/key", { key: key }); msg.className = "msg ok"; msg.textContent = t("pm_key_ok"); }
+        catch (e) { msg.className = "msg bad"; msg.textContent = errText(e.message); }
+        msg.hidden = false; this.disabled = false; poll();
+      }, "primary"));
+      box.appendChild(a);
+      box.appendChild(msg);
+    }
+  }
+  const strmPref = !!(state.settings && state.settings.pkg_stream_install);
+  const jobs = state.premiumize || [], nowList = lang + "|" + strmPref + "|" + JSON.stringify(jobs);
+  if (nowList === pmListShown) return;
+  pmListShown = nowList;
+  const list = $("pm-list"); if (!list) return;
+  list.innerHTML = "";
+  const badge = { adding: "queued", waiting: "running", choose: "paused", failed: "failed" };
+  jobs.forEach(function (j) {
+    if (j.managed && j.state === "failed" && state && state.easysetup && state.easysetup.state !== "idle") return;
+    const box = el("div", "dl"), id = j.id;
+    const isPkgStream = strmPref && PKG.test(j.name || "");
+    const title = el("div", "name", j.name || t("pm_magnet"));
+    title.appendChild(el("span", "badge " + badge[j.state], t("pm_st_" + j.state)));
+    box.appendChild(title);
+    if (j.state === "adding" || j.state === "waiting") {
+      const bar = el("div", "stepper");
+      const labels = isPkgStream ? ["Premiumize", t("strm_streaming"), t("strm_done")] : ["Premiumize", t("step_dl"), t("step_inst"), t("step_done")];
+      labels.forEach(function (lbl, idx) {
+        bar.appendChild(el("span", idx === 0 ? "step-pill active" : "step-pill", (idx + 1) + ". " + lbl));
+      });
+      box.appendChild(bar);
+    }
+    if (j.state === "adding") {
+      box.appendChild(progressBar("running", 100));
+    } else if (j.state === "waiting") {
+      const pct = Math.min(100, (j.progress || 0) * 100);
+      box.appendChild(progressBar("running", pct));
+      box.appendChild(renderDebridHero(j, pct));
+    }
+    if (j.error) errBox(box, j.error);
+    if (j.state === "choose") {
+      (j.files || []).forEach(function (f) {
+        const k = id + ":" + f.id, row = el("label", "check"), c = el("input");
+        c.type = "checkbox"; c.checked = !pmUnticked[k];
+        c.onchange = function () { pmUnticked[k] = !c.checked; };
+        row.appendChild(c); row.appendChild(el("span", "", f.name + (f.size > 0 ? " · " + fmtBytes(f.size) : "")));
+        box.appendChild(row);
+      });
+    }
+    const a = el("div", "actions");
+    if (j.state === "choose") {
+      a.appendChild(actionBtn(t("tb_choose"), function () {
+        const ids = (j.files || []).filter(function (f) { return !pmUnticked[id + ":" + f.id]; }).map(function (f) { return f.id; });
+        if (!ids.length) { addMsg(t("tb_none"), true); return; }
+        act(function () { return api("POST", "/api/premiumize/pick", { id: id, files: ids }); });
+      }, "primary"));
+    }
+    if (j.state === "failed" && j.need_password) {
+      a.appendChild(actionBtn(t("tb_pass_retry"), async function () {
+        const pw = await promptModal(t("tb_pass_retry"), t("tb_pass_ph"), "");
+        if (pw !== null && pw.length) act(function () { return api("POST", "/api/premiumize/" + id + "/password", { password: pw }); });
+      }, "primary"));
+    }
+    if (j.state === "failed" && j.web) {
+      a.appendChild(actionBtn(t("tb_direct_btn"), function () {
+        act(function () { return api("POST", "/api/premiumize/" + id + "/direct"); });
+      }, j.need_password ? "" : "primary"));
+    }
+    a.appendChild(actionBtn(t("tb_remove"), function () { act(function () { return api("DELETE", "/api/premiumize/" + id); }); }));
+    box.appendChild(a);
+    list.appendChild(box);
+  });
+}
+if ($("pm-lib-top")) $("pm-lib-top").onclick = openPmLibrary;
+async function openPmLibrary() {
+  const wrap = el("div"), bar = el("div", "tb-lib-bar"), q = el("input"), rf = el("button", "btn small", t("tb_lib_refresh"));
+  q.type = "text"; q.placeholder = t("tb_lib_filter"); q.setAttribute("aria-label", t("tb_lib_filter"));
+  rf.type = "button";
+  bar.appendChild(q); bar.appendChild(rf);
+  const dest = placeNode("dest", dlFolder, t("dl_dest"));
+  const freeNow = freeBytesFor(dlFolder);
+  if (freeNow >= 0) dest.appendChild(el("small", "", t("space_free_short", { free: fmtBytes(freeNow) })));
+  const msg = el("p", "msg"); msg.hidden = true;
+  const list = el("div", "tb-lib-list");
+  wrap.appendChild(dest); wrap.appendChild(bar); wrap.appendChild(msg); wrap.appendChild(list);
+  let items = [];
+  function draw() {
+    list.innerHTML = "";
+    const term = q.value.trim().toLowerCase();
+    const shown = items.filter(function (it) { return !term || (it.name || "").toLowerCase().indexOf(term) >= 0; });
+    if (!shown.length) { list.appendChild(el("p", "empty", t("pm_lib_empty"))); return; }
+    shown.forEach(function (it) {
+      const card = el("div", "tb-lib-item");
+      const head = el("div", "name", it.name);
+      head.appendChild(el("span", "badge", t(it.kind === "folder" ? "pm_lib_folder" : "pm_lib_file")));
+      head.appendChild(el("span", "badge done", t("tb_lib_ready")));
+      card.appendChild(head);
+      if (it.size > 0) card.appendChild(el("p", "hint", fmtBytes(it.size)));
+      if (it.size > 0 && freeNow >= 0 && it.size > freeNow)
+        card.appendChild(el("p", "msg bad", t("space_not_enough", { need: fmtBytes(it.size), free: fmtBytes(freeNow) })));
+      const acts = el("div", "actions");
+      const isPkgStream = !!(state && state.settings && state.settings.pkg_stream_install && PKG.test(it.name || ""));
+      acts.appendChild(actionBtn(t(isPkgStream ? "pm_lib_install" : "pm_lib_dl"), async function () {
+        const btn = this; btn.disabled = true; msg.hidden = true;
+        try {
+          const body = { kind: it.kind, id: String(it.id), dir: dlFolder, connections: parseInt($("conns").value, 10) };
+          if (PKG.test(it.name || "")) {
+            if (modalDone) modalDone(true);
+            const mode = await pickInstallModeModal(it.size || 0);
+            if (!mode) return;
+            body.stream = mode === "stream";
+          }
+          const res = await api("POST", "/api/premiumize/library/download", body);
+          if (modalDone) modalDone(true);
+          addMsg(t("pm_lib_added", { n: res.added || 1 }), false);
+          setTimeout(function () { addMsg(""); }, 4000);
+          await poll();
+          focusDownloads();
+          return;
+        } catch (e) {
+          msg.className = "msg bad"; msg.textContent = errText(e.message); msg.hidden = false;
+        }
+        btn.disabled = false;
+      }, "primary"));
+      acts.appendChild(actionBtn(t("lib_del"), function () {
+        acts.innerHTML = "";
+        const cf = el("span", "lib-del-confirm");
+        cf.appendChild(el("span", "", t("lib_del_confirm")));
+        const yesBtn = actionBtn(t("lib_del_yes"), async function () {
+          yesBtn.disabled = true; noBtn.disabled = true; msg.hidden = true;
+          try {
+            await api("POST", "/api/premiumize/library/delete", { kind: it.kind, id: String(it.id) });
+            items = items.filter(function (x) { return !(x.kind === it.kind && String(x.id) === String(it.id)); });
+            msg.className = "msg ok"; msg.textContent = t("lib_deleted"); msg.hidden = false;
+            draw();
+            return;
+          } catch (e) {
+            msg.className = "msg bad"; msg.textContent = errText(e.message); msg.hidden = false;
+            yesBtn.disabled = false; noBtn.disabled = false;
+          }
+        }, "danger");
+        const noBtn = actionBtn(t("cancel"), function () { draw(); });
+        cf.appendChild(yesBtn); cf.appendChild(noBtn);
+        acts.appendChild(cf);
+      }, "danger"));
+      card.appendChild(acts);
+      list.appendChild(card);
+    });
+  }
+  async function load() {
+    rf.disabled = true; msg.hidden = true;
+    list.innerHTML = ""; list.appendChild(el("p", "empty", t("pm_lib_loading")));
+    try { const res = await api("GET", "/api/premiumize/library"); items = res.items || []; draw(); }
+    catch (e) { list.innerHTML = ""; msg.className = "msg bad"; msg.textContent = errText(e.message); msg.hidden = false; }
+    rf.disabled = false;
+  }
+  q.oninput = draw;
+  rf.onclick = load;
+  load();
+  await modal({ title: t("pm_lib_title"), node: wrap, yes: t("support_close"), no: null, wide: true });
+}
+
 
 
 /* ---------- torrents ---------- */
@@ -10648,7 +11161,7 @@ function errText(s, ctx) {
   s = s || "";
   for (let i = 0; i < ERR_RULES.length; i++) { const r = ERR_RULES[i](s, ctx); if (r) return t(r[0], r[1]); }
   for (let i = 0; i < ERR_EXACT.length; i++) if (ERR_EXACT[i][0].test(s)) return t(ERR_EXACT[i][1]);
-  const pm = s.match(/^(TorBox|Real-Debrid|AllDebrid)\s*:/i);
+  const pm = s.match(/^(TorBox|Real-Debrid|AllDebrid|Premiumize)\s*:/i);
   const prov = pm ? pm[1] : "Debrid";
   if (/hoster_unsupported|LINK_HOST_NOT_SUPPORTED|UNSUPPORTED_HOSTER|hoster is not supported/i.test(s))
     return t("e_hoster_unsupported", { prov: prov });
@@ -11672,7 +12185,8 @@ async function openEasySetupConfirm(items, installedGame) {
       const hasTb = !!(state && state.settings && state.settings.torbox);
       const hasRd = !!(state && state.settings && state.settings.realdebrid);
       const hasAd = !!(state && state.settings && state.settings.alldebrid);
-      const debCnt = (hasTb ? 1 : 0) + (hasRd ? 1 : 0) + (hasAd ? 1 : 0);
+      const hasPm = !!(state && state.settings && state.settings.premiumize);
+      const debCnt = (hasTb ? 1 : 0) + (hasRd ? 1 : 0) + (hasAd ? 1 : 0) + (hasPm ? 1 : 0);
       const prRow = el("div", "es-prov-row");
       prRow.appendChild(el("label", "", t("es_rev_prov")));
       const sel = el("select");
@@ -11683,6 +12197,7 @@ async function openEasySetupConfirm(items, installedGame) {
       if (hasTb) addProvOpt("TorBox", "torbox");
       if (hasRd) addProvOpt("Real-Debrid", "realdebrid");
       if (hasAd) addProvOpt("AllDebrid", "alldebrid");
+      if (hasPm) addProvOpt("Premiumize", "premiumize");
       if (debCnt >= 2) sel.appendChild(new Option(t("es_prov_smart_dual"), "auto"));
       else if (debCnt === 0) sel.appendChild(new Option(t("es_prov_smart_none"), "auto"));
       sel.appendChild(new Option(t("es_rev_prov_direct"), "direct"));
@@ -11697,7 +12212,7 @@ async function openEasySetupConfirm(items, installedGame) {
         else if (v === "auto") whyEl.textContent = t("es_why_auto");
         else if (v === "direct") whyEl.textContent = t("es_why_direct");
         else {
-          const nm = v === "torbox" ? "TorBox" : v === "realdebrid" ? "Real-Debrid" : "AllDebrid";
+          const nm = v === "torbox" ? "TorBox" : v === "realdebrid" ? "Real-Debrid" : v === "premiumize" ? "Premiumize" : "AllDebrid";
           whyEl.textContent = t("es_why_manual", { name: nm });
         }
       }
@@ -12084,7 +12599,7 @@ function renderEasySetup() {
     return;
   }
   const sSet = (state && state.settings) || {};
-  const key = JSON.stringify([es.state, es.current, es.provider, es.install_mode, lang, !!sSet.torbox, !!sSet.realdebrid, !!sSet.alldebrid, es.items]);
+  const key = JSON.stringify([es.state, es.current, es.provider, es.install_mode, lang, !!sSet.torbox, !!sSet.realdebrid, !!sSet.alldebrid, !!sSet.premiumize, es.items]);
   if (key === esShownKey) return;
   esShownKey = key;
   box.innerHTML = "";
@@ -12124,6 +12639,7 @@ function renderEasySetup() {
     if (sSet.torbox) esProvs.push({ key: "torbox", ico: "tb", name: "TorBox" });
     if (sSet.realdebrid) esProvs.push({ key: "realdebrid", ico: "rd", name: "Real-Debrid" });
     if (sSet.alldebrid) esProvs.push({ key: "alldebrid", ico: "ad", name: "AllDebrid" });
+    if (sSet.premiumize) esProvs.push({ key: "premiumize", ico: "pm", name: "Premiumize" });
     if (esProvs.length >= 2) {
       const pBar = el("div", "live-prov-bar");
       pBar.appendChild(el("span", "", t("es_live_prov_lbl")));

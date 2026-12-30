@@ -28,7 +28,7 @@ int easysetup_replace(int index, const char *url, const char *password, char *er
 /* Skips the currently paused/failed item and moves on to the next one. */
 int easysetup_skip(char *err, size_t errn);
 
-/* Switches the active/paused item and remaining queue items to another provider ("torbox", "realdebrid", "alldebrid", "direct"). */
+/* Switches the active/paused item and remaining queue items to another provider ("torbox", "realdebrid", "alldebrid", "premiumize", "direct"). */
 int easysetup_switch_provider(const char *provider, char *err, size_t errn);
 
 /* Cancels/clears the Easy Setup queue UI state. Installed games stay installed. */

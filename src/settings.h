@@ -95,6 +95,24 @@ void settings_set_ad_license(int licensed, int days, const char *user);
 /* 1 when an AllDebrid key is saved and the account is Premium. */
 int settings_ad_licensed(void);
 
+/* Copies the Premiumize API key ("" for none). Returns 1 when there is one. */
+int settings_pm_key(char *out, size_t n);
+
+/* Saves the Premiumize API key; "" disconnects and clears defaults. */
+void settings_set_pm_key(const char *key);
+
+/* 1 when pasted links use Premiumize by default. */
+int settings_pm_default(void);
+
+/* Changes and saves whether pasted links use Premiumize by default. */
+void settings_set_pm_default(int on);
+
+/* Updates whether the saved Premiumize account is Premium (licensed), days left, and customer ID. */
+void settings_set_pm_license(int licensed, int days, const char *user);
+
+/* 1 when a Premiumize key is saved and the account is Premium. */
+int settings_pm_licensed(void);
+
 /* Number of days to keep download/extraction/install history (0 = never auto-clean, default 3). */
 int settings_history_days(void);
 

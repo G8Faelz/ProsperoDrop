@@ -8,6 +8,7 @@
 #include "settings.h"
 #include "torbox.h"
 #include "alldebrid.h"
+#include "premiumize.h"
 #include "realdebrid.h"
 #include "ui_text.h"
 #include "util.h"
@@ -408,6 +409,17 @@ static int is_ad_host(const char *host)
     return strstr(host, "alldebrid.com") != NULL || strstr(host, "debrid.it") != NULL;
 }
 
+static int is_pm_source(const char *url)
+{
+    return url && (strstr(url, "/psdm_directdl?") != NULL || strstr(url, "/psdm_item?") != NULL);
+}
+
+static int is_pm_host(const char *host)
+{
+    if (!host || !host[0]) return 0;
+    return strstr(host, "premiumize.me") != NULL || strstr(host, "energycdn.com") != NULL;
+}
+
 static void host_from_url(const char *url, char *out, size_t n);
 
 static void record_upstream_route(int stream_id, const char *orig, const char *active)
@@ -424,6 +436,8 @@ static void record_upstream_route(int stream_id, const char *orig, const char *a
         else snprintf(kind, sizeof(kind), "rd_hoster");
     } else if (is_ad_source(orig) || is_ad_host(h)) {
         snprintf(kind, sizeof(kind), "alldebrid");
+    } else if (is_pm_source(orig) || is_pm_host(h)) {
+        snprintf(kind, sizeof(kind), "premiumize");
     }
     pthread_mutex_lock(&g_lock);
     if (g_st.id == stream_id) {
@@ -513,6 +527,22 @@ static int resolve_upstream(int stream_id, char *out, size_t n, char *err, size_
     }
     if (is_ad_source(orig)) {
         int r = ad_file_link(orig, out, n, err, errn);
+        if (r == 1) {
+            pthread_mutex_lock(&g_lock);
+            if (g_st.id == stream_id) {
+                snprintf(g_st.active_url, sizeof(g_st.active_url), "%s", out);
+                g_st.last_refresh_ms = now_ms();
+            }
+            pthread_mutex_unlock(&g_lock);
+            record_upstream_route(stream_id, orig, out);
+            memset(pw, 0, sizeof(pw)); free(orig); free(raw);
+            return 1;
+        }
+        memset(pw, 0, sizeof(pw)); free(orig); free(raw);
+        return 0;
+    }
+    if (is_pm_source(orig)) {
+        int r = pm_file_link(orig, out, n, err, errn);
         if (r == 1) {
             pthread_mutex_lock(&g_lock);
             if (g_st.id == stream_id) {
@@ -2035,8 +2065,9 @@ static void *coord_thread(void *arg)
                 g_st.auto_next_ms = now + AUTO_STEP_MS;
             }
             int is_tb_now = is_torbox_active_locked();
-            int is_rd_ad_now = !is_tb_now && (is_rd_source(g_st.orig_url) || is_ad_source(g_st.orig_url) ||
-                                              !strncmp(g_st.source_kind, "rd_", 3) || !strcmp(g_st.source_kind, "alldebrid"));
+            int is_rd_ad_now = !is_tb_now && (is_rd_source(g_st.orig_url) || is_ad_source(g_st.orig_url) || is_pm_source(g_st.orig_url) ||
+                                              !strncmp(g_st.source_kind, "rd_", 3) || !strcmp(g_st.source_kind, "alldebrid") ||
+                                              !strcmp(g_st.source_kind, "premiumize"));
             int need_refresh = (cur_state == ST_STREAMING && !cancel && is_tb_now &&
                                 g_st.last_refresh_ms > 0 && now - g_st.last_refresh_ms >= TB_REFRESH_MS);
             int need_rd_refresh = (cur_state == ST_STREAMING && !cancel && is_rd_ad_now &&
@@ -2806,6 +2837,14 @@ int stream_switch_provider(const char *target_provider, const char *raw_link, co
         } else {
             snprintf(new_orig, HTTP_URL_MAX, "%s", resolved);
         }
+    } else if (!strcmp(target_provider, "premiumize")) {
+        if (!pm_resolve_direct(link, pw, resolved, HTTP_URL_MAX, &got_size, err, errn)) goto fail;
+        if (!pw[0]) {
+            url_encode_param(link, enc, HTTP_URL_MAX);
+            snprintf(new_orig, HTTP_URL_MAX, "https://www.premiumize.me/api/psdm_directdl?src=%s", enc);
+        } else {
+            snprintf(new_orig, HTTP_URL_MAX, "%s", resolved);
+        }
     } else if (!strcmp(target_provider, "direct")) {
         snprintf(resolved, HTTP_URL_MAX, "%s", link);
         snprintf(new_orig, HTTP_URL_MAX, "%s", link);
@@ -2869,6 +2908,10 @@ int stream_switch_provider(const char *target_provider, const char *raw_link, co
     } else if (!strcmp(target_provider, "alldebrid")) {
         pthread_mutex_lock(&g_lock);
         if (g_st.id == stream_id) snprintf(g_st.source_kind, sizeof(g_st.source_kind), "alldebrid");
+        pthread_mutex_unlock(&g_lock);
+    } else if (!strcmp(target_provider, "premiumize")) {
+        pthread_mutex_lock(&g_lock);
+        if (g_st.id == stream_id) snprintf(g_st.source_kind, sizeof(g_st.source_kind), "premiumize");
         pthread_mutex_unlock(&g_lock);
     } else if (!strcmp(target_provider, "realdebrid")) {
         pthread_mutex_lock(&g_lock);

@@ -1,5 +1,6 @@
 #include "precheck.h"
 #include "alldebrid.h"
+#include "premiumize.h"
 #include "http.h"
 #include "log.h"
 #include "pkg.h"
@@ -356,6 +357,19 @@ void precheck_url(const char *url, const char *password, precheck_info_t *out)
             if (ad_resolve_direct(url, password, resolved, HTTP_URL_MAX, &rd_size, aerr, sizeof(aerr))) {
                 snprintf(probe_url, HTTP_URL_MAX, "%s", resolved);
                 if (rd_size > 0) out->size = rd_size;
+                db_ok = 1;
+            }
+            free(resolved);
+        }
+    }
+    if (!db_ok && !is_direct_candidate(url) && settings_pm_licensed()) {
+        char perr[192] = "";
+        char *resolved = malloc(HTTP_URL_MAX);
+        if (resolved) {
+            if (pm_resolve_direct(url, password, resolved, HTTP_URL_MAX, &rd_size, perr, sizeof(perr))) {
+                snprintf(probe_url, HTTP_URL_MAX, "%s", resolved);
+                if (rd_size > 0) out->size = rd_size;
+                db_ok = 1;
             }
             free(resolved);
         }
