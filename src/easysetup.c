@@ -70,6 +70,7 @@ typedef struct {
     int current;
     int n;
     int install_mode;        /* 0=auto/settings, 1=stream (1x), 2=disk (2x) */
+    int connections;         /* 0=auto, 1..64=manual */
     char dir[FS_PATH_MAX];
     char provider[16];
     long long started_at;
@@ -119,9 +120,10 @@ static void save_locked(void)
     jb_t b;
     char tmp[FS_PATH_MAX + 40];
     jb_init(&b);
-    jb_printf(&b, "{\"state\":\"%s\",\"current\":%d,\"install_mode\":\"%s\",\"dir\":",
+    jb_printf(&b, "{\"state\":\"%s\",\"current\":%d,\"install_mode\":\"%s\",\"connections\":%d,\"dir\":",
               k_es_state[g_es->state], g_es->current,
-              g_es->install_mode == 1 ? "stream" : (g_es->install_mode == 2 ? "disk" : "auto"));
+              g_es->install_mode == 1 ? "stream" : (g_es->install_mode == 2 ? "disk" : "auto"),
+              g_es->connections);
     jb_str(&b, g_es->dir);
     jb_printf(&b, ",\"provider\":");
     jb_str(&b, g_es->provider);
@@ -175,6 +177,9 @@ static void load_locked(void)
     char imode[16] = "";
     json_str(s, "install_mode", imode, sizeof(imode));
     g_es->install_mode = !strcmp(imode, "stream") ? 1 : (!strcmp(imode, "disk") ? 2 : 0);
+    g_es->connections = (int)json_num(s, "connections", 0);
+    if (g_es->connections < 0) g_es->connections = 0;
+    if (g_es->connections > 64) g_es->connections = 64;
     json_str(s, "dir", g_es->dir, sizeof(g_es->dir));
     json_str(s, "provider", g_es->provider, sizeof(g_es->provider));
     g_es->started_at = json_num(s, "started_at", 0);
@@ -304,6 +309,7 @@ static void start_item(int idx)
     snprintf(prov_pref, sizeof(prov_pref), "%s", it->provider[0] ? it->provider : g_es->provider);
     known_size = it->size;
     imode = g_es->install_mode;
+    int es_conns = g_es->connections;
     it->dl_id = it->tb_id = it->rd_id = it->ad_id = it->tor_id = it->used_stream = 0;
     it->file_path[0] = it->pkg_path[0] = it->error[0] = 0;
     pthread_mutex_unlock(&g_lock);
@@ -311,17 +317,18 @@ static void start_item(int idx)
     choose_provider(prov_pref, url, prov, sizeof(prov));
     int stream_mode = imode == 1 ? 1 : (imode == 2 ? 0 : -1);
     int want_stream = imode == 1 ? 1 : (imode == 2 ? 0 : settings_pkg_stream_install());
+    int dl_conns = es_conns > 0 ? es_conns : DL_CONNS_AUTO;
     stream_remember_last_link(url, pw);
     int started = 0, dl_id = 0, tb_id = 0, rd_id = 0, ad_id = 0, tor_id = 0, used_stream = 0;
 
     if (!strcmp(prov, "torbox")) {
-        tb_id = tb_add_managed(url, dir, DL_CONNS_AUTO, pw, stream_mode, err, sizeof(err));
+        tb_id = tb_add_managed(url, dir, dl_conns, pw, stream_mode, err, sizeof(err));
         started = tb_id > 0;
     } else if (!strcmp(prov, "realdebrid")) {
-        rd_id = rd_add_managed(url, dir, DL_CONNS_AUTO, pw, stream_mode, err, sizeof(err));
+        rd_id = rd_add_managed(url, dir, dl_conns, pw, stream_mode, err, sizeof(err));
         started = rd_id > 0;
     } else if (!strcmp(prov, "alldebrid")) {
-        ad_id = ad_add_managed(url, dir, DL_CONNS_AUTO, pw, stream_mode, err, sizeof(err));
+        ad_id = ad_add_managed(url, dir, dl_conns, pw, stream_mode, err, sizeof(err));
         started = ad_id > 0;
     } else if (!strcmp(prov, "torrent")) {
         tor_id = tor_add_link(url, dir, err, sizeof(err));
@@ -334,14 +341,14 @@ static void start_item(int idx)
         http_url_name(url, url_name, sizeof(url_name));
         const char *chk_name = name[0] ? name : url_name;
         if (want_stream && stream_is_pkg_name(chk_name) && !stream_is_active()) {
-            if (stream_start(url, dir, chk_name, known_size, 0, err, sizeof(err))) {
+            if (stream_start(url, dir, chk_name, known_size, es_conns, err, sizeof(err))) {
                 used_stream = 1;
                 started = 1;
             }
         }
         if (!started) {
             err[0] = 0;
-            dl_id = dl_add_sized(url, dir, name[0] ? name : "", known_size, DL_CONNS_AUTO, 1, NULL, err, sizeof(err));
+            dl_id = dl_add_sized(url, dir, name[0] ? name : "", known_size, dl_conns, 1, NULL, err, sizeof(err));
             if (dl_id > 0) {
                 dl_set_origin(dl_id, url, "direct");
                 dl_set_managed(dl_id, 1);
@@ -980,6 +987,9 @@ int easysetup_start(const char *body, char *err, size_t errn)
     snprintf(next->dir, sizeof(next->dir), "%s", resolved);
     snprintf(next->provider, sizeof(next->provider), "%s", prov[0] ? prov : "auto");
     next->install_mode = !strcmp(imode, "stream") ? 1 : (!strcmp(imode, "disk") ? 2 : 0);
+    next->connections = (int)json_num(body, "connections", 0);
+    if (next->connections < 0) next->connections = 0;
+    if (next->connections > 64) next->connections = 64;
     next->state = ES_RUNNING;
     next->current = 0;
     next->started_at = now_ms() / 1000;

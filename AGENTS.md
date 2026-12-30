@@ -73,6 +73,7 @@ The gate never runs on a PS5. It does not prove that a download is fast on the c
 - No new dependency or vendored code without the maintainer asking for it. Vendored code keeps its licence and is listed in `docs/THIRD_PARTY.md`.
 - Nothing goes in without a caller. A function or route that production code never calls is not done. A test does not count as a caller.
 - Never add `Co-Authored-By` or any other AI authorship line to commits, PRs or releases.
+- Never alter `assets/launcher/icon0.png` or the header `.logo` icon when generating new GitHub banners or promotional images, unless the maintainer explicitly asks to change the app icon.
 - Do not change files you were not asked to change. If a change outside the scope looks necessary, say so first.
 
 ## Code style
