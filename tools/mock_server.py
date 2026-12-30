@@ -92,6 +92,8 @@ UPDATE = {"current": VERSION, "latest": "1.3.0", "available": True, "state": "id
 UPDATE_AT = 0
 SUPPORT = True              # the support balloon is due until the page answers it
 TORBOX = []  # magnet links waiting for TorBox: adding, waiting (progress grows), then choose
+TORRENTS = []
+TOR_ENGINE = {"running": True, "accepted": True, "down": 0, "up": 0, "port": 51413, "open": "open", "dht": 142, "up_limit": 2097152, "ratio": 100, "awake": False, "map_port": True, "error": ""}
 NEXT_ID = 4
 LOG = [f"[12:00:00.000] main | PS5 Download Manager {VERSION} (mock)"]
 
@@ -137,6 +139,17 @@ def tick():
                                                          {"id": 1, "size": GB, "name": "game.part2.rar"},
                                                          {"id": 2, "size": 1200, "name": "readme.txt"}])
     global JOB
+    for t in TORRENTS:
+        if t["state"] == "downloading" and t["sub"] != "paused":
+            lim = SETTINGS["limit"] or (28 * 1024 * 1024)
+            spd = min(lim, 24 * 1024 * 1024)
+            t["down"] = spd
+            t["up"] = min(TOR_ENGINE["up_limit"] or 2 * 1024 * 1024, 1500000)
+            t["done"] = min(t["size"], t["done"] + int(spd * 0.45))
+            if t["done"] >= t["size"]:
+                t["state"], t["down"], t["finished"] = "finished", 0, int(time.time())
+    TOR_ENGINE["down"] = sum(t["down"] for t in TORRENTS if t["state"] == "downloading" and t["sub"] != "paused")
+    TOR_ENGINE["up"] = sum(t["up"] for t in TORRENTS if t["state"] in ("downloading", "seeding") and t["sub"] != "paused")
     if JOB and JOB["state"] == "running":
         # An extraction goes slower, as on the console, so its section on the page can be looked at
         step = JOB["total"] // 40 if JOB["op"] == "extract" else JOB["total"] // 6
@@ -227,7 +240,7 @@ class H(BaseHTTPRequestHandler):
                 if any(x in (self.headers.get("User-Agent") or "") for x in ("iPhone", "Android", "Mobile")):
                     PHONE = time.time()
                 return self.send(200, {"version": VERSION, "build": BUILD, "firmware": "9.60", "lang": "pt", "uptime": int(time.time() - START),
-                                       "roots_loaded": 121, "phone": time.time() - PHONE < 6, "address": f"http://192.168.100.14:{self.server.server_port}", "downloads": DOWNLOADS, "settings": SETTINGS, "catch": CATCH, "torbox": TORBOX, "update": update_state(), "support": SUPPORT, "job": JOB and {k: v for k, v in JOB.items() if k != "paths"}})
+                                       "roots_loaded": 121, "phone": time.time() - PHONE < 6, "address": f"http://192.168.100.14:{self.server.server_port}", "downloads": DOWNLOADS, "settings": SETTINGS, "catch": CATCH, "torbox": TORBOX, "torrents": TORRENTS, "torrent": TOR_ENGINE, "update": update_state(), "support": SUPPORT, "job": JOB and {k: v for k, v in JOB.items() if k != "paths"}})
             if u.path == "/api/log":
                 text = "\n".join(LOG) + "\n"
                 return self.send(200, text, "text/plain", {"X-Log-Offset": str(len(text))})
@@ -376,6 +389,32 @@ class H(BaseHTTPRequestHandler):
                                           "active": 0, "accepted": 0, "refused": 0, "ranges": True, "insecure": True, "cert_error": False, "error": ""})
                         NEXT_ID += 1
                 TORBOX[:] = [x for x in TORBOX if x is not j]
+                return self.send(200, {"ok": True})
+            if u.path == "/api/torrents":
+                link = b.get("link") or b.get("magnet") or ""
+                name = parse_qs(urlparse(link).query).get("dn", [""])[0] or (link.rsplit("/", 1)[-1] if "/" in link else "Mock.PS5.Game-PPSA00001.pkg")
+                TORRENTS.append({"id": NEXT_ID, "name": name or "Mock.Torrent.pkg", "dir": b.get("dir", "/data/homebrew"), "state": "downloading", "sub": "",
+                                 "size": 4 * GB, "done": 0, "down": 18 * 1024 * 1024, "up": 512 * 1024, "sent": 0, "ratio": 0.0,
+                                 "seeds": 24, "peers": 61, "files": 1, "single": True, "path": b.get("dir", "/data/homebrew") + "/" + (name or "Mock.Torrent.pkg"),
+                                 "pkg": "", "arc": "", "why": "", "failed": False, "error": "", "finished": 0, "goal": -2})
+                NEXT_ID += 1
+                return self.send(200, {"ok": True, "id": NEXT_ID - 1})
+            if u.path == "/api/torrents/settings":
+                for k in ("up_limit", "ratio", "awake", "map_port", "accepted"):
+                    if k in b:
+                        TOR_ENGINE[k] = b[k]
+                return self.send(200, {"ok": True})
+            if len(parts) == 5 and parts[2] == "torrents":
+                t = next((x for x in TORRENTS if x["id"] == int(parts[3])), None)
+                if not t:
+                    return self.send(404, {"ok": False, "error": "no such torrent"})
+                act = parts[4]
+                if act == "pause":
+                    t["sub"], t["down"], t["up"] = "paused", 0, 0
+                elif act == "resume":
+                    t["sub"], t["state"] = "", "downloading"
+                elif act == "seed":
+                    t["state"] = "seeding" if b.get("on") else "finished"
                 return self.send(200, {"ok": True})
             if u.path == "/api/support":
                 if b.get("action") not in ("closed", "opened"):
