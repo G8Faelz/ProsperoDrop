@@ -47,6 +47,12 @@ void settings_set_torbox_info(int licensed, const char *plan, int days);
 /* 1 when a TorBox key is saved and has an active paid subscription/plan. */
 int settings_torbox_licensed(void);
 
+/* Copies the ranked TorBox CDN failover order CSV (e.g. "latm,hare,snam"). */
+void settings_tb_cdn_order(char *out, size_t n);
+
+/* Saves the ranked TorBox CDN failover order CSV and currently active CDN region. */
+void settings_set_tb_cdn_order(const char *csv, const char *active);
+
 /* Copies the Real-Debrid token ("" for none). Returns 1 when there is one. */
 int settings_rd_token(char *out, size_t n);
 

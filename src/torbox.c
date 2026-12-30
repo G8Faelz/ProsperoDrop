@@ -560,6 +560,297 @@ static int region_safe(const char *reg)
     return 1;
 }
 
+static int tb_apply_cdn_region(const char *key, const char *region, char *err, size_t errn)
+{
+    if (!region || (strcasecmp(region, "auto") != 0 && !region_safe(region))) {
+        if (err && errn) snprintf(err, errn, "invalid CDN region");
+        return 0;
+    }
+    char *ans = malloc(SMALL_MAX);
+    if (!ans) {
+        if (err && errn) snprintf(err, errn, "out of memory");
+        return 0;
+    }
+    char body[64];
+    int status = 0;
+    const char *data = NULL;
+    int blen = snprintf(body, sizeof(body), "{\"cdn_selection\":\"%s\"}", region);
+    int ok = blen > 0 && (size_t)blen < sizeof(body) &&
+             call("PUT", "/user/settings/editsettings", key, "application/json", body, (size_t)blen,
+                  ans, SMALL_MAX, &status, err, errn) &&
+             tb_parse_answer(ans, status, &data, err, errn);
+    if (!ok && err && errn && !err[0]) snprintf(err, errn, "TorBox refused CDN switch");
+    free(ans);
+    return ok;
+}
+
+int tb_set_cdn(const char *region, char *err, size_t errn)
+{
+    char key[SETTINGS_KEY_MAX], order[256] = "";
+    char norm[16] = "";
+    if (!region || !region[0]) {
+        if (err && errn) snprintf(err, errn, "region is required");
+        return 0;
+    }
+    if (!strcasecmp(region, "auto")) snprintf(norm, sizeof(norm), "auto");
+    else if (region_safe(region)) snprintf(norm, sizeof(norm), "%s", region);
+    else {
+        if (err && errn) snprintf(err, errn, "invalid CDN region");
+        return 0;
+    }
+    if (!settings_torbox_key(key, sizeof(key))) {
+        if (err && errn) snprintf(err, errn, "no TorBox key saved");
+        return 0;
+    }
+    int ok = tb_apply_cdn_region(key, norm, err, errn);
+    memset(key, 0, sizeof(key));
+    if (ok) {
+        settings_tb_cdn_order(order, sizeof(order));
+        settings_set_tb_cdn_order(order, norm);
+        log_line("torbox: CDN switched to %s", norm);
+    }
+    return ok;
+}
+
+#define TB_ST_MAX 16
+#define TB_ST_PROBE_MAX 8
+#define TB_ST_BYTES (4 * 1024 * 1024)
+#define TB_ST_MS    1500
+
+typedef struct {
+    char region[16];
+    char name[48];
+    char url[256];
+    long long ping_ms;
+    double mbps;
+    int ok;
+} tb_st_res_t;
+
+static pthread_mutex_t g_st_lock = PTHREAD_MUTEX_INITIALIZER;
+static int g_st_running, g_st_done, g_st_done_cnt, g_st_total_cnt, g_st_nres;
+static char g_st_current[16], g_st_applied[16], g_st_error[160];
+static tb_st_res_t g_st_res[TB_ST_MAX];
+
+static int tb_st_cmp(const void *a, const void *b)
+{
+    const tb_st_res_t *ra = (const tb_st_res_t *)a;
+    const tb_st_res_t *rb = (const tb_st_res_t *)b;
+    if (ra->ok != rb->ok) return rb->ok - ra->ok;
+    if (rb->mbps > ra->mbps) return 1;
+    if (rb->mbps < ra->mbps) return -1;
+    if (ra->ping_ms < rb->ping_ms) return -1;
+    if (ra->ping_ms > rb->ping_ms) return 1;
+    return 0;
+}
+
+static void *tb_speedtest_thread(void *arg)
+{
+    (void)arg;
+    char key[SETTINGS_KEY_MAX] = "", err[160] = "";
+    char *ans = malloc(SMALL_MAX);
+    unsigned char *buf = malloc(65536);
+    tb_st_res_t *cands = calloc(TB_ST_MAX, sizeof(*cands));
+    if (!ans || !buf || !cands) {
+        pthread_mutex_lock(&g_st_lock);
+        snprintf(g_st_error, sizeof(g_st_error), "out of memory");
+        g_st_running = 0;
+        g_st_done = 1;
+        pthread_mutex_unlock(&g_st_lock);
+        free(ans);
+        free(buf);
+        free(cands);
+        return NULL;
+    }
+    if (!settings_torbox_key(key, sizeof(key))) {
+        pthread_mutex_lock(&g_st_lock);
+        snprintf(g_st_error, sizeof(g_st_error), "no TorBox key saved");
+        g_st_running = 0;
+        g_st_done = 1;
+        pthread_mutex_unlock(&g_st_lock);
+        free(ans);
+        free(buf);
+        free(cands);
+        return NULL;
+    }
+
+    int status = 0, nc = 0;
+    const char *data = NULL, *item = NULL;
+    if (!call("GET", "/speedtest?test_length=short", NULL, NULL, NULL, 0, ans, SMALL_MAX, &status, err, sizeof(err)) ||
+        !tb_parse_answer(ans, status, &data, err, sizeof(err)) || !data || *data != '[') {
+        pthread_mutex_lock(&g_st_lock);
+        snprintf(g_st_error, sizeof(g_st_error), "%s", err[0] ? err : "speedtest list unavailable");
+        g_st_running = 0;
+        g_st_done = 1;
+        pthread_mutex_unlock(&g_st_lock);
+        memset(key, 0, sizeof(key));
+        free(ans);
+        free(buf);
+        free(cands);
+        return NULL;
+    }
+
+    for (const char *p = data; nc < TB_ST_PROBE_MAX && (p = json_next(p, &item)) != NULL;) {
+        char reg[16] = "", name[48] = "", url[256] = "";
+        if (*item != '{') continue;
+        if (!json_str(item, "region", reg, sizeof(reg)) || !region_safe(reg)) continue;
+        if (!json_str(item, "url", url, sizeof(url)) || strncasecmp(url, "https://", 8) != 0) continue;
+        json_str(item, "name", name, sizeof(name));
+        snprintf(cands[nc].region, sizeof(cands[nc].region), "%s", reg);
+        snprintf(cands[nc].name, sizeof(cands[nc].name), "%s", name[0] ? name : reg);
+        snprintf(cands[nc].url, sizeof(cands[nc].url), "%s", url);
+        nc++;
+    }
+
+    pthread_mutex_lock(&g_st_lock);
+    g_st_total_cnt = nc;
+    g_st_done_cnt = 0;
+    g_st_nres = 0;
+    pthread_mutex_unlock(&g_st_lock);
+
+    for (int i = 0; i < nc; i++) {
+        pthread_mutex_lock(&g_st_lock);
+        snprintf(g_st_current, sizeof(g_st_current), "%s", cands[i].region);
+        pthread_mutex_unlock(&g_st_lock);
+
+        http_info_t info;
+        memset(&info, 0, sizeof(info));
+        long long t0 = now_ms(), first_ms = -1, total_bytes = 0;
+        http_conn_t *c = http_get(cands[i].url, 0, TB_ST_BYTES - 1, 1, NULL, NULL, &info, NULL, 0);
+        if (c) {
+            while (total_bytes < TB_ST_BYTES) {
+                if (now_ms() - t0 >= TB_ST_MS) break;
+                int r = http_read(c, buf, 65536);
+                if (r <= 0) break;
+                if (first_ms < 0) first_ms = now_ms() - t0;
+                total_bytes += r;
+            }
+            http_close(c);
+        }
+        long long elapsed = now_ms() - t0;
+        if (elapsed <= 0) elapsed = 1;
+        cands[i].ping_ms = first_ms >= 0 ? first_ms : elapsed;
+        cands[i].ok = (total_bytes >= 65536);
+        cands[i].mbps = cands[i].ok ? ((double)total_bytes * 8.0) / ((double)elapsed * 1000.0) : 0.0;
+        log_line("torbox: speedtest %s (%s): %s %.1f Mbps, %lld ms (%lld bytes)",
+                 cands[i].region, cands[i].name, cands[i].ok ? "ok" : "fail",
+                 cands[i].mbps, cands[i].ping_ms, total_bytes);
+
+        pthread_mutex_lock(&g_st_lock);
+        g_st_done_cnt = i + 1;
+        g_st_res[i] = cands[i];
+        g_st_nres = i + 1;
+        pthread_mutex_unlock(&g_st_lock);
+    }
+
+    qsort(cands, (size_t)nc, sizeof(*cands), tb_st_cmp);
+
+    char order[256] = "", applied[16] = "";
+    for (int i = 0; i < nc; i++) {
+        if (!cands[i].ok) continue;
+        size_t cur = strlen(order), rl = strlen(cands[i].region);
+        if (cur + rl + 2 >= sizeof(order)) break;
+        if (cur > 0) order[cur++] = ',';
+        memcpy(order + cur, cands[i].region, rl + 1);
+    }
+
+    if (nc > 0 && cands[0].ok) {
+        char serr[160] = "";
+        if (tb_apply_cdn_region(key, cands[0].region, serr, sizeof(serr))) {
+            snprintf(applied, sizeof(applied), "%s", cands[0].region);
+            settings_set_tb_cdn_order(order, applied);
+            log_line("torbox: speedtest applied #%s (%.1f Mbps, %lld ms), order=[%s]",
+                     applied, cands[0].mbps, cands[0].ping_ms, order);
+        } else {
+            settings_set_tb_cdn_order(order, NULL);
+            log_line("torbox: speedtest ranked [%s], apply failed: %s", order, serr);
+        }
+    }
+
+    pthread_mutex_lock(&g_st_lock);
+    memcpy(g_st_res, cands, (size_t)nc * sizeof(*cands));
+    g_st_nres = nc;
+    snprintf(g_st_applied, sizeof(g_st_applied), "%s", applied);
+    g_st_current[0] = 0;
+    if (nc == 0 || !cands[0].ok) snprintf(g_st_error, sizeof(g_st_error), "no healthy TorBox CDN region responded");
+    g_st_running = 0;
+    g_st_done = 1;
+    pthread_mutex_unlock(&g_st_lock);
+
+    memset(key, 0, sizeof(key));
+    free(ans);
+    free(buf);
+    free(cands);
+    return NULL;
+}
+
+int tb_speedtest_start(char *err, size_t errn)
+{
+    char key[SETTINGS_KEY_MAX];
+    if (!settings_torbox_key(key, sizeof(key))) {
+        if (err && errn) snprintf(err, errn, "no TorBox key saved");
+        return 0;
+    }
+    memset(key, 0, sizeof(key));
+
+    pthread_mutex_lock(&g_st_lock);
+    if (g_st_running) {
+        pthread_mutex_unlock(&g_st_lock);
+        return 1;
+    }
+    g_st_running = 1;
+    g_st_done = 0;
+    g_st_done_cnt = 0;
+    g_st_total_cnt = 0;
+    g_st_nres = 0;
+    g_st_current[0] = 0;
+    g_st_applied[0] = 0;
+    g_st_error[0] = 0;
+    pthread_mutex_unlock(&g_st_lock);
+
+    pthread_t th;
+    if (!thread_start(&th, tb_speedtest_thread, NULL, "tb-speed")) {
+        pthread_mutex_lock(&g_st_lock);
+        g_st_running = 0;
+        snprintf(g_st_error, sizeof(g_st_error), "failed to start speedtest thread");
+        pthread_mutex_unlock(&g_st_lock);
+        if (err && errn) snprintf(err, errn, "failed to start speedtest thread");
+        return 0;
+    }
+    pthread_detach(th);
+    return 1;
+}
+
+void tb_speedtest_json(jb_t *b)
+{
+    char active[16] = "", order[256] = "";
+    settings_tb_cdn_order(order, sizeof(order));
+    /* active is exposed via settings_json too, include here for instant modal sync */
+    pthread_mutex_lock(&g_st_lock);
+    snprintf(active, sizeof(active), "%s", g_st_applied);
+    jb_printf(b, "{\"ok\":true,\"running\":%s,\"done\":%s,\"done_cnt\":%d,\"total_cnt\":%d,\"current\":",
+              g_st_running ? "true" : "false", g_st_done ? "true" : "false",
+              g_st_done_cnt, g_st_total_cnt);
+    jb_str(b, g_st_current);
+    jb_printf(b, ",\"applied\":");
+    jb_str(b, active);
+    jb_printf(b, ",\"order\":");
+    jb_str(b, order);
+    jb_printf(b, ",\"error\":");
+    jb_str(b, g_st_error);
+    jb_printf(b, ",\"results\":[");
+    for (int i = 0; i < g_st_nres; i++) {
+        if (i) jb_printf(b, ",");
+        jb_printf(b, "{\"region\":");
+        jb_str(b, g_st_res[i].region);
+        jb_printf(b, ",\"name\":");
+        jb_str(b, g_st_res[i].name);
+        jb_printf(b, ",\"mbps\":%.1f,\"ping_ms\":%lld,\"ok\":%s}",
+                  g_st_res[i].mbps, g_st_res[i].ping_ms, g_st_res[i].ok ? "true" : "false");
+    }
+    jb_printf(b, "]}");
+    pthread_mutex_unlock(&g_st_lock);
+}
+
 int tb_failover_cdn(const char *failed_host, const char *skip_regions, char *chosen_region, size_t rn,
                     char *err, size_t errn)
 {
@@ -567,7 +858,7 @@ int tb_failover_cdn(const char *failed_host, const char *skip_regions, char *cho
         char region[16];
         char url[256];
     } cand_t;
-    char key[SETTINGS_KEY_MAX], failed_reg[16] = "";
+    char key[SETTINGS_KEY_MAX], failed_reg[16] = "", saved_order[256] = "";
     char *ans = malloc(SMALL_MAX);
     unsigned char *probe_buf = malloc(65536);
     cand_t *cands = calloc(6, sizeof(*cands));
@@ -588,6 +879,32 @@ int tb_failover_cdn(const char *failed_host, const char *skip_regions, char *cho
         return 0;
     }
     tb_region_from_host(failed_host, failed_reg, sizeof(failed_reg));
+
+    /* Prefer user's ranked CDN order (#1 -> #2 -> #3 -> #4 -> #5) from TorBox Speedtest */
+    settings_tb_cdn_order(saved_order, sizeof(saved_order));
+    if (saved_order[0]) {
+        const char *p = saved_order;
+        while (*p) {
+            while (*p == ',' || *p == ' ') p++;
+            if (!*p) break;
+            char reg[16] = "";
+            size_t rl = 0;
+            while (*p && *p != ',' && *p != ' ' && rl + 1 < sizeof(reg)) reg[rl++] = *p++;
+            reg[rl] = 0;
+            if (!region_safe(reg)) continue;
+            if (failed_reg[0] && !strcasecmp(reg, failed_reg)) continue;
+            if (region_in_csv(skip_regions, reg)) continue;
+            char serr[160] = "";
+            if (tb_apply_cdn_region(key, reg, serr, sizeof(serr))) {
+                settings_set_tb_cdn_order(saved_order, reg);
+                snprintf(chosen_region, rn, "%s", reg);
+                log_line("torbox: CDN ranked failover %s -> %s",
+                         failed_reg[0] ? failed_reg : "auto", chosen_region);
+                ok = 1;
+                goto done;
+            }
+        }
+    }
 
     int status = 0;
     const char *data = NULL, *item = NULL;
@@ -644,18 +961,12 @@ int tb_failover_cdn(const char *failed_host, const char *skip_regions, char *cho
         goto done;
     }
 
-    char body[64];
-    int blen = snprintf(body, sizeof(body), "{\"cdn_selection\":\"%s\"}", cands[best_idx].region);
-    if (blen > 0 && (size_t)blen < sizeof(body) &&
-        call("PUT", "/user/settings/editsettings", key, "application/json", body, (size_t)blen,
-             ans, SMALL_MAX, &status, err, errn) &&
-        tb_parse_answer(ans, status, &data, err, errn)) {
+    if (tb_apply_cdn_region(key, cands[best_idx].region, err, errn)) {
         snprintf(chosen_region, rn, "%s", cands[best_idx].region);
+        settings_set_tb_cdn_order(saved_order, chosen_region);
         log_line("torbox: CDN failover switched %s -> %s (%lld ms)",
                  failed_reg[0] ? failed_reg : "auto", chosen_region, best_ms);
         ok = 1;
-    } else if (!err[0]) {
-        snprintf(err, errn, "TorBox refused CDN switch");
     }
 
 done:

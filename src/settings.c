@@ -24,6 +24,8 @@ static int g_tb_default;              /* 1 when pasted links go through TorBox b
 static int g_tb_licensed;             /* 1 when the saved TorBox account has a valid plan */
 static char g_tb_plan[24];            /* TorBox plan label (display only) */
 static int g_tb_days;                 /* TorBox remaining days (display only) */
+static char g_tb_cdn_order[256];      /* Ranked TorBox CDN failover order CSV (e.g. "latm,hare,snam") */
+static char g_tb_cdn_active[16];      /* Currently active TorBox CDN region ("auto" or code) */
 static char g_rd_token[SETTINGS_RD_TOKEN_MAX];   /* Real-Debrid access/private token: never sent to the page */
 static char g_rd_refresh[SETTINGS_RD_TOKEN_MAX]; /* Real-Debrid OAuth refresh token: never sent to the page */
 static char g_rd_cid[128];                       /* Real-Debrid OAuth client_id */
@@ -107,6 +109,10 @@ static void body_locked(jb_t *b, int secret)
                   g_arc_auto_delete ? "true" : "false", g_pkg_stream_install ? "true" : "false",
                   g_auto_update_check ? "true" : "false", g_beta_updates ? "true" : "false",
                   g_cd_debrid, g_cd_mode, g_cd_torrent, g_cd_action, g_support_after);
+        jb_printf(b, ",\"torbox_cdn_order\":");
+        jb_str(b, g_tb_cdn_order);
+        jb_printf(b, ",\"torbox_cdn_active\":");
+        jb_str(b, g_tb_cdn_active);
     } else {
         jb_printf(b, ",\"torbox\":%s,\"torbox_default\":%s,\"torbox_licensed\":%s,\"torbox_days\":%d,\"torbox_plan\":",
                   g_key[0] ? "true" : "false",
@@ -133,6 +139,10 @@ static void body_locked(jb_t *b, int secret)
                   g_pkg_stream_install ? "true" : "false", g_auto_update_check ? "true" : "false",
                   g_beta_updates ? "true" : "false",
                   g_cd_debrid, g_cd_mode, g_cd_torrent, g_cd_action);
+        jb_printf(b, ",\"torbox_cdn_order\":");
+        jb_str(b, g_tb_cdn_order);
+        jb_printf(b, ",\"torbox_cdn_active\":");
+        jb_str(b, g_tb_cdn_active);
     }
     jb_printf(b, "}");
 }
@@ -228,6 +238,8 @@ void settings_init(const char *state_dir)
         g_cd_torrent = clamp_cd((int)json_num(buf, "cd_torrent", 3));
         g_cd_action = clamp_cd((int)json_num(buf, "cd_action", 3));
         g_support_after = json_num(buf, "support_after", 0);
+        json_str(buf, "torbox_cdn_order", g_tb_cdn_order, sizeof(g_tb_cdn_order));
+        json_str(buf, "torbox_cdn_active", g_tb_cdn_active, sizeof(g_tb_cdn_active));
         for (p = json_get(buf, "favorites"); p && g_nfav < FAV_MAX && (p = json_next(p, &item)) != NULL;)
             if (json_str_at(item, g_fav[g_nfav], FS_PATH_MAX)) g_nfav++;
     }
@@ -693,5 +705,22 @@ void settings_json(jb_t *b)
     pthread_mutex_lock(&g_lock);
     jb_printf(b, "\"settings\":");
     body_locked(b, 0);
+    pthread_mutex_unlock(&g_lock);
+}
+
+void settings_tb_cdn_order(char *out, size_t n)
+{
+    if (!out || n == 0) return;
+    pthread_mutex_lock(&g_lock);
+    snprintf(out, n, "%s", g_tb_cdn_order);
+    pthread_mutex_unlock(&g_lock);
+}
+
+void settings_set_tb_cdn_order(const char *csv, const char *active)
+{
+    pthread_mutex_lock(&g_lock);
+    if (csv) snprintf(g_tb_cdn_order, sizeof(g_tb_cdn_order), "%s", csv);
+    if (active) snprintf(g_tb_cdn_active, sizeof(g_tb_cdn_active), "%s", active);
+    save_locked();
     pthread_mutex_unlock(&g_lock);
 }

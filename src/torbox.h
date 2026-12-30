@@ -125,6 +125,15 @@ int tb_get_status(int id, char *state_out, size_t sn, int *dl_id_out, int *strea
 int tb_failover_cdn(const char *failed_host, const char *skip_regions, char *chosen_region, size_t rn,
                     char *err, size_t errn);
 
+/* Starts a background TorBox CDN speedtest from the PS5. Returns 0 with err set. */
+int tb_speedtest_start(char *err, size_t errn);
+
+/* Appends {"ok":true,...} with current/last TorBox CDN speedtest progress and ranked results. */
+void tb_speedtest_json(jb_t *b);
+
+/* Switches TorBox CDN selection to region ("auto" or region code like "latm"). Returns 0 with err set. */
+int tb_set_cdn(const char *region, char *err, size_t errn);
+
 /* 1 when magnet is a magnet link TorBox can take. */
 int tb_magnet_ok(const char *magnet);
 

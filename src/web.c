@@ -634,6 +634,18 @@ static void api_torbox(int fd, const char *method, const char *rest, const char 
         int ok = json_get(body, "on") != NULL;
         if (ok) settings_set_torbox_default(json_bool(body, "on", 0));
         respond_result(fd, ok, "on is required");
+    } else if (!strcmp(rest, "/speedtest") && !strcmp(method, "POST")) {
+        respond_result(fd, tb_speedtest_start(err, sizeof(err)), err);
+    } else if (!strcmp(rest, "/speedtest") && !strcmp(method, "GET")) {
+        jb_t b;
+        jb_init(&b);
+        tb_speedtest_json(&b);
+        respond_json(fd, 200, &b);
+        jb_free(&b);
+    } else if (!strcmp(rest, "/cdn") && !strcmp(method, "POST")) {
+        char reg[24] = "";
+        int ok = json_str(body, "region", reg, sizeof(reg)) && tb_set_cdn(reg, err, sizeof(err));
+        respond_result(fd, ok, err[0] ? err : "region is required");
     } else if (!strcmp(rest, "/library") && !strcmp(method, "GET")) {
         jb_t b;
         jb_init(&b);
