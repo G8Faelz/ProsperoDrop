@@ -46,9 +46,9 @@ body.tv .btn:focus, body.tv nav button:focus, body.tv .path button:focus, body.t
 body.tv summary:focus, body.tv .gear-btn:focus, body.tv .tb-dot-btn:focus, body.tv .support-btn:focus, body.tv .lang-sel:focus, body.tv .x:focus, body.tv .mode-seg button:focus, body.tv .check input:focus, body.tv .item:focus, body.tv .scroll-more:focus, body.tv a.btn:focus, body.tv .chip-btn:focus, body.tv .link-chip:focus, body.tv .pass-close:focus,
 body:not(.tv) .btn:focus-visible, body:not(.tv) nav button:focus-visible, body:not(.tv) .path button:focus-visible, body:not(.tv) .fav button:focus-visible, body:not(.tv) .by-hand:focus-visible, body:not(.tv) footer button:focus-visible,
 body:not(.tv) summary:focus-visible, body:not(.tv) .gear-btn:focus-visible, body:not(.tv) .tb-dot-btn:focus-visible, body:not(.tv) .support-btn:focus-visible, body:not(.tv) .lang-sel:focus-visible, body:not(.tv) .x:focus-visible, body:not(.tv) .mode-seg button:focus-visible, body:not(.tv) .check input:focus-visible, body:not(.tv) .item:focus-visible, body:not(.tv) .scroll-more:focus-visible, body:not(.tv) a.btn:focus-visible, body:not(.tv) .chip-btn:focus-visible, body:not(.tv) .link-chip:focus-visible, body:not(.tv) .pass-close:focus-visible {
-  outline: 3px solid var(--focus-ring);
+  outline: 2.5px solid var(--ps-cyan);
   outline-offset: 2px;
-  box-shadow: 0 0 0 6px var(--focus-glow), 0 8px 24px rgba(0, 112, 243, .35);
+  box-shadow: 0 0 0 5px rgba(56, 189, 248, .22), 0 8px 22px rgba(0, 0, 0, .45);
 }
 input:focus, select:focus, textarea:focus {
   outline: none;
@@ -439,7 +439,7 @@ select {
 .choice-ico { font-size: 1.35em; line-height: 1; flex: none; margin-top: 2px; }
 .choice-card b { display: block; font-size: .95em; color: var(--ink); }
 .choice-card small { display: block; font-size: .8em; color: var(--ink-dim); margin-top: 3px; line-height: 1.35; }
-.live-conns-row { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: .84em; color: var(--ink-dim); flex-wrap: wrap; }
+.live-conns-row { display: flex; align-items: center; gap: 10px 18px; margin-top: 12px; padding: 10px 14px; border-radius: 10px; background: rgba(0, 0, 0, .24); border: 1px solid var(--line); font-size: .86em; color: var(--ink-dim); flex-wrap: wrap; }
 .live-conns-row select { width: auto; min-width: 108px; padding: 4px 26px 4px 9px; font-size: .92em; }
 .live-prov-bar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 10px; padding: 7px 10px; border-radius: 10px; background: rgba(15, 23, 42, .65); border: 1px solid var(--line); font-size: .82em; color: var(--ink-dim); }
 .live-prov-btn { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); background: rgba(255, 255, 255, .04); color: var(--ink); font: inherit; font-size: .92em; font-weight: 600; cursor: pointer; transition: border-color .15s, background .15s; }
@@ -757,7 +757,7 @@ body.has-job .upd-toast { transform: translate(-50%, 60px); }
 .bar.failed > div { background: linear-gradient(90deg, #dc2626, #f87171); box-shadow: none; }
 .bar.paused > div { background: linear-gradient(90deg, #d97706, #fbbf24); box-shadow: none; }
 
-.stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px 16px; font-size: .88em; font-variant-numeric: tabular-nums; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 10px 14px; font-size: .88em; font-variant-numeric: tabular-nums; }
 .stats b { display: block; font-size: .74em; color: var(--ink-mute); font-weight: 600; text-transform: uppercase; letter-spacing: .05em; margin-bottom: 2px; }
 .stats .stat-val, .stats > div > span { display: block; font-size: .96em; font-weight: 600; color: var(--ink); line-height: 1.35; }
 .hl { color: var(--ps-cyan); font-weight: 700; }
@@ -2004,9 +2004,23 @@ header .ver,
 }
 .spd-chart-leg { display: inline-flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .spd-leg-item { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; color: var(--ink-dim); font-size: .92em; }
-.spd-leg-dot { width: 8px; height: 8px; border-radius: 2px; display: inline-block; flex: none; }
-.spd-leg-dot.dl { background: var(--ps-cyan); box-shadow: 0 0 6px var(--ps-cyan); }
-.spd-leg-dot.wr { background: #34d399; box-shadow: 0 0 6px #34d399; }
+.spd-leg-dot { width: 9px; height: 9px; border-radius: 3px; display: inline-block; flex: none; padding: 0; border: 0; margin: 0; }
+.spd-leg-dot.leg-dl { background: var(--ps-cyan); box-shadow: 0 0 6px var(--ps-cyan); }
+.spd-leg-dot.leg-wr { background: #34d399; box-shadow: 0 0 6px #34d399; }
+.spd-chart-foot span { color: var(--ps-cyan); font-weight: 700; opacity: .9; }
+.modal-title-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.modal-tg-pill {
+  display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 8px;
+  font-size: .68em; font-weight: 800; letter-spacing: .04em; text-transform: uppercase;
+  background: rgba(38, 165, 228, .18); color: var(--ps-cyan); border: 1px solid rgba(56, 189, 248, .5);
+  flex: none;
+}
+.modal-tg-pill svg { width: 14px; height: 14px; display: block; }
+.modal-privacy-hl {
+  margin: 10px 0 2px; padding: 9px 12px; border-radius: 9px;
+  background: rgba(56, 189, 248, .10); border: 1px solid rgba(56, 189, 248, .40);
+  color: var(--ps-cyan); font-size: .86em; font-weight: 700; line-height: 1.38;
+}
 .spd-chart-peak { font-weight: 800; color: var(--ps-cyan); font-variant-numeric: tabular-nums; }
 .spd-chart canvas { width: 100%; height: 78px; display: block; }
 .spd-chart-foot {
@@ -5631,8 +5645,10 @@ function showTelegramCommunity() {
   modal({ title: t("tg_comm_t"), text: t("tg_comm_text"), node: box, yes: t("support_close"), no: null });
 }
 async function sendReport() {
-  const message = await modal({ title: t("report_t"), text: t("report_text"), input: "", multiline: true, placeholder: t("report_msg"),
-    maxlength: 2000, hint: t("report_privacy"), yes: t("tg_send_diag"), no: t("cancel") });
+  const tgPill = el("span", "modal-tg-pill");
+  tgPill.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg><span>Telegram</span>';
+  const message = await modal({ title: t("report_t"), titleBadge: tgPill, text: "**" + t("report_text").replace(/\. /, ".**\n"), input: "", multiline: true, placeholder: t("report_msg"),
+    maxlength: 2000, hint: t("report_privacy"), hintHighlight: true, yes: t("tg_send_diag"), no: t("cancel") });
   if (message === null) return;
   let diag = null, log = "", sentCode = "", sentHint = "", copiedOk = false;
   try {
@@ -5790,7 +5806,16 @@ function renderSupportTextEl() {
 }
 function modal(opts) {
   return new Promise(function (resolve) {
-    $("modal-title").textContent = opts.title;
+    const mt = $("modal-title");
+    mt.innerHTML = "";
+    if (opts.titleBadge) {
+      mt.className = "modal-title-row";
+      mt.appendChild(el("span", "", opts.title));
+      mt.appendChild(opts.titleBadge);
+    } else {
+      mt.className = "";
+      mt.textContent = opts.title;
+    }
     const body = $("modal-body"); body.innerHTML = "";
     if (opts.text) renderRichModalText(body, opts.text);
     if (opts.items) {
@@ -5807,7 +5832,16 @@ function modal(opts) {
       if (opts.placeholder) input.placeholder = opts.placeholder;
       if (opts.maxlength) input.maxLength = opts.maxlength;
       body.appendChild(input);
-      if (opts.hint) body.appendChild(el("p", "hint", opts.hint));
+      if (opts.hint) {
+        if (opts.hintHighlight) {
+          const hp = el("p", "modal-privacy-hl");
+          hp.appendChild(document.createTextNode("🛡️ "));
+          appendRichInline(hp, opts.hint);
+          body.appendChild(hp);
+        } else {
+          body.appendChild(el("p", "hint", opts.hint));
+        }
+      }
     }
     if (opts.node) body.appendChild(opts.node);
     const yesBase = opts.yes || t("ok");
@@ -7581,14 +7615,16 @@ function makeSpeedChart(showWrite) {
   const wrap = el("div", "spd-chart");
   const head = el("div", "spd-chart-head");
   const left = el("div", "spd-chart-leg");
-  left.appendChild(el("span", "", t("spd_g_60s")));
+  const lbl60 = el("span");
+  appendRichInline(lbl60, t("spd_g_60s"));
+  left.appendChild(lbl60);
   const lDl = el("span", "spd-leg-item");
-  lDl.appendChild(el("i", "spd-leg-dot dl"));
+  lDl.appendChild(el("i", "spd-leg-dot leg-dl"));
   lDl.appendChild(document.createTextNode(t("spd_dl")));
   left.appendChild(lDl);
   if (showWrite) {
     const lWr = el("span", "spd-leg-item");
-    lWr.appendChild(el("i", "spd-leg-dot wr"));
+    lWr.appendChild(el("i", "spd-leg-dot leg-wr"));
     lWr.appendChild(document.createTextNode(t("spd_write")));
     left.appendChild(lWr);
   }
@@ -7626,8 +7662,18 @@ function drawSmoothSeries(ctx, pts, W, H, color, fillTopAlpha, lineW, drawDot) {
   const last = pts[pts.length - 1];
   ctx.lineTo(last.x, last.y);
 
-  // Soft vertical area gradient fading to transparent at bottom
+  // Crisp glowing top curve stroke FIRST (before closing the area path!)
   ctx.save();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = lineW;
+  ctx.lineJoin = "round";
+  ctx.lineCap = "round";
+  ctx.shadowColor = color;
+  ctx.shadowBlur = 8;
+  ctx.stroke();
+  ctx.restore();
+
+  // Soft vertical area gradient fading smoothly to transparent at bottom
   ctx.lineTo(last.x, H);
   ctx.lineTo(pts[0].x, H);
   ctx.closePath();
@@ -7636,16 +7682,6 @@ function drawSmoothSeries(ctx, pts, W, H, color, fillTopAlpha, lineW, drawDot) {
   grad.addColorStop(1, hexToRgba(color, 0));
   ctx.fillStyle = grad;
   ctx.fill();
-  ctx.restore();
-
-  // Crisp glowing curve stroke
-  ctx.strokeStyle = color;
-  ctx.lineWidth = lineW;
-  ctx.lineJoin = "round";
-  ctx.lineCap = "round";
-  ctx.shadowColor = color;
-  ctx.shadowBlur = 8;
-  ctx.stroke();
 
   if (drawDot) {
     ctx.shadowBlur = 10;
@@ -11486,6 +11522,38 @@ function cycleThemeQuick() {
   const next = THEME_LIST[(idx + 1) % THEME_LIST.length][0];
   applyTheme(next);
 }
+function tvSpatialMove(dir) {
+  const scope = !$("modal").hidden ? $("modal") : document;
+  const all = Array.prototype.slice.call(scope.querySelectorAll("button, a[href], input, select, textarea, summary")).filter(function (el) {
+    if (el.disabled || el.hidden || el.offsetParent === null) return false;
+    const r = el.getBoundingClientRect();
+    return r.width > 4 && r.height > 4;
+  });
+  if (!all.length) return;
+  const cur = document.activeElement;
+  if (!cur || all.indexOf(cur) < 0) { all[0].focus(); return; }
+  const cr = cur.getBoundingClientRect();
+  const cx = cr.left + cr.width / 2, cy = cr.top + cr.height / 2;
+  let best = null, bestScore = 1e18;
+  all.forEach(function (el) {
+    if (el === cur) return;
+    const r = el.getBoundingClientRect();
+    const x = r.left + r.width / 2, y = r.top + r.height / 2;
+    const dx = x - cx, dy = y - cy;
+    if (dir === "up" && dy >= -6) return;
+    if (dir === "down" && dy <= 6) return;
+    if (dir === "left" && dx >= -6) return;
+    if (dir === "right" && dx <= 6) return;
+    const primary = (dir === "up" || dir === "down") ? Math.abs(dy) : Math.abs(dx);
+    const ortho = (dir === "up" || dir === "down") ? Math.abs(dx) : Math.abs(dy);
+    const score = primary + ortho * 2.2;
+    if (score < bestScore) { bestScore = score; best = el; }
+  });
+  if (best) {
+    best.focus();
+    try { best.scrollIntoView({ behavior: "smooth", block: "nearest" }); } catch (e) {}
+  }
+}
 function tvBackAction() {
   if (modalDone) { modalDone(false); return; }
   if (!$("sup-bar").hidden) { answerSupport("closed"); return; }
@@ -11509,9 +11577,26 @@ if (TV) {
         const edge = function (i) { const p = pressed(i), w = !!gpPrev[i]; gpPrev[i] = p; return p && !w; };
         if (edge(4) && !modalDone) cycleTvTab(-1);       /* L1 */
         if (edge(5) && !modalDone) cycleTvTab(1);        /* R1 */
+        if (edge(0)) {                                   /* Cross (×): click focused element */
+          const ae = document.activeElement;
+          if (ae && ae !== document.body && ae.click) ae.click();
+        }
         if (edge(1)) tvBackAction();                     /* Circle */
         if (edge(3) && !modalDone) { if ($("quick-settings")) $("quick-settings").click(); } /* Triangle */
         if (edge(2) && !modalDone) cycleThemeQuick();    /* Square */
+        /* D-Pad (12=Up, 13=Down, 14=Left, 15=Right) + Left Stick spatial focus navigation */
+        const axX = (pad.axes && pad.axes[0]) || 0, axY = (pad.axes && pad.axes[1]) || 0;
+        const dirUp = pressed(12) || axY < -0.55;
+        const dirDn = pressed(13) || axY > 0.55;
+        const dirLt = pressed(14) || axX < -0.55;
+        const dirRt = pressed(15) || axX > 0.55;
+        const nowT = performance.now();
+        if ((dirUp || dirDn || dirLt || dirRt) && (!gpPrev._navT || nowT - gpPrev._navT > 170)) {
+          gpPrev._navT = nowT;
+          tvSpatialMove(dirUp ? "up" : dirDn ? "down" : dirLt ? "left" : "right");
+        } else if (!dirUp && !dirDn && !dirLt && !dirRt) {
+          gpPrev._navT = 0;
+        }
       }
     } catch (e) { /* Gamepad API unavailable */ }
     requestAnimationFrame(pollGamepad);
