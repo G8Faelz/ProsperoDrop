@@ -484,6 +484,37 @@ static void test_dl_file_changed_on_server_preserves_progress(void)
     S.seed = 0;
 }
 
+static void test_dl_invalid_part_restart_from_zero(void)
+{
+    /* arrange */
+    server(1, 0, 0, 4000);
+    int id = add("/files/game.bin", 4);
+    wait_for(id, FILE_SIZE / 3);
+    dl_pause(id);
+    wait_state(id, "paused");
+    char json_p[512];
+    snprintf(json_p, sizeof(json_p), "%s/game.bin.part.json", g_dl_dir);
+    unlink(json_p);
+    dl_stop();
+    if (!dl_init(g_state)) {
+        check(0, "restart: dl_init failed");
+        return;
+    }
+    dl_resume(id);
+    view_t v = wait_for(id, 0);
+    check(!strcmp(v.state, "failed") && strstr(v.error, "resume blocked: missing or invalid progress data") != NULL,
+          "invalid part: resume blocked");
+    check(exists_in_dl("game.bin.part"), "invalid part: partial file kept intact");
+    /* act */
+    server(1, 0, 0, 0);
+    dl_retry_restart(id, -1);
+    v = wait_for(id, 0);
+    /* assert */
+    check(!strcmp(v.state, "done") && file_matches("game.bin", 0), "restart: done and bytes match");
+    dl_remove(id);
+    remove_file("game.bin");
+}
+
 static void test_dl_cancel_deletes_temporary_files(void)
 {
     /* arrange */
@@ -1156,6 +1187,7 @@ int main(void)
     test_dl_file_changed_on_server_preserves_progress();
     test_dl_in_order_restart_keeps_recycled_chunks();
     test_dl_short_partial_file_blocks_resume();
+    test_dl_invalid_part_restart_from_zero();
     test_dl_cancel_deletes_temporary_files();
     test_history_move_delete_cancel_follow_the_file();
     test_dl_page_link_refused_keeps_part();

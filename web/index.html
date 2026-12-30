@@ -2643,6 +2643,11 @@ const I18N = {
     tor_mode_disk: "P2P · Save to disk", tor_use_direct: "Download directly on PS5 (Free P2P)", tor_use_direct_sub: "No Debrid · downloads straight to SSD via BitTorrent", tor_auto_start_in: "Starting automatically in {s}s…", btn_force_resume: "Force resume", resume_blocked_etag: "The server rotated the file tag (ETag/Last-Modified), but the file size matches. Use Force resume to continue from where it stopped.",
     e_cdn_warming: "The TorBox CDN node is still warming its cache and reported an incomplete file size. Switch CDN in TorBox settings (e.g. BunnyCDN) or use the built-in TorBox integration so ProsperoDrop can failover automatically.",
     e_resume_size: "The server reported a different file size ({sizes}). Resuming was blocked to prevent a corrupted file. On TorBox, switch CDN in settings (e.g. BunnyCDN) and try again.",
+    e_resume_invalid: "The progress data for this partial file is missing or corrupted. Click 'Restart from 0%' to download it fresh.",
+    btn_restart_fresh: "Restart from 0%",
+    resume_blocked_restart: "Cannot safely resume the existing partial file. Use 'Restart from 0%' to delete the broken partial file and start fresh.",
+    confirm_restart_t: "Restart from 0%?",
+    confirm_restart: "Delete the broken partial file for {name} and start the download again from 0%?",
     tb_connect: "Connect with tor.box/link", tb_auth_hint: "Scan the code or open {url} and enter this code:", tb_auth_open: "Open tor.box/link",
     tb_auth_wait: "Waiting for approval… {left}", tb_auth_done: "TorBox connected.", tb_auth_or: "Or paste your API key manually:",
     tb_settings_open: "Open TorBox API settings", tb_default: "Use TorBox by default for all links", tb_auth_expired: "The code expired. Start again.",
@@ -2993,6 +2998,11 @@ const I18N = {
     tor_mode_disk: "P2P · Salvar no disco", tor_use_direct: "Baixar direto no PS5 (P2P grátis)", tor_use_direct_sub: "Sem Debrid · baixa direto no SSD via BitTorrent", tor_auto_start_in: "Iniciando automaticamente em {s}s…", btn_force_resume: "Forçar retomada", resume_blocked_etag: "O servidor trocou a etiqueta do arquivo (ETag/Last-Modified), mas o tamanho bate. Use Forçar retomada para continuar de onde parou.",
     e_cdn_warming: "O servidor CDN do TorBox ainda está preenchendo o cache e informou um tamanho incompleto. Troque o CDN nas configurações do TorBox (ex.: BunnyCDN) ou use a integração do TorBox no ProsperoDrop para troca automática.",
     e_resume_size: "O servidor informou um tamanho de arquivo diferente ({sizes}). A retomada foi bloqueada para evitar arquivo corrompido. No TorBox, troque o CDN nas configurações (ex.: BunnyCDN) e tente novamente.",
+    e_resume_invalid: "Os dados de progresso deste arquivo parcial estão ausentes ou corrompidos. Clique em 'Recomeçar do zero' para baixar novamente.",
+    btn_restart_fresh: "Recomeçar do zero",
+    resume_blocked_restart: "Não é possível retomar o arquivo parcial atual com segurança. Use 'Recomeçar do zero' para apagar o parcial corrompido e baixar novamente.",
+    confirm_restart_t: "Recomeçar do zero?",
+    confirm_restart: "Apagar o arquivo parcial corrompido de {name} e reiniciar o download do zero?",
     tb_connect: "Conectar com tor.box/link", tb_auth_hint: "Escaneie o código ou abra {url} e digite este código:", tb_auth_open: "Abrir tor.box/link",
     tb_auth_wait: "Aguardando aprovação… {left}", tb_auth_done: "TorBox conectado.", tb_auth_or: "Ou cole sua chave da API manualmente:",
     tb_settings_open: "Abrir configurações da API do TorBox", tb_default: "Usar TorBox por padrão em todos os links", tb_auth_expired: "O código expirou. Comece novamente.",
@@ -3343,6 +3353,11 @@ const I18N = {
     tor_mode_disk: "P2P · Guardar en disco", tor_use_direct: "Descargar directo en PS5 (P2P gratis)", tor_use_direct_sub: "Sin Debrid · descarga directo al SSD por BitTorrent", tor_auto_start_in: "Iniciando automáticamente en {s}s…", btn_force_resume: "Forzar reanudación", resume_blocked_etag: "El servidor cambió la etiqueta del archivo (ETag/Last-Modified), pero el tamaño coincide. Usa Forzar reanudación para continuar donde se quedó.",
     e_cdn_warming: "El nodo CDN de TorBox aún está llenando su caché e informó un tamaño incompleto. Cambia de CDN en los ajustes de TorBox (ej.: BunnyCDN) o usa la integración integrada de TorBox para el cambio automático.",
     e_resume_size: "El servidor informó un tamaño de archivo diferente ({sizes}). Se bloqueó la reanudación para evitar un archivo dañado. En TorBox, cambia de CDN en ajustes (ej.: BunnyCDN) e inténtalo de nuevo.",
+    e_resume_invalid: "Los datos de progreso de este archivo parcial faltan o están dañados. Pulsa 'Reiniciar desde 0%' para descargarlo de nuevo.",
+    btn_restart_fresh: "Reiniciar desde 0%",
+    resume_blocked_restart: "No es posible reanudar de forma segura el archivo parcial actual. Usa 'Reiniciar desde 0%' para borrar el parcial dañado y empezar de nuevo.",
+    confirm_restart_t: "¿Reiniciar desde 0%?",
+    confirm_restart: "¿Borrar el archivo parcial dañado de {name} y reiniciar la descarga desde 0%?",
     tb_connect: "Conectar con tor.box/link", tb_auth_hint: "Escanea el código o abre {url} e introduce este código:", tb_auth_open: "Abrir tor.box/link",
     tb_auth_wait: "Esperando aprobación… {left}", tb_auth_done: "TorBox conectado.", tb_auth_or: "O pega tu clave de API manualmente:",
     tb_settings_open: "Abrir ajustes de API de TorBox", tb_default: "Usar TorBox por defecto en todos los enlaces", tb_auth_expired: "El código caducó. Empieza de nuevo.",
@@ -3693,6 +3708,11 @@ const I18N = {
     tor_mode_disk: "P2P · Enregistrer sur disque", tor_use_direct: "Télécharger directement sur PS5 (P2P gratuit)", tor_use_direct_sub: "Sans Debrid · télécharge directement sur le SSD via BitTorrent", tor_auto_start_in: "Démarrage automatique dans {s}s…", btn_force_resume: "Forcer la reprise", resume_blocked_etag: "Le serveur a changé l'étiquette du fichier (ETag/Last-Modified), mais la taille correspond. Utilisez Forcer la reprise pour continuer.",
     e_cdn_warming: "Le nœud CDN de TorBox remplit encore son cache et indique une taille incomplète. Changez de CDN dans les réglages TorBox (ex. : BunnyCDN) ou utilisez l'intégration TorBox de ProsperoDrop pour le basculement automatique.",
     e_resume_size: "Le serveur a indiqué une taille de fichier différente ({sizes}). La reprise a été bloquée pour éviter un fichier corrompu. Sur TorBox, changez de CDN (ex. : BunnyCDN) et réessayez.",
+    e_resume_invalid: "Les données de progression de ce fichier partiel sont manquantes ou corrompues. Cliquez sur 'Recommencer à 0 %' pour le retélécharger.",
+    btn_restart_fresh: "Recommencer à 0 %",
+    resume_blocked_restart: "Impossible de reprendre ce fichier partiel en toute sécurité. Utilisez 'Recommencer à 0 %' pour supprimer le fichier partiel endommagé et recommencer.",
+    confirm_restart_t: "Recommencer à 0 % ?",
+    confirm_restart: "Supprimer le fichier partiel endommagé de {name} et recommencer le téléchargement à 0 % ?",
     tb_connect: "Connecter avec tor.box/link", tb_auth_hint: "Scannez le code ou ouvrez {url} et saisissez ce code :", tb_auth_open: "Ouvrir tor.box/link",
     tb_auth_wait: "En attente d'approbation… {left}", tb_auth_done: "TorBox connecté.", tb_auth_or: "Ou collez votre clé d'API manuellement :",
     tb_settings_open: "Ouvrir les paramètres API de TorBox", tb_default: "Utiliser TorBox par défaut pour tous les liens", tb_auth_expired: "Le code a expiré. Recommencez.",
@@ -4043,6 +4063,11 @@ const I18N = {
     tor_mode_disk: "P2P · Auf Speicher laden", tor_use_direct: "Direkt auf der PS5 laden (Kostenloses P2P)", tor_use_direct_sub: "Ohne Debrid · lädt per BitTorrent direkt auf die SSD", tor_auto_start_in: "Startet automatisch in {s}s…", btn_force_resume: "Fortsetzen erzwingen", resume_blocked_etag: "Der Server hat das Datei-Tag (ETag/Last-Modified) geändert, aber die Größe stimmt überein. Nutze Fortsetzen erzwingen, um weiterzuladen.",
     e_cdn_warming: "Der TorBox-CDN-Knoten füllt noch seinen Cache und meldete eine unvollständige Dateigröße. Wechsle das CDN in den TorBox-Einstellungen (z. B. BunnyCDN) oder nutze die integrierte TorBox-Funktion für automatischen Wechsel.",
     e_resume_size: "Der Server meldete eine andere Dateigröße ({sizes}). Das Fortsetzen wurde blockiert, um eine beschädigte Datei zu verhindern. Wechsle bei TorBox das CDN (z. B. BunnyCDN) und versuche es erneut.",
+    e_resume_invalid: "Die Fortschrittsdaten dieser Teildatei fehlen oder sind beschädigt. Klicke auf 'Von 0 % neu starten', um sie neu herunterzuladen.",
+    btn_restart_fresh: "Von 0 % neu starten",
+    resume_blocked_restart: "Die vorhandene Teildatei kann nicht sicher fortgesetzt werden. Nutze 'Von 0 % neu starten', um die defekte Teildatei zu löschen und neu zu beginnen.",
+    confirm_restart_t: "Von 0 % neu starten?",
+    confirm_restart: "Die defekte Teildatei für {name} löschen und den Download von 0 % neu starten?",
     tb_connect: "Mit tor.box/link verbinden", tb_auth_hint: "Scanne den Code oder öffne {url} und gib diesen Code ein:", tb_auth_open: "tor.box/link öffnen",
     tb_auth_wait: "Warte auf Bestätigung… {left}", tb_auth_done: "TorBox verbunden.", tb_auth_or: "Oder füge deinen API-Schlüssel manuell ein:",
     tb_settings_open: "TorBox-API-Einstellungen öffnen", tb_default: "TorBox standardmäßig für alle Links verwenden", tb_auth_expired: "Der Code ist abgelaufen. Starte erneut.",
@@ -4393,6 +4418,11 @@ const I18N = {
     tor_mode_disk: "P2P · На диск", tor_use_direct: "Скачать напрямую на PS5 (бесплатный P2P)", tor_use_direct_sub: "Без Debrid · загрузка прямо на SSD через BitTorrent", tor_auto_start_in: "Автозапуск через {s} с…", btn_force_resume: "Продолжить принудительно", resume_blocked_etag: "Сервер сменил метку файла (ETag/Last-Modified), но размер совпадает. Нажмите «Продолжить принудительно», чтобы докачать.",
     e_cdn_warming: "Узел CDN TorBox всё ещё заполняет кэш и вернул неполный размер файла. Смените CDN в настройках TorBox (например, BunnyCDN) или используйте встроенную интеграцию TorBox для автоматического переключения.",
     e_resume_size: "Сервер вернул другой размер файла ({sizes}). Продолжение заблокировано во избежание повреждения файла. В TorBox смените CDN в настройках (например, BunnyCDN) и попробуйте снова.",
+    e_resume_invalid: "Данные о прогрессе этого неполного файла отсутствуют или повреждены. Нажмите «Начать с 0%», чтобы скачать его заново.",
+    btn_restart_fresh: "Начать с 0%",
+    resume_blocked_restart: "Невозможно безопасно продолжить текущий неполный файл. Нажмите «Начать с 0%», чтобы удалить повреждённую часть и скачать заново.",
+    confirm_restart_t: "Начать с 0%?",
+    confirm_restart: "Удалить повреждённый неполный файл для {name} и начать загрузку заново с 0%?",
     tb_connect: "Подключить через tor.box/link", tb_auth_hint: "Отсканируйте код или откройте {url} и введите этот код:", tb_auth_open: "Открыть tor.box/link",
     tb_auth_wait: "Ожидание подтверждения… {left}", tb_auth_done: "TorBox подключён.", tb_auth_or: "Или вставьте API-ключ вручную:",
     tb_settings_open: "Открыть настройки API TorBox", tb_default: "Использовать TorBox по умолчанию для всех ссылок", tb_auth_expired: "Срок действия кода истёк. Начните заново.",
@@ -4743,6 +4773,11 @@ const I18N = {
     tor_mode_disk: "P2P · ディスク保存", tor_use_direct: "PS5 で直接ダウンロード (無料 P2P)", tor_use_direct_sub: "Debrid 不要 · BitTorrent で SSD に直接保存", tor_auto_start_in: "{s}秒後に自動で開始します…", btn_force_resume: "強制的に再開", resume_blocked_etag: "サーバーがファイルのタグ (ETag/Last-Modified) を変更しましたが、サイズは一致しています。「強制的に再開」で続きからダウンロードできます。",
     e_cdn_warming: "TorBox の CDN ノードはまだキャッシュを作成中で、不完全なファイルサイズを返しました。TorBox の設定で CDN を変更（例: BunnyCDN）するか、自動切り替え対応の ProsperoDrop 内蔵 TorBox 連携を使ってください。",
     e_resume_size: "サーバーが異なるファイルサイズ（{sizes}）を返しました。破損を防ぐため再開をブロックしました。TorBox の設定で CDN を変更（例: BunnyCDN）して再試行してください。",
+    e_resume_invalid: "この一時ファイルの進捗データが見つからないか破損しています。「0%からやり直す」をクリックして最初からダウンロードしてください。",
+    btn_restart_fresh: "0%からやり直す",
+    resume_blocked_restart: "既存の一時ファイルを安全に再開できません。「0%からやり直す」で破損した一時ファイルを削除して最初から開始してください。",
+    confirm_restart_t: "0%からやり直しますか？",
+    confirm_restart: "{name} の破損した一時ファイルを削除して、0%からダウンロードをやり直しますか？",
     tb_connect: "tor.box/link で接続", tb_auth_hint: "コードをスキャンするか、{url} を開いてこのコードを入力してください:", tb_auth_open: "tor.box/link を開く",
     tb_auth_wait: "承認を待っています… {left}", tb_auth_done: "TorBox に接続しました。", tb_auth_or: "または API キーを手動で貼り付け:",
     tb_settings_open: "TorBox の API 設定を開く", tb_default: "すべてのリンクで既定で TorBox を使う", tb_auth_expired: "コードの有効期限が切れました。もう一度始めてください。",
@@ -8434,17 +8469,27 @@ function renderDownloads() {
       }
       box.appendChild(tech);
       const canForceResume = d.state === "failed" && !page && !!d.error && /^resume blocked:/i.test(d.error) && /(ETag|Last-Modified)/i.test(d.error);
+      const canRestartFresh = d.state === "failed" && !page && !!d.error && /^resume blocked:/i.test(d.error) && !canForceResume;
       if (d.state === "failed" && d.error && !page) {
         if (d.page_error) box.appendChild(el("p", "msg bad", t("page_error")));
-        else { errBox(box, d.error); if (canForceResume) box.appendChild(el("p", "hint", t("resume_blocked_etag"))); }
+        else {
+          errBox(box, d.error);
+          if (canForceResume) box.appendChild(el("p", "hint", t("resume_blocked_etag")));
+          else if (canRestartFresh) box.appendChild(el("p", "hint", t("resume_blocked_restart")));
+        }
       }
       const a = el("div", "actions");
       const id = d.id;
       if (d.state === "running" || d.state === "queued") a.appendChild(actionBtn(t("pause"), function () { act(function () { return api("POST", "/api/downloads/" + id + "/pause"); }); }));
       if (d.state === "paused") a.appendChild(actionBtn(t("resume"), function () { act(function () { return api("POST", "/api/downloads/" + id + "/resume"); }); }, "primary"));
       if (d.state === "failed" && d.page_error && !page) a.appendChild(actionBtn(t("open_page"), function () { openPage(id); }, "primary"));
-      if (d.state === "failed" && !page) a.appendChild(actionBtn(t("retry"), function () { act(function () { return api("POST", "/api/downloads/" + id + "/retry", {}); }); }, (d.page_error || canForceResume) ? "" : "primary"));
+      if (d.state === "failed" && !page) a.appendChild(actionBtn(t("retry"), function () { act(function () { return api("POST", "/api/downloads/" + id + "/retry", {}); }); }, (d.page_error || canForceResume || canRestartFresh) ? "" : "primary"));
       if (canForceResume) a.appendChild(actionBtn(t("btn_force_resume"), function () { act(function () { return api("POST", "/api/downloads/" + id + "/retry", { force: true }); }); }, "primary"));
+      if (canRestartFresh) a.appendChild(actionBtn(t("btn_restart_fresh"), async function () {
+        const ok = await modal({ title: t("confirm_restart_t"), text: t("confirm_restart", { name: d.name || d.host }),
+          yes: t("btn_restart_fresh"), no: t("keep"), danger: true });
+        if (ok) act(function () { return api("POST", "/api/downloads/" + id + "/retry", { restart: true }); });
+      }, "primary"));
       const canSwitch = (d.state === "paused" || (d.state === "failed" && !page));
       if (canSwitch && state && state.settings && state.settings.realdebrid && d.provider !== "realdebrid") {
         a.appendChild(actionBtn(t("sw_to_rd"), function () { switchDlProvider(id, "realdebrid"); }));
@@ -10550,6 +10595,7 @@ const ERR_RULES = [
   function (s) { const m = /^(?:resume blocked: )?the file size changed on the server(?: \(([^)]+)\))?/i.exec(s); return m && ["e_resume_size", { sizes: m[1] || "?" }]; }
 ];
 const ERR_EXACT = [
+  [/^resume blocked: missing or invalid progress data/i, "e_resume_invalid"],
   [/^resume blocked:/, "e_resume"],
   [/^the connection (failed while reading|was closed early)$|^the server stopped sending$|^the download stopped$/, "e_cut"],
   [/^the server ignored the range/, "e_no_ranges"],

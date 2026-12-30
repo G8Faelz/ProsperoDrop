@@ -404,7 +404,8 @@ static void api_downloads(int fd, const char *method, const char *rest, const ch
         respond_result(fd, dl_resume(id), NULL);
     } else if (!strcmp(action, "/retry")) {
         int insec = json_get(body, "insecure") ? json_bool(body, "insecure", 0) : -1;
-        int ok = json_bool(body, "force", 0) ? dl_retry_force(id, insec) : dl_retry(id, insec);
+        int ok = json_bool(body, "restart", 0) ? dl_retry_restart(id, insec)
+               : (json_bool(body, "force", 0) ? dl_retry_force(id, insec) : dl_retry(id, insec));
         respond_result(fd, ok, NULL);
     } else if (!strcmp(action, "/url")) {
         int ok = json_str(body, "url", url, sizeof(url)) && read_opts(body, &opts, err, sizeof(err)) &&

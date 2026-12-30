@@ -275,7 +275,7 @@ static void gb(long long bytes, char *out, size_t n)
 
 static int write_file(const char *path, const char *data, size_t len)
 {
-    char tmp[FS_PATH_MAX + 8];
+    char tmp[FS_PATH_MAX + 320];
     snprintf(tmp, sizeof(tmp), "%s.tmp", path);
     int fd = open(tmp, O_WRONLY | O_CREAT | O_TRUNC, 0666);
     if (fd < 0) return 0;
@@ -401,6 +401,13 @@ static void load_part(dl_t *d)
     if (!s) return;
     d->size = json_num(s, "size", -1);
     d->ranges = json_bool(s, "ranges", 0);
+    if (d->size <= 0 || !d->ranges) {
+        d->nseg = 0;
+        d->done = 0;
+        d->invalid_part = 0;
+        free(s);
+        return;
+    }
     json_str(s, "etag", d->etag, sizeof(d->etag));
     json_str(s, "lastmod", d->lastmod, sizeof(d->lastmod));
     const char *arr = json_get(s, "segs"), *item, *p = arr;
@@ -2013,6 +2020,18 @@ static void run(dl_t *d)
             unlink(part_json);
         }
     }
+    if (!d->nseg && d->done == 0 && d->invalid_part) {
+        unlink(part_json);
+        struct stat pst;
+        if (stat(part, &pst) == 0 && pst.st_size == 0) unlink(part);
+        d->invalid_part = 0;
+        log_line("dl %d: cleared invalid progress metadata before fresh start", d->id);
+    }
+    if (!d->nseg && d->done == 0 && !ranges && exists(part)) {
+        unlink(part);
+        unlink(part_json);
+        log_line("dl %d: removed stale non-resumable .part before fresh start", d->id);
+    }
     if (d->invalid_part || (!d->nseg && (d->done > 0 || exists(part)))) why = "missing or invalid progress data";
     else if (d->nseg == 0 && d->expected_size > 0 && size > 0 && size != d->expected_size) {
         if (is_tb && size < d->expected_size - (1024LL * 1024)) {
@@ -2558,6 +2577,38 @@ int dl_retry_force(int id, int insecure)
     }
     pthread_mutex_unlock(&g_lock);
     if (ok) log_line("dl %d: force retry (cleared ETag/Last-Modified, keeping size check)", id);
+    return ok;
+}
+
+int dl_retry_restart(int id, int insecure)
+{
+    int ok = 0;
+    char dir[FS_PATH_MAX] = "", name[256] = "";
+    pthread_mutex_lock(&g_lock);
+    dl_t *d = find(id);
+    if (d && (d->state == ST_FAILED || d->state == ST_PAUSED)) {
+        snprintf(dir, sizeof(dir), "%s", d->dir);
+        snprintf(name, sizeof(name), "%s", d->name);
+        if (insecure >= 0) d->insecure = insecure;
+        d->nseg = 0;
+        d->done = 0;
+        d->size = -1;
+        d->invalid_part = 0;
+        d->etag[0] = 0;
+        d->lastmod[0] = 0;
+        d->error[0] = 0;
+        d->cert_error = 0;
+        d->page_error = 0;
+        d->open = 1;
+        d->looked = 0;
+        d->state = ST_QUEUED;
+        g_dirty = ok = 1;
+    }
+    pthread_mutex_unlock(&g_lock);
+    if (ok) {
+        if (name[0]) delete_files(dir, name);
+        log_line("dl %d: restart from 0%% (removed partial files)", id);
+    }
     return ok;
 }
 
