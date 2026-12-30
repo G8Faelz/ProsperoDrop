@@ -161,7 +161,7 @@ struct engine_t {
 
     bool accepted = false, awake = false, map_port = true;
     long long up_limit = UP_LIMIT_FIRST;
-    int ratio = 100;
+    int ratio = 0;
 
     long long ses_at = 0, idle_at = 0, down_limit = -1;
     long long down = 0, up = 0;
@@ -463,12 +463,14 @@ void open_engine()
     std::string listen = local ? std::string("127.0.0.1:") + local : "0.0.0.0:" + std::to_string(PORT_FIRST) + ",[::]:" + std::to_string(PORT_FIRST);
     p.set_str(sp::listen_interfaces, listen);
     p.set_int(sp::max_retry_port_bind, 20);
-    p.set_int(sp::connections_limit, 300);
-    p.set_int(sp::connection_speed, 60);
+    p.set_int(sp::connections_limit, 500);
+    p.set_int(sp::connection_speed, 120);
     p.set_int(sp::recv_socket_buffer_size, receive_buffer());
-    p.set_int(sp::send_buffer_watermark, 3 << 20);
-    p.set_int(sp::max_out_request_queue, 1500);
-    p.set_int(sp::max_allowed_in_request_queue, 2000);
+    p.set_int(sp::send_buffer_watermark, 8 << 20);
+    p.set_int(sp::send_buffer_low_watermark, 1 << 20);
+    p.set_int(sp::send_buffer_watermark_factor, 150);
+    p.set_int(sp::max_out_request_queue, 3000);
+    p.set_int(sp::max_allowed_in_request_queue, 4000);
     p.set_int(sp::request_queue_time, 5);
     p.set_int(sp::mixed_mode_algorithm, sp::prefer_tcp); /* the other choice holds TCP back while somebody uses uTP */
     p.set_int(sp::utp_target_delay, 150);
@@ -478,7 +480,15 @@ void open_engine()
     p.set_int(sp::active_limit, 12);
     p.set_int(sp::aio_threads, 8);
     p.set_int(sp::hashing_threads, 4);
-    p.set_int(sp::max_queued_disk_bytes, 192 << 20);
+    p.set_int(sp::max_queued_disk_bytes, 256 << 20);
+    p.set_bool(sp::announce_to_all_trackers, true);
+    p.set_bool(sp::announce_to_all_tiers, true);
+    p.set_bool(sp::allow_multiple_connections_per_ip, true);
+    p.set_bool(sp::strict_end_game_mode, true);
+    p.set_int(sp::whole_pieces_threshold, 20);
+    p.set_int(sp::inactivity_timeout, 60);
+    p.set_int(sp::peer_connect_timeout, 7);
+    p.set_int(sp::suggest_mode, sp::suggest_read_cache);
     p.set_int(sp::stop_tracker_timeout, 2);
     /* An error of the drive is ours to handle, and a torrent being checked must not start writing by itself */
     p.set_int(sp::optimistic_disk_retry, 0x3fffffff);
@@ -1227,7 +1237,7 @@ void load_list()
     g.awake = json_bool(j, "awake", 0) != 0;
     g.map_port = json_bool(j, "map_port", 1) != 0;
     g.up_limit = std::max<long long>(0, json_num(j, "up_limit", UP_LIMIT_FIRST));
-    g.ratio = (int)std::max<long long>(TOR_GOAL_FOREVER, json_num(j, "ratio", 100));
+    g.ratio = (int)std::max<long long>(TOR_GOAL_FOREVER, json_num(j, "ratio", 0));
     std::vector<char> want(TOR_FILES_MAX + 1);
     for (const char *p = json_get(j, "torrents"); p && (p = json_next(p, &item)) != NULL;) {
         char hash[80], text[FS_PATH_MAX];
@@ -1519,6 +1529,7 @@ int tor_seed(int id, int on, int goal)
             }
             t->paused = false;
         } else if (t->state == SEED) {
+            t->goal = 0;
             t->paused = false;
             done(*t, "user");
         } else {
