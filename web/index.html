@@ -5330,8 +5330,18 @@ async function checkForUpdates(msgEl, btnEl) {
   if (btnEl) btnEl.disabled = false;
 }
 
-/* ---------- the support balloon: the PS5 says when, and keeps the answer for every device ---------- */
+/* ---------- the support balloon: at most once per calendar day on the first download ---------- */
 let supAnswered = false, supTriggerPending = false, supQrLang = "", seenActiveKeys = null;
+function supTodayKey() {
+  const d = new Date();
+  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+}
+function supShownToday() {
+  return store("ps5dm.sup_day") === supTodayKey();
+}
+function markSupportShownToday() {
+  store("ps5dm.sup_day", supTodayKey());
+}
 function collectActiveDownloadKeys(st) {
   const keys = [];
   if (!st) return keys;
@@ -5349,8 +5359,7 @@ function checkNewDownloadForSupport(st) {
   if (seenActiveKeys === null) {
     seenActiveKeys = {};
     keys.forEach(function (k) { seenActiveKeys[k] = true; });
-    /* On TV, if a download is already active right as the page opens (e.g. started from phone), show support once too */
-    if (TV && keys.length > 0) {
+    if (TV && keys.length > 0 && !supShownToday()) {
       supTriggerPending = true;
       supAnswered = false;
     }
@@ -5363,11 +5372,10 @@ function checkNewDownloadForSupport(st) {
       seenActiveKeys[k] = true;
     }
   });
-  /* Prune finished keys so restarting/retrying a download or starting a new one always triggers cleanly */
   Object.keys(seenActiveKeys).forEach(function (k) {
     if (keys.indexOf(k) < 0) delete seenActiveKeys[k];
   });
-  if (hasNew) {
+  if (hasNew && !supShownToday() && !supTriggerPending && $("sup-bar").hidden) {
     supTriggerPending = true;
     supAnswered = false;
   }
@@ -5418,20 +5426,24 @@ function startSupportCountdown() {
 }
 function renderSupportAsk() {
   const modalOpen = !$("modal").hidden;
-  const want = (!!(state && state.support) || supTriggerPending) && !supAnswered;
+  const want = ((!!(state && state.support) && !supShownToday()) || supTriggerPending) && !supAnswered;
   const show = want && $("upd-bar").hidden && !modalOpen;
   const wasHidden = $("sup-bar").hidden;
   $("sup-bar").hidden = !show;
   if (show) {
     renderSupportTextEl();
     renderSupportBarQrs();
-    if (wasHidden) startSupportCountdown();
+    if (wasHidden) {
+      markSupportShownToday();
+      startSupportCountdown();
+    }
   } else {
     stopSupportCountdown();
   }
 }
 function answerSupport(action) {
   stopSupportCountdown();
+  markSupportShownToday();
   supAnswered = true;
   supTriggerPending = false;
   renderSupportAsk();
