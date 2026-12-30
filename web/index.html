@@ -6053,7 +6053,10 @@ function hhErrCode(msg) {
   if (!s) return "";
   if (/password|pass_protected|senha|contrase/.test(s)) return "";
   if (/no space|enospc|disk full|fat32/.test(s)) return "";
-  if (/hoster_unsupported|not_supported/.test(s)) return "unsupported";
+  if (/plan_restricted|no_active_subscription|premium_only|upgrade to a paid plan|hoster_not_free|account_locked/.test(s)) return "";
+  if (/auth_error|bad_token|auth_bad_apikey|invalid_token|not logged in/.test(s)) return "";
+  if (/active_limit|concurrency_limit|daily_limit|free_trial|link_is_folder|not a valid/.test(s)) return "";
+  if (/hoster_unsupported|not_supported|unsupported_hoster/.test(s)) return "";
   if (/429|rate.?limit|slowdown|too many/.test(s)) return "rate_limit";
   if (/scanning this link|may not be online|unavailable|link_down|404|410|50[234]|timeout|timed out|server_error/.test(s)) return "down";
   return "err";
