@@ -1959,6 +1959,62 @@ header .ver,
 .tv-key.bumper {
   border-radius: 7px !important;
 }
+
+/* ---------- Live 60s speed graph (all download modes & all themes) ---------- */
+.spd-chart {
+  margin: 10px 0 6px; padding: 10px 12px 8px;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, .28);
+  border: 1px solid var(--line);
+}
+.spd-chart-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  font-size: .80em; color: var(--ink-dim); margin-bottom: 6px;
+}
+.spd-chart-peak { font-weight: 800; color: var(--ps-cyan); font-variant-numeric: tabular-nums; }
+.spd-chart svg { width: 100%; height: 64px; display: block; overflow: visible; }
+.spd-chart-area { fill: var(--ps-cyan); opacity: .16; }
+.spd-chart-line {
+  fill: none; stroke: var(--ps-cyan); stroke-width: 2.2;
+  stroke-linecap: round; stroke-linejoin: round;
+  filter: drop-shadow(0 0 4px var(--ps-cyan));
+}
+.spd-chart-dot { fill: #fff; stroke: var(--ps-cyan); stroke-width: 2.2; }
+.spd-chart-foot {
+  display: flex; align-items: center; justify-content: space-between;
+  font-size: .74em; color: var(--ink-mute); margin-top: 4px;
+}
+
+/* ---------- Standardized error badge box across the entire app ---------- */
+.err-box {
+  display: flex; flex-direction: column; gap: 4px;
+  margin: 8px 0 10px; padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(248, 113, 113, .10);
+  border: 1px solid rgba(248, 113, 113, .42);
+  border-left: 3px solid #f87171;
+}
+.err-box .err-main {
+  margin: 0; font-size: .90em; font-weight: 700; color: #fecaca; line-height: 1.35;
+}
+.err-box .err-main::before { content: "⚠ "; color: #f87171; }
+.err-box .err-det {
+  margin: 0; font-size: .80em; color: var(--ink-dim);
+  font-family: ui-monospace, Consolas, monospace; word-break: break-word;
+}
+.msg.bad:not(:empty) {
+  padding: 9px 12px; border-radius: 10px;
+  background: rgba(248, 113, 113, .10);
+  border: 1px solid rgba(248, 113, 113, .42);
+  border-left: 3px solid #f87171;
+  color: #fecaca; font-weight: 600;
+}
+.tg-hint-box {
+  margin: 10px 0 12px; padding: 10px 12px; border-radius: 10px;
+  background: rgba(56, 189, 248, .12);
+  border: 1px solid rgba(56, 189, 248, .45);
+  color: var(--ink); font-size: .90em; line-height: 1.4;
+}
 </style>
 </head>
 <body>
@@ -2712,7 +2768,7 @@ const I18N = {
     pw_ask_sub: "Many {host} links require a password. Enter it below if needed, or leave blank to continue.",
     pw_ask_ph: "Optional password (leave blank if none)",
     pw_ask_go: "Continue",
-    limit_all_hint: "Applies live to Direct Streaming, Disk Downloads, and Torrents (0 = unlimited).", limit_active_banner: "Speed limit active: **{mbps} Mbps** — downloads are capped.", limit_remove_btn: "Remove limit", tg_comm_btn: "Telegram Community", tg_comm_t: "ProsperoDrop Telegram Community", tg_comm_text: "Join the official community for releases, beta testing, and support in **English**, **Portuguese**, and **Spanish**.", tg_open: "Open Telegram", tg_send_diag: "Send to Support", tg_sent_t: "Report sent to support", tg_sent_text: "Your diagnostics and log were sent directly to the maintainer. Share code **{code}** in the Telegram community if you need follow-up.", tg_copy_code: "Copy code", tv_hint_tabs: "Switch tab", tv_hint_ok: "Select", tv_hint_back: "Back / Close", tv_hint_cfg: "Settings", tv_hint_theme: "Next theme",
+    limit_all_hint: "Applies live to Direct Streaming, Disk Downloads, and Torrents (0 = unlimited).", limit_active_banner: "Speed limit active: **{mbps} Mbps** — downloads are capped.", limit_remove_btn: "Remove limit", tg_comm_btn: "Telegram Community", tg_comm_t: "ProsperoDrop Telegram Community", tg_comm_text: "Join the official community for releases, beta testing, and support in **English**, **Portuguese**, and **Spanish**.", tg_open: "Open Telegram", tg_send_diag: "Send to Support", tg_sent_t: "Report sent to support", tg_sent_text: "Your report **{code}** was sent to support! Save this code and post **{code}** in any chat of our Telegram community (English, Portuguese, or Spanish) to track status and get instant updates in your language.", tg_copy_code: "Copy code", tv_hint_tabs: "Switch tab", tv_hint_ok: "Select", tv_hint_back: "Back / Close", tv_hint_cfg: "Settings", tv_hint_theme: "Next theme", spd_g_60s: "Last 60 seconds", spd_g_peak: "Peak {speed}", spd_g_ago: "60 s ago", spd_g_now: "now",
     e_tb_too_large: "The provider rejected this file due to size limit (or missing link password). Check if the link needs a password, try another provider (Real-Debrid / AllDebrid), or use split parts / torrent.",
     e_extract_incomplete: "Extraction wrote far fewer bytes than expected — the original archive was kept safely.",
     lang_name: "English",
@@ -3062,7 +3118,7 @@ const I18N = {
     pw_ask_sub: "Muitos links de {host} exigem senha. Se tiver, digite abaixo; se não tiver, deixe em branco e clique em Continuar.",
     pw_ask_ph: "Senha opcional (deixe em branco se não tiver)",
     pw_ask_go: "Continuar",
-    limit_all_hint: "Vale ao vivo para Streaming Direto, Download em disco e Torrents (sem limite = máximo).", limit_active_banner: "Limite de velocidade ativo: **{mbps} Mbps** — downloads limitados.", limit_remove_btn: "Remover limite", tg_comm_btn: "Comunidade Telegram", tg_comm_t: "Comunidade ProsperoDrop no Telegram", tg_comm_text: "Entre na comunidade oficial para novidades, testes beta e suporte em **Português**, **Inglês** e **Espanhol**.", tg_open: "Abrir Telegram", tg_send_diag: "Enviar ao Suporte", tg_sent_t: "Diagnóstico enviado ao suporte", tg_sent_text: "Seu diagnóstico e log foram enviados direto para o desenvolvedor. Informe o código **{code}** na comunidade do Telegram se precisar de acompanhamento.", tg_copy_code: "Copiar código", tv_hint_tabs: "Trocar aba", tv_hint_ok: "Selecionar", tv_hint_back: "Voltar / Fechar", tv_hint_cfg: "Configurações", tv_hint_theme: "Trocar tema",
+    limit_all_hint: "Vale ao vivo para Streaming Direto, Download em disco e Torrents (sem limite = máximo).", limit_active_banner: "Limite de velocidade ativo: **{mbps} Mbps** — downloads limitados.", limit_remove_btn: "Remover limite", tg_comm_btn: "Comunidade Telegram", tg_comm_t: "Comunidade ProsperoDrop no Telegram", tg_comm_text: "Entre na comunidade oficial para novidades, testes beta e suporte em **Português**, **Inglês** e **Espanhol**.", tg_open: "Abrir Telegram", tg_send_diag: "Enviar ao Suporte", tg_sent_t: "Diagnóstico enviado ao suporte", tg_sent_text: "Seu report **{code}** foi enviado ao suporte! Guarde este código e digite **{code}** em qualquer chat da nossa comunidade no Telegram (Português, Inglês ou Espanhol) para acompanhar o status e receber respostas no seu idioma.", tg_copy_code: "Copiar código", tv_hint_tabs: "Trocar aba", tv_hint_ok: "Selecionar", tv_hint_back: "Voltar / Fechar", tv_hint_cfg: "Configurações", tv_hint_theme: "Trocar tema", spd_g_60s: "Últimos 60 segundos", spd_g_peak: "Pico {speed}", spd_g_ago: "há 60 s", spd_g_now: "agora",
     e_tb_too_large: "O provedor recusou o arquivo por limite de tamanho (ou falta de senha no link). Confira se o link exige senha, tente outro provedor (Real-Debrid / AllDebrid) ou use partes menores / torrent.",
     e_extract_incomplete: "A extração gravou muito menos dados do que o esperado — o arquivo compactado original foi mantido por segurança.",
     lang_name: "Português",
@@ -3412,7 +3468,7 @@ const I18N = {
     pw_ask_sub: "Muchos enlaces de {host} requieren contraseña. Escríbela abajo si tiene, o déjalo vacío para continuar.",
     pw_ask_ph: "Contraseña opcional (dejar vacío si no tiene)",
     pw_ask_go: "Continuar",
-    limit_all_hint: "Se aplica en vivo a Streaming Directo, Descargas en disco y Torrents.", limit_active_banner: "Límite de velocidad activo: **{mbps} Mbps** — descargas limitadas.", limit_remove_btn: "Quitar límite", tg_comm_btn: "Comunidad Telegram", tg_comm_t: "Comunidad ProsperoDrop en Telegram", tg_comm_text: "Únete a la comunidad oficial para novedades, pruebas beta y soporte en **Español**, **Portugués** e **Inglés**.", tg_open: "Abrir Telegram", tg_send_diag: "Enviar a Soporte", tg_sent_t: "Diagnóstico enviado a soporte", tg_sent_text: "Tu diagnóstico y registro se enviaron directamente al desarrollador. Comparte el código **{code}** en la comunidad de Telegram si necesitas seguimiento.", tg_copy_code: "Copiar código", tv_hint_tabs: "Cambiar pestaña", tv_hint_ok: "Seleccionar", tv_hint_back: "Volver / Cerrar", tv_hint_cfg: "Ajustes", tv_hint_theme: "Cambiar tema",
+    limit_all_hint: "Se aplica en vivo a Streaming Directo, Descargas en disco y Torrents.", limit_active_banner: "Límite de velocidad activo: **{mbps} Mbps** — descargas limitadas.", limit_remove_btn: "Quitar límite", tg_comm_btn: "Comunidad Telegram", tg_comm_t: "Comunidad ProsperoDrop en Telegram", tg_comm_text: "Únete a la comunidad oficial para novedades, pruebas beta y soporte en **Español**, **Portugués** e **Inglés**.", tg_open: "Abrir Telegram", tg_send_diag: "Enviar a Soporte", tg_sent_t: "Diagnóstico enviado a soporte", tg_sent_text: "¡Tu reporte **{code}** fue enviado a soporte! Guarda este código y escribe **{code}** en cualquier chat de nuestra comunidad en Telegram (Español, Inglés o Portugués) para seguir el estado en tu idioma.", tg_copy_code: "Copiar código", tv_hint_tabs: "Cambiar pestaña", tv_hint_ok: "Seleccionar", tv_hint_back: "Volver / Cerrar", tv_hint_cfg: "Ajustes", tv_hint_theme: "Cambiar tema", spd_g_60s: "Últimos 60 segundos", spd_g_peak: "Pico {speed}", spd_g_ago: "hace 60 s", spd_g_now: "ahora",
     e_tb_too_large: "El proveedor rechazó el archivo por límite de tamaño (o falta de contraseña). Comprueba si el enlace tiene contraseña, prueba otro proveedor (Real-Debrid / AllDebrid) o usa partes / torrent.",
     e_extract_incomplete: "La extracción escribió muchos menos datos de lo esperado — el archivo comprimido original se conservó por seguridad.",
     lang_name: "Español",
@@ -3762,7 +3818,7 @@ const I18N = {
     pw_ask_sub: "Beaucoup de liens {host} demandent un mot de passe. Saisissez-le ci-dessous ou laissez vide pour continuer.",
     pw_ask_ph: "Mot de passe optionnel (laisser vide si aucun)",
     pw_ask_go: "Continuer",
-    limit_all_hint: "S'applique en direct au Streaming Direct, aux téléchargements disque et aux Torrents.", limit_active_banner: "Limite de vitesse active : **{mbps} Mbps** — téléchargements bridés.", limit_remove_btn: "Retirer la limite", tg_comm_btn: "Communauté Telegram", tg_comm_t: "Communauté ProsperoDrop sur Telegram", tg_comm_text: "Rejoignez la communauté officielle pour les sorties, les tests bêta et l'entraide (**Anglais**, **Portugais**, **Espagnol**).", tg_open: "Ouvrir Telegram", tg_send_diag: "Envoyer au support", tg_sent_t: "Rapport envoyé au support", tg_sent_text: "Votre diagnostic et journal ont été envoyés au mainteneur. Mentionnez le code **{code}** dans la communauté Telegram pour un suivi.", tg_copy_code: "Copier le code", tv_hint_tabs: "Changer d'onglet", tv_hint_ok: "Valider", tv_hint_back: "Retour / Fermer", tv_hint_cfg: "Paramètres", tv_hint_theme: "Thème suivant",
+    limit_all_hint: "S'applique en direct au Streaming Direct, aux téléchargements disque et aux Torrents.", limit_active_banner: "Limite de vitesse active : **{mbps} Mbps** — téléchargements bridés.", limit_remove_btn: "Retirer la limite", tg_comm_btn: "Communauté Telegram", tg_comm_t: "Communauté ProsperoDrop sur Telegram", tg_comm_text: "Rejoignez la communauté officielle pour les sorties, les tests bêta et l'entraide (**Anglais**, **Portugais**, **Espagnol**).", tg_open: "Ouvrir Telegram", tg_send_diag: "Envoyer au support", tg_sent_t: "Rapport envoyé au support", tg_sent_text: "Votre rapport **{code}** a été envoyé au support ! Conservez ce code et écrivez **{code}** dans n'importe quel salon de notre communauté Telegram pour suivre le statut et recevoir une réponse.", tg_copy_code: "Copier le code", tv_hint_tabs: "Changer d'onglet", tv_hint_ok: "Valider", tv_hint_back: "Retour / Fermer", tv_hint_cfg: "Paramètres", tv_hint_theme: "Thème suivant", spd_g_60s: "60 dernières secondes", spd_g_peak: "Pic {speed}", spd_g_ago: "il y a 60 s", spd_g_now: "maintenant",
     e_tb_too_large: "Le fournisseur a refusé ce fichier (limite de taille ou mot de passe manquant). Vérifiez s'il faut un mot de passe, essayez un autre service (Real-Debrid / AllDebrid) ou utilisez un torrent.",
     e_extract_incomplete: "L'extraction a écrit beaucoup moins de données que prévu — l'archive d'origine a été conservée par sécurité.",
     lang_name: "Français",
@@ -4112,7 +4168,7 @@ const I18N = {
     pw_ask_sub: "Viele {host}-Links benötigen ein Passwort. Falls vorhanden unten eingeben, sonst leer lassen und fortfahren.",
     pw_ask_ph: "Optionales Passwort (leer lassen falls keins)",
     pw_ask_go: "Fortfahren",
-    limit_all_hint: "Gilt live für Direkt-Streaming, Festplatten-Downloads und Torrents.", limit_active_banner: "Tempolimit aktiv: **{mbps} Mbps** — Downloads sind gedrosselt.", limit_remove_btn: "Limit aufheben", tg_comm_btn: "Telegram-Community", tg_comm_t: "ProsperoDrop Telegram-Community", tg_comm_text: "Tritt der offiziellen Community bei für Releases, Beta-Tests und Hilfe auf **Englisch**, **Portugiesisch** und **Spanisch**.", tg_open: "Telegram öffnen", tg_send_diag: "An Support senden", tg_sent_t: "Diagnose an Support gesendet", tg_sent_text: "Deine Diagnose und das Log wurden direkt an den Entwickler gesendet. Nenne den Code **{code}** in der Telegram-Community für Rückfragen.", tg_copy_code: "Code kopieren", tv_hint_tabs: "Tab wechseln", tv_hint_ok: "Auswählen", tv_hint_back: "Zurück / Schließen", tv_hint_cfg: "Einstellungen", tv_hint_theme: "Nächstes Theme",
+    limit_all_hint: "Gilt live für Direkt-Streaming, Festplatten-Downloads und Torrents.", limit_active_banner: "Tempolimit aktiv: **{mbps} Mbps** — Downloads sind gedrosselt.", limit_remove_btn: "Limit aufheben", tg_comm_btn: "Telegram-Community", tg_comm_t: "ProsperoDrop Telegram-Community", tg_comm_text: "Tritt der offiziellen Community bei für Releases, Beta-Tests und Hilfe auf **Englisch**, **Portugiesisch** und **Spanisch**.", tg_open: "Telegram öffnen", tg_send_diag: "An Support senden", tg_sent_t: "Diagnose an Support gesendet", tg_sent_text: "Dein Bericht **{code}** wurde an den Support gesendet! Merke dir diesen Code und schreibe **{code}** in einen beliebigen Chat unserer Telegram-Community, um den Status jederzeit zu verfolgen.", tg_copy_code: "Code kopieren", tv_hint_tabs: "Tab wechseln", tv_hint_ok: "Auswählen", tv_hint_back: "Zurück / Schließen", tv_hint_cfg: "Einstellungen", tv_hint_theme: "Nächstes Theme", spd_g_60s: "Letzte 60 Sekunden", spd_g_peak: "Spitze {speed}", spd_g_ago: "vor 60 s", spd_g_now: "jetzt",
     e_tb_too_large: "Der Anbieter hat die Datei wegen Größenlimit (oder fehlendem Link-Passwort) abgelehnt. Prüfe ob ein Passwort nötig ist, nutze einen anderen Dienst (Real-Debrid / AllDebrid) oder einen Torrent.",
     e_extract_incomplete: "Beim Entpacken wurden viel weniger Daten als erwartet geschrieben — das Originalarchiv wurde sicher behalten.",
     lang_name: "Deutsch",
@@ -4462,7 +4518,7 @@ const I18N = {
     pw_ask_sub: "Многие ссылки {host} требуют пароль. Введите его ниже или оставьте поле пустым и нажмите «Продолжить».",
     pw_ask_ph: "Пароль (необязательно, оставьте пустым если нет)",
     pw_ask_go: "Продолжить",
-    limit_all_hint: "Действует в реальном времени для прямого стриминга, загрузок на диск и торрентов.", limit_active_banner: "Ограничение скорости активно: **{mbps} Mbps** — загрузки ограничены.", limit_remove_btn: "Снять лимит", tg_comm_btn: "Сообщество Telegram", tg_comm_t: "Сообщество ProsperoDrop в Telegram", tg_comm_text: "Присоединяйтесь к официальному сообществу: релизы, бета-тесты и поддержка (**EN**, **PT**, **ES**).", tg_open: "Открыть Telegram", tg_send_diag: "Отправить в поддержку", tg_sent_t: "Отчет отправлен в поддержку", tg_sent_text: "Диагностика и лог отправлены разработчику. Назовите код **{code}** в сообществе Telegram при обращении.", tg_copy_code: "Копировать код", tv_hint_tabs: "Вкладки", tv_hint_ok: "Выбрать", tv_hint_back: "Назад / Закрыть", tv_hint_cfg: "Настройки", tv_hint_theme: "Сменить тему",
+    limit_all_hint: "Действует в реальном времени для прямого стриминга, загрузок на диск и торрентов.", limit_active_banner: "Ограничение скорости активно: **{mbps} Mbps** — загрузки ограничены.", limit_remove_btn: "Снять лимит", tg_comm_btn: "Сообщество Telegram", tg_comm_t: "Сообщество ProsperoDrop в Telegram", tg_comm_text: "Присоединяйтесь к официальному сообществу: релизы, бета-тесты и поддержка (**EN**, **PT**, **ES**).", tg_open: "Открыть Telegram", tg_send_diag: "Отправить в поддержку", tg_sent_t: "Отчет отправлен в поддержку", tg_sent_text: "Ваш отчёт **{code}** отправлен в поддержку! Сохраните код и напишите **{code}** в любом чате нашего сообщества Telegram, чтобы отслеживать статус и получать ответы.", tg_copy_code: "Копировать код", tv_hint_tabs: "Вкладки", tv_hint_ok: "Выбрать", tv_hint_back: "Назад / Закрыть", tv_hint_cfg: "Настройки", tv_hint_theme: "Сменить тему", spd_g_60s: "Последние 60 секунд", spd_g_peak: "Пик {speed}", spd_g_ago: "60 с назад", spd_g_now: "сейчас",
     e_tb_too_large: "Провайдер отклонил файл из-за лимита размера (или отсутствия пароля). Проверьте, нужен ли пароль, попробуйте другой сервис (Real-Debrid / AllDebrid) или торрент.",
     e_extract_incomplete: "Распаковано намного меньше данных, чем ожидалось — исходный архив сохранён для безопасности.",
     lang_name: "Русский",
@@ -4812,7 +4868,7 @@ const I18N = {
     pw_ask_sub: "{host} のリンクはパスワードが必要な場合があります。ある場合は入力し、なければ空のまま続行してください。",
     pw_ask_ph: "パスワード（任意・不要な場合は空欄）",
     pw_ask_go: "続行",
-    limit_all_hint: "ダイレクトストリーミング・ディスク保存・トレントすべてにリアルタイム適用されます。", limit_active_banner: "速度制限が有効です: **{mbps} Mbps** — ダウンロード速度が制限されています。", limit_remove_btn: "制限を解除", tg_comm_btn: "Telegram コミュニティ", tg_comm_t: "ProsperoDrop Telegram コミュニティ", tg_comm_text: "最新リリース、ベータテスト、サポート用の公式コミュニティです（**英語・ポルトガル語・スペイン語**）。", tg_open: "Telegram を開く", tg_send_diag: "サポートに送信", tg_sent_t: "サポートに送信しました", tg_sent_text: "診断情報とログを開発者へ直接送信しました。フォローアップが必要な場合は Telegram コミュニティでコード **{code}** を共有してください。", tg_copy_code: "コードをコピー", tv_hint_tabs: "タブ切替", tv_hint_ok: "決定", tv_hint_back: "戻る / 閉じる", tv_hint_cfg: "設定", tv_hint_theme: "テーマ切替",
+    limit_all_hint: "ダイレクトストリーミング・ディスク保存・トレントすべてにリアルタイム適用されます。", limit_active_banner: "速度制限が有効です: **{mbps} Mbps** — ダウンロード速度が制限されています。", limit_remove_btn: "制限を解除", tg_comm_btn: "Telegram コミュニティ", tg_comm_t: "ProsperoDrop Telegram コミュニティ", tg_comm_text: "最新リリース、ベータテスト、サポート用の公式コミュニティです（**英語・ポルトガル語・スペイン語**）。", tg_open: "Telegram を開く", tg_send_diag: "サポートに送信", tg_sent_t: "サポートに送信しました", tg_sent_text: "レポート **{code}** をサポートへ送信しました！このコードを保存し、Telegram コミュニティの任意のチャットで **{code}** と入力すると、ステータスや解決状況をいつでも確認できます。", tg_copy_code: "コードをコピー", tv_hint_tabs: "タブ切替", tv_hint_ok: "決定", tv_hint_back: "戻る / 閉じる", tv_hint_cfg: "設定", tv_hint_theme: "テーマ切替", spd_g_60s: "直近 60 秒", spd_g_peak: "ピーク {speed}", spd_g_ago: "60 秒前", spd_g_now: "現在",
     e_tb_too_large: "サイズ制限（またはリンクのパスワード未入力）によりプロバイダーが拒否しました。パスワードを確認するか、別サービス（Real-Debrid / AllDebrid）やトレントをお試しください。",
     e_extract_incomplete: "展開されたデータ量が想定より極端に少なかったため、安全のため元の圧縮ファイルを保持しました。",
     lang_name: "日本語",
@@ -5529,7 +5585,7 @@ async function sendReport() {
   const message = await modal({ title: t("report_t"), text: t("report_text"), input: "", multiline: true, placeholder: t("report_msg"),
     maxlength: 2000, hint: t("report_privacy"), yes: t("tg_send_diag"), no: t("cancel") });
   if (message === null) return;
-  let diag = null, log = "", sentCode = "", copiedOk = false;
+  let diag = null, log = "", sentCode = "", sentHint = "", copiedOk = false;
   try {
     diag = await reportDiagnostics();
     log = await reportLog();
@@ -5556,7 +5612,10 @@ async function sendReport() {
     });
     if (res.ok) {
       const jr = await res.json();
-      if (jr && jr.ok && jr.code) sentCode = String(jr.code);
+      if (jr && jr.ok && jr.code) {
+        sentCode = String(jr.code);
+        sentHint = jr.hint ? String(jr.hint) : "";
+      }
     }
   } catch (e) { sentCode = ""; }
 
@@ -5569,6 +5628,7 @@ async function sendReport() {
     cpCode.onclick = async function () { if (await copyText(sentCode)) cpCode.textContent = t("report_copied"); };
     codeRow.appendChild(cpCode);
     wrap.appendChild(codeRow);
+    if (sentHint) wrap.appendChild(el("div", "tg-hint-box", sentHint));
     const box = el("div", "support-way"), q = el("div", "qr");
     q.innerHTML = qrSvg(TELEGRAM_URL);
     box.appendChild(q);
@@ -7415,6 +7475,65 @@ function makeNetOptsRow(onConnChange) {
   box.appendChild(f2);
   return box;
 }
+const speedHist = {};
+function pushSpeedSample(key, bps) {
+  let arr = speedHist[key];
+  if (!arr) { arr = []; speedHist[key] = arr; }
+  arr.push(Math.max(0, Number(bps) || 0));
+  if (arr.length > 60) arr.shift();
+  return arr;
+}
+function makeSpeedChart() {
+  const wrap = el("div", "spd-chart");
+  const head = el("div", "spd-chart-head");
+  head.appendChild(el("span", "", t("spd_g_60s")));
+  const peakEl = el("span", "spd-chart-peak", t("spd_g_peak", { speed: "—" }));
+  head.appendChild(peakEl);
+  wrap.appendChild(head);
+  const NS = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(NS, "svg");
+  svg.setAttribute("viewBox", "0 0 300 64");
+  svg.setAttribute("preserveAspectRatio", "none");
+  const area = document.createElementNS(NS, "path");
+  area.setAttribute("class", "spd-chart-area");
+  const line = document.createElementNS(NS, "path");
+  line.setAttribute("class", "spd-chart-line");
+  const dot = document.createElementNS(NS, "circle");
+  dot.setAttribute("class", "spd-chart-dot");
+  dot.setAttribute("r", "3.2");
+  svg.appendChild(area); svg.appendChild(line); svg.appendChild(dot);
+  wrap.appendChild(svg);
+  const foot = el("div", "spd-chart-foot");
+  foot.appendChild(el("span", "", t("spd_g_ago")));
+  foot.appendChild(el("span", "", t("spd_g_now")));
+  wrap.appendChild(foot);
+  return { root: wrap, peakEl: peakEl, area: area, line: line, dot: dot };
+}
+function updateSpeedChart(ch, samples) {
+  if (!ch || !samples || !samples.length) return;
+  let peak = 0;
+  for (let i = 0; i < samples.length; i++) if (samples[i] > peak) peak = samples[i];
+  ch.peakEl.textContent = t("spd_g_peak", { speed: peak > 0 ? fmtSpeed(peak) : "0 Mbps" });
+  const maxY = peak > 0 ? peak * 1.15 : 1;
+  const W = 300, H = 58, padTop = 5, n = 60;
+  const startIdx = n - samples.length;
+  let dLine = "", lx = W, ly = H;
+  for (let i = 0; i < samples.length; i++) {
+    const x = ((startIdx + i) / (n - 1)) * W;
+    const y = padTop + (1 - Math.min(1, samples[i] / maxY)) * (H - padTop);
+    dLine += (i === 0 ? "M" : "L") + x.toFixed(1) + " " + y.toFixed(1) + " ";
+    lx = x; ly = y;
+  }
+  if (samples.length === 1) {
+    dLine = "M0 " + ly.toFixed(1) + " L" + W + " " + ly.toFixed(1);
+    lx = W;
+  }
+  const firstX = samples.length === 1 ? 0 : ((startIdx) / (n - 1)) * W;
+  ch.line.setAttribute("d", dLine.trim());
+  ch.area.setAttribute("d", dLine.trim() + " L" + lx.toFixed(1) + " 64 L" + firstX.toFixed(1) + " 64 Z");
+  ch.dot.setAttribute("cx", lx.toFixed(1));
+  ch.dot.setAttribute("cy", ly.toFixed(1));
+}
 function renderStream() {
   const box = $("stream-box"); if (!box) return;
   const s = state && state.stream;
@@ -7489,6 +7608,11 @@ function renderStream() {
       hero.appendChild(chip);
     }
     card.appendChild(hero);
+    let spdChart = null;
+    if (s.state === "streaming") {
+      spdChart = makeSpeedChart();
+      card.appendChild(spdChart.root);
+    }
     const tech = el("details", "dl-tech");
     tech.open = streamTechOpen !== null ? streamTechOpen : !simpleMode;
     tech.ontoggle = function () { streamTechOpen = tech.open; };
@@ -7586,7 +7710,7 @@ function renderStream() {
     }
     card.appendChild(acts);
     box.appendChild(card);
-    streamView = { sk: sk, barFill: barFill, hc: hc, doneMetaEl: doneMetaEl,
+    streamView = { sk: sk, barFill: barFill, hc: hc, spdChart: spdChart, doneMetaEl: doneMetaEl,
                    dlSpdSt: dlSpdSt, wrSpdSt: wrSpdSt, routeSt: routeSt, bufSt: bufSt, connSt: connSt, sentSt: sentSt, instSt: instSt, retSt: retSt };
   }
   const v = streamView;
@@ -7597,6 +7721,7 @@ function renderStream() {
   const wrSpd = typeof s.write_speed === "number" ? s.write_speed : s.speed;
   if (s.state === "streaming") {
     recordProvSpeed(s.source_kind, netSpd);
+    if (v.spdChart) updateSpeedChart(v.spdChart, pushSpeedSample("s:" + s.id, netSpd));
     v.hc.dlEl.textContent = fmtSpeed(netSpd);
     v.hc.wrEl.textContent = fmtSpeed(wrSpd);
     v.hc.progChip.hidden = !(s.size > 0);
@@ -7713,6 +7838,11 @@ function renderDownloads() {
         hero.appendChild(chip);
       }
       box.appendChild(hero);
+      let spdChart = null;
+      if (d.state === "running") {
+        spdChart = makeSpeedChart();
+        box.appendChild(spdChart.root);
+      }
       const tech = el("details", "dl-tech");
       tech.open = dlTechOpen[d.id] !== undefined ? dlTechOpen[d.id] : !simpleMode;
       tech.ontoggle = function () { dlTechOpen[d.id] = tech.open; };
@@ -7795,7 +7925,7 @@ function renderDownloads() {
       }, "danger"));
       box.appendChild(a);
       list.appendChild(box);
-      dlViews[d.id] = { barFill: barFill, hc: hc, pctEl: pctEl, dlSpdSt: dlSpdSt, wrSpdSt: wrSpdSt, avgSt: avgSt, connSt: connSt };
+      dlViews[d.id] = { barFill: barFill, hc: hc, spdChart: spdChart, pctEl: pctEl, dlSpdSt: dlSpdSt, wrSpdSt: wrSpdSt, avgSt: avgSt, connSt: connSt };
     });
   }
   items.forEach(function (d) {
@@ -7807,6 +7937,7 @@ function renderDownloads() {
       if (d.provider === "torbox") recordProvSpeed("torbox", d.speed);
       else if (d.provider === "realdebrid") recordProvSpeed("rd_cloud", d.speed);
       else if (d.provider === "alldebrid") recordProvSpeed("alldebrid", d.speed);
+      if (v.spdChart) updateSpeedChart(v.spdChart, pushSpeedSample("d:" + d.id, d.speed));
       v.hc.dlEl.textContent = fmtSpeed(d.speed);
       v.hc.wrEl.textContent = fmtSpeed(wrSpd);
       if (d.size > 0) {
@@ -9021,6 +9152,11 @@ function torrentBox(x) {
     hero.appendChild(c);
   }
   if (hero.firstChild) box.appendChild(hero);
+  if (down && !sub) {
+    const tChart = makeSpeedChart();
+    updateSpeedChart(tChart, pushSpeedSample("t:" + x.id, x.down));
+    box.appendChild(tChart.root);
+  }
 
   /* Collapsible technical details (remembers open/closed per torrent across polls) */
   if (x.state !== "getting") {
@@ -9711,8 +9847,10 @@ function errText(s, ctx) {
 /* The friendly error, with the payload's own words under it for a report */
 function errBox(box, s, ctx) {
   const friendly = errText(s, ctx);
-  box.appendChild(el("p", "msg bad", friendly));
-  if (friendly !== s) box.appendChild(el("p", "hint", t("e_detail", { text: s })));
+  const wrap = el("div", "err-box");
+  wrap.appendChild(el("p", "err-main", friendly));
+  if (friendly !== s) wrap.appendChild(el("p", "err-det", t("e_detail", { text: s })));
+  box.appendChild(wrap);
 }
 /* What is left on the console after installing p, and whether it fits */
 function pkgRoom(p) {
