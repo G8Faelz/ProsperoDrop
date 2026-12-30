@@ -2834,6 +2834,8 @@ const I18N = {
     pm_save: "Save key",
     pm_remove_key: "Disconnect",
     pm_key_open: "Get API key",
+    pm_quick_hint: "Scan the QR code or open **premiumize.me/account**, tap **Show API Key**, copy it and paste below.",
+    pm_paste_btn: "Paste key",
     pm_no_prem_badge: "Free",
     pm_saved_free: "Account {user}: no active Premium plan.",
     pm_lib_btn: "Premiumize Library",
@@ -3220,6 +3222,8 @@ const I18N = {
     pm_save: "Salvar chave",
     pm_remove_key: "Desconectar",
     pm_key_open: "Obter chave de API",
+    pm_quick_hint: "Escaneie o QR Code ou abra **premiumize.me/account**, toque em **Show API Key**, copie e cole abaixo.",
+    pm_paste_btn: "Colar chave",
     pm_no_prem_badge: "Grátis",
     pm_saved_free: "Conta {user}: sem plano Premium ativo.",
     pm_lib_btn: "Biblioteca Premiumize",
@@ -3606,6 +3610,8 @@ const I18N = {
     pm_save: "Guardar clave",
     pm_remove_key: "Desconectar",
     pm_key_open: "Obtener clave API",
+    pm_quick_hint: "Escanea el código QR o abre **premiumize.me/account**, toca **Show API Key**, cópiala y pégala abajo.",
+    pm_paste_btn: "Pegar clave",
     pm_no_prem_badge: "Gratis",
     pm_saved_free: "Cuenta {user}: sin plan Premium activo.",
     pm_lib_btn: "Biblioteca Premiumize",
@@ -3992,6 +3998,8 @@ const I18N = {
     pm_save: "Enregistrer",
     pm_remove_key: "Déconnecter",
     pm_key_open: "Obtenir la clé API",
+    pm_quick_hint: "Scannez le QR Code ou ouvrez **premiumize.me/account**, touchez **Show API Key**, copiez-la et collez-la ci-dessous.",
+    pm_paste_btn: "Coller la clé",
     pm_no_prem_badge: "Gratuit",
     pm_saved_free: "Compte {user} : aucun abonnement Premium actif.",
     pm_lib_btn: "Bibliothèque Premiumize",
@@ -4378,6 +4386,8 @@ const I18N = {
     pm_save: "Speichern",
     pm_remove_key: "Trennen",
     pm_key_open: "API-Schlüssel abrufen",
+    pm_quick_hint: "Scanne den QR-Code oder öffne **premiumize.me/account**, tippe auf **Show API Key**, kopiere ihn und füge ihn unten ein.",
+    pm_paste_btn: "Einfügen",
     pm_no_prem_badge: "Gratis",
     pm_saved_free: "Konto {user}: kein aktives Premium-Abo.",
     pm_lib_btn: "Premiumize-Bibliothek",
@@ -4764,6 +4774,8 @@ const I18N = {
     pm_save: "Сохранить",
     pm_remove_key: "Отключить",
     pm_key_open: "Получить API-ключ",
+    pm_quick_hint: "Отсканируйте QR-код или откройте **premiumize.me/account**, нажмите **Show API Key**, скопируйте и вставьте ниже.",
+    pm_paste_btn: "Вставить ключ",
     pm_no_prem_badge: "Бесплатно",
     pm_saved_free: "Аккаунт {user}: нет активного Premium.",
     pm_lib_btn: "Библиотека Premiumize",
@@ -5150,6 +5162,8 @@ const I18N = {
     pm_save: "保存",
     pm_remove_key: "切断",
     pm_key_open: "API キーを取得",
+    pm_quick_hint: "QRコードを読み取るか **premiumize.me/account** を開き、**Show API Key** を押してコピーし下に貼り付けてください。",
+    pm_paste_btn: "キーを貼り付け",
     pm_no_prem_badge: "無料",
     pm_saved_free: "アカウント {user}: 有効な Premium プランなし。",
     pm_lib_btn: "Premiumize ライブラリ",
@@ -9983,23 +9997,44 @@ function renderPremiumize() {
     } else {
       box.appendChild(el("p", "hint", t("pm_hint")));
       const msg = el("p", "msg"); msg.hidden = true;
+      const guide = el("div", "tb-auth");
+      const guideText = el("div", "hint");
+      renderRichModalText(guideText, t("pm_quick_hint"));
+      guide.appendChild(guideText);
+      const qr = el("div", "tb-qr");
+      qr.innerHTML = qrSvg("https://www.premiumize.me/account");
+      guide.appendChild(qr);
       if (!TV) {
-        const settingsLink = el("div", "actions");
-        const sa = el("a", "btn small", t("pm_key_open"));
+        const ga = el("div", "actions");
+        const sa = el("a", "btn primary small", t("pm_key_open"));
         sa.href = "https://www.premiumize.me/account"; sa.target = "_blank"; sa.rel = "noopener";
-        settingsLink.appendChild(sa); box.appendChild(settingsLink);
+        ga.appendChild(sa);
+        guide.appendChild(ga);
       }
+      box.appendChild(guide);
+      const manual = el("div", "tb-or");
       const input = el("input"); input.type = "password"; input.autocomplete = "off"; input.placeholder = t("pm_key"); input.setAttribute("aria-label", t("pm_key"));
-      box.appendChild(input);
+      manual.appendChild(input);
       const a = el("div", "actions");
-      a.appendChild(actionBtn(t("pm_save"), async function () {
+      const saveBtn = actionBtn(t("pm_save"), async function () {
         const key = input.value.trim(); if (!key) return;
-        this.disabled = true;
+        saveBtn.disabled = true;
         try { await api("POST", "/api/premiumize/key", { key: key }); msg.className = "msg ok"; msg.textContent = t("pm_key_ok"); }
         catch (e) { msg.className = "msg bad"; msg.textContent = errText(e.message); }
-        msg.hidden = false; this.disabled = false; poll();
-      }, "primary"));
-      box.appendChild(a);
+        msg.hidden = false; saveBtn.disabled = false; poll();
+      }, "primary");
+      input.onkeydown = function (ev) { if (ev.key === "Enter") { ev.preventDefault(); saveBtn.click(); } };
+      a.appendChild(saveBtn);
+      if (!TV && navigator.clipboard && navigator.clipboard.readText) {
+        a.appendChild(actionBtn(t("pm_paste_btn"), async function () {
+          try {
+            const txt = await navigator.clipboard.readText();
+            if (txt && txt.trim()) { input.value = txt.trim(); input.focus(); }
+          } catch (e) {}
+        }));
+      }
+      manual.appendChild(a);
+      box.appendChild(manual);
       box.appendChild(msg);
     }
   }

@@ -7,6 +7,7 @@ http://localhost:8130 is the page of a phone or PC, http://127.0.0.1:8130 the on
 """
 import json
 import re
+import socket
 import sys
 import threading
 import time
@@ -85,13 +86,33 @@ SAVED = [{"id": 2, "url": "https://files.example.org/games/my-homebrew.zip?token
 SAVED_NEXT = 3
 HISTORY = [{"id": 1, "state": "done", "name": "store.pkg", "path": "/data/homebrew/store.pkg", "size": 48 * 1024 ** 2, "time": int(START)}]
 CATCH = None
-SETTINGS = {"limit": 0, "favorites": ["/data/games"], "torbox": False}
+SETTINGS = {
+    "limit": 0,
+    "favorites": ["/data/games"],
+    "torbox": True, "torbox_default": True, "torbox_licensed": True, "torbox_plan": "Essential", "torbox_days": 24,
+    "realdebrid": False, "realdebrid_default": False, "realdebrid_licensed": False, "realdebrid_days": 0, "realdebrid_user": "",
+    "alldebrid": False, "alldebrid_default": False, "alldebrid_licensed": False, "alldebrid_days": 0, "alldebrid_user": "",
+    "premiumize": False, "premiumize_default": False, "premiumize_licensed": False, "premiumize_days": 0, "premiumize_user": "",
+}
 # A newer release, as GitHub would answer; POST /api/update walks it through downloading and launching
 UPDATE = {"current": VERSION, "latest": "1.3.0", "available": True, "state": "idle", "error": "",
           "loaded": 0, "total": -1}
 UPDATE_AT = 0
 SUPPORT = True              # the support balloon is due until the page answers it
 TORBOX = []  # magnet links waiting for TorBox: adding, waiting (progress grows), then choose
+REALDEBRID = []
+ALLDEBRID = []
+PREMIUMIZE = []
+PM_LIB = [
+    {"kind": "file", "id": "pm_f1", "name": "Homebrew.Sample.PS5.pkg", "size": 48 * 1024 ** 2, "time": int(START) - 3600},
+    {"kind": "folder", "id": "pm_d1", "name": "Linux-ISOs", "size": 2 * GB, "time": int(START) - 86400},
+]
+MOCK_HOSTERS = {
+    "torbox": {"live": True, "up": ["1fichier.com", "gofile.io", "pixeldrain.com", "akirabox.com", "rapidgator.net", "datanodes.to"], "down": []},
+    "realdebrid": {"live": True, "up": ["1fichier.com", "rapidgator.net", "mega.nz", "mediafire.com", "turbobit.net"], "down": []},
+    "alldebrid": {"live": True, "up": ["1fichier.com", "rapidgator.net", "ddownload.com", "katfile.com", "uptobox.com"], "down": []},
+    "premiumize": {"live": True, "up": ["1fichier.com", "rapidgator.net", "mega.nz", "gofile.io", "pixeldrain.com", "mediafire.com", "katfile.com", "ddownload.com"], "down": []},
+}
 TORRENTS = []
 TOR_ENGINE = {"running": True, "accepted": True, "down": 0, "up": 0, "port": 51413, "open": "open", "dht": 142, "up_limit": 2097152, "ratio": 100, "awake": False, "map_port": True, "error": ""}
 NEXT_ID = 4
@@ -227,9 +248,11 @@ class H(BaseHTTPRequestHandler):
         with LOCK:
             tick()
             if u.path in ("/", "/index.html"):
-                return self.send(200, PAGE.read_bytes(), "text/html; charset=utf-8")
+                return self.send(200, PAGE.read_bytes(), "text/html; charset=utf-8",
+                                 {"Cache-Control": "no-store, no-cache, must-revalidate", "Pragma": "no-cache"})
             if u.path == "/start":
-                return self.send(200, (ROOT / "web" / "start.html").read_bytes(), "text/html; charset=utf-8")
+                return self.send(200, (ROOT / "web" / "start.html").read_bytes(), "text/html; charset=utf-8",
+                                 {"Cache-Control": "no-store, no-cache, must-revalidate"})
             if u.path.startswith("/art/") and "/" not in u.path[5:] and (ROOT / "web" / "art" / u.path[5:]).is_file():
                 return self.send(200, (ROOT / "web" / "art" / u.path[5:]).read_bytes(), "image/jpeg" if u.path.endswith(".jpg") else "image/png")
             if u.path == "/ping":
@@ -239,8 +262,22 @@ class H(BaseHTTPRequestHandler):
             if u.path == "/api/state":
                 if any(x in (self.headers.get("User-Agent") or "") for x in ("iPhone", "Android", "Mobile")):
                     PHONE = time.time()
-                return self.send(200, {"version": VERSION, "build": BUILD, "firmware": "9.60", "lang": "pt", "uptime": int(time.time() - START),
-                                       "roots_loaded": 121, "phone": time.time() - PHONE < 6, "address": f"http://192.168.100.14:{self.server.server_port}", "downloads": DOWNLOADS, "settings": SETTINGS, "catch": CATCH, "torbox": TORBOX, "torrents": TORRENTS, "torrent": TOR_ENGINE, "update": update_state(), "support": SUPPORT, "job": JOB and {k: v for k, v in JOB.items() if k != "paths"}})
+                return self.send(200, {"version": VERSION, "build": BUILD, "firmware": "14.42", "lang": "pt", "uptime": int(time.time() - START),
+                                       "roots_loaded": 121, "phone": time.time() - PHONE < 6, "address": f"http://192.168.100.14:{self.server.server_port}",
+                                       "downloads": DOWNLOADS, "settings": SETTINGS, "catch": CATCH,
+                                       "torbox": TORBOX, "realdebrid": REALDEBRID, "alldebrid": ALLDEBRID, "premiumize": PREMIUMIZE,
+                                       "torrents": TORRENTS, "torrent": TOR_ENGINE, "update": update_state(), "support": SUPPORT,
+                                       "job": JOB and {k: v for k, v in JOB.items() if k != "paths"}})
+            if u.path == "/api/debrid/hosters":
+                return self.send(200, MOCK_HOSTERS)
+            if u.path == "/api/torbox/library":
+                return self.send(200, {"ok": True, "items": [{"kind": "torrent", "id": 1, "name": "Mock.TB.Homebrew.pkg", "size": 48 * 1024 ** 2, "ready": True}]})
+            if u.path == "/api/realdebrid/library":
+                return self.send(200, {"ok": True, "items": [{"kind": "torrent", "id": "rd1", "name": "Mock.RD.Homebrew.pkg", "size": 48 * 1024 ** 2, "ready": True}]})
+            if u.path == "/api/alldebrid/library":
+                return self.send(200, {"ok": True, "items": [{"kind": "magnet", "id": "ad1", "name": "Mock.AD.Homebrew.pkg", "size": 48 * 1024 ** 2, "ready": True}]})
+            if u.path == "/api/premiumize/library":
+                return self.send(200, {"ok": True, "items": PM_LIB})
             if u.path == "/api/log":
                 text = "\n".join(LOG) + "\n"
                 return self.send(200, text, "text/plain", {"X-Log-Offset": str(len(text))})
@@ -269,7 +306,8 @@ class H(BaseHTTPRequestHandler):
     def do_DELETE(self):
         with LOCK:
             did = int(self.path.rsplit("/", 1)[1])
-            items = {"history": HISTORY, "saved": SAVED, "extractions": EXTRACTIONS, "pkg": INSTALLS, "torbox": TORBOX}.get(self.path.split("/")[2], DOWNLOADS)
+            items = {"history": HISTORY, "saved": SAVED, "extractions": EXTRACTIONS, "pkg": INSTALLS,
+                     "torbox": TORBOX, "realdebrid": REALDEBRID, "alldebrid": ALLDEBRID, "premiumize": PREMIUMIZE}.get(self.path.split("/")[2], DOWNLOADS)
             items[:] = [d for d in items if d["id"] != did]
         self.send(200, {"ok": True})
 
@@ -368,9 +406,75 @@ class H(BaseHTTPRequestHandler):
                 return self.send(200, {"ok": True})
             if u.path == "/api/torbox/key":
                 key = b.get("key", "")
-                if key and len(key) < 8:
+                if key and len(key) < 6:
                     return self.send(400, {"ok": False, "error": "TorBox did not accept this key"})
                 SETTINGS["torbox"] = bool(key)
+                SETTINGS["torbox_licensed"] = bool(key)
+                SETTINGS["torbox_default"] = bool(key)
+                return self.send(200, {"ok": True})
+            if u.path == "/api/torbox/default":
+                SETTINGS["torbox_default"] = bool(b.get("on"))
+                return self.send(200, {"ok": True})
+            if u.path == "/api/realdebrid/key":
+                key = b.get("key", "")
+                if key and len(key) < 6:
+                    return self.send(400, {"ok": False, "error": "Real-Debrid: invalid token"})
+                SETTINGS["realdebrid"] = bool(key)
+                SETTINGS["realdebrid_licensed"] = bool(key)
+                SETTINGS["realdebrid_default"] = bool(key)
+                SETTINGS["realdebrid_days"] = 30 if key else 0
+                SETTINGS["realdebrid_user"] = "demo_rd" if key else ""
+                return self.send(200, {"ok": True})
+            if u.path == "/api/realdebrid/default":
+                SETTINGS["realdebrid_default"] = bool(b.get("on"))
+                return self.send(200, {"ok": True})
+            if u.path == "/api/alldebrid/key":
+                key = b.get("key", "")
+                if key and len(key) < 6:
+                    return self.send(400, {"ok": False, "error": "AllDebrid: invalid API key"})
+                SETTINGS["alldebrid"] = bool(key)
+                SETTINGS["alldebrid_licensed"] = bool(key)
+                SETTINGS["alldebrid_default"] = bool(key)
+                SETTINGS["alldebrid_days"] = 45 if key else 0
+                SETTINGS["alldebrid_user"] = "demo_ad" if key else ""
+                return self.send(200, {"ok": True})
+            if u.path == "/api/alldebrid/default":
+                SETTINGS["alldebrid_default"] = bool(b.get("on"))
+                return self.send(200, {"ok": True})
+            if u.path == "/api/premiumize/key":
+                key = b.get("key", "")
+                if key and len(key) < 6:
+                    return self.send(400, {"ok": False, "error": "Premiumize: invalid API key"})
+                SETTINGS["premiumize"] = bool(key)
+                SETTINGS["premiumize_licensed"] = bool(key)
+                SETTINGS["premiumize_default"] = bool(key)
+                SETTINGS["premiumize_days"] = 90 if key else 0
+                SETTINGS["premiumize_user"] = "u/xxiijm (beta)" if key else ""
+                return self.send(200, {"ok": True})
+            if u.path == "/api/premiumize/default":
+                SETTINGS["premiumize_default"] = bool(b.get("on"))
+                return self.send(200, {"ok": True})
+            if u.path == "/api/premiumize":
+                if not SETTINGS["premiumize"]:
+                    return self.send(400, {"ok": False, "error": "Premiumize: no API key saved"})
+                link = b.get("link") or b.get("magnet", "")
+                name = parse_qs(urlparse(link).query).get("dn", [""])[0] or link.rsplit("/", 1)[-1] or "Premiumize link"
+                PREMIUMIZE.append({"id": NEXT_ID, "name": name, "pm_state": "queued", "state": "adding", "progress": 0.25, "size": 2 * GB, "speed": 0, "error": "", "web": not link.startswith("magnet:"), "managed": False, "need_password": False, "files": []})
+                NEXT_ID += 1
+                return self.send(200, {"ok": True})
+            if u.path == "/api/premiumize/library/download":
+                item_id = str(b.get("id", ""))
+                it = next((x for x in PM_LIB if x["id"] == item_id), None)
+                nm = it["name"] if it else "pm-file.pkg"
+                sz = it["size"] if it else 48 * 1024 ** 2
+                DOWNLOADS.append({"id": NEXT_ID, "name": nm, "host": "energycdn.com", "dir": b.get("dir", "/data/homebrew"),
+                                  "provider": "premiumize", "state": "queued", "size": sz, "done": 0, "speed": 0, "avg": 0, "eta": -1,
+                                  "conns": 8, "active": 0, "accepted": 8, "refused": 0, "ranges": True, "insecure": False, "cert_error": False, "error": ""})
+                NEXT_ID += 1
+                return self.send(200, {"ok": True, "added": 1})
+            if u.path == "/api/premiumize/library/delete":
+                item_id = str(b.get("id", ""))
+                PM_LIB[:] = [x for x in PM_LIB if x["id"] != item_id]
                 return self.send(200, {"ok": True})
             if u.path == "/api/torbox":
                 if not SETTINGS["torbox"]:
@@ -441,10 +545,22 @@ class H(BaseHTTPRequestHandler):
         self.send(404, "not found", "text/plain")
 
 
+class DualStackServer(ThreadingHTTPServer):
+    address_family = socket.AF_INET6
+
+    def server_bind(self):
+        self.socket.setsockopt(socket.IPPROTO_IPV6, socket.IPV6_V6ONLY, 0)
+        super().server_bind()
+
+
 def main():
     port = int(sys.argv[1]) if len(sys.argv) > 1 else 8130
-    print(f"mock PS5 Download Manager on http://127.0.0.1:{port}/")
-    ThreadingHTTPServer(("127.0.0.1", port), H).serve_forever()
+    try:
+        srv = DualStackServer(("::", port), H)
+    except OSError:
+        srv = ThreadingHTTPServer(("127.0.0.1", port), H)
+    print(f"mock PS5 Download Manager on http://localhost:{port}/ (Site) and http://127.0.0.1:{port}/ (TV)")
+    srv.serve_forever()
 
 
 if __name__ == "__main__":
