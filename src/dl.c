@@ -280,10 +280,23 @@ static int write_file(const char *path, const char *data, size_t len)
     int fd = open(tmp, O_WRONLY | O_CREAT | O_TRUNC, 0666);
     if (fd < 0) return 0;
     int ok = write(fd, data, len) == (ssize_t)len;
+    if (ok) (void)fsync(fd);
     if (close(fd) != 0) ok = 0;
     if (ok && rename(tmp, path) != 0) ok = 0;
     if (!ok) unlink(tmp);
     return ok;
+}
+
+static void unlink_part_meta(const char *dir, const char *name)
+{
+    char path[FS_PATH_MAX + 320];
+    if (!name || !name[0]) return;
+    snprintf(path, sizeof(path), "%s/%s.part.json", dir, name);
+    unlink(path);
+    snprintf(path, sizeof(path), "%s/%s.part.json.bak", dir, name);
+    unlink(path);
+    snprintf(path, sizeof(path), "%s/%s.part.json.tmp", dir, name);
+    unlink(path);
 }
 
 static char *read_file(const char *path)
@@ -372,11 +385,11 @@ static void save_queue_locked(void)
     g_dirty = 0;
 }
 
-/* <name>.part.json: what is done. Built under g_lock, written outside it. */
+/* <name>.part.json: what is done. Built under g_lock, written outside it with fsync and .bak rotation. */
 static void save_part(dl_t *d)
 {
     jb_t b;
-    char path[FS_PATH_MAX + 300];
+    char path[FS_PATH_MAX + 300], tmp[FS_PATH_MAX + 320], bak[FS_PATH_MAX + 320];
     jb_init(&b);
     pthread_mutex_lock(&g_lock);
     jb_printf(&b, "{\"size\":%lld,\"ranges\":%d,\"etag\":", d->size, d->ranges);
@@ -388,33 +401,44 @@ static void save_part(dl_t *d)
         jb_printf(&b, "%s[%lld,%lld,%lld]", i ? "," : "", d->seg[i].start, d->seg[i].pos, d->seg[i].end);
     jb_printf(&b, "]}\n");
     part_path(d, path, sizeof(path), ".part.json");
+    part_path(d, tmp, sizeof(tmp), ".part.json.tmp");
+    part_path(d, bak, sizeof(bak), ".part.json.bak");
     pthread_mutex_unlock(&g_lock);
-    if (!b.failed) write_file(path, b.buf, b.len);
+    if (!b.failed) {
+        int fd = open(tmp, O_WRONLY | O_CREAT | O_TRUNC, 0666);
+        if (fd >= 0) {
+            int ok = write(fd, b.buf, b.len) == (ssize_t)b.len;
+            if (ok) (void)fsync(fd);
+            if (close(fd) != 0) ok = 0;
+            if (ok) {
+                struct stat st;
+                if (stat(path, &st) == 0 && st.st_size > 0) (void)rename(path, bak);
+                if (rename(tmp, path) != 0) unlink(tmp);
+            } else {
+                unlink(tmp);
+            }
+        }
+    }
     jb_free(&b);
 }
 
-static void load_part(dl_t *d)
+/* Parses one .part.json snapshot into locals first so corrupt files never clobber d.
+ * Returns 1 if valid & loaded, 2 if valid non-resumable (size<=0 or !ranges), -1 if corrupt/empty. */
+static int parse_part_json(dl_t *d, const char *s)
 {
-    char path[FS_PATH_MAX + 300];
-    part_path(d, path, sizeof(path), ".part.json");
-    char *s = read_file(path);
-    if (!s) return;
-    d->size = json_num(s, "size", -1);
-    d->ranges = json_bool(s, "ranges", 0);
-    if (d->size <= 0 || !d->ranges) {
-        d->nseg = 0;
-        d->done = 0;
-        d->invalid_part = 0;
-        free(s);
-        return;
-    }
-    json_str(s, "etag", d->etag, sizeof(d->etag));
-    json_str(s, "lastmod", d->lastmod, sizeof(d->lastmod));
+    if (!s || !json_get(s, "size")) return -1;
+    long long size = json_num(s, "size", -1);
+    int ranges = json_bool(s, "ranges", 0);
+    if (size <= 0 || !ranges) return 2;
+    seg_t *segs = calloc(MAX_SEG, sizeof(*segs));
+    if (!segs) return -1;
+    char etag[sizeof(d->etag)] = "", lastmod[sizeof(d->lastmod)] = "";
+    json_str(s, "etag", etag, sizeof(etag));
+    json_str(s, "lastmod", lastmod, sizeof(lastmod));
     const char *arr = json_get(s, "segs"), *item, *p = arr;
-    d->nseg = 0;
-    d->done = 0;
+    int nseg = 0, bad = 0;
     long long remaining = 0;
-    while (p && *p != ']' && d->nseg < MAX_SEG && (p = json_next(p, &item)) != NULL) {
+    while (p && *p != ']' && nseg < MAX_SEG && (p = json_next(p, &item)) != NULL) {
         long long v[3];
         const char *q = item + 1;
         int k = 0;
@@ -424,25 +448,74 @@ static void load_part(dl_t *d)
             if (end == q || *end != (k == 2 ? ']' : ',')) break;
             q = end + 1;
         }
-        if (*item != '[' || k < 3 || q != p || v[0] < 0 || v[1] < v[0] || v[2] < 0 || v[2] >= d->size ||
+        if (*item != '[' || k < 3 || q != p || v[0] < 0 || v[1] < v[0] || v[2] < 0 || v[2] >= size ||
             v[0] > v[2] || v[1] > v[2] + 1) {
-            d->invalid_part = 1;
+            bad = 1;
             break;
         }
-        for (int i = 0; i < d->nseg; i++)
-            if (v[0] <= d->seg[i].end && v[2] >= d->seg[i].start) d->invalid_part = 1;
-        seg_t *sg = &d->seg[d->nseg++];
+        for (int i = 0; i < nseg; i++)
+            if (v[0] <= segs[i].end && v[2] >= segs[i].start) bad = 1;
+        if (bad) break;
+        seg_t *sg = &segs[nseg++];
         sg->start = v[0];
         sg->pos = v[1];
         sg->end = v[2];
         sg->owner = -1;
         long long left = sg->end - sg->pos + 1;
-        if (left > d->size - remaining) d->invalid_part = 1;
-        else remaining += left;
+        if (left > size - remaining) {
+            bad = 1;
+            break;
+        }
+        remaining += left;
     }
-    if (!d->nseg || !p || *p != ']') d->invalid_part = 1;
-    if (!d->invalid_part) d->done = d->size - remaining;
-    free(s);
+    if (bad || !nseg || !p || *p != ']') {
+        free(segs);
+        return -1;
+    }
+    d->size = size;
+    d->ranges = ranges;
+    snprintf(d->etag, sizeof(d->etag), "%s", etag);
+    snprintf(d->lastmod, sizeof(d->lastmod), "%s", lastmod);
+    memcpy(d->seg, segs, (size_t)nseg * sizeof(*segs));
+    d->nseg = nseg;
+    d->done = size - remaining;
+    d->invalid_part = 0;
+    free(segs);
+    return 1;
+}
+
+static void load_part(dl_t *d)
+{
+    static const char *const exts[3] = { ".part.json", ".part.json.bak", ".part.json.tmp" };
+    char path[FS_PATH_MAX + 320];
+    int saw_any = 0;
+    for (int i = 0; i < 3; i++) {
+        part_path(d, path, sizeof(path), exts[i]);
+        char *s = read_file(path);
+        if (!s) continue;
+        saw_any = 1;
+        int rc = parse_part_json(d, s);
+        free(s);
+        if (rc == 1) {
+            if (i > 0) {
+                log_line("dl %d: recovered progress from %s after corrupt .part.json (resuming at %lld of %lld)",
+                         d->id, exts[i], d->done, d->size);
+                save_part(d);
+            }
+            return;
+        }
+        if (rc == 2) {
+            d->nseg = 0;
+            d->done = 0;
+            d->invalid_part = 0;
+            return;
+        }
+    }
+    if (saw_any) {
+        d->nseg = 0;
+        d->done = 0;
+        d->invalid_part = 1;
+    }
 }
 
 static void load_queue(void)
@@ -1490,8 +1563,7 @@ static void delete_files(const char *dir, const char *name)
     if (!name[0]) return;
     snprintf(path, sizeof(path), "%s/%s.part", dir, name);
     unlink(path);
-    snprintf(path, sizeof(path), "%s/%s.part.json", dir, name);
-    unlink(path);
+    unlink_part_meta(dir, name);
 }
 
 /* The end of a run that was paused, cancelled or stopped for shutdown */
@@ -1988,8 +2060,6 @@ static void run(dl_t *d)
     }
     char part[FS_PATH_MAX + 300];
     part_path(d, part, sizeof(part), ".part");
-    char part_json[FS_PATH_MAX + 300];
-    part_path(d, part_json, sizeof(part_json), ".part.json");
     int is_tb = is_torbox_host(d->url) || is_torbox_host(d->link) || is_torbox_host(d->final_url);
     const char *why = NULL;
     char size_msg[192] = "";
@@ -2017,11 +2087,11 @@ static void run(dl_t *d)
             d->etag[0] = 0;
             d->lastmod[0] = 0;
             unlink(part);
-            unlink(part_json);
+            unlink_part_meta(d->dir, d->name);
         }
     }
     if (!d->nseg && d->done == 0 && d->invalid_part) {
-        unlink(part_json);
+        unlink_part_meta(d->dir, d->name);
         struct stat pst;
         if (stat(part, &pst) == 0 && pst.st_size == 0) unlink(part);
         d->invalid_part = 0;
@@ -2029,7 +2099,7 @@ static void run(dl_t *d)
     }
     if (!d->nseg && d->done == 0 && !ranges && exists(part)) {
         unlink(part);
-        unlink(part_json);
+        unlink_part_meta(d->dir, d->name);
         log_line("dl %d: removed stale non-resumable .part before fresh start", d->id);
     }
     if (d->invalid_part || (!d->nseg && (d->done > 0 || exists(part)))) why = "missing or invalid progress data";
@@ -2300,7 +2370,7 @@ static void run(dl_t *d)
         return;
     }
     if (complete) {
-        char final_path[FS_PATH_MAX + 300], json[FS_PATH_MAX + 300];
+        char final_path[FS_PATH_MAX + 300];
         snprintf(final_path, sizeof(final_path), "%s/%s", d->dir, d->name);
         if (exists(final_path)) {
             char old[256];
@@ -2308,13 +2378,12 @@ static void run(dl_t *d)
             pick_name(d, old);
             snprintf(final_path, sizeof(final_path), "%s/%s", d->dir, d->name);
         }
-        part_path(d, json, sizeof(json), ".part.json");
         if (rename(part, final_path) != 0) {
             snprintf(msg, sizeof(msg), "the file is complete but could not be renamed (%s)", strerror(errno));
             fail(d, msg, 0);
             return;
         }
-        unlink(json);
+        unlink_part_meta(d->dir, d->name);
         pthread_mutex_lock(&g_lock);
         d->state = ST_DONE;
         record(d, 1);

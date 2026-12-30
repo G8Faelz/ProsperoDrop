@@ -495,6 +495,10 @@ static void test_dl_invalid_part_restart_from_zero(void)
     char json_p[512];
     snprintf(json_p, sizeof(json_p), "%s/game.bin.part.json", g_dl_dir);
     unlink(json_p);
+    snprintf(json_p, sizeof(json_p), "%s/game.bin.part.json.bak", g_dl_dir);
+    unlink(json_p);
+    snprintf(json_p, sizeof(json_p), "%s/game.bin.part.json.tmp", g_dl_dir);
+    unlink(json_p);
     dl_stop();
     if (!dl_init(g_state)) {
         check(0, "restart: dl_init failed");
@@ -511,6 +515,40 @@ static void test_dl_invalid_part_restart_from_zero(void)
     v = wait_for(id, 0);
     /* assert */
     check(!strcmp(v.state, "done") && file_matches("game.bin", 0), "restart: done and bytes match");
+    dl_remove(id);
+    remove_file("game.bin");
+}
+
+static void test_dl_corrupt_part_json_recovers_from_bak(void)
+{
+    /* arrange */
+    server(1, 0, 0, 4000);
+    int id = add("/files/game.bin", 4);
+    wait_for(id, FILE_SIZE / 4);
+    dl_pause(id);
+    wait_state(id, "paused");
+    dl_resume(id);
+    wait_for(id, FILE_SIZE / 2);
+    dl_pause(id);
+    wait_state(id, "paused");
+    char json_p[512];
+    snprintf(json_p, sizeof(json_p), "%s/game.bin.part.json", g_dl_dir);
+    int fd = open(json_p, O_WRONLY | O_TRUNC);
+    check(fd >= 0, "bak recovery: truncated .part.json");
+    if (fd >= 0) close(fd);
+    dl_stop();
+    if (!dl_init(g_state)) {
+        check(0, "bak recovery: dl_init failed");
+        return;
+    }
+    /* act */
+    S.sent = 0;
+    server(1, 0, 0, 0);
+    dl_resume(id);
+    view_t v = wait_for(id, 0);
+    /* assert */
+    check(!strcmp(v.state, "done") && file_matches("game.bin", 0), "bak recovery: done and bytes match");
+    check(S.sent < FILE_SIZE, "bak recovery: recovered progress without re-downloading all bytes");
     dl_remove(id);
     remove_file("game.bin");
 }
@@ -1188,6 +1226,7 @@ int main(void)
     test_dl_in_order_restart_keeps_recycled_chunks();
     test_dl_short_partial_file_blocks_resume();
     test_dl_invalid_part_restart_from_zero();
+    test_dl_corrupt_part_json_recovers_from_bak();
     test_dl_cancel_deletes_temporary_files();
     test_history_move_delete_cancel_follow_the_file();
     test_dl_page_link_refused_keeps_part();
