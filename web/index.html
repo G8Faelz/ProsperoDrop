@@ -1378,6 +1378,7 @@ body.tv .tv-dock {
 }
 body.tv main { padding-bottom: 64px; }
 body.tv .scroll-more { bottom: 68px; }
+body.tv .scene .live-strip.dl:not([hidden]) { margin-bottom: 56px; }
 .tv-dock-btn {
   display: inline-flex; align-items: center; gap: 8px;
   border: 1.5px solid rgba(255, 255, 255, .14);
@@ -2222,6 +2223,7 @@ header .ver,
 /* Light-theme contrast overrides for v2.2.8 components */
 [data-theme="light"] .tor-tr-list .tor-tr.ok { color: #059669; font-weight: 600; }
 [data-theme="light"] .conns-warn { background: #fffbeb; border-color: #f59e0b; border-left-color: #d97706; color: #78350f; }
+[data-theme="light"] .conns-warn .btn.small { background: #fef3c7; border-color: #d97706; color: #78350f; }
 [data-theme="light"] .diag-sol-card { background: #f0f9ff; border-color: #38bdf8; border-left-color: #0284c7; color: #0f172a; }
 [data-theme="light"] .diag-sol-text { color: #0f172a; }
 [data-theme="light"] .diag-sol-sub { color: #475569; }
@@ -2314,7 +2316,7 @@ header .ver,
           <h2 data-t="phone_title"></h2>
           <ol><li data-t="phone_1"></li><li data-t="phone_2"></li><li data-t="phone_3"></li></ol>
           <p class="ok" id="phone-on" data-t="phone_on" hidden></p>
-          <div class="tv-scene-acts">
+          <div class="tv-scene-acts" id="tv-scene-acts" hidden>
             <button class="by-hand" id="by-hand" data-t="by_hand" hidden></button>
             <button type="button" class="by-hand tv-lib-quick" id="tv-lib-quick" hidden></button>
           </div>
@@ -5834,6 +5836,7 @@ function renderPhone() {
   $("new-card").hidden = hide;
   $("dl-side").hidden = hide;
   $("by-hand").hidden = !hide;
+  if ($("tv-scene-acts")) $("tv-scene-acts").hidden = !hide;
   renderTvLibQuick();
   if (!addr || addr === qrFor) return;
   qrFor = addr;
@@ -13398,11 +13401,11 @@ let tvExitArmed = false, tvExitTimer = null;
 function tvClearFocusClass() {
   if (tvFocusEl && tvFocusEl.classList) tvFocusEl.classList.remove("tv-focus");
 }
-function tvSetFocus(target, scrollCenter) {
+function tvSetFocus(target, scrollCenter, fromDpad) {
   if (!target || !document.contains(target)) return;
   tvClearFocusClass();
   tvFocusEl = target;
-  tvNavActive = true;
+  if (fromDpad === true) tvNavActive = true;
   target.classList.add("tv-focus");
   try { target.focus({ preventScroll: true }); } catch (e) { try { target.focus(); } catch (e2) {} }
   if (scrollCenter) {
@@ -13489,7 +13492,7 @@ function tvSpatialMove(dir) {
   if (!all.length) return;
   const cur = (tvFocusEl && all.indexOf(tvFocusEl) >= 0) ? tvFocusEl : document.activeElement;
   if (!cur || all.indexOf(cur) < 0) {
-    tvSetFocus(all[0], true);
+    tvSetFocus(all[0], true, true);
     return;
   }
   const cr = cur.getBoundingClientRect();
@@ -13510,7 +13513,7 @@ function tvSpatialMove(dir) {
     if (score < bestScore) { bestScore = score; best = el; }
   });
   if (best) {
-    tvSetFocus(best, true);
+    tvSetFocus(best, true, true);
   }
 }
 function tvBackAction() {
@@ -13571,17 +13574,27 @@ if (TV) {
   document.addEventListener("click", function (e) {
     /* Path 2 for PS5 DualSense X: when user is navigating with D-pad/arrows and PS5 virtual cursor
      * clicks elsewhere, redirect activation straight to the spatially focused element. */
-    if (tvNavActive && e.isTrusted && tvFocusEl && document.contains(tvFocusEl) && !tvFocusEl.contains(e.target)) {
+    if (tvNavActive && e.isTrusted && tvFocusEl && document.contains(tvFocusEl) && !tvFocusEl.contains(e.target) && !(e.target && e.target.closest && e.target.closest("#tv-dock"))) {
       e.preventDefault();
       e.stopImmediatePropagation();
       tvActivateEl(tvFocusEl);
       return;
+    }
+    if (tvFocusEl && (!e.target || !tvFocusEl.contains(e.target))) {
+      tvClearFocusClass();
+      tvFocusEl = null;
     }
     tvCancelExitPrompt(false);
     /* Re-arm guard whenever the user interacts on a sub-tab or opens a modal */
     setTimeout(function () {
       if (modalDone || tab !== "dl" || !$("sup-bar").hidden) tvArmBackGuard();
     }, 30);
+  }, true);
+  document.addEventListener("focusin", function (e) {
+    if (tvFocusEl && e.target !== tvFocusEl) {
+      tvClearFocusClass();
+      tvFocusEl = null;
+    }
   }, true);
 
   /* Gamepad polling on setInterval (50ms) so PS5 WebKit hidden-page throttling never freezes it */
