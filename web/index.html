@@ -2214,6 +2214,15 @@ header .ver,
 .tor-tr-bar { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin: 8px 0 6px; }
 .tor-tr-bar .btn.small { border-radius: 7px; }
 .tor-tr-msg { margin: 4px 0 8px; font-size: .84em; }
+
+/* Light-theme contrast overrides for v2.2.8 components */
+[data-theme="light"] .tor-tr-list .tor-tr.ok { color: #059669; font-weight: 600; }
+[data-theme="light"] .conns-warn { background: #fffbeb; border-color: #f59e0b; border-left-color: #d97706; color: #78350f; }
+[data-theme="light"] .diag-sol-card { background: #f0f9ff; border-color: #38bdf8; border-left-color: #0284c7; color: #0f172a; }
+[data-theme="light"] .diag-sol-text { color: #0f172a; }
+[data-theme="light"] .diag-sol-sub { color: #475569; }
+[data-theme="light"] .diag-sol-err { background: #e2e8f0; border-color: #cbd5e1; color: #334155; }
+[data-theme="light"] .lib-fbtn.active { background: #e0f2fe; border-color: #0284c7; color: #0c4a6e; }
 </style>
 </head>
 <body>
@@ -2743,7 +2752,7 @@ const I18N = {
     tor_sent_v: "{size} ({ratio}x)", tor_until: "Stops", tor_choose: "Choose the files", tor_sel: "{n} of {total} files · {size} · {free} free on the drive", tor_more: "And {n} more files. They follow Select all.", tor_later: "Not now",
     tor_stop: "Stop seeding", tor_again: "Seed again", tor_details: "Details", tor_files: "Files", tor_trackers: "Trackers", tor_tr_ok: "answering",
     tor_tr_edit_hint: "Edit or paste tracker URLs (one per line: udp://, http://, https://). Applying immediately re-announces to find more peers.",
-    tor_tr_apply: "Apply trackers", tor_tr_applied: "Trackers updated & re-announced!",
+    tor_tr_apply: "Apply trackers", tor_tr_applied: "Trackers updated & re-announced!", tor_tr_paste: "Paste",
     tor_tr_save_list: "Save list", tor_tr_use_list: "Add saved list", tor_tr_list_saved: "Tracker list saved in this browser.",
     tor_tr_ph: "udp://tracker.opentrackr.org:1337/announce\nhttps://...",
     tor_tr_wait: "no answer yet", tor_check: "Check the files again", tor_rm_t: "Remove this torrent?", tor_rm_text: "It leaves the list. The files stay on the drive, unless you tick the box.", tor_rm_files: "Delete the files too", tor_why_ratio: "Seeding ended: it sent what was asked.",
@@ -2789,7 +2798,7 @@ const I18N = {
     preview_multi: "{n} links detected — will queue all automatically", preview_multi_edit: "Edit passwords per link",
     preview_hoster_tb: "This hoster may limit speed or show captchas. Connect TorBox for max speed.",
     preview_hoster_notb: "TorBox does not support this hoster — will download directly (or open the page on PS5 if it asks for a captcha).",
-    tb_quick_title: "Speed up downloads with Debrid", tb_quick_text: "Skip captchas, wait timers, and speed caps — connect TorBox, Real-Debrid, or AllDebrid.", tb_quick_btn: "Connect TorBox",
+    tb_quick_title: "Speed up downloads with Debrid", tb_quick_text: "Skip captchas, wait timers, and speed caps — connect TorBox, Real-Debrid, AllDebrid, or Premiumize.", tb_quick_btn: "Connect TorBox",
     step_tb: "TorBox", step_dl: "Downloading", step_extract: "Extract", step_inst: "Install", step_done: "Ready", spd_dl: "Download", spd_write: "Write", tech_details: "Technical details",
     ui_simple_mode: "Simple mode (Plug & Play)", ui_simple_hint: "Keeps the download screen clean and hides technical details under Advanced options.", tb_connected_short: "TorBox connected",
     conns_auto_short: "Auto (best)", tb_dot_ok: "TorBox connected · open library", tb_dot_warn: "TorBox waiting / retrying", tb_dot_bad: "TorBox error · check status", tb_dot_off: "TorBox not connected · click to connect",
@@ -3146,7 +3155,7 @@ const I18N = {
     tor_sent_v: "{size} ({ratio}x)", tor_until: "Para", tor_choose: "Escolher os arquivos", tor_sel: "{n} de {total} arquivos · {size} · {free} livres no disco", tor_more: "E mais {n} arquivos. Eles seguem o Selecionar tudo.", tor_later: "Agora não",
     tor_stop: "Parar de semear", tor_again: "Semear de novo", tor_details: "Detalhes", tor_files: "Arquivos", tor_trackers: "Trackers", tor_tr_ok: "respondendo",
     tor_tr_edit_hint: "Edite ou cole URLs de trackers (um por linha: udp://, http://, https://). Ao aplicar, o PS5 reanuncia na hora para buscar mais peers.",
-    tor_tr_apply: "Aplicar trackers", tor_tr_applied: "Trackers atualizados e reanunciados!",
+    tor_tr_apply: "Aplicar trackers", tor_tr_applied: "Trackers atualizados e reanunciados!", tor_tr_paste: "Colar",
     tor_tr_save_list: "Salvar lista", tor_tr_use_list: "Usar lista salva", tor_tr_list_saved: "Lista de trackers salva neste navegador.",
     tor_tr_ph: "udp://tracker.opentrackr.org:1337/announce\nhttps://...",
     tor_tr_wait: "sem resposta ainda", tor_check: "Verificar os arquivos de novo", tor_rm_t: "Remover este torrent?", tor_rm_text: "Ele sai da lista. Os arquivos ficam no disco, a menos que você marque a caixa.", tor_rm_files: "Apagar os arquivos também", tor_why_ratio: "Terminou de semear: enviou o combinado.",
@@ -3192,7 +3201,7 @@ const I18N = {
     preview_multi: "{n} links detectados — todos serão enviados juntos", preview_multi_edit: "Editar senhas por link",
     preview_hoster_tb: "Este servidor pode limitar velocidade ou pedir captcha. Conecte o TorBox para velocidade máxima.",
     preview_hoster_notb: "O TorBox não suporta este servidor — vai baixar direto (ou abra a página no PS5 se pedir captcha).",
-    tb_quick_title: "Acelere seus downloads com Debrid", tb_quick_text: "Sem captchas, espera ou limite — conecte TorBox, Real-Debrid ou AllDebrid.", tb_quick_btn: "Conectar TorBox",
+    tb_quick_title: "Acelere seus downloads com Debrid", tb_quick_text: "Sem captchas, espera ou limite — conecte TorBox, Real-Debrid, AllDebrid ou Premiumize.", tb_quick_btn: "Conectar TorBox",
     step_tb: "TorBox", step_dl: "Baixando", step_extract: "Extrair", step_inst: "Instalar", step_done: "Pronto", spd_dl: "Download", spd_write: "Gravação", tech_details: "Detalhes técnicos",
     ui_simple_mode: "Modo Simples (Plug & Play)", ui_simple_hint: "Deixa a tela de download limpa e guarda opções técnicas em Opções avançadas.", tb_connected_short: "TorBox conectado",
     conns_auto_short: "Auto (rec.)", tb_dot_ok: "TorBox conectado · abrir biblioteca", tb_dot_warn: "TorBox aguardando / tentando", tb_dot_bad: "Erro no TorBox · ver status", tb_dot_off: "TorBox desconectado · clique para conectar",
@@ -3549,7 +3558,7 @@ const I18N = {
     tor_sent_v: "{size} ({ratio}x)", tor_until: "Se detiene", tor_choose: "Elegir los archivos", tor_sel: "{n} de {total} archivos · {size} · {free} libres en el disco", tor_more: "Y {n} archivos más. Siguen a Seleccionar todo.", tor_later: "Ahora no",
     tor_stop: "Dejar de compartir", tor_again: "Volver a compartir", tor_details: "Detalles", tor_files: "Archivos", tor_trackers: "Trackers", tor_tr_ok: "responde",
     tor_tr_edit_hint: "Edita o pega URLs de trackers (uno por línea: udp://, http://, https://). Al aplicar se reanuncia al instante para buscar más peers.",
-    tor_tr_apply: "Aplicar trackers", tor_tr_applied: "¡Trackers actualizados y reanunciados!",
+    tor_tr_apply: "Aplicar trackers", tor_tr_applied: "¡Trackers actualizados y reanunciados!", tor_tr_paste: "Pegar",
     tor_tr_save_list: "Guardar lista", tor_tr_use_list: "Usar lista guardada", tor_tr_list_saved: "Lista de trackers guardada en este navegador.",
     tor_tr_ph: "udp://tracker.opentrackr.org:1337/announce\nhttps://...",
     tor_tr_wait: "sin respuesta aún", tor_check: "Comprobar los archivos de nuevo", tor_rm_t: "¿Quitar este torrent?", tor_rm_text: "Sale de la lista. Los archivos se quedan en el disco, salvo que marques la casilla.", tor_rm_files: "Borrar también los archivos", tor_why_ratio: "Terminó de compartir: envió lo pedido.",
@@ -3595,7 +3604,7 @@ const I18N = {
     preview_multi: "{n} enlaces detectados — se enviarán todos", preview_multi_edit: "Editar contraseñas por enlace",
     preview_hoster_tb: "Este servidor puede limitar la velocidad o pedir captcha. Conecta TorBox para máxima velocidad.",
     preview_hoster_notb: "TorBox no soporta este servidor — se descargará directamente (o abre la página en PS5 si pide captcha).",
-    tb_quick_title: "Acelera tus descargas con Debrid", tb_quick_text: "Sin captchas, esperas ni límites — conecta TorBox, Real-Debrid o AllDebrid.", tb_quick_btn: "Conectar TorBox",
+    tb_quick_title: "Acelera tus descargas con Debrid", tb_quick_text: "Sin captchas, esperas ni límites — conecta TorBox, Real-Debrid, AllDebrid o Premiumize.", tb_quick_btn: "Conectar TorBox",
     step_tb: "TorBox", step_dl: "Descargando", step_extract: "Extraer", step_inst: "Instalar", step_done: "Listo", spd_dl: "Descarga", spd_write: "Escritura", tech_details: "Detalles técnicos",
     ui_simple_mode: "Modo simple (Plug & Play)", ui_simple_hint: "Mantiene limpia la pantalla de descargas y oculta opciones técnicas.", tb_connected_short: "TorBox conectado",
     conns_auto_short: "Auto (rec.)", tb_dot_ok: "TorBox conectado · abrir biblioteca", tb_dot_warn: "TorBox esperando / reintentando", tb_dot_bad: "Error de TorBox · ver estado", tb_dot_off: "TorBox sin conectar · clic para conectar",
@@ -3952,7 +3961,7 @@ const I18N = {
     tor_sent_v: "{size} ({ratio}x)", tor_until: "S'arrête", tor_choose: "Choisir les fichiers", tor_sel: "{n} fichiers sur {total} · {size} · {free} libres sur le disque", tor_more: "Et {n} fichiers de plus. Ils suivent Tout sélectionner.", tor_later: "Pas maintenant",
     tor_stop: "Arrêter le partage", tor_again: "Partager à nouveau", tor_details: "Détails", tor_files: "Fichiers", tor_trackers: "Trackers", tor_tr_ok: "répond",
     tor_tr_edit_hint: "Modifiez ou collez des URL de trackers (une par ligne : udp://, http://, https://). L’application relance aussitôt l’annonce.",
-    tor_tr_apply: "Appliquer les trackers", tor_tr_applied: "Trackers mis à jour et réannoncés !",
+    tor_tr_apply: "Appliquer les trackers", tor_tr_applied: "Trackers mis à jour et réannoncés !", tor_tr_paste: "Coller",
     tor_tr_save_list: "Enregistrer la liste", tor_tr_use_list: "Ajouter la liste enregistrée", tor_tr_list_saved: "Liste de trackers enregistrée dans ce navigateur.",
     tor_tr_ph: "udp://tracker.opentrackr.org:1337/announce\nhttps://...",
     tor_tr_wait: "pas encore de réponse", tor_check: "Revérifier les fichiers", tor_rm_t: "Retirer ce torrent ?", tor_rm_text: "Il quitte la liste. Les fichiers restent sur le disque, sauf si vous cochez la case.", tor_rm_files: "Supprimer aussi les fichiers", tor_why_ratio: "Partage terminé : l'objectif est atteint.",
@@ -3998,7 +4007,7 @@ const I18N = {
     preview_multi: "{n} liens détectés — ajout groupé automatique", preview_multi_edit: "Modifier les mots de passe",
     preview_hoster_tb: "Cet hébergeur peut limiter le débit ou afficher un captcha. Connectez TorBox.",
     preview_hoster_notb: "TorBox ne prend pas en charge cet hébergeur — téléchargement direct (ou ouvrez la page sur PS5 si captcha).",
-    tb_quick_title: "Accélérez vos téléchargements avec Debrid", tb_quick_text: "Sans captchas, attente ni limite — connectez TorBox, Real-Debrid ou AllDebrid.", tb_quick_btn: "Connecter TorBox",
+    tb_quick_title: "Accélérez vos téléchargements avec Debrid", tb_quick_text: "Sans captchas, attente ni limite — connectez TorBox, Real-Debrid, AllDebrid ou Premiumize.", tb_quick_btn: "Connecter TorBox",
     step_tb: "TorBox", step_dl: "Téléchargement", step_extract: "Extraire", step_inst: "Installer", step_done: "Prêt", spd_dl: "Téléch.", spd_write: "Écriture", tech_details: "Détails techniques",
     ui_simple_mode: "Mode simple (Plug & Play)", ui_simple_hint: "Garde l'écran de téléchargement épuré et range les options techniques.", tb_connected_short: "TorBox connecté",
     conns_auto_short: "Auto (rec.)", tb_dot_ok: "TorBox connecté · ouvrir la bibliothèque", tb_dot_warn: "TorBox en attente / nouvelle tentative", tb_dot_bad: "Erreur TorBox · voir le statut", tb_dot_off: "TorBox déconnecté · cliquer pour connecter",
@@ -4355,7 +4364,7 @@ const I18N = {
     tor_sent_v: "{size} ({ratio}x)", tor_until: "Endet", tor_choose: "Dateien wählen", tor_sel: "{n} von {total} Dateien · {size} · {free} frei auf dem Laufwerk", tor_more: "Und {n} weitere Dateien. Sie folgen Alle auswählen.", tor_later: "Nicht jetzt",
     tor_stop: "Seeden beenden", tor_again: "Wieder seeden", tor_details: "Details", tor_files: "Dateien", tor_trackers: "Tracker", tor_tr_ok: "antwortet",
     tor_tr_edit_hint: "Tracker-URLs bearbeiten oder einfügen (eine pro Zeile: udp://, http://, https://). Beim Übernehmen wird sofort neu angekündigt.",
-    tor_tr_apply: "Tracker übernehmen", tor_tr_applied: "Tracker aktualisiert und neu angekündigt!",
+    tor_tr_apply: "Tracker übernehmen", tor_tr_applied: "Tracker aktualisiert und neu angekündigt!", tor_tr_paste: "Einfügen",
     tor_tr_save_list: "Liste speichern", tor_tr_use_list: "Gespeicherte Liste hinzufügen", tor_tr_list_saved: "Tracker-Liste in diesem Browser gespeichert.",
     tor_tr_ph: "udp://tracker.opentrackr.org:1337/announce\nhttps://...",
     tor_tr_wait: "noch keine Antwort", tor_check: "Dateien neu prüfen", tor_rm_t: "Diesen Torrent entfernen?", tor_rm_text: "Er verschwindet aus der Liste. Die Dateien bleiben auf dem Laufwerk, außer du setzt das Häkchen.", tor_rm_files: "Dateien auch löschen", tor_why_ratio: "Seeden beendet: Ziel erreicht.",
@@ -4401,7 +4410,7 @@ const I18N = {
     preview_multi: "{n} Links erkannt — werden automatisch eingereiht", preview_multi_edit: "Passwörter pro Link",
     preview_hoster_tb: "Dieser Hoster kann drosseln oder Captchas zeigen. Verbinde TorBox für volles Tempo.",
     preview_hoster_notb: "TorBox unterstützt diesen Hoster nicht — direkter Download (oder Seite auf PS5 öffnen bei Captcha).",
-    tb_quick_title: "Downloads mit Debrid beschleunigen", tb_quick_text: "Ohne Captchas, Wartezeit oder Limit — verbinde TorBox, Real-Debrid oder AllDebrid.", tb_quick_btn: "TorBox verbinden",
+    tb_quick_title: "Downloads mit Debrid beschleunigen", tb_quick_text: "Ohne Captchas, Wartezeit oder Limit — verbinde TorBox, Real-Debrid, AllDebrid oder Premiumize.", tb_quick_btn: "TorBox verbinden",
     step_tb: "TorBox", step_dl: "Lädt", step_extract: "Entpacken", step_inst: "Installieren", step_done: "Fertig", spd_dl: "Download", spd_write: "Schreiben", tech_details: "Technische Details",
     ui_simple_mode: "Einfacher Modus (Plug & Play)", ui_simple_hint: "Hält den Download-Bildschirm übersichtlich und verbirgt technische Details.", tb_connected_short: "TorBox verbunden",
     conns_auto_short: "Auto (empf.)", tb_dot_ok: "TorBox verbunden · Bibliothek öffnen", tb_dot_warn: "TorBox wartet / versucht erneut", tb_dot_bad: "TorBox-Fehler · Status prüfen", tb_dot_off: "TorBox nicht verbunden · verbinden",
@@ -4758,7 +4767,7 @@ const I18N = {
     tor_sent_v: "{size} ({ratio}x)", tor_until: "Остановится", tor_choose: "Выбрать файлы", tor_sel: "Файлов: {n} из {total} · {size} · на диске свободно {free}", tor_more: "И ещё файлов: {n}. Они следуют за «Выбрать всё».", tor_later: "Не сейчас",
     tor_stop: "Остановить раздачу", tor_again: "Раздавать снова", tor_details: "Подробности", tor_files: "Файлы", tor_trackers: "Трекеры", tor_tr_ok: "отвечает",
     tor_tr_edit_hint: "Измените или вставьте URL трекеров (по одному на строку: udp://, http://, https://). После применения сразу выполнится переанонс.",
-    tor_tr_apply: "Применить трекеры", tor_tr_applied: "Трекеры обновлены и переанонсированы!",
+    tor_tr_apply: "Применить трекеры", tor_tr_applied: "Трекеры обновлены и переанонсированы!", tor_tr_paste: "Вставить",
     tor_tr_save_list: "Сохранить список", tor_tr_use_list: "Добавить сохранённый список", tor_tr_list_saved: "Список трекеров сохранён в этом браузере.",
     tor_tr_ph: "udp://tracker.opentrackr.org:1337/announce\nhttps://...",
     tor_tr_wait: "пока нет ответа", tor_check: "Проверить файлы заново", tor_rm_t: "Убрать этот торрент?", tor_rm_text: "Он исчезнет из списка. Файлы останутся на диске, если не поставить галочку.", tor_rm_files: "Удалить и файлы", tor_why_ratio: "Раздача завершена: отдано сколько нужно.",
@@ -4804,7 +4813,7 @@ const I18N = {
     preview_multi: "Найдено ссылок: {n} — все добавятся автоматически", preview_multi_edit: "Пароли по ссылкам",
     preview_hoster_tb: "Этот хостинг может резать скорость или просить капчу. Подключите TorBox.",
     preview_hoster_notb: "TorBox не поддерживает этот хостинг — загрузка напрямую (или откройте страницу на PS5 при капче).",
-    tb_quick_title: "Ускорьте загрузки с Debrid", tb_quick_text: "Без капчи, ожидания и лимитов — подключите TorBox, Real-Debrid или AllDebrid.", tb_quick_btn: "Подключить TorBox",
+    tb_quick_title: "Ускорьте загрузки с Debrid", tb_quick_text: "Без капчи, ожидания и лимитов — подключите TorBox, Real-Debrid, AllDebrid или Premiumize.", tb_quick_btn: "Подключить TorBox",
     step_tb: "TorBox", step_dl: "Загрузка", step_extract: "Распаковка", step_inst: "Установка", step_done: "Готово", spd_dl: "Загрузка", spd_write: "Запись", tech_details: "Технические детали",
     ui_simple_mode: "Простой режим (Plug & Play)", ui_simple_hint: "Убирает лишние настройки в «Доп. параметры».", tb_connected_short: "TorBox подключён",
     conns_auto_short: "Авто (рек.)", tb_dot_ok: "TorBox подключён · открыть библиотеку", tb_dot_warn: "TorBox ожидание / повтор", tb_dot_bad: "Ошибка TorBox · проверить статус", tb_dot_off: "TorBox не подключён · подключить",
@@ -5161,7 +5170,7 @@ const I18N = {
     tor_sent_v: "{size}（{ratio} 倍）", tor_until: "止まるとき", tor_choose: "ファイルを選ぶ", tor_sel: "{total} 個中 {n} 個 · {size} · ドライブの空き {free}", tor_more: "ほかに {n} 個のファイルがあります。「すべて選択」に従います。", tor_later: "あとで",
     tor_stop: "シードを止める", tor_again: "もう一度シードする", tor_details: "詳細", tor_files: "ファイル", tor_trackers: "トラッカー", tor_tr_ok: "応答あり",
     tor_tr_edit_hint: "トラッカーURLを編集または貼り付け（1行に1件: udp://, http://, https://）。適用すると即座に再アナウンスします。",
-    tor_tr_apply: "トラッカーを適用", tor_tr_applied: "トラッカーを更新し再アナウンスしました！",
+    tor_tr_apply: "トラッカーを適用", tor_tr_applied: "トラッカーを更新し再アナウンスしました！", tor_tr_paste: "貼り付け",
     tor_tr_save_list: "リストを保存", tor_tr_use_list: "保存済みリストを追加", tor_tr_list_saved: "トラッカーリストをブラウザに保存しました。",
     tor_tr_ph: "udp://tracker.opentrackr.org:1337/announce\nhttps://...",
     tor_tr_wait: "まだ応答なし", tor_check: "ファイルをもう一度確認", tor_rm_t: "このトレントを削除しますか？", tor_rm_text: "一覧から消えます。チェックを入れない限り、ファイルはドライブに残ります。", tor_rm_files: "ファイルも削除する", tor_why_ratio: "シード終了：目標の量を送りました。",
@@ -5207,7 +5216,7 @@ const I18N = {
     preview_multi: "{n} 件のリンクを検出 — すべて自動追加します", preview_multi_edit: "リンクごとにパスワード編集",
     preview_hoster_tb: "このサイトは速度制限やキャプチャが出ることがあります。TorBox 接続がおすすめです。",
     preview_hoster_notb: "TorBox はこのサイト非対応です — 直接ダウンロードします（CAPTCHA がある場合は PS5 で開いてください）。",
-    tb_quick_title: "Debrid でダウンロードを高速化", tb_quick_text: "キャプチャや速度制限なし — TorBox・Real-Debrid・AllDebrid を接続。", tb_quick_btn: "TorBox を接続",
+    tb_quick_title: "Debrid でダウンロードを高速化", tb_quick_text: "キャプチャや速度制限なし — TorBox・Real-Debrid・AllDebrid・Premiumize を接続。", tb_quick_btn: "TorBox を接続",
     step_tb: "TorBox", step_dl: "ダウンロード中", step_extract: "展開", step_inst: "インストール", step_done: "完了", spd_dl: "受信", spd_write: "書込", tech_details: "技術詳細",
     ui_simple_mode: "シンプルモード (Plug & Play)", ui_simple_hint: "ダウンロード画面をすっきり保ち、詳細設定を折りたたみます。", tb_connected_short: "TorBox 接続済み",
     conns_auto_short: "自動 (推奨)", tb_dot_ok: "TorBox 接続済み · ライブラリを開く", tb_dot_warn: "TorBox 待機中 / 再試行中", tb_dot_bad: "TorBox エラー · 状態を確認", tb_dot_off: "TorBox 未接続 · クリックして接続",
@@ -8750,8 +8759,9 @@ function renderStream() {
   const hasTbS = !!(state && state.settings && state.settings.torbox);
   const hasRdS = !!(state && state.settings && state.settings.realdebrid);
   const hasAdS = !!(state && state.settings && state.settings.alldebrid);
+  const hasPmS = !!(state && state.settings && state.settings.premiumize);
   const esOwnsStream = !!(state && state.easysetup && (state.easysetup.state === "running" || state.easysetup.state === "paused_error") && state.easysetup.items && state.easysetup.items.some(function (x) { return x.used_stream && (x.state === "downloading" || x.state === "paused_error"); }));
-  const sk = lang + "|" + simpleMode + "|" + ((state && state.settings && state.settings.limit) || 0) + "|" + s.id + "|" + s.state + "|" + (esOwnsStream ? 1 : 0) + "|" + (s.error || "") + "|" + (s.can_fallback ? 1 : 0) + "|" + (s.can_switch ? 1 : 0) + "|" + (s.auto_conns ? "a" : s.conns) + "|" + (hasTbS ? 1 : 0) + (hasRdS ? 1 : 0) + (hasAdS ? 1 : 0) + "|" + (s.source_kind || "") + "|" + (s.source_origin || "") + "|" + (s.source_host || "") + "|" + (s.is_torrent ? 1 : 0) + "|" + (s.seeds || 0) + "|" + (s.peers || 0);
+  const sk = lang + "|" + simpleMode + "|" + ((state && state.settings && state.settings.limit) || 0) + "|" + s.id + "|" + s.state + "|" + (esOwnsStream ? 1 : 0) + "|" + (s.error || "") + "|" + (s.can_fallback ? 1 : 0) + "|" + (s.can_switch ? 1 : 0) + "|" + (s.auto_conns ? "a" : s.conns) + "|" + (hasTbS ? 1 : 0) + (hasRdS ? 1 : 0) + (hasAdS ? 1 : 0) + (hasPmS ? 1 : 0) + "|" + (s.source_kind || "") + "|" + (s.source_origin || "") + "|" + (s.source_host || "") + "|" + (s.is_torrent ? 1 : 0) + "|" + (s.seeds || 0) + "|" + (s.peers || 0);
   if (!streamView || streamView.sk !== sk) {
     box.innerHTML = "";
     const card = el("div", "dl");
@@ -8872,7 +8882,6 @@ function renderStream() {
       tech.appendChild(cRow);
     }
     card.appendChild(tech);
-    const hasPmS = !!(state && state.settings && state.settings.premiumize);
     const curProvKey = s.source_kind === "torbox" ? "torbox"
       : s.source_kind === "alldebrid" ? "alldebrid"
       : s.source_kind === "premiumize" ? "premiumize"
@@ -10852,7 +10861,7 @@ async function detailsTorrent(id) {
   };
   trBar.appendChild(trApply);
   if (!TV && navigator.clipboard && navigator.clipboard.readText) {
-    const trPaste = el("button", "btn small", t("pm_paste_btn"));
+    const trPaste = el("button", "btn small", t("tor_tr_paste"));
     trPaste.type = "button";
     trPaste.onclick = async function () {
       try {

@@ -458,6 +458,8 @@ static void *prewarm_worker(void *arg)
             ok = rd_resolve_direct(pa->url, pa->pw, out_url, HTTP_URL_MAX, &sz, perr, sizeof(perr));
         else if (!strcmp(pa->prov, "alldebrid"))
             ok = ad_resolve_direct(pa->url, pa->pw, out_url, HTTP_URL_MAX, &sz, perr, sizeof(perr));
+        else if (!strcmp(pa->prov, "premiumize"))
+            ok = pm_resolve_direct(pa->url, pa->pw, out_url, HTTP_URL_MAX, &sz, perr, sizeof(perr));
     }
     pthread_mutex_lock(&g_lock);
     if (g_es && g_es->started_at == pa->session_id && pa->idx >= 0 && pa->idx < g_es->n) {
@@ -495,7 +497,7 @@ static void maybe_prewarm_next(int cur_idx)
             }
             char chosen[16] = "";
             choose_provider(nx->provider[0] ? nx->provider : g_es->provider, nx->url, chosen, sizeof(chosen));
-            if (strcmp(chosen, "torbox") != 0 && strcmp(chosen, "realdebrid") != 0 && strcmp(chosen, "alldebrid") != 0) {
+            if (strcmp(chosen, "torbox") != 0 && strcmp(chosen, "realdebrid") != 0 && strcmp(chosen, "alldebrid") != 0 && strcmp(chosen, "premiumize") != 0) {
                 nx->prewarmed = -1;
                 continue;
             }
