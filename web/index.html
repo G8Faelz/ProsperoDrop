@@ -2764,6 +2764,14 @@ const I18N = {
     e_cdn_warming: "The TorBox CDN node is still warming its cache and reported an incomplete file size. Switch CDN in TorBox settings (e.g. BunnyCDN) or use the built-in TorBox integration so ProsperoDrop can failover automatically.",
     e_resume_size: "The server reported a different file size ({sizes}). Resuming was blocked to prevent a corrupted file. On TorBox, switch CDN in settings (e.g. BunnyCDN) and try again.",
     e_resume_invalid: "The progress data for this partial file is missing or corrupted. Click 'Restart from 0%' to download it fresh.",
+    e_tr_invalid: "No valid tracker URLs found (use udp://, http://, https:// or wss://).",
+    e_stream_webpage: "This link opens an HTML web page instead of a direct file. Grab the direct file URL or use a Debrid bridge.",
+    e_stream_no_range: "This server does not support HTTP byte ranges (206) for direct streaming. Try downloading to disk or using a Debrid bridge.",
+    e_pm_bad_key: "Premiumize rejected this API key. Check it at premiumize.me/account.",
+    e_pm_no_key: "No Premiumize API key saved. Connect your account first.",
+    e_pm_no_link: "Premiumize returned no download link for this item.",
+    e_pm_full: "The Premiumize queue is full. Remove finished items and try again.",
+    e_pm_unsupported: "This link is not supported by Premiumize.",
     btn_restart_fresh: "Restart from 0%",
     resume_blocked_restart: "Cannot safely resume the existing partial file. Use 'Restart from 0%' to delete the broken partial file and start fresh.",
     confirm_restart_t: "Restart from 0%?",
@@ -3167,6 +3175,14 @@ const I18N = {
     e_cdn_warming: "O servidor CDN do TorBox ainda está preenchendo o cache e informou um tamanho incompleto. Troque o CDN nas configurações do TorBox (ex.: BunnyCDN) ou use a integração do TorBox no ProsperoDrop para troca automática.",
     e_resume_size: "O servidor informou um tamanho de arquivo diferente ({sizes}). A retomada foi bloqueada para evitar arquivo corrompido. No TorBox, troque o CDN nas configurações (ex.: BunnyCDN) e tente novamente.",
     e_resume_invalid: "Os dados de progresso deste arquivo parcial estão ausentes ou corrompidos. Clique em 'Recomeçar do zero' para baixar novamente.",
+    e_tr_invalid: "Nenhuma URL de tracker válida encontrada (use udp://, http://, https:// ou wss://).",
+    e_stream_webpage: "Este link abre uma página HTML em vez do arquivo direto. Use o link direto do arquivo ou um bridge Debrid.",
+    e_stream_no_range: "Este servidor não suporta byte ranges HTTP (206) para streaming direto. Tente baixar no disco ou usar um bridge Debrid.",
+    e_pm_bad_key: "O Premiumize recusou esta chave de API. Confira em premiumize.me/account.",
+    e_pm_no_key: "Nenhuma chave de API do Premiumize salva. Conecte sua conta primeiro.",
+    e_pm_no_link: "O Premiumize não retornou um link de download para este item.",
+    e_pm_full: "A fila do Premiumize está cheia. Remova itens concluídos e tente novamente.",
+    e_pm_unsupported: "Este link não é suportado pelo Premiumize.",
     btn_restart_fresh: "Recomeçar do zero",
     resume_blocked_restart: "Não é possível retomar o arquivo parcial atual com segurança. Use 'Recomeçar do zero' para apagar o parcial corrompido e baixar novamente.",
     confirm_restart_t: "Recomeçar do zero?",
@@ -3570,6 +3586,14 @@ const I18N = {
     e_cdn_warming: "El nodo CDN de TorBox aún está llenando su caché e informó un tamaño incompleto. Cambia de CDN en los ajustes de TorBox (ej.: BunnyCDN) o usa la integración integrada de TorBox para el cambio automático.",
     e_resume_size: "El servidor informó un tamaño de archivo diferente ({sizes}). Se bloqueó la reanudación para evitar un archivo dañado. En TorBox, cambia de CDN en ajustes (ej.: BunnyCDN) e inténtalo de nuevo.",
     e_resume_invalid: "Los datos de progreso de este archivo parcial faltan o están dañados. Pulsa 'Reiniciar desde 0%' para descargarlo de nuevo.",
+    e_tr_invalid: "No se encontraron URLs de tracker válidas (usa udp://, http://, https:// o wss://).",
+    e_stream_webpage: "Este enlace abre una página HTML en lugar del archivo directo. Usa el enlace directo o un bridge Debrid.",
+    e_stream_no_range: "Este servidor no admite rangos de bytes HTTP (206) para streaming directo. Descarga al disco o usa un bridge Debrid.",
+    e_pm_bad_key: "Premiumize rechazó esta clave API. Revísala en premiumize.me/account.",
+    e_pm_no_key: "No hay clave API de Premiumize guardada. Conecta tu cuenta primero.",
+    e_pm_no_link: "Premiumize no devolvió ningún enlace de descarga.",
+    e_pm_full: "La cola de Premiumize está llena. Elimina elementos terminados y reintenta.",
+    e_pm_unsupported: "Este enlace no es compatible con Premiumize.",
     btn_restart_fresh: "Reiniciar desde 0%",
     resume_blocked_restart: "No es posible reanudar de forma segura el archivo parcial actual. Usa 'Reiniciar desde 0%' para borrar el parcial dañado y empezar de nuevo.",
     confirm_restart_t: "¿Reiniciar desde 0%?",
@@ -3973,6 +3997,14 @@ const I18N = {
     e_cdn_warming: "Le nœud CDN de TorBox remplit encore son cache et indique une taille incomplète. Changez de CDN dans les réglages TorBox (ex. : BunnyCDN) ou utilisez l'intégration TorBox de ProsperoDrop pour le basculement automatique.",
     e_resume_size: "Le serveur a indiqué une taille de fichier différente ({sizes}). La reprise a été bloquée pour éviter un fichier corrompu. Sur TorBox, changez de CDN (ex. : BunnyCDN) et réessayez.",
     e_resume_invalid: "Les données de progression de ce fichier partiel sont manquantes ou corrompues. Cliquez sur 'Recommencer à 0 %' pour le retélécharger.",
+    e_tr_invalid: "Aucune URL de tracker valide trouvée (utilisez udp://, http://, https:// ou wss://).",
+    e_stream_webpage: "Ce lien ouvre une page HTML au lieu du fichier direct. Utilisez le lien direct ou un bridge Debrid.",
+    e_stream_no_range: "Ce serveur ne gère pas les plages d’octets HTTP (206) pour le streaming direct. Téléchargez sur le disque ou utilisez un bridge Debrid.",
+    e_pm_bad_key: "Premiumize a refusé cette clé API. Vérifiez-la sur premiumize.me/account.",
+    e_pm_no_key: "Aucune clé API Premiumize enregistrée. Connectez d’abord votre compte.",
+    e_pm_no_link: "Premiumize n’a renvoyé aucun lien de téléchargement.",
+    e_pm_full: "La file Premiumize est pleine. Supprimez des éléments terminés puis réessayez.",
+    e_pm_unsupported: "Ce lien n’est pas pris en charge par Premiumize.",
     btn_restart_fresh: "Recommencer à 0 %",
     resume_blocked_restart: "Impossible de reprendre ce fichier partiel en toute sécurité. Utilisez 'Recommencer à 0 %' pour supprimer le fichier partiel endommagé et recommencer.",
     confirm_restart_t: "Recommencer à 0 % ?",
@@ -4376,6 +4408,14 @@ const I18N = {
     e_cdn_warming: "Der TorBox-CDN-Knoten füllt noch seinen Cache und meldete eine unvollständige Dateigröße. Wechsle das CDN in den TorBox-Einstellungen (z. B. BunnyCDN) oder nutze die integrierte TorBox-Funktion für automatischen Wechsel.",
     e_resume_size: "Der Server meldete eine andere Dateigröße ({sizes}). Das Fortsetzen wurde blockiert, um eine beschädigte Datei zu verhindern. Wechsle bei TorBox das CDN (z. B. BunnyCDN) und versuche es erneut.",
     e_resume_invalid: "Die Fortschrittsdaten dieser Teildatei fehlen oder sind beschädigt. Klicke auf 'Von 0 % neu starten', um sie neu herunterzuladen.",
+    e_tr_invalid: "Keine gültigen Tracker-URLs gefunden (nutze udp://, http://, https:// oder wss://).",
+    e_stream_webpage: "Dieser Link öffnet eine HTML-Webseite statt einer direkten Datei. Nutze den direkten Link oder einen Debrid-Bridge.",
+    e_stream_no_range: "Dieser Server unterstützt keine HTTP-Byte-Ranges (206) für Direkt-Streaming. Auf Datenträger laden oder Debrid-Bridge nutzen.",
+    e_pm_bad_key: "Premiumize hat diesen API-Schlüssel abgelehnt. Prüfe ihn auf premiumize.me/account.",
+    e_pm_no_key: "Kein Premiumize-API-Schlüssel gespeichert. Verbinde zuerst dein Konto.",
+    e_pm_no_link: "Premiumize hat keinen Download-Link zurückgegeben.",
+    e_pm_full: "Die Premiumize-Warteschlange ist voll. Entferne fertige Einträge und versuche es erneut.",
+    e_pm_unsupported: "Dieser Link wird von Premiumize nicht unterstützt.",
     btn_restart_fresh: "Von 0 % neu starten",
     resume_blocked_restart: "Die vorhandene Teildatei kann nicht sicher fortgesetzt werden. Nutze 'Von 0 % neu starten', um die defekte Teildatei zu löschen und neu zu beginnen.",
     confirm_restart_t: "Von 0 % neu starten?",
@@ -4779,6 +4819,14 @@ const I18N = {
     e_cdn_warming: "Узел CDN TorBox всё ещё заполняет кэш и вернул неполный размер файла. Смените CDN в настройках TorBox (например, BunnyCDN) или используйте встроенную интеграцию TorBox для автоматического переключения.",
     e_resume_size: "Сервер вернул другой размер файла ({sizes}). Продолжение заблокировано во избежание повреждения файла. В TorBox смените CDN в настройках (например, BunnyCDN) и попробуйте снова.",
     e_resume_invalid: "Данные о прогрессе этого неполного файла отсутствуют или повреждены. Нажмите «Начать с 0%», чтобы скачать его заново.",
+    e_tr_invalid: "Не найдено корректных URL трекеров (используйте udp://, http://, https:// или wss://).",
+    e_stream_webpage: "Эта ссылка открывает HTML-страницу, а не прямой файл. Используйте прямую ссылку или Debrid-мост.",
+    e_stream_no_range: "Сервер не поддерживает HTTP byte ranges (206) для прямого стриминга. Скачайте на диск или используйте Debrid-мост.",
+    e_pm_bad_key: "Premiumize отклонил этот API-ключ. Проверьте его на premiumize.me/account.",
+    e_pm_no_key: "API-ключ Premiumize не сохранён. Сначала подключите аккаунт.",
+    e_pm_no_link: "Premiumize не вернул ссылку для скачивания.",
+    e_pm_full: "Очередь Premiumize заполнена. Удалите завершённые задачи и повторите попытку.",
+    e_pm_unsupported: "Эта ссылка не поддерживается Premiumize.",
     btn_restart_fresh: "Начать с 0%",
     resume_blocked_restart: "Невозможно безопасно продолжить текущий неполный файл. Нажмите «Начать с 0%», чтобы удалить повреждённую часть и скачать заново.",
     confirm_restart_t: "Начать с 0%?",
@@ -5182,6 +5230,14 @@ const I18N = {
     e_cdn_warming: "TorBox の CDN ノードはまだキャッシュを作成中で、不完全なファイルサイズを返しました。TorBox の設定で CDN を変更（例: BunnyCDN）するか、自動切り替え対応の ProsperoDrop 内蔵 TorBox 連携を使ってください。",
     e_resume_size: "サーバーが異なるファイルサイズ（{sizes}）を返しました。破損を防ぐため再開をブロックしました。TorBox の設定で CDN を変更（例: BunnyCDN）して再試行してください。",
     e_resume_invalid: "この一時ファイルの進捗データが見つからないか破損しています。「0%からやり直す」をクリックして最初からダウンロードしてください。",
+    e_tr_invalid: "有効なトラッカーURLが見つかりません（udp://、http://、https://、wss:// を使用してください）。",
+    e_stream_webpage: "このリンクは直接ファイルではなくHTMLページを開きます。直接リンクまたはDebridブリッジを使用してください。",
+    e_stream_no_range: "このサーバーは直接ストリーミング用のHTTPバイト範囲（206）に対応していません。ディスクに保存するかDebridブリッジを使用してください。",
+    e_pm_bad_key: "Premiumize がこのAPIキーを拒否しました。premiumize.me/account で確認してください。",
+    e_pm_no_key: "Premiumize のAPIキーが保存されていません。先にアカウントを接続してください。",
+    e_pm_no_link: "Premiumize からダウンロードリンクが返されませんでした。",
+    e_pm_full: "Premiumize のキューがいっぱいです。完了済みの項目を削除して再試行してください。",
+    e_pm_unsupported: "このリンクは Premiumize でサポートされていません。",
     btn_restart_fresh: "0%からやり直す",
     resume_blocked_restart: "既存の一時ファイルを安全に再開できません。「0%からやり直す」で破損した一時ファイルを削除して最初から開始してください。",
     confirm_restart_t: "0%からやり直しますか？",
@@ -7927,7 +7983,7 @@ $("paste-btn").onclick = async function () {
   try {
     if (navigator.clipboard && navigator.clipboard.readText) {
       const text = await navigator.clipboard.readText();
-      if (text) { $("url").value = text.trim(); autoSizeUrl(); tbUseOverride = null; renderUseTb(); renderLinkPreview(); renderDlSummary(); return; }
+      if (text) { $("url").value = text.trim(); autoSizeUrl(); tbUseOverride = rdUseOverride = adUseOverride = pmUseOverride = null; renderUseTb(); renderLinkPreview(); renderDlSummary(); return; }
     }
   } catch (e) { /* clipboard blocked on http:// */ }
   $("url").focus();
@@ -8376,7 +8432,7 @@ $("start").onclick = async function () {
         $("url").value = ""; autoSizeUrl();
         addMsg(t("multi_partial", { ok: ok, fail: failed.length }), true);
       }
-      tbUseOverride = null; rdUseOverride = null; renderUseTb(); renderLinkPreview(); renderDlSummary();
+      tbUseOverride = rdUseOverride = adUseOverride = pmUseOverride = null; renderUseTb(); renderLinkPreview(); renderDlSummary();
       $("start").disabled = false;
       await poll();
       if (ok > 0) focusDownloads();
@@ -8388,7 +8444,7 @@ $("start").onclick = async function () {
     $("start").disabled = true;
     if (await addTorrent({ link: url, dir: dlFolder })) {
       $("url").value = ""; autoSizeUrl();
-      tbUseOverride = null; rdUseOverride = null; renderUseTb(); renderLinkPreview(); renderDlSummary();
+      tbUseOverride = rdUseOverride = adUseOverride = pmUseOverride = null; renderUseTb(); renderLinkPreview(); renderDlSummary();
     }
     $("start").disabled = false;
     return;
@@ -8423,7 +8479,7 @@ $("start").onclick = async function () {
       $("start").disabled = true;
       if (await addTorrent({ link: url, dir: dlFolder })) {
         $("url").value = ""; autoSizeUrl();
-        tbUseOverride = null; rdUseOverride = null; renderUseTb(); renderLinkPreview(); renderDlSummary();
+        tbUseOverride = rdUseOverride = adUseOverride = pmUseOverride = null; renderUseTb(); renderLinkPreview(); renderDlSummary();
       }
       $("start").disabled = false;
       return;
@@ -8436,7 +8492,7 @@ $("start").onclick = async function () {
     $("url").value = ""; autoSizeUrl();
     if ($("tb-pass")) $("tb-pass").value = "";
     passBoxOpen = false; renderPassBox();
-    tbUseOverride = null; rdUseOverride = null; renderUseTb(); renderLinkPreview(); renderDlSummary();
+    tbUseOverride = rdUseOverride = adUseOverride = pmUseOverride = null; renderUseTb(); renderLinkPreview(); renderDlSummary();
     addMsg(t("added"), false);
     setTimeout(function () { addMsg(""); }, 3000);
     await poll();
@@ -8445,13 +8501,15 @@ $("start").onclick = async function () {
   $("start").disabled = false;
 };
 /* A magnet link routes via active Debrid; other links follow user overrides or defaults */
-let tbUseOverride = null, rdUseOverride = null;
+let tbUseOverride = null, rdUseOverride = null, adUseOverride = null, pmUseOverride = null;
 $("use-tb").onchange = function () { tbUseOverride = $("use-tb").checked; renderUseTb(); };
 if ($("use-rd")) $("use-rd").onchange = function () { rdUseOverride = $("use-rd").checked; renderUseTb(); };
+if ($("use-ad")) $("use-ad").onchange = function () { adUseOverride = $("use-ad").checked; renderUseTb(); };
+if ($("use-pm")) $("use-pm").onchange = function () { pmUseOverride = $("use-pm").checked; renderUseTb(); };
 function renderUseTb() {
   const s = state && state.settings, has = !!(s && s.torbox), hasRd = !!(s && s.realdebrid), url = $("url").value.trim();
   const magnet = linkMode === "single" && /^magnet:/i.test(url), isCurl = linkMode === "single" && /^curl(\.exe)?\s/i.test(url);
-  const hc = linkMode === "single" && !magnet && !isCurl ? hosterCheck(url) : { known: false, tb: "up", rd: "up" };
+  const hc = linkMode === "single" && !magnet && !isCurl ? hosterCheck(url) : { known: false, tb: "up", rd: "up", ad: "up", pm: "up" };
   $("use-tb-row").hidden = !has;
   $("use-tb").disabled = magnet || isCurl;
   if (magnet) $("use-tb").checked = has;
@@ -8473,7 +8531,8 @@ function renderUseTb() {
     $("use-ad").disabled = magnet || isCurl;
     if (magnet) $("use-ad").checked = hasAd;
     else if (isCurl) $("use-ad").checked = false;
-    else $("use-ad").checked = !!(s && s.alldebrid_default);
+    else if (hc.known && hc.ad !== "up") $("use-ad").checked = adUseOverride === true;
+    else $("use-ad").checked = adUseOverride !== null ? adUseOverride : !!(s && s.alldebrid_default);
   }
   const hasPm = !!(s && s.premiumize);
   if ($("use-pm-row")) {
@@ -8481,7 +8540,8 @@ function renderUseTb() {
     $("use-pm").disabled = magnet || isCurl;
     if (magnet) $("use-pm").checked = hasPm;
     else if (isCurl) $("use-pm").checked = false;
-    else $("use-pm").checked = !!(s && s.premiumize_default);
+    else if (hc.known && hc.pm !== "up") $("use-pm").checked = pmUseOverride === true;
+    else $("use-pm").checked = pmUseOverride !== null ? pmUseOverride : !!(s && s.premiumize_default);
   }
   if ($("rd-lib-top")) $("rd-lib-top").hidden = !hasRd;
   if ($("ad-lib-top")) $("ad-lib-top").hidden = !hasAd;
@@ -8497,7 +8557,7 @@ function renderUseTb() {
 }
 $("url").addEventListener("input", function () {
   autoSizeUrl();
-  if (!$("url").value.trim()) tbUseOverride = null;
+  if (!$("url").value.trim()) tbUseOverride = rdUseOverride = adUseOverride = pmUseOverride = null;
   renderUseTb();
   renderLinkPreview();
 });
@@ -9034,7 +9094,6 @@ function renderDownloads() {
     const emptyMsg = !(state && state.torbox && state.torbox.length)
       && !(state && state.realdebrid && state.realdebrid.length)
       && !(state && state.alldebrid && state.alldebrid.length)
-      && !(state && state.premiumize && state.premiumize.length)
       && !(state && state.premiumize && state.premiumize.length)
       && !(state && state.stream)
       && !(state && state.pkg_active)
@@ -11683,6 +11742,14 @@ const ERR_RULES = [
 const ERR_EXACT = [
   [/^resume blocked: missing or invalid progress data/i, "e_resume_invalid"],
   [/^resume blocked:/, "e_resume"],
+  [/^no valid tracker URLs/i, "e_tr_invalid"],
+  [/^the link opens a web page, not a file$/i, "e_stream_webpage"],
+  [/^server does not support byte ranges for streaming$/i, "e_stream_no_range"],
+  [/^invalid Premiumize API key$/i, "e_pm_bad_key"],
+  [/^no Premiumize API key saved$/i, "e_pm_no_key"],
+  [/^Premiumize returned no download/i, "e_pm_no_link"],
+  [/^Premiumize queue is full$/i, "e_pm_full"],
+  [/^unsupported link for Premiumize$/i, "e_pm_unsupported"],
   [/^the connection (failed while reading|was closed early)$|^the server stopped sending$|^the download stopped$/, "e_cut"],
   [/^the server ignored the range/, "e_no_ranges"],
   [/^more than \d+ redirects$|^redirect to an unusable address$|^the redirects go round in a loop$/, "e_redirects"],
