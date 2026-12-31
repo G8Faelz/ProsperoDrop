@@ -88,6 +88,7 @@ HISTORY = [{"id": 1, "state": "done", "name": "store.pkg", "path": "/data/homebr
 CATCH = None
 SETTINGS = {
     "limit": 0,
+    "theme": "prospero",
     "favorites": ["/data/games"],
     "torbox": True, "torbox_default": True, "torbox_licensed": True, "torbox_plan": "Essential", "torbox_days": 24,
     "realdebrid": False, "realdebrid_default": False, "realdebrid_licensed": False, "realdebrid_days": 0, "realdebrid_user": "",
@@ -526,7 +527,13 @@ class H(BaseHTTPRequestHandler):
                 SUPPORT = False
                 return self.send(200, {"ok": True})
             if u.path == "/api/settings":
-                SETTINGS["limit"] = b["limit"]
+                if "limit" in b:
+                    SETTINGS["limit"] = b["limit"]
+                if "theme" in b and b["theme"] in ("prospero", "arcade", "sky", "akira", "turbo", "neko", "cartucho"):
+                    SETTINGS["theme"] = b["theme"]
+                for k in ("pkg_auto_delete", "pkg_auto_install", "arc_auto_extract", "arc_auto_delete", "pkg_stream_install", "auto_update_check", "beta_updates", "cd_debrid", "cd_mode", "cd_torrent", "cd_action", "history_days"):
+                    if k in b:
+                        SETTINGS[k] = b[k]
                 return self.send(200, {"ok": True})
             if u.path == "/api/update":
                 if any(d["state"] in ("running", "queued") for d in DOWNLOADS) or JOB:

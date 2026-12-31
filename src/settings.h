@@ -119,6 +119,12 @@ int settings_history_days(void);
 /* Changes and saves history retention days (clamped 0..365). */
 void settings_set_history_days(int days);
 
+/* Copies the saved UI theme name (default "prospero"). */
+void settings_theme(char *out, size_t n);
+
+/* Changes and saves the UI theme name (validated against allowed themes). */
+void settings_set_theme(const char *theme);
+
 /* 1 when PKG files should default to auto-delete after installation completes. */
 int settings_pkg_auto_delete(void);
 

@@ -5560,12 +5560,16 @@ function getTheme() {
   if (!v || v === "horizonte" || v === "electric") v = "prospero";
   return v;
 }
-function applyTheme(v) {
+function applyTheme(v, persist) {
   if (!v || v === "horizonte" || v === "electric") v = "prospero";
   document.documentElement.dataset.theme = v;
   store("pdrop.theme", v);
+  if (persist === true) {
+    if (state && state.settings) state.settings.theme = v;
+    api("POST", "/api/settings", { theme: v }).catch(function () {});
+  }
 }
-applyTheme(getTheme());
+applyTheme(getTheme(), false);
 let lang = store("ps5dm.lang");
 if (!I18N[lang]) lang = browserLang();
 let langFromUser = !!I18N[store("ps5dm.lang")];
@@ -6327,11 +6331,11 @@ function hhDomainFromUrl(url) {
 }
 async function fetchCommunityHealth(force) {
   if (!hhEnabled() || hhFetching) return;
-  if (!force && Date.now() - hhLastFetch < 300000) return;
+  if (!force && Date.now() - hhLastFetch < 900000) return;
   hhFetching = true;
   hhLastFetch = Date.now();
   try {
-    const r = await fetch(REPORT_API + "/hoster-health", { cache: "no-store" });
+    const r = await fetch(REPORT_API + "/hoster-health", { cache: "default" });
     if (r.ok) {
       const d = await r.json();
       const map = {};
@@ -6396,6 +6400,8 @@ function watchJobsForCommunityHealth(st) {
         hhReportedJobs[jk] = true;
         reportHosterHealth(host, info.prov, "err", code);
       } else if (j.state === "waiting" && !j.error && j.progress > 0) {
+        const alertIt = communityHealth[host + "|" + info.prov];
+        if (!alertIt || (alertIt.state !== "degraded" && alertIt.state !== "down")) return;
         hhReportedJobs[jk] = true;
         reportHosterHealth(host, info.prov, "ok", "");
       }
@@ -6959,7 +6965,7 @@ $("quick-settings").onclick = function () {
     thSel.appendChild(o);
   });
   thSel.value = getTheme();
-  thSel.onchange = function () { applyTheme(thSel.value); };
+  thSel.onchange = function () { applyTheme(thSel.value, true); };
   thRow.appendChild(thSel);
   wrap.appendChild(thRow);
   const limRow = el("div", "settings-row");
@@ -7240,6 +7246,10 @@ function renderSettings() {
   const now = JSON.stringify(state && state.settings);
   if (!state || !state.settings || now === settingsShown) return;
   settingsShown = now;
+  const sTheme = state.settings.theme;
+  if (sTheme && THEME_LIST.some(function (p) { return p[0] === sTheme; }) && document.documentElement.dataset.theme !== sTheme) {
+    applyTheme(sTheme, false);
+  }
   renderFavs($("dl-favs"), function (p) { dlFolder = p; store("ps5dm.folder", p); showFolder(); });
   renderFavs($("fs-favs"), openFolder);
   const sel = $("limit"), cur = Math.round(state.settings.limit * 8 / 1e6);
@@ -13499,7 +13509,7 @@ function cycleThemeQuick() {
   const cur = getTheme();
   const idx = THEME_LIST.findIndex(function (p) { return p[0] === cur; });
   const next = THEME_LIST[(idx + 1) % THEME_LIST.length][0];
-  applyTheme(next);
+  applyTheme(next, true);
 }
 function tvSpatialMove(dir) {
   tvCancelExitPrompt(true);

@@ -1349,6 +1349,7 @@ static void handle(int fd)
         int has_cd_tor = json_get(body, "cd_torrent") != NULL;
         int has_cd_act = json_get(body, "cd_action") != NULL;
         int has_hdays = json_get(body, "history_days") != NULL;
+        int has_theme = json_get(body, "theme") != NULL;
         if (has_limit) settings_set_limit(json_num(body, "limit", 0));
         if (has_del) settings_set_pkg_auto_delete(json_bool(body, "pkg_auto_delete", 0));
         if (has_inst) settings_set_pkg_auto_install(json_bool(body, "pkg_auto_install", 0));
@@ -1361,6 +1362,10 @@ static void handle(int fd)
         if (has_cd_mode) settings_set_cd_mode((int)json_num(body, "cd_mode", 5));
         if (has_cd_tor) settings_set_cd_torrent((int)json_num(body, "cd_torrent", 3));
         if (has_cd_act) settings_set_cd_action((int)json_num(body, "cd_action", 3));
+        if (has_theme) {
+            char th[24] = "";
+            if (json_str(body, "theme", th, sizeof(th)) && th[0]) settings_set_theme(th);
+        }
         if (has_hdays) {
             int hd = (int)json_num(body, "history_days", 3);
             settings_set_history_days(hd);
@@ -1370,7 +1375,7 @@ static void handle(int fd)
                 pkg_prune(hd);
             }
         }
-        respond_result(fd, has_limit || has_del || has_inst || has_aex || has_adel || has_strm || has_upd || has_beta || has_cd_deb || has_cd_mode || has_cd_tor || has_cd_act || has_hdays, "setting is required");
+        respond_result(fd, has_limit || has_del || has_inst || has_aex || has_adel || has_strm || has_upd || has_beta || has_cd_deb || has_cd_mode || has_cd_tor || has_cd_act || has_hdays || has_theme, "setting is required");
     } else if (!strcmp(target, "/api/support") && !strcmp(method, "POST")) {
         char action[16] = "";
         json_str(body, "action", action, sizeof(action));

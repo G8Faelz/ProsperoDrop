@@ -58,6 +58,21 @@ static int g_cd_mode = 5;             /* seconds before auto-picking install mod
 static int g_cd_torrent = 3;          /* seconds before auto-starting torrent download (0 = disabled) */
 static int g_cd_action = 3;           /* seconds before auto-install/extract/delete prompt (0 = disabled) */
 static long long g_support_after;     /* seconds: the support balloon waits until then */
+static char g_theme[24] = "prospero"; /* synced UI theme across PS5 TV and PC/phone browsers */
+
+static int valid_theme(const char *t)
+{
+    if (!t || !t[0]) return 0;
+    return !strcmp(t, "prospero") || !strcmp(t, "arcade") || !strcmp(t, "sky") ||
+           !strcmp(t, "akira") || !strcmp(t, "turbo") || !strcmp(t, "neko") ||
+           !strcmp(t, "cartucho");
+}
+
+static const char *normalize_theme(const char *t)
+{
+    if (!t || !t[0] || !strcmp(t, "horizonte") || !strcmp(t, "electric")) return "prospero";
+    return t;
+}
 
 static int clamp_cd(int v)
 {
@@ -123,6 +138,8 @@ static void body_locked(jb_t *b, int secret)
         jb_str(b, g_tb_cdn_order);
         jb_printf(b, ",\"torbox_cdn_active\":");
         jb_str(b, g_tb_cdn_active);
+        jb_printf(b, ",\"theme\":");
+        jb_str(b, g_theme[0] ? g_theme : "prospero");
     } else {
         jb_printf(b, ",\"torbox\":%s,\"torbox_default\":%s,\"torbox_licensed\":%s,\"torbox_days\":%d,\"torbox_plan\":",
                   g_key[0] ? "true" : "false",
@@ -159,6 +176,8 @@ static void body_locked(jb_t *b, int secret)
         jb_str(b, g_tb_cdn_order);
         jb_printf(b, ",\"torbox_cdn_active\":");
         jb_str(b, g_tb_cdn_active);
+        jb_printf(b, ",\"theme\":");
+        jb_str(b, g_theme[0] ? g_theme : "prospero");
     }
     jb_printf(b, "}");
 }
@@ -228,6 +247,7 @@ void settings_init(const char *state_dir)
     g_cd_torrent = 3;
     g_cd_action = 3;
     g_support_after = 0;
+    snprintf(g_theme, sizeof(g_theme), "prospero");
     FILE *f = fopen(g_file, "rb");
     if (f) {
         size_t n = fread(buf, 1, sizeof(buf) - 1, f);
@@ -263,6 +283,13 @@ void settings_init(const char *state_dir)
         g_support_after = json_num(buf, "support_after", 0);
         json_str(buf, "torbox_cdn_order", g_tb_cdn_order, sizeof(g_tb_cdn_order));
         json_str(buf, "torbox_cdn_active", g_tb_cdn_active, sizeof(g_tb_cdn_active));
+        {
+            char th[24] = "";
+            if (json_str(buf, "theme", th, sizeof(th))) {
+                const char *norm = normalize_theme(th);
+                if (valid_theme(norm)) snprintf(g_theme, sizeof(g_theme), "%s", norm);
+            }
+        }
         for (p = json_get(buf, "favorites"); p && g_nfav < FAV_MAX && (p = json_next(p, &item)) != NULL;)
             if (json_str_at(item, g_fav[g_nfav], FS_PATH_MAX)) g_nfav++;
     }
@@ -805,5 +832,28 @@ void settings_set_tb_cdn_order(const char *csv, const char *active)
     if (csv) snprintf(g_tb_cdn_order, sizeof(g_tb_cdn_order), "%s", csv);
     if (active) snprintf(g_tb_cdn_active, sizeof(g_tb_cdn_active), "%s", active);
     save_locked();
+    pthread_mutex_unlock(&g_lock);
+}
+
+void settings_theme(char *out, size_t n)
+{
+    if (!out || n == 0) return;
+    pthread_mutex_lock(&g_lock);
+    snprintf(out, n, "%s", g_theme[0] ? g_theme : "prospero");
+    pthread_mutex_unlock(&g_lock);
+}
+
+void settings_set_theme(const char *theme)
+{
+    const char *norm = normalize_theme(theme);
+    if (!valid_theme(norm)) return;
+    pthread_mutex_lock(&g_lock);
+    if (strcmp(g_theme, norm) != 0) {
+        snprintf(g_theme, sizeof(g_theme), "%s", norm);
+        save_locked();
+        pthread_mutex_unlock(&g_lock);
+        log_line("settings: theme %s", norm);
+        return;
+    }
     pthread_mutex_unlock(&g_lock);
 }
