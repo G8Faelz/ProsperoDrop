@@ -36,6 +36,9 @@ int tor_start(int id, const int *files, int n, const char *dir, char *err, size_
 /* Changes which files are wanted. Returns 0 with err set. */
 int tor_set_files(int id, const int *files, int n, char *err, size_t errn);
 
+/* Replaces a torrent's trackers (one URL per line/whitespace/comma) and re-announces. Returns 0 with err set. */
+int tor_set_trackers(int id, const char *text, char *err, size_t errn);
+
 /* Each returns 1 when it applies to the torrent's state. */
 int tor_pause(int id);
 int tor_resume(int id);

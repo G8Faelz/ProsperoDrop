@@ -1061,6 +1061,16 @@ static void api_torrents(int fd, const char *method, const char *rest, const cha
         respond_result(fd, tor_check(id), NULL);
     } else if (id > 0 && post && !strcmp(what, "seed")) {
         respond_result(fd, tor_seed(id, json_bool(body, "on", 1), (int)json_num(body, "goal", TOR_GOAL_DEFAULT - 1)), NULL);
+    } else if (id > 0 && post && !strcmp(what, "trackers")) {
+        static char tr_buf[65536];
+        tr_buf[0] = 0;
+        if (!json_str(body, "trackers", tr_buf, sizeof(tr_buf))) {
+            respond_result(fd, 0, "trackers is required");
+        } else {
+            int ok = tor_set_trackers(id, tr_buf, err, sizeof(err));
+            memset(tr_buf, 0, sizeof(tr_buf));
+            respond_result(fd, ok, err[0] ? err : NULL);
+        }
     } else {
         respond(fd, 404, "text/plain", NULL, "not found", 9);
     }

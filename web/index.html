@@ -2200,6 +2200,20 @@ header .ver,
   color: var(--ink-dim); font-size: .90em;
 }
 .lib-empty-wrap .btn { border-radius: 7px; }
+
+/* Editable torrent trackers */
+.tor-tr-list { max-height: 150px; overflow: auto; margin-bottom: 8px; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface-soft); }
+.tor-tr-list .tor-tr { margin: 2px 0; font-size: .82em; }
+.tor-tr-list .tor-tr.ok { color: #6ee7b7; }
+.tor-tr-edit {
+  width: 100%; min-height: 98px; max-height: 220px; padding: 9px 11px;
+  border-radius: 8px; border: 1px solid var(--line); background: var(--surface-soft);
+  color: var(--ink); font: .80em/1.45 ui-monospace, "Cascadia Code", Consolas, monospace;
+  resize: vertical;
+}
+.tor-tr-bar { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin: 8px 0 6px; }
+.tor-tr-bar .btn.small { border-radius: 7px; }
+.tor-tr-msg { margin: 4px 0 8px; font-size: .84em; }
 </style>
 </head>
 <body>
@@ -2728,6 +2742,10 @@ const I18N = {
     tor_st_no_drive: "drive not connected", tor_st_finished: "finished", tor_st_failed: "failed", tor_peers: "People", tor_peers_v: "{n}, {s} with everything", tor_sent: "Sent",
     tor_sent_v: "{size} ({ratio}x)", tor_until: "Stops", tor_choose: "Choose the files", tor_sel: "{n} of {total} files · {size} · {free} free on the drive", tor_more: "And {n} more files. They follow Select all.", tor_later: "Not now",
     tor_stop: "Stop seeding", tor_again: "Seed again", tor_details: "Details", tor_files: "Files", tor_trackers: "Trackers", tor_tr_ok: "answering",
+    tor_tr_edit_hint: "Edit or paste tracker URLs (one per line: udp://, http://, https://). Applying immediately re-announces to find more peers.",
+    tor_tr_apply: "Apply trackers", tor_tr_applied: "Trackers updated & re-announced!",
+    tor_tr_save_list: "Save list", tor_tr_use_list: "Add saved list", tor_tr_list_saved: "Tracker list saved in this browser.",
+    tor_tr_ph: "udp://tracker.opentrackr.org:1337/announce\nhttps://...",
     tor_tr_wait: "no answer yet", tor_check: "Check the files again", tor_rm_t: "Remove this torrent?", tor_rm_text: "It leaves the list. The files stay on the drive, unless you tick the box.", tor_rm_files: "Delete the files too", tor_why_ratio: "Seeding ended: it sent what was asked.",
     tor_why_user: "You stopped seeding it.", tor_why_noseed: "Not seeded, as you chose.", tor_why_moved: "Seeding ended: only a part of its files was moved.", tor_why_deleted: "Its files were deleted.", tor_why_missing: "Its files are no longer where they were.", tor_notice_t: "Before your first torrent",
     tor_notice: "Other people sharing a torrent can see your IP address. Only download what you have the right to.", tor_notice_yes: "I understand", tor_del_seed: "A torrent is using it. Deleting it ends the seeding.", te_dup: "This torrent is already in the list.", te_list: "The list of torrents is full. Remove one first.", te_link: "This is not a torrent. Paste a magnet link, or a link to a .torrent file.",
@@ -3127,6 +3145,10 @@ const I18N = {
     tor_st_no_drive: "HD não conectado", tor_st_finished: "terminado", tor_st_failed: "falhou", tor_peers: "Pessoas", tor_peers_v: "{n}, {s} com tudo", tor_sent: "Enviado",
     tor_sent_v: "{size} ({ratio}x)", tor_until: "Para", tor_choose: "Escolher os arquivos", tor_sel: "{n} de {total} arquivos · {size} · {free} livres no disco", tor_more: "E mais {n} arquivos. Eles seguem o Selecionar tudo.", tor_later: "Agora não",
     tor_stop: "Parar de semear", tor_again: "Semear de novo", tor_details: "Detalhes", tor_files: "Arquivos", tor_trackers: "Trackers", tor_tr_ok: "respondendo",
+    tor_tr_edit_hint: "Edite ou cole URLs de trackers (um por linha: udp://, http://, https://). Ao aplicar, o PS5 reanuncia na hora para buscar mais peers.",
+    tor_tr_apply: "Aplicar trackers", tor_tr_applied: "Trackers atualizados e reanunciados!",
+    tor_tr_save_list: "Salvar lista", tor_tr_use_list: "Usar lista salva", tor_tr_list_saved: "Lista de trackers salva neste navegador.",
+    tor_tr_ph: "udp://tracker.opentrackr.org:1337/announce\nhttps://...",
     tor_tr_wait: "sem resposta ainda", tor_check: "Verificar os arquivos de novo", tor_rm_t: "Remover este torrent?", tor_rm_text: "Ele sai da lista. Os arquivos ficam no disco, a menos que você marque a caixa.", tor_rm_files: "Apagar os arquivos também", tor_why_ratio: "Terminou de semear: enviou o combinado.",
     tor_why_user: "Você parou de semear.", tor_why_noseed: "Não foi semeado, como você escolheu.", tor_why_moved: "Parou de semear: só uma parte dos arquivos foi movida.", tor_why_deleted: "Os arquivos dele foram apagados.", tor_why_missing: "Os arquivos dele não estão mais onde estavam.", tor_notice_t: "Antes do primeiro torrent",
     tor_notice: "Quem compartilha um torrent consegue ver o seu endereço IP. Baixe só o que você tem direito de baixar.", tor_notice_yes: "Entendi", tor_del_seed: "Um torrent está usando isso. Apagar encerra o envio.", te_dup: "Este torrent já está na lista.", te_list: "A lista de torrents está cheia. Remova um antes.", te_link: "Isto não é um torrent. Cole um link magnet ou o link de um arquivo .torrent.",
@@ -3526,6 +3548,10 @@ const I18N = {
     tor_st_no_drive: "disco no conectado", tor_st_finished: "terminado", tor_st_failed: "falló", tor_peers: "Personas", tor_peers_v: "{n}, {s} con todo", tor_sent: "Enviado",
     tor_sent_v: "{size} ({ratio}x)", tor_until: "Se detiene", tor_choose: "Elegir los archivos", tor_sel: "{n} de {total} archivos · {size} · {free} libres en el disco", tor_more: "Y {n} archivos más. Siguen a Seleccionar todo.", tor_later: "Ahora no",
     tor_stop: "Dejar de compartir", tor_again: "Volver a compartir", tor_details: "Detalles", tor_files: "Archivos", tor_trackers: "Trackers", tor_tr_ok: "responde",
+    tor_tr_edit_hint: "Edita o pega URLs de trackers (uno por línea: udp://, http://, https://). Al aplicar se reanuncia al instante para buscar más peers.",
+    tor_tr_apply: "Aplicar trackers", tor_tr_applied: "¡Trackers actualizados y reanunciados!",
+    tor_tr_save_list: "Guardar lista", tor_tr_use_list: "Usar lista guardada", tor_tr_list_saved: "Lista de trackers guardada en este navegador.",
+    tor_tr_ph: "udp://tracker.opentrackr.org:1337/announce\nhttps://...",
     tor_tr_wait: "sin respuesta aún", tor_check: "Comprobar los archivos de nuevo", tor_rm_t: "¿Quitar este torrent?", tor_rm_text: "Sale de la lista. Los archivos se quedan en el disco, salvo que marques la casilla.", tor_rm_files: "Borrar también los archivos", tor_why_ratio: "Terminó de compartir: envió lo pedido.",
     tor_why_user: "Dejaste de compartirlo.", tor_why_noseed: "No se compartió, como elegiste.", tor_why_moved: "Dejó de compartirse: solo se movió una parte de los archivos.", tor_why_deleted: "Sus archivos se borraron.", tor_why_missing: "Sus archivos ya no están donde estaban.", tor_notice_t: "Antes de tu primer torrent",
     tor_notice: "Quienes comparten un torrent pueden ver tu dirección IP. Descarga solo aquello a lo que tengas derecho.", tor_notice_yes: "Entendido", tor_del_seed: "Un torrent lo está usando. Borrarlo termina de compartirlo.", te_dup: "Este torrent ya está en la lista.", te_list: "La lista de torrents está llena. Quita uno antes.", te_link: "Esto no es un torrent. Pega un enlace magnet o un enlace a un archivo .torrent.",
@@ -3925,6 +3951,10 @@ const I18N = {
     tor_st_no_drive: "disque non connecté", tor_st_finished: "terminé", tor_st_failed: "échec", tor_peers: "Pairs", tor_peers_v: "{n}, dont {s} complets", tor_sent: "Envoyé",
     tor_sent_v: "{size} ({ratio}x)", tor_until: "S'arrête", tor_choose: "Choisir les fichiers", tor_sel: "{n} fichiers sur {total} · {size} · {free} libres sur le disque", tor_more: "Et {n} fichiers de plus. Ils suivent Tout sélectionner.", tor_later: "Pas maintenant",
     tor_stop: "Arrêter le partage", tor_again: "Partager à nouveau", tor_details: "Détails", tor_files: "Fichiers", tor_trackers: "Trackers", tor_tr_ok: "répond",
+    tor_tr_edit_hint: "Modifiez ou collez des URL de trackers (une par ligne : udp://, http://, https://). L’application relance aussitôt l’annonce.",
+    tor_tr_apply: "Appliquer les trackers", tor_tr_applied: "Trackers mis à jour et réannoncés !",
+    tor_tr_save_list: "Enregistrer la liste", tor_tr_use_list: "Ajouter la liste enregistrée", tor_tr_list_saved: "Liste de trackers enregistrée dans ce navigateur.",
+    tor_tr_ph: "udp://tracker.opentrackr.org:1337/announce\nhttps://...",
     tor_tr_wait: "pas encore de réponse", tor_check: "Revérifier les fichiers", tor_rm_t: "Retirer ce torrent ?", tor_rm_text: "Il quitte la liste. Les fichiers restent sur le disque, sauf si vous cochez la case.", tor_rm_files: "Supprimer aussi les fichiers", tor_why_ratio: "Partage terminé : l'objectif est atteint.",
     tor_why_user: "Vous avez arrêté le partage.", tor_why_noseed: "Pas partagé, comme vous l'avez choisi.", tor_why_moved: "Partage arrêté : seule une partie des fichiers a été déplacée.", tor_why_deleted: "Ses fichiers ont été supprimés.", tor_why_missing: "Ses fichiers ne sont plus là où ils étaient.", tor_notice_t: "Avant votre premier torrent",
     tor_notice: "Les personnes qui partagent un torrent peuvent voir votre adresse IP. Ne téléchargez que ce à quoi vous avez droit.", tor_notice_yes: "J'ai compris", tor_del_seed: "Un torrent l'utilise. Le supprimer met fin au partage.", te_dup: "Ce torrent est déjà dans la liste.", te_list: "La liste des torrents est pleine. Retirez-en un d'abord.", te_link: "Ce n'est pas un torrent. Collez un lien magnet, ou un lien vers un fichier .torrent.",
@@ -4324,6 +4354,10 @@ const I18N = {
     tor_st_no_drive: "Laufwerk nicht verbunden", tor_st_finished: "fertig", tor_st_failed: "fehlgeschlagen", tor_peers: "Teilnehmer", tor_peers_v: "{n}, {s} vollständig", tor_sent: "Gesendet",
     tor_sent_v: "{size} ({ratio}x)", tor_until: "Endet", tor_choose: "Dateien wählen", tor_sel: "{n} von {total} Dateien · {size} · {free} frei auf dem Laufwerk", tor_more: "Und {n} weitere Dateien. Sie folgen Alle auswählen.", tor_later: "Nicht jetzt",
     tor_stop: "Seeden beenden", tor_again: "Wieder seeden", tor_details: "Details", tor_files: "Dateien", tor_trackers: "Tracker", tor_tr_ok: "antwortet",
+    tor_tr_edit_hint: "Tracker-URLs bearbeiten oder einfügen (eine pro Zeile: udp://, http://, https://). Beim Übernehmen wird sofort neu angekündigt.",
+    tor_tr_apply: "Tracker übernehmen", tor_tr_applied: "Tracker aktualisiert und neu angekündigt!",
+    tor_tr_save_list: "Liste speichern", tor_tr_use_list: "Gespeicherte Liste hinzufügen", tor_tr_list_saved: "Tracker-Liste in diesem Browser gespeichert.",
+    tor_tr_ph: "udp://tracker.opentrackr.org:1337/announce\nhttps://...",
     tor_tr_wait: "noch keine Antwort", tor_check: "Dateien neu prüfen", tor_rm_t: "Diesen Torrent entfernen?", tor_rm_text: "Er verschwindet aus der Liste. Die Dateien bleiben auf dem Laufwerk, außer du setzt das Häkchen.", tor_rm_files: "Dateien auch löschen", tor_why_ratio: "Seeden beendet: Ziel erreicht.",
     tor_why_user: "Du hast das Seeden beendet.", tor_why_noseed: "Nicht geseedet, wie gewählt.", tor_why_moved: "Seeden beendet: Nur ein Teil der Dateien wurde verschoben.", tor_why_deleted: "Die Dateien wurden gelöscht.", tor_why_missing: "Die Dateien sind nicht mehr da, wo sie waren.", tor_notice_t: "Vor deinem ersten Torrent",
     tor_notice: "Andere, die einen Torrent teilen, können deine IP-Adresse sehen. Lade nur, wozu du berechtigt bist.", tor_notice_yes: "Verstanden", tor_del_seed: "Ein Torrent benutzt es. Löschen beendet das Seeden.", te_dup: "Dieser Torrent ist schon in der Liste.", te_list: "Die Torrent-Liste ist voll. Entferne erst einen.", te_link: "Das ist kein Torrent. Füge einen Magnet-Link oder einen Link zu einer .torrent-Datei ein.",
@@ -4723,6 +4757,10 @@ const I18N = {
     tor_st_no_drive: "диск не подключён", tor_st_finished: "завершён", tor_st_failed: "ошибка", tor_peers: "Участники", tor_peers_v: "{n}, полностью: {s}", tor_sent: "Отдано",
     tor_sent_v: "{size} ({ratio}x)", tor_until: "Остановится", tor_choose: "Выбрать файлы", tor_sel: "Файлов: {n} из {total} · {size} · на диске свободно {free}", tor_more: "И ещё файлов: {n}. Они следуют за «Выбрать всё».", tor_later: "Не сейчас",
     tor_stop: "Остановить раздачу", tor_again: "Раздавать снова", tor_details: "Подробности", tor_files: "Файлы", tor_trackers: "Трекеры", tor_tr_ok: "отвечает",
+    tor_tr_edit_hint: "Измените или вставьте URL трекеров (по одному на строку: udp://, http://, https://). После применения сразу выполнится переанонс.",
+    tor_tr_apply: "Применить трекеры", tor_tr_applied: "Трекеры обновлены и переанонсированы!",
+    tor_tr_save_list: "Сохранить список", tor_tr_use_list: "Добавить сохранённый список", tor_tr_list_saved: "Список трекеров сохранён в этом браузере.",
+    tor_tr_ph: "udp://tracker.opentrackr.org:1337/announce\nhttps://...",
     tor_tr_wait: "пока нет ответа", tor_check: "Проверить файлы заново", tor_rm_t: "Убрать этот торрент?", tor_rm_text: "Он исчезнет из списка. Файлы останутся на диске, если не поставить галочку.", tor_rm_files: "Удалить и файлы", tor_why_ratio: "Раздача завершена: отдано сколько нужно.",
     tor_why_user: "Вы остановили раздачу.", tor_why_noseed: "Не раздаётся, как вы выбрали.", tor_why_moved: "Раздача прекращена: перемещена только часть файлов.", tor_why_deleted: "Файлы удалены.", tor_why_missing: "Файлов больше нет на прежнем месте.", tor_notice_t: "Перед первым торрентом",
     tor_notice: "Другие участники торрента видят ваш IP-адрес. Скачивайте только то, на что имеете право.", tor_notice_yes: "Понятно", tor_del_seed: "Это использует торрент. Удаление прекратит раздачу.", te_dup: "Этот торрент уже в списке.", te_list: "Список торрентов заполнен. Сначала уберите один.", te_link: "Это не торрент. Вставьте magnet-ссылку или ссылку на файл .torrent.",
@@ -5122,6 +5160,10 @@ const I18N = {
     tor_st_no_drive: "ドライブが未接続", tor_st_finished: "完了", tor_st_failed: "失敗", tor_peers: "相手", tor_peers_v: "{n}（全部持っている人 {s}）", tor_sent: "送信済み",
     tor_sent_v: "{size}（{ratio} 倍）", tor_until: "止まるとき", tor_choose: "ファイルを選ぶ", tor_sel: "{total} 個中 {n} 個 · {size} · ドライブの空き {free}", tor_more: "ほかに {n} 個のファイルがあります。「すべて選択」に従います。", tor_later: "あとで",
     tor_stop: "シードを止める", tor_again: "もう一度シードする", tor_details: "詳細", tor_files: "ファイル", tor_trackers: "トラッカー", tor_tr_ok: "応答あり",
+    tor_tr_edit_hint: "トラッカーURLを編集または貼り付け（1行に1件: udp://, http://, https://）。適用すると即座に再アナウンスします。",
+    tor_tr_apply: "トラッカーを適用", tor_tr_applied: "トラッカーを更新し再アナウンスしました！",
+    tor_tr_save_list: "リストを保存", tor_tr_use_list: "保存済みリストを追加", tor_tr_list_saved: "トラッカーリストをブラウザに保存しました。",
+    tor_tr_ph: "udp://tracker.opentrackr.org:1337/announce\nhttps://...",
     tor_tr_wait: "まだ応答なし", tor_check: "ファイルをもう一度確認", tor_rm_t: "このトレントを削除しますか？", tor_rm_text: "一覧から消えます。チェックを入れない限り、ファイルはドライブに残ります。", tor_rm_files: "ファイルも削除する", tor_why_ratio: "シード終了：目標の量を送りました。",
     tor_why_user: "シードを止めました。", tor_why_noseed: "選択どおり、シードしていません。", tor_why_moved: "シード終了：ファイルの一部だけが移動されました。", tor_why_deleted: "ファイルは削除されました。", tor_why_missing: "ファイルが元の場所にありません。", tor_notice_t: "はじめてのトレントの前に",
     tor_notice: "同じトレントを共有している人には、あなたの IP アドレスが見えます。ダウンロードする権利のあるものだけにしてください。", tor_notice_yes: "わかりました", tor_del_seed: "トレントが使っています。削除するとシードは終わります。", te_dup: "このトレントはすでに一覧にあります。", te_list: "トレントの一覧がいっぱいです。先に 1 つ削除してください。", te_link: "これはトレントではありません。magnet リンクか .torrent ファイルへのリンクを貼り付けてください。",
@@ -10754,7 +10796,7 @@ async function detailsTorrent(id) {
   let d;
   try { d = await api("GET", "/api/torrents/" + id); } catch (e) { return; }
   const x = torrents().find(function (x) { return x.id === id; });
-  const on = {}, node = el("div"), goal = el("select"), trackers = el("div");
+  const on = {}, node = el("div"), goal = el("select"), trackers = el("div", "tor-tr-list");
   d.files.forEach(function (f) { on[f.i] = f.want; });
   const before = JSON.stringify(on);
   let ticks = null;
@@ -10769,7 +10811,81 @@ async function detailsTorrent(id) {
   goal.value = wasGoal;
   const canGoal = x && (x.state === "downloading" || x.state === "seeding");
   if (canGoal) { node.appendChild(el("h4", "", t("tor_goal"))); node.appendChild(goal); }
-  node.appendChild(el("h4", "", t("tor_trackers"))); node.appendChild(trackers);
+  node.appendChild(el("h4", "", t("tor_trackers")));
+  node.appendChild(trackers);
+
+  function splitTrLines(raw) {
+    return String(raw || "").split(/[\s,]+/).map(function (s) { return s.trim(); }).filter(Boolean);
+  }
+  function mergeTrLines(cur, extra) {
+    const out = [], seen = {};
+    splitTrLines(cur).concat(splitTrLines(extra)).forEach(function (u) {
+      if (!seen[u]) { seen[u] = true; out.push(u); }
+    });
+    return out.join("\n");
+  }
+  const trHint = el("p", "hint", t("tor_tr_edit_hint"));
+  const trTa = el("textarea", "tor-tr-edit");
+  trTa.spellcheck = false;
+  trTa.setAttribute("autocapitalize", "off");
+  trTa.setAttribute("autocorrect", "off");
+  trTa.setAttribute("autocomplete", "off");
+  trTa.placeholder = t("tor_tr_ph");
+  trTa.value = (d.trackers || []).map(function (r) { return r.url || r.host || ""; }).filter(Boolean).join("\n");
+  let trDirty = false, trSeeded = trTa.value.length > 0;
+  trTa.oninput = function () { trDirty = true; };
+  const trMsg = el("p", "msg tor-tr-msg"); trMsg.hidden = true;
+  const trBar = el("div", "tor-tr-bar");
+  const trApply = el("button", "btn small primary", t("tor_tr_apply"));
+  trApply.type = "button";
+  trApply.onclick = async function () {
+    trApply.disabled = true; trMsg.hidden = true;
+    try {
+      await api("POST", "/api/torrents/" + id + "/trackers", { trackers: trTa.value });
+      trDirty = false; trSeeded = true;
+      trMsg.className = "msg ok tor-tr-msg"; trMsg.textContent = t("tor_tr_applied"); trMsg.hidden = false;
+      try { d = await api("GET", "/api/torrents/" + id); show(); } catch (e2) {}
+    } catch (e) {
+      trMsg.className = "msg bad tor-tr-msg"; trMsg.textContent = errText(e.message); trMsg.hidden = false;
+    }
+    trApply.disabled = false;
+  };
+  trBar.appendChild(trApply);
+  if (!TV && navigator.clipboard && navigator.clipboard.readText) {
+    const trPaste = el("button", "btn small", t("pm_paste_btn"));
+    trPaste.type = "button";
+    trPaste.onclick = async function () {
+      try {
+        const txt = await navigator.clipboard.readText();
+        if (txt && txt.trim()) { trTa.value = mergeTrLines(trTa.value, txt); trDirty = true; trSeeded = true; trTa.focus(); }
+      } catch (e) {}
+    };
+    trBar.appendChild(trPaste);
+  }
+  const trUse = el("button", "btn small", t("tor_tr_use_list"));
+  trUse.type = "button";
+  trUse.hidden = !String(store("ps5dm.tor_saved_trackers") || "").trim();
+  trUse.onclick = function () {
+    const saved = String(store("ps5dm.tor_saved_trackers") || "").trim();
+    if (!saved) return;
+    trTa.value = mergeTrLines(trTa.value, saved);
+    trDirty = true; trSeeded = true; trTa.focus();
+  };
+  const trSave = el("button", "btn small", t("tor_tr_save_list"));
+  trSave.type = "button";
+  trSave.onclick = function () {
+    const cleaned = mergeTrLines("", trTa.value);
+    store("ps5dm.tor_saved_trackers", cleaned);
+    trUse.hidden = !cleaned;
+    trMsg.className = "msg ok tor-tr-msg"; trMsg.textContent = t("tor_tr_list_saved"); trMsg.hidden = false;
+  };
+  trBar.appendChild(trSave);
+  trBar.appendChild(trUse);
+  node.appendChild(trHint);
+  node.appendChild(trTa);
+  node.appendChild(trBar);
+  node.appendChild(trMsg);
+
   node.appendChild(el("p", "tor-hash", d.hash));
   let check = false;
   if (d.files.length && x && x.sub !== "checking") {
@@ -10783,7 +10899,13 @@ async function detailsTorrent(id) {
     });
     trackers.innerHTML = "";
     if (!d.trackers.length) trackers.appendChild(el("p", "hint", "–"));
-    d.trackers.forEach(function (r) { trackers.appendChild(el("p", "hint tor-tr", r.host + " · " + (r.ok ? t("tor_tr_ok") : r.answer || t("tor_tr_wait")))); });
+    d.trackers.forEach(function (r) {
+      trackers.appendChild(el("p", "hint tor-tr" + (r.ok ? " ok" : ""), (r.ok ? "● " : "○ ") + r.host + " · " + (r.ok ? t("tor_tr_ok") : r.answer || t("tor_tr_wait"))));
+    });
+    if (!trDirty && !trSeeded && d.trackers.length) {
+      trTa.value = d.trackers.map(function (r) { return r.url || r.host || ""; }).filter(Boolean).join("\n");
+      trSeeded = trTa.value.length > 0;
+    }
   }
   show();
   const timer = setInterval(async function () { try { d = await api("GET", "/api/torrents/" + id); show(); } catch (e) { /* next tick retries */ } }, 2000);
@@ -10792,6 +10914,7 @@ async function detailsTorrent(id) {
   act(async function () {
     if (check) await api("POST", "/api/torrents/" + id + "/check");
     if (!ok) return;
+    if (trDirty) await api("POST", "/api/torrents/" + id + "/trackers", { trackers: trTa.value });
     if (canGoal && +goal.value !== wasGoal) await api("POST", "/api/torrents/" + id + "/seed", { on: true, goal: +goal.value });
     if (JSON.stringify(on) !== before) await api("POST", "/api/torrents/" + id + "/files", { files: ticked(d.files, on).map(function (f) { return f.i; }) });
   });
@@ -10926,7 +11049,7 @@ function torrentBox(x) {
   if (sub === "paused" || failed) a.appendChild(actionBtn(t("resume"), say("resume"), "primary"));
   else if (down || x.state === "getting") a.appendChild(actionBtn(t("pause"), say("pause")));
   if ((seed || done) && x.path && x.why !== "deleted" && x.why !== "missing") a.appendChild(actionBtn(t("open_folder"), function () { showTab("fs"); openFolder(x.single ? parentOf(x.path) : x.path); }));
-  if (x.state !== "getting" && x.state !== "choosing") a.appendChild(actionBtn(t("tor_details"), function () { detailsTorrent(x.id); }));
+  a.appendChild(actionBtn(t("tor_details"), function () { detailsTorrent(x.id); }));
   a.appendChild(actionBtn(t("tb_remove"), function () { removeTorrent(x); }, "danger"));
   box.appendChild(a);
   return box;

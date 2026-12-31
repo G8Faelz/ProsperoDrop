@@ -110,9 +110,29 @@ struct file_t {
 };
 
 struct tracker_t {
-    std::string host, answer;
+    std::string url, host, answer;
     bool ok = false;
 };
+
+static std::string tracker_host(std::string const &url)
+{
+    size_t from = url.find("://");
+    return url.substr(0, url.find_first_of("/?", from == std::string::npos ? 0 : from + 3));
+}
+
+static bool valid_tracker_url(std::string const &u)
+{
+    if (u.empty() || u.size() > 512) return false;
+    size_t p = 0;
+    if (!strncasecmp(u.c_str(), "udp://", 6)) p = 6;
+    else if (!strncasecmp(u.c_str(), "http://", 7)) p = 7;
+    else if (!strncasecmp(u.c_str(), "https://", 8)) p = 8;
+    else if (!strncasecmp(u.c_str(), "wss://", 6)) p = 6;
+    else return false;
+    if (p >= u.size()) return false;
+    char c = u[p];
+    return c != '/' && c != '?' && c != '#' && c != ' ';
+}
 
 struct tor_t {
     int id = 0;
@@ -855,8 +875,8 @@ void on_alert(lt::alert *x)
         t->trackers.clear();
         for (auto &e : a->trackers) {
             tracker_t k;
-            size_t from = e.url.find("://");
-            k.host = e.url.substr(0, e.url.find_first_of("/?", from == std::string::npos ? 0 : from + 3)); /* the rest can hold the user's key */
+            k.url = e.url;
+            k.host = tracker_host(e.url); /* the rest can hold the user's key */
             for (auto &ep : e.endpoints)
                 for (auto &ih : ep.info_hashes) {
                     if (ih.fails == 0 && (ih.start_sent || ih.scrape_complete >= 0)) k.ok = true;
@@ -1473,6 +1493,74 @@ int tor_set_files(int id, const int *files, int n, char *err, size_t errn)
     });
 }
 
+int tor_set_trackers(int id, const char *text, char *err, size_t errn)
+{
+    return guarded(err, errn, [&] {
+        tor_t *t = find(id);
+        if (!t || t->hash.empty() || t->erase) {
+            set_err(err, errn, "no such torrent");
+            return 0;
+        }
+        std::vector<std::string> urls;
+        std::set<std::string> seen;
+        size_t raw_tokens = 0;
+        const char *s = text ? text : "";
+        while (*s) {
+            while (*s == '\r' || *s == '\n' || *s == ' ' || *s == '\t' || *s == ',') s++;
+            if (!*s) break;
+            const char *start = s;
+            while (*s && *s != '\r' && *s != '\n' && *s != ' ' && *s != '\t' && *s != ',') s++;
+            std::string u(start, (size_t)(s - start));
+            raw_tokens++;
+            if (valid_tracker_url(u) && seen.insert(u).second && urls.size() < 256) urls.push_back(std::move(u));
+        }
+        if (raw_tokens > 0 && urls.empty()) {
+            set_err(err, errn, "no valid tracker URLs (use udp://, http://, https:// or wss://)");
+            return 0;
+        }
+        std::vector<tracker_t> prev = std::move(t->trackers);
+        t->trackers.clear();
+        t->trackers.reserve(urls.size());
+        for (auto const &u : urls) {
+            tracker_t k;
+            k.url = u;
+            k.host = tracker_host(u);
+            for (auto const &old : prev) {
+                if (old.url == u) {
+                    k.ok = old.ok;
+                    k.answer = old.answer;
+                    break;
+                }
+            }
+            t->trackers.push_back(std::move(k));
+        }
+        if (t->h.is_valid()) {
+            std::vector<lt::announce_entry> entries;
+            entries.reserve(urls.size());
+            for (auto const &u : urls) entries.emplace_back(u);
+            t->h.replace_trackers(entries);
+            t->h.force_reannounce(0, lt::torrent_handle::ignore_min_interval);
+            t->h.save_resume_data(lt::torrent_handle::save_info_dict);
+            t->h.post_trackers();
+        } else {
+            std::vector<char> buf;
+            lt::error_code ec;
+            if (read_file(resume_path(*t), buf, TOR_FILE_MAX * 4)) {
+                lt::add_torrent_params p = lt::read_resume_data(buf, ec, limits());
+                if (!ec) {
+                    p.trackers = urls;
+                    p.tracker_tiers.assign(urls.size(), 0);
+                    std::vector<char> out = lt::write_resume_data_buf(p);
+                    write_file(resume_path(*t), out.data(), out.size());
+                }
+            }
+        }
+        g.list_dirty = true;
+        log_line("torrent %s: trackers updated (%zu)", tag(*t).c_str(), urls.size());
+        return 1;
+    });
+}
+
 int tor_pause(int id)
 {
     return guarded(NULL, 0, [&] {
@@ -1625,6 +1713,24 @@ int tor_detail_json(int id, jb_t *b)
     tor_t *t = find(id);
     if (!t) return 0;
     t->watched = now_ms();
+    if (t->trackers.empty() && !t->hash.empty() && !t->h.is_valid()) {
+        std::vector<char> buf;
+        lt::error_code ec;
+        if (read_file(resume_path(*t), buf, TOR_FILE_MAX * 4)) {
+            lt::add_torrent_params p = lt::read_resume_data(buf, ec, limits());
+            if (!ec) {
+                std::set<std::string> seen;
+                auto push_tr = [&](std::string const &u) {
+                    if (u.empty() || !seen.insert(u).second) return;
+                    tracker_t k;
+                    k.url = u;
+                    k.host = tracker_host(u);
+                    t->trackers.push_back(std::move(k));
+                };
+                for (auto const &u : p.trackers) push_tr(u);
+            }
+        }
+    }
     jb_printf(b, "{\"id\":%d,\"state\":\"%s\",\"hash\":\"%s\",\"piece\":%d,\"name\":", t->id, k_state[t->state], t->hash.c_str(), t->piece_len);
     jb_str(b, t->name.c_str());
     jb_printf(b, ",\"dir\":");
@@ -1646,6 +1752,8 @@ int tor_detail_json(int id, jb_t *b)
     for (size_t i = 0; i < t->trackers.size(); i++) {
         jb_printf(b, "%s{\"ok\":%s,\"host\":", i ? "," : "", t->trackers[i].ok ? "true" : "false");
         jb_str(b, t->trackers[i].host.c_str());
+        jb_printf(b, ",\"url\":");
+        jb_str(b, t->trackers[i].url.c_str());
         jb_printf(b, ",\"answer\":");
         jb_str(b, t->trackers[i].answer.c_str());
         jb_printf(b, "}");
