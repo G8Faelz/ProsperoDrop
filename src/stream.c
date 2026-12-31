@@ -160,6 +160,7 @@ static struct {
     long long spd_t, spd_bytes;
     long long net_spd_t, net_spd_bytes;
     long long wr_spd_t, wr_spd_bytes;
+    long long resume_base_bytes, resume_started_ms;
     slot_t slots[RING_SLOTS];
     int ring_n;
     meta_entry_t meta[META_CACHE_N];
@@ -1984,6 +1985,17 @@ static void *coord_thread(void *arg)
     } else {
         pthread_mutex_lock(&g_lock);
         if (g_st.id == stream_id) {
+            long long t0 = now_ms();
+            long long base_prog = g_st.sent_bytes > 0 ? g_st.sent_bytes : g_st.net_bytes;
+            long long base_wb = g_st.inst_bytes > 0 ? g_st.inst_bytes : g_st.sent_bytes;
+            g_st.spd_t = g_st.net_spd_t = g_st.wr_spd_t = t0;
+            g_st.spd_bytes = base_prog;
+            g_st.net_spd_bytes = g_st.net_bytes;
+            g_st.wr_spd_bytes = base_wb;
+            g_st.resume_base_bytes = base_prog;
+            g_st.resume_started_ms = t0;
+            g_st.speed = g_st.net_speed = g_st.write_speed = g_st.eta_speed = g_st.avg = 0;
+            g_st.eta_s = -1;
             snprintf(g_st.content_id, sizeof(g_st.content_id), "%s", cid);
             g_st.auto_next_ms = now_ms() + AUTO_STEP_MS;
             g_st.diag_last_ms = now_ms();
@@ -2015,11 +2027,18 @@ static void *coord_thread(void *arg)
             }
             long long dt = now - g_st.spd_t;
             if (dt >= 900) {
-                double inst = (double)(prog - g_st.spd_bytes) * 1000.0 / (double)dt;
-                g_st.speed = g_st.speed > 0 ? g_st.speed * 0.6 + inst * 0.4 : inst;
-                g_st.eta_speed = g_st.eta_speed > 0 ? g_st.eta_speed * 0.90 + inst * 0.10 : inst;
-                g_st.spd_bytes = prog;
-                g_st.spd_t = now;
+                long long dprog = prog - g_st.spd_bytes;
+                double inst = (double)dprog * 1000.0 / (double)dt;
+                if ((g_st.spd_bytes == 0 && dprog > 64LL * 1024 * 1024) || inst > 500.0 * 1024 * 1024) {
+                    /* Re-anchor instead of injecting a fake multi-Gbps spike on resume */
+                    g_st.spd_bytes = prog;
+                    g_st.spd_t = now;
+                } else {
+                    g_st.speed = g_st.speed > 0 ? g_st.speed * 0.6 + inst * 0.4 : inst;
+                    g_st.eta_speed = g_st.eta_speed > 0 ? g_st.eta_speed * 0.75 + inst * 0.25 : inst;
+                    g_st.spd_bytes = prog;
+                    g_st.spd_t = now;
+                }
             }
             if (g_st.net_bytes < g_st.net_spd_bytes) {
                 g_st.net_spd_bytes = g_st.net_bytes;
@@ -2030,9 +2049,14 @@ static void *coord_thread(void *arg)
                     long long dnet = g_st.net_bytes - g_st.net_spd_bytes;
                     if (dnet > 0) {
                         double inst_net = (double)dnet * 1000.0 / (double)net_dt;
-                        g_st.net_speed = g_st.net_speed > 0 ? g_st.net_speed * 0.6 + inst_net * 0.4 : inst_net;
-                        g_st.net_spd_bytes = g_st.net_bytes;
-                        g_st.net_spd_t = now;
+                        if ((g_st.net_spd_bytes == 0 && dnet > 64LL * 1024 * 1024) || inst_net > 500.0 * 1024 * 1024) {
+                            g_st.net_spd_bytes = g_st.net_bytes;
+                            g_st.net_spd_t = now;
+                        } else {
+                            g_st.net_speed = g_st.net_speed > 0 ? g_st.net_speed * 0.6 + inst_net * 0.4 : inst_net;
+                            g_st.net_spd_bytes = g_st.net_bytes;
+                            g_st.net_spd_t = now;
+                        }
                     } else if (net_dt >= 3500) {
                         g_st.net_speed *= 0.5;
                         if (g_st.net_speed < 1024.0) g_st.net_speed = 0;
@@ -2050,9 +2074,14 @@ static void *coord_thread(void *arg)
                     long long dwr = wb - g_st.wr_spd_bytes;
                     if (dwr > 0) {
                         double inst_wr = (double)dwr * 1000.0 / (double)wr_dt;
-                        g_st.write_speed = g_st.write_speed > 0 ? g_st.write_speed * 0.6 + inst_wr * 0.4 : inst_wr;
-                        g_st.wr_spd_bytes = wb;
-                        g_st.wr_spd_t = now;
+                        if ((g_st.wr_spd_bytes == 0 && dwr > 64LL * 1024 * 1024) || inst_wr > 500.0 * 1024 * 1024) {
+                            g_st.wr_spd_bytes = wb;
+                            g_st.wr_spd_t = now;
+                        } else {
+                            g_st.write_speed = g_st.write_speed > 0 ? g_st.write_speed * 0.6 + inst_wr * 0.4 : inst_wr;
+                            g_st.wr_spd_bytes = wb;
+                            g_st.wr_spd_t = now;
+                        }
                     } else if (wr_dt >= 3500) {
                         g_st.write_speed *= 0.5;
                         if (g_st.write_speed < 1024.0) g_st.write_speed = 0;
@@ -2060,15 +2089,18 @@ static void *coord_thread(void *arg)
                     }
                 }
             }
-            long long elapsed = now - g_st.started_ms;
-            if (elapsed > 0) g_st.avg = (double)prog * 1000.0 / (double)elapsed;
+            long long ses_elapsed = now - g_st.resume_started_ms;
+            long long ses_bytes = prog - g_st.resume_base_bytes;
+            if (ses_elapsed >= 1000 && ses_bytes > 0) {
+                g_st.avg = (double)ses_bytes * 1000.0 / (double)ses_elapsed;
+            }
             if (dt >= 900) {
                 long long done_b = g_st.inst_bytes > 0 ? g_st.inst_bytes : g_st.sent_bytes;
-                double ref = g_st.avg > 1 && g_st.eta_speed > 1 ? g_st.avg * 0.65 + g_st.eta_speed * 0.35
+                double ref = g_st.avg > 1 && g_st.eta_speed > 1 ? g_st.avg * 0.30 + g_st.eta_speed * 0.70
                            : (g_st.eta_speed > 1 ? g_st.eta_speed : g_st.avg);
                 if (g_st.size > 0 && ref > 1 && done_b < g_st.size) {
                     double raw_eta = (double)(g_st.size - done_b) / ref;
-                    g_st.eta_s = g_st.eta_s > 0 ? g_st.eta_s * 0.80 + raw_eta * 0.20 : raw_eta;
+                    g_st.eta_s = g_st.eta_s > 0 ? g_st.eta_s * 0.60 + raw_eta * 0.40 : raw_eta;
                 } else {
                     g_st.eta_s = -1;
                 }
@@ -2565,7 +2597,7 @@ int stream_resume(char *err, size_t errn)
     g_st.pause_req = 0;
     g_st.resuming = 1;
     g_st.error[0] = 0;
-    g_st.speed = g_st.net_speed = g_st.write_speed = 0;
+    g_st.speed = g_st.net_speed = g_st.write_speed = g_st.eta_speed = g_st.avg = 0;
     g_st.eta_s = -1;
     g_st.active_workers = 0;
     g_st.rate_limit_until = 0;
