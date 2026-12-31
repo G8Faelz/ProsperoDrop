@@ -13397,7 +13397,7 @@ function renderEasySetup() {
 /* ---------- TV-mode DualSense shortcuts & bottom dock ---------- */
 const TV_TAB_ORDER = ["dl", "tor", "saved", "fs", "pkg", "help"];
 let tvFocusEl = null, tvNavActive = false, tvLastMouse = null, tvLastActAt = 0;
-let tvExitArmed = false, tvExitTimer = null;
+let tvExitArmed = false, tvExitTimer = null, tvPoppingGuard = false;
 function tvClearFocusClass() {
   if (tvFocusEl && tvFocusEl.classList) tvFocusEl.classList.remove("tv-focus");
 }
@@ -13448,6 +13448,26 @@ function tvShowExitPrompt() {
     if ($("tv-exit-toast")) $("tv-exit-toast").hidden = true;
     if (TV && typeof tvArmBackGuard === "function") tvArmBackGuard();
   }, 4000);
+}
+function tvPopGuardSilently() {
+  try {
+    if (history.state && history.state.pdrop === "guard") {
+      tvPoppingGuard = true;
+      history.back();
+    }
+  } catch (e) {}
+}
+function tvTryExitNow() {
+  tvCancelExitPrompt(false);
+  try { window.close(); } catch (e) {}
+  try {
+    if (history.state && history.state.pdrop === "guard") {
+      tvPoppingGuard = true;
+      history.go(-2);
+    } else {
+      history.back();
+    }
+  } catch (e) {}
 }
 function tvActivateEl(target) {
   if (!target || !document.contains(target) || target === document.body) return false;
@@ -13527,8 +13547,8 @@ if ($("tv-k-prev")) $("tv-k-prev").onclick = function () { cycleTvTab(-1); };
 if ($("tv-k-next")) $("tv-k-next").onclick = function () { cycleTvTab(1); };
 if ($("tv-k-back")) $("tv-k-back").onclick = function () {
   if (tvBackAction()) tvCancelExitPrompt(true);
-  else if (tvExitArmed) { tvCancelExitPrompt(false); try { history.back(); } catch (e) {} }
-  else tvShowExitPrompt();
+  else if (tvExitArmed) tvTryExitNow();
+  else { tvShowExitPrompt(); tvPopGuardSilently(); }
 };
 if ($("tv-k-cfg")) $("tv-k-cfg").onclick = function () { if ($("quick-settings")) $("quick-settings").click(); };
 if ($("tv-k-theme")) $("tv-k-theme").onclick = cycleThemeQuick;
@@ -13550,8 +13570,12 @@ if (TV) {
     history.pushState({ pdrop: "guard" }, "");
   } catch (e) {}
   window.addEventListener("popstate", function () {
+    if (tvPoppingGuard) { tvPoppingGuard = false; return; }
     if (tvBackAction()) {
       tvCancelExitPrompt(true);
+    } else if (tvExitArmed) {
+      tvCancelExitPrompt(false);
+      try { window.close(); } catch (e) {}
     } else {
       /* History is now at "root": do NOT re-arm yet so a second Circle press within 4s exits natively. */
       tvShowExitPrompt();
@@ -13584,7 +13608,9 @@ if (TV) {
       tvClearFocusClass();
       tvFocusEl = null;
     }
-    tvCancelExitPrompt(false);
+    if (!(e.target && e.target.closest && e.target.closest("#tv-k-back"))) {
+      tvCancelExitPrompt(false);
+    }
     /* Re-arm guard whenever the user interacts on a sub-tab or opens a modal */
     setTimeout(function () {
       if (modalDone || tab !== "dl" || !$("sup-bar").hidden) tvArmBackGuard();
@@ -13622,8 +13648,8 @@ if (TV) {
         }
         if (edge(1)) {
           if (tvBackAction()) tvCancelExitPrompt(true);
-          else if (tvExitArmed) { tvCancelExitPrompt(false); try { history.back(); } catch (e) {} }
-          else tvShowExitPrompt();
+          else if (tvExitArmed) tvTryExitNow();
+          else { tvShowExitPrompt(); tvPopGuardSilently(); }
         }
         if (edge(3) && !modalDone) { tvCancelExitPrompt(true); if ($("quick-settings")) $("quick-settings").click(); }
         if (edge(2) && !modalDone) cycleThemeQuick();
@@ -13652,10 +13678,20 @@ if (TV) {
     const inField = isTextField || tag === "SELECT";
     const kc = e.keyCode || 0;
     if (e.key === "Escape" || kc === 461 || (!inField && e.key === "Backspace")) {
-      e.preventDefault();
-      if (tvBackAction()) tvCancelExitPrompt(true);
-      else if (tvExitArmed) { tvCancelExitPrompt(false); try { history.back(); } catch (err) {} }
-      else tvShowExitPrompt();
+      if (tvBackAction()) {
+        e.preventDefault();
+        tvCancelExitPrompt(true);
+      } else if (tvExitArmed) {
+        /* Do NOT preventDefault: let PS5 native Circle/Back exit the WebView immediately at history root. */
+        tvCancelExitPrompt(false);
+        setTimeout(function () {
+          try { window.close(); } catch (err) {}
+        }, 80);
+      } else {
+        e.preventDefault();
+        tvShowExitPrompt();
+        tvPopGuardSilently();
+      }
       return;
     }
     /* Path 1 for PS5 DualSense X: WebKit keydown Enter/Space/Select/Accept */
