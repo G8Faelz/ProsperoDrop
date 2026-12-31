@@ -162,6 +162,7 @@ struct dl {
 };
 
 static pthread_mutex_t g_lock = PTHREAD_MUTEX_INITIALIZER;
+static pthread_mutex_t g_write_lock = PTHREAD_MUTEX_INITIALIZER;
 static pthread_cond_t g_space = PTHREAD_COND_INITIALIZER;
 static pthread_cond_t g_ready = PTHREAD_COND_INITIALIZER;
 /* Group waiters by file offset so one USB write need not wake all 64 workers.
@@ -726,24 +727,53 @@ static void backoff(dl_t *d, int sec)
 
 static int write_at(dl_t *d, const char *buf, long long len, long long off)
 {
+    if (off < 0) {
+        char msg[192];
+        snprintf(msg, sizeof(msg), "cannot write the file: Invalid argument");
+        pthread_mutex_lock(&g_lock);
+        snprintf(d->error, sizeof(d->error), "%s", msg);
+        d->stop = STOP_FATAL;
+        pthread_mutex_unlock(&g_lock);
+        log_line("dl %d: cannot write %lld bytes at %lld: invalid offset", d->id, len, off);
+        return 0;
+    }
+    if (len <= 0) return 1;
     long long w = 0;
 #ifndef __PROSPERO__
     if (getenv("PS5DM_WRITE_MS")) sleep_ms(atoi(getenv("PS5DM_WRITE_MS")));  /* host tests: a slow drive */
 #endif
+    /* Serialize pwrite() across workers: PS5 /data nullfs returns EIO/EINVAL under concurrent writes on huge files (PD-5964). */
+    pthread_mutex_lock(&g_write_lock);
     while (w < len) {
-        ssize_t k = pwrite(d->fd, buf + w, (size_t)(len - w), (off_t)(off + w));
-        if (k <= 0) {
+        int tries = 0;
+        for (;;) {
+            ssize_t k = pwrite(d->fd, buf + w, (size_t)(len - w), (off_t)(off + w));
+            if (k > 0) {
+                w += k;
+                break;
+            }
+            int err = errno;
+            if (err == EINTR) continue;
+            if ((err == EIO || err == EAGAIN) && tries < 2 && !d->stop) {
+                tries++;
+                pthread_mutex_unlock(&g_write_lock);
+                sleep_ms(50);
+                pthread_mutex_lock(&g_write_lock);
+                continue;
+            }
+            pthread_mutex_unlock(&g_write_lock);
             char msg[192];
-            snprintf(msg, sizeof(msg), "cannot write the file: %s", errno == ENOSPC ? "drive full" : strerror(errno));
+            snprintf(msg, sizeof(msg), "cannot write the file: %s", err == ENOSPC ? "drive full" : strerror(err));
             pthread_mutex_lock(&g_lock);
             snprintf(d->error, sizeof(d->error), "%s", msg);
             d->stop = STOP_FATAL;
             pthread_mutex_unlock(&g_lock);
-            log_line("dl %d: %s", d->id, msg);
+            log_line("dl %d: cannot write %lld bytes at %lld: %s (errno %d)",
+                     d->id, len - w, off + w, err == ENOSPC ? "drive full" : strerror(err), err);
             return 0;
         }
-        w += k;
     }
+    pthread_mutex_unlock(&g_write_lock);
     return 1;
 }
 

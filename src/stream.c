@@ -688,8 +688,32 @@ static int try_cdn_failover(int stream_id, char *url, size_t n, int is_tb)
     int resolved = 0;
     char *fresh = malloc(HTTP_URL_MAX);
     if (switched && fresh) {
-        char rerr[192] = "";
-        resolved = resolve_upstream(stream_id, fresh, HTTP_URL_MAX, rerr, sizeof(rerr));
+        static const int k_wait_ms[] = { 1500, 2000, 3000, 4000 };
+        char rerr[192] = "", new_host[128] = "";
+        for (int att = 0; att < 4; att++) {
+            for (int slept = 0; slept < k_wait_ms[att]; slept += 250) {
+                pthread_mutex_lock(&g_lock);
+                int stop = (g_st.id != stream_id || g_st.cancel || !g_running || g_st.state != ST_STREAMING);
+                pthread_mutex_unlock(&g_lock);
+                if (stop) break;
+                sleep_ms(250);
+            }
+            pthread_mutex_lock(&g_lock);
+            int stop = (g_st.id != stream_id || g_st.cancel || !g_running || g_st.state != ST_STREAMING);
+            pthread_mutex_unlock(&g_lock);
+            if (stop) break;
+            rerr[0] = 0;
+            new_host[0] = 0;
+            resolved = resolve_upstream(stream_id, fresh, HTTP_URL_MAX, rerr, sizeof(rerr));
+            if (resolved) host_from_url(fresh, new_host, sizeof(new_host));
+            if (resolved && (!fhost[0] || !new_host[0] || strcasecmp(new_host, fhost) != 0)) {
+                break;
+            }
+            if (resolved) {
+                log_line("stream %d: CDN switch %s -> %s still returned %s (attempt %d/4), retrying...",
+                         stream_id, fhost, chosen, new_host, att + 1);
+            }
+        }
         if (resolved && url && n > 0) snprintf(url, n, "%s", fresh);
         if (!resolved) snprintf(ferr, sizeof(ferr), "%s", rerr[0] ? rerr : "requestdl failed after CDN switch");
     } else if (switched && !fresh) {
@@ -702,6 +726,7 @@ static int try_cdn_failover(int stream_id, char *url, size_t n, int is_tb)
         if (switched) {
             append_failed_cdn_locked(fhost);
             g_st.net_fail_streak = 0;
+            g_st.sess_gen++;
         }
         g_st.failover_in_progress = 0;
     }

@@ -2,6 +2,7 @@
 #include "dl.h"
 #include "history.h"
 #include "http.h"
+#include "json.h"
 #include "log.h"
 #include "saved.h"
 #include "ui_text.h"
@@ -52,7 +53,7 @@ enum { C_IDLE, C_OPENING, C_WATCHING, C_CHOOSE, C_ADDED, C_FAILED, C_CANCELLED }
 static const char *const k_state[] = { "idle", "opening", "watching", "choose", "added", "failed", "cancelled" };
 
 typedef struct {
-    char url[HTTP_URL_MAX], name[256], host[128];
+    char url[HTTP_URL_MAX], name[256], host[128], cookie[256];
     long long size;
     int earlier;                 /* the same name and size as a download from before */
 } file_t;
@@ -91,6 +92,7 @@ static struct {
     uint64_t link, page;
 } g_taken[MAX_TAKEN];             /* files found before and the page each came from, while the payload runs */
 static int g_ntaken;
+static char g_gofile_token[128];  /* guest accountToken cookie for gofile.io; never logged */
 
 /* ---------- links in bytes ---------- */
 
@@ -352,14 +354,52 @@ static void referer_for(const char *page, const char *link, http_opts_t *o)
     if (!http_opts_ok(o)) memset(o, 0, sizeof(*o));
 }
 
+static int is_gofile_host(const char *host)
+{
+    size_t len = strlen(host);
+    return !strcmp(host, "gofile.io") || (len > 10 && !strcmp(host + len - 10, ".gofile.io"));
+}
+
+static int gofile_guest_token(int insecure, char *out, size_t n)
+{
+    if (g_gofile_token[0]) {
+        snprintf(out, n, "%s", g_gofile_token);
+        return 1;
+    }
+    char body[2048], err[192] = "", tok[128] = "";
+    int status = 0;
+    if (!http_call("POST", "https://api.gofile.io/accounts", insecure, NULL, "application/json", "{}", 2,
+                   body, sizeof(body), &status, err, sizeof(err))) {
+        log_line("catch: Gofile guest account request failed: %s", err[0] ? err : "no answer");
+        return 0;
+    }
+    if (status < 200 || status >= 300 || !json_str(body, "token", tok, sizeof(tok)) || !tok[0]) {
+        log_line("catch: Gofile guest account returned HTTP %d without token", status);
+        return 0;
+    }
+    for (const char *c = tok; *c; c++) {
+        if ((unsigned char)*c <= ' ' || *c == 127 || *c == ';') {
+            log_line("catch: Gofile guest token contained invalid character");
+            return 0;
+        }
+    }
+    snprintf(g_gofile_token, sizeof(g_gofile_token), "%s", tok);
+    snprintf(out, n, "%s", tok);
+    log_line("catch: Gofile guest token obtained");
+    return 1;
+}
+
 static int is_file(const char *link, int score, const char *page, int insecure, file_t *out)
 {
     static http_opts_t opts;
     static char final[HTTP_URL_MAX];
     http_info_t info;
     const char *path;
-    char shown[300];
+    char shown[300], h[128] = "", tok[128] = "";
     referer_for(page, link, &opts);
+    if (split(link, h, sizeof(h), &path) && is_gofile_host(h) && gofile_guest_token(insecure, tok, sizeof(tok))) {
+        snprintf(opts.cookie, sizeof(opts.cookie), "accountToken=%s", tok);
+    }
     final[0] = 0;
     http_conn_t *c = http_get(link, 0, 0, insecure, &opts, link, &info, final, sizeof(final));
     long long size = info.range_total > 0 ? info.range_total : info.status == 206 ? -1 : info.length;
@@ -370,6 +410,7 @@ static int is_file(const char *link, int score, const char *page, int insecure, 
     if (!ok) return 0;
     memset(out, 0, sizeof(*out));
     snprintf(out->url, sizeof(out->url), "%s", link);
+    if (opts.cookie[0]) snprintf(out->cookie, sizeof(out->cookie), "%s", opts.cookie);
     if (info.filename[0]) snprintf(out->name, sizeof(out->name), "%s", info.filename);
     else if (!http_url_name(final[0] ? final : link, out->name, sizeof(out->name))) http_url_name(link, out->name, sizeof(out->name));
     split(link, out->host, sizeof(out->host), &path);
@@ -599,6 +640,7 @@ static int take_file(const file_t *f, char *err, size_t errn)
     snprintf(page, sizeof(page), "%s", g_c.page);
     pthread_mutex_unlock(&g_lock);
     referer_for(page, f->url, &opts);
+    if (f->cookie[0]) snprintf(opts.cookie, sizeof(opts.cookie), "%s", f->cookie);
     int ok = dl_set_url(id, f->url, &opts, 0, err, errn);
     if (ok) notify_ps5(ui_text(UI_CATCH_ADDED), f->name[0] ? f->name : f->host);
     return ok;
@@ -626,6 +668,7 @@ static void *watch(void *arg)
     insecure = g_c.insecure;
     pthread_mutex_unlock(&g_lock);
     g_nseen = g_nwait = g_tries = g_guesses = g_ndamaged = 0;
+    g_gofile_token[0] = 0;
     note_old_links(page);
     if (!open_browser(page)) {
         pthread_mutex_lock(&g_lock);
