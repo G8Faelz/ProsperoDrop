@@ -486,11 +486,6 @@ void settings_set_ad_key(const char *key)
         g_ad_licensed = 0;
         g_ad_days = 0;
         g_ad_user[0] = 0;
-    g_pm_key[0] = 0;
-    g_pm_default = 0;
-    g_pm_licensed = 0;
-    g_pm_days = 0;
-    g_pm_user[0] = 0;
     }
     save_locked();
     int have = g_ad_key[0] != 0;

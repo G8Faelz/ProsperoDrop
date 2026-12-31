@@ -186,10 +186,16 @@ static int hex_nibble(char c)
 static int extract_sentinel_raw_link(const char *url, char *out, size_t n)
 {
     out[0] = 0;
-    if (!url || (!strstr(url, "/psdm_unrestrict?") && !strstr(url, "/psdm_unlock?"))) return 0;
-    const char *p = strstr(url, "link=");
+    if (!url) return 0;
+    const char *p = NULL;
+    if (strstr(url, "/psdm_unrestrict?") || strstr(url, "/psdm_unlock?")) {
+        p = strstr(url, "link=");
+        if (p) p += 5;
+    } else if (strstr(url, "/psdm_directdl?")) {
+        p = strstr(url, "src=");
+        if (p) p += 4;
+    }
     if (!p) return 0;
-    p += 5;
     size_t o = 0;
     while (*p && *p != '&' && o + 1 < n) {
         if (*p == '%' && hex_nibble(p[1]) >= 0 && hex_nibble(p[2]) >= 0) {
@@ -2716,7 +2722,8 @@ void stream_json(jb_t *b)
     jb_str(b, g_st.bottleneck[0] ? g_st.bottleneck : "balanced");
     int can_sw = !g_st.is_torrent && (g_st.raw_link[0] != 0 || strstr(g_st.orig_url, "/psdm_unrestrict?") != NULL ||
                                       strstr(g_st.orig_url, "/psdm_unlock?") != NULL ||
-                                      (!is_torbox_source(g_st.orig_url) && g_st.orig_url[0] != 0));
+                                      strstr(g_st.orig_url, "/psdm_directdl?") != NULL ||
+                                      (!is_torbox_source(g_st.orig_url) && strstr(g_st.orig_url, "/psdm_item?") == NULL && g_st.orig_url[0] != 0));
     jb_printf(b, ",\"retries\":%lld,\"can_fallback\":%s,\"can_switch\":%s,\"is_torrent\":%s,\"seeds\":%d,\"peers\":%d,\"error\":",
               g_st.retries, g_st.can_fallback ? "true" : "false", can_sw ? "true" : "false",
               g_st.is_torrent ? "true" : "false", g_st.seeds, g_st.peers);
