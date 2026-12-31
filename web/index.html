@@ -43,7 +43,7 @@ body {
 
 /* Focus ring: luminous on TV (DualSense), clean :focus-visible on desktop/mobile */
 body.tv .btn:focus, body.tv nav button:focus, body.tv .path button:focus, body.tv .fav button:focus, body.tv .by-hand:focus, body.tv footer button:focus,
-body.tv summary:focus, body.tv .gear-btn:focus, body.tv .tb-dot-btn:focus, body.tv .support-btn:focus, body.tv .lang-sel:focus, body.tv .x:focus, body.tv .mode-seg button:focus, body.tv .check input:focus, body.tv .item:focus, body.tv .scroll-more:focus, body.tv a.btn:focus, body.tv .chip-btn:focus, body.tv .link-chip:focus, body.tv .pass-close:focus, body.tv .tv-focus,
+body.tv summary:focus, body.tv .gear-btn:focus, body.tv .tb-dot-btn:focus, body.tv .support-btn:focus, body.tv .lang-sel:focus, body.tv .x:focus, body.tv .mode-seg button:focus, body.tv .check input:focus, body.tv .item:focus, body.tv .scroll-more:focus, body.tv a.btn:focus, body.tv .chip-btn:focus, body.tv .link-chip:focus, body.tv .pass-close:focus, body.tv .lib-fbtn:focus, body.tv .dp-card:focus, body.tv .choice-card:focus, body.tv .es-mode-card:focus, body.tv .live-prov-btn:focus, body.tv .tor-tr-edit:focus, body.tv .tv-dock-btn:focus, body.tv #tv-lib-quick:focus, body.tv .tv-focus,
 body:not(.tv) .btn:focus-visible, body:not(.tv) nav button:focus-visible, body:not(.tv) .path button:focus-visible, body:not(.tv) .fav button:focus-visible, body:not(.tv) .by-hand:focus-visible, body:not(.tv) footer button:focus-visible,
 body:not(.tv) summary:focus-visible, body:not(.tv) .gear-btn:focus-visible, body:not(.tv) .tb-dot-btn:focus-visible, body:not(.tv) .support-btn:focus-visible, body:not(.tv) .lang-sel:focus-visible, body:not(.tv) .x:focus-visible, body:not(.tv) .mode-seg button:focus-visible, body:not(.tv) .check input:focus-visible, body:not(.tv) .item:focus-visible, body:not(.tv) .scroll-more:focus-visible, body:not(.tv) a.btn:focus-visible, body:not(.tv) .chip-btn:focus-visible, body:not(.tv) .link-chip:focus-visible, body:not(.tv) .pass-close:focus-visible {
   outline: 2.5px solid var(--ps-cyan);
@@ -1306,6 +1306,10 @@ body.tv .scene { padding-bottom: max(3vw, 64px); }
   transition: transform .15s, background .15s, color .15s;
 }
 .scene .by-hand:hover { background: var(--ps-cyan); color: var(--bg-deep); transform: translateY(-1px); }
+.tv-scene-acts { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: .9em; }
+.tv-scene-acts .by-hand { margin-top: 0; }
+.tv-lib-quick { display: inline-flex; align-items: center; gap: 7px; border-color: var(--ps-cyan); }
+.tv-lib-quick[hidden] { display: none !important; }
 [data-theme="cartucho"] { --texture: repeating-linear-gradient(0deg,#1326000c 0 1px,transparent 1px 4px); }
 [data-theme="cartucho"] .scene { border-block: .7vw double var(--print); }
 [data-theme="arcade"] {
@@ -2310,7 +2314,10 @@ header .ver,
           <h2 data-t="phone_title"></h2>
           <ol><li data-t="phone_1"></li><li data-t="phone_2"></li><li data-t="phone_3"></li></ol>
           <p class="ok" id="phone-on" data-t="phone_on" hidden></p>
-          <button class="by-hand" id="by-hand" data-t="by_hand" hidden></button>
+          <div class="tv-scene-acts">
+            <button class="by-hand" id="by-hand" data-t="by_hand" hidden></button>
+            <button type="button" class="by-hand tv-lib-quick" id="tv-lib-quick" hidden></button>
+          </div>
         </div>
       </div>
       <p class="or"><span data-t="phone_or"></span> <span class="addr" id="phone-addr"></span></p>
@@ -5585,7 +5592,7 @@ function applyLang() {
   if ($("quick-settings")) { $("quick-settings").title = t("quick_settings"); $("quick-settings").setAttribute("aria-label", t("quick_settings")); }
   showFolder(); renderDownloads(); renderHistory(); renderExtractions(); renderFaq(); renderFs(); renderPkg(); renderCatch(); renderSaved(); settingsShown = ""; renderSettings();
   renderDlSpace(); renderPassBox(); renderDlSummary(); updateConnsWarn(); renderLinkPreview(); renderHelpDiag();
-  tbKeyShown = tbListShown = torShown = torSetShown = ""; rdKeyShown = rdListShown = ""; adKeyShown = adListShown = ""; pmKeyShown = pmListShown = ""; renderTorbox(); renderRealDebrid(); renderAllDebrid(); renderPremiumize(); renderTorrents(); renderTorboxStatus();
+  tbKeyShown = tbListShown = torShown = torSetShown = ""; rdKeyShown = rdListShown = ""; adKeyShown = adListShown = ""; pmKeyShown = pmListShown = ""; renderTorbox(); renderRealDebrid(); renderAllDebrid(); renderPremiumize(); renderTorrents(); renderTorboxStatus(); renderTvLibQuick();
 }
 
 function fmtBytes(n) {
@@ -5796,6 +5803,30 @@ function qrSvg(text) {
 const TV = location.hostname === "127.0.0.1" || /PlayStation/.test(navigator.userAgent);
 document.body.classList.toggle("tv", TV); $("new-card").hidden = TV; $("dl-side").hidden = TV;
 let qrFor = "", byHand = false;
+function renderTvLibQuick() {
+  const b = $("tv-lib-quick");
+  if (!b) return;
+  const s = state && state.settings;
+  const hasTb = !!(s && s.torbox), hasRd = !!(s && s.realdebrid), hasAd = !!(s && s.alldebrid), hasPm = !!(s && s.premiumize);
+  const cnt = (hasTb ? 1 : 0) + (hasRd ? 1 : 0) + (hasAd ? 1 : 0) + (hasPm ? 1 : 0);
+  const show = TV && !!(state && state.address) && !byHand && cnt > 0;
+  b.hidden = !show;
+  if (!show) return;
+  const key = lang + "|" + (hasTb ? 1 : 0) + (hasRd ? 1 : 0) + (hasAd ? 1 : 0) + (hasPm ? 1 : 0);
+  if (b.dataset.tk === key) return;
+  b.dataset.tk = key;
+  b.innerHTML = "";
+  if (hasTb) b.appendChild(dbSvg("tb", "sm"));
+  if (hasRd) b.appendChild(dbSvg("rd", "sm"));
+  if (hasAd) b.appendChild(dbSvg("ad", "sm"));
+  if (hasPm) b.appendChild(dbSvg("pm", "sm"));
+  const lbl = cnt >= 2 ? t("debrid_lib_t")
+            : hasTb ? t("tb_lib_btn")
+            : hasRd ? t("rd_lib_btn")
+            : hasAd ? t("ad_lib_btn")
+            : t("pm_lib_btn");
+  b.appendChild(el("span", "", lbl));
+}
 function renderPhone() {
   const addr = state && state.address, hide = TV && !!addr && !byHand;
   $("phone-card").hidden = !addr;
@@ -5803,6 +5834,7 @@ function renderPhone() {
   $("new-card").hidden = hide;
   $("dl-side").hidden = hide;
   $("by-hand").hidden = !hide;
+  renderTvLibQuick();
   if (!addr || addr === qrFor) return;
   qrFor = addr;
   $("qr").innerHTML = qrSvg(addr);
@@ -5810,6 +5842,16 @@ function renderPhone() {
   if ($("scene-tg-qr") && !$("scene-tg-qr").firstChild) $("scene-tg-qr").innerHTML = qrSvg(TELEGRAM_URL);
 }
 $("by-hand").onclick = function () { byHand = true; renderPhone(); $("url").focus(); };
+if ($("tv-lib-quick")) $("tv-lib-quick").onclick = function () {
+  const s = state && state.settings;
+  const hasTb = !!(s && s.torbox), hasRd = !!(s && s.realdebrid), hasAd = !!(s && s.alldebrid), hasPm = !!(s && s.premiumize);
+  const cnt = (hasTb ? 1 : 0) + (hasRd ? 1 : 0) + (hasAd ? 1 : 0) + (hasPm ? 1 : 0);
+  if (cnt >= 2) openDebridLibraryMenu();
+  else if (hasTb) openTorboxLibrary();
+  else if (hasRd) openRdLibrary();
+  else if (hasAd) openAdLibrary();
+  else if (hasPm) openPmLibrary();
+};
 
 /* ---------- ways to support the project ---------- */
 const SUPPORT = [
@@ -6760,6 +6802,7 @@ function modal(opts) {
     dlg.scrollTop = 0;
     modalDone = function (ok) {
       if (timer) { clearInterval(timer); timer = null; }
+      if (TV && typeof tvClearFocusClass === "function") { tvClearFocusClass(); tvFocusEl = null; }
       $("modal").hidden = true; modalDone = null;
       resolve(ok ? (input ? input.value : true) : null);
     };
@@ -6783,8 +6826,14 @@ function modal(opts) {
       }, 1000);
     }
     setTimeout(function () {
-      const target = input || $("modal-yes");
-      try { target.focus({ preventScroll: true }); } catch (e) { target.focus(); }
+      if (TV && typeof tvSetFocus === "function") {
+        const firstCard = body.querySelector(".dp-card, .choice-card, .es-mode-card, .lib-fbtn, .tb-lib-item .btn.primary");
+        const target = input || firstCard || (!$("modal-yes").hidden ? $("modal-yes") : $("modal-no"));
+        if (target) tvSetFocus(target, false);
+      } else {
+        const target = input || $("modal-yes");
+        try { target.focus({ preventScroll: true }); } catch (e) { target.focus(); }
+      }
       body.scrollTop = 0;
       dlg.scrollTop = 0;
     }, 30);
@@ -7146,6 +7195,7 @@ async function poll() {
     renderPhone();
     checkNewDownloadForSupport(state);
     renderEasySetup(); renderDlPkgNow(); renderStream(); renderDownloads(); renderJob(); renderExNow(); renderRestHint(); renderLimitBanner(); renderSettings(); renderCatch(); renderTorbox(); renderRealDebrid(); renderAllDebrid(); renderPremiumize(); renderUseTb(); renderTorrents(); renderUpdate(); renderSupportAsk(); renderHelpDiag();
+    if (TV && typeof tvKeepFocusAlive === "function") tvKeepFocusAlive();
     if (!initialDlScroll) {
       initialDlScroll = true;
       if (tab === "dl" && !pkgOn && dlOn) {
@@ -13348,6 +13398,30 @@ let tvExitArmed = false, tvExitTimer = null;
 function tvClearFocusClass() {
   if (tvFocusEl && tvFocusEl.classList) tvFocusEl.classList.remove("tv-focus");
 }
+function tvSetFocus(target, scrollCenter) {
+  if (!target || !document.contains(target)) return;
+  tvClearFocusClass();
+  tvFocusEl = target;
+  tvNavActive = true;
+  target.classList.add("tv-focus");
+  try { target.focus({ preventScroll: true }); } catch (e) { try { target.focus(); } catch (e2) {} }
+  if (scrollCenter) {
+    try { target.scrollIntoView({ behavior: "smooth", block: "center" }); } catch (e) {
+      try { target.scrollIntoView({ behavior: "smooth", block: "nearest" }); } catch (e2) {}
+    }
+  }
+}
+function tvKeepFocusAlive() {
+  if (!TV || !tvNavActive || !tvFocusEl || document.contains(tvFocusEl)) return;
+  const scope = ($("modal") && !$("modal").hidden) ? $("modal") : (document.querySelector("main section:not([hidden])") || document);
+  const next = Array.prototype.slice.call(scope.querySelectorAll("button, a[href], input, select, textarea, summary")).find(function (node) {
+    if (node.disabled || node.hidden || node.offsetParent === null) return false;
+    const r = node.getBoundingClientRect();
+    return r.width > 4 && r.height > 4;
+  });
+  if (next) tvSetFocus(next, false);
+  else { tvFocusEl = null; }
+}
 function tvCancelExitPrompt(rearm) {
   if (tvExitTimer) { clearTimeout(tvExitTimer); tvExitTimer = null; }
   tvExitArmed = false;
@@ -13395,6 +13469,7 @@ function cycleTvTab(dir) {
   const next = TV_TAB_ORDER[((idx < 0 ? 0 : idx) + dir + TV_TAB_ORDER.length) % TV_TAB_ORDER.length];
   showTab(next);
   window.scrollTo(0, 0);
+  if (TV && $("tab-" + next)) tvSetFocus($("tab-" + next), false);
 }
 function cycleThemeQuick() {
   tvCancelExitPrompt(true);
@@ -13414,12 +13489,7 @@ function tvSpatialMove(dir) {
   if (!all.length) return;
   const cur = (tvFocusEl && all.indexOf(tvFocusEl) >= 0) ? tvFocusEl : document.activeElement;
   if (!cur || all.indexOf(cur) < 0) {
-    tvClearFocusClass();
-    tvFocusEl = all[0];
-    tvNavActive = true;
-    tvFocusEl.classList.add("tv-focus");
-    tvFocusEl.focus();
-    try { tvFocusEl.scrollIntoView({ behavior: "smooth", block: "nearest" }); } catch (e) {}
+    tvSetFocus(all[0], true);
     return;
   }
   const cr = cur.getBoundingClientRect();
@@ -13440,12 +13510,7 @@ function tvSpatialMove(dir) {
     if (score < bestScore) { bestScore = score; best = el; }
   });
   if (best) {
-    tvClearFocusClass();
-    tvFocusEl = best;
-    tvNavActive = true;
-    best.classList.add("tv-focus");
-    best.focus();
-    try { best.scrollIntoView({ behavior: "smooth", block: "nearest" }); } catch (e) {}
+    tvSetFocus(best, true);
   }
 }
 function tvBackAction() {
