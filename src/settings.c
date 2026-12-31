@@ -65,12 +65,15 @@ static int valid_theme(const char *t)
     if (!t || !t[0]) return 0;
     return !strcmp(t, "prospero") || !strcmp(t, "arcade") || !strcmp(t, "sky") ||
            !strcmp(t, "akira") || !strcmp(t, "turbo") || !strcmp(t, "neko") ||
-           !strcmp(t, "cartucho");
+           !strcmp(t, "cartucho") || !strcmp(t, "horizonte") ||
+           !strcmp(t, "psdm_cartucho") || !strcmp(t, "psdm_sky") ||
+           !strcmp(t, "psdm_akira") || !strcmp(t, "psdm_arcade") ||
+           !strcmp(t, "psdm_neko") || !strcmp(t, "psdm_turbo");
 }
 
 static const char *normalize_theme(const char *t)
 {
-    if (!t || !t[0] || !strcmp(t, "horizonte") || !strcmp(t, "electric")) return "prospero";
+    if (!t || !t[0] || !strcmp(t, "electric")) return "prospero";
     return t;
 }
 

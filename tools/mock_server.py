@@ -529,7 +529,10 @@ class H(BaseHTTPRequestHandler):
             if u.path == "/api/settings":
                 if "limit" in b:
                     SETTINGS["limit"] = b["limit"]
-                if "theme" in b and b["theme"] in ("prospero", "arcade", "sky", "akira", "turbo", "neko", "cartucho"):
+                if "theme" in b and b["theme"] in (
+                    "prospero", "arcade", "sky", "akira", "turbo", "neko", "cartucho",
+                    "horizonte", "psdm_cartucho", "psdm_sky", "psdm_akira", "psdm_arcade", "psdm_neko", "psdm_turbo",
+                ):
                     SETTINGS["theme"] = b["theme"]
                 for k in ("pkg_auto_delete", "pkg_auto_install", "arc_auto_extract", "arc_auto_delete", "pkg_stream_install", "auto_update_check", "beta_updates", "cd_debrid", "cd_mode", "cd_torrent", "cd_action", "history_days"):
                     if k in b:

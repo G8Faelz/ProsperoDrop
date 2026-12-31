@@ -7,12 +7,13 @@
 <style>
 :root { --bg: #070b14; --accent: #38bdf8; color-scheme: dark; }
 [data-theme="prospero"] { --bg: #070b14; --accent: #38bdf8; }
-[data-theme="cartucho"] { --bg: #101909; --accent: #d5f66d; }
-[data-theme="sky"] { --bg: #062434; --accent: #67e7ff; }
-[data-theme="akira"] { --bg: #190f10; --accent: #ff8177; }
-[data-theme="arcade"] { --bg: #180e36; --accent: #ffea44; }
-[data-theme="neko"] { --bg: #120c2b; --accent: #56f4ff; }
-[data-theme="turbo"] { --bg: #111115; --accent: #ffcf21; }
+[data-theme="horizonte"] { --bg: #02132f; --accent: #ff8a19; }
+[data-theme$="cartucho"] { --bg: #101909; --accent: #d5f66d; }
+[data-theme$="sky"] { --bg: #062434; --accent: #67e7ff; }
+[data-theme$="akira"] { --bg: #190f10; --accent: #ff8177; }
+[data-theme$="arcade"] { --bg: #180e36; --accent: #ffea44; }
+[data-theme$="neko"] { --bg: #120c2b; --accent: #56f4ff; }
+[data-theme$="turbo"] { --bg: #111115; --accent: #ffcf21; }
 * { box-sizing: border-box; }
 body {
   margin: 0; min-height: 100vh; display: flex; align-items: center;
@@ -108,7 +109,7 @@ const PAGE = "http://127.0.0.1:8135/", PING = "http://127.0.0.1:8135/ping";
 let lang = "";
 let theme = "prospero";
 try { theme = localStorage.getItem("pdrop.theme") || theme; } catch (e) {}
-if (theme === "horizonte" || theme === "electric") theme = "prospero";
+if (theme === "electric") theme = "prospero";
 document.documentElement.dataset.theme = theme;
 try { lang = localStorage.getItem("ps5dm.lang") || ""; } catch (e) { lang = ""; }
 if (!I18N[lang]) lang = I18N[(navigator.language || "").slice(0, 2)] ? navigator.language.slice(0, 2) : "en";

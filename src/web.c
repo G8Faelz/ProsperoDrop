@@ -34,6 +34,14 @@
 #include "art_neko_jpg.h"
 #include "art_sky_jpg.h"
 #include "art_turbo_jpg.h"
+#include "art_horizonte_jpg.h"
+#include "art_pilot_png.h"
+#include "art_psdm_akira_jpg.h"
+#include "art_psdm_arcade_jpg.h"
+#include "art_psdm_cartucho_png.h"
+#include "art_psdm_neko_jpg.h"
+#include "art_psdm_sky_jpg.h"
+#include "art_psdm_turbo_jpg.h"
 
 #include <errno.h>
 #include <netinet/in.h>
@@ -115,6 +123,14 @@ static void send_art(int fd, const char *name)
         { "neko.jpg", ART_neko, ART_NEKO_LEN },
         { "sky.jpg", ART_sky, ART_SKY_LEN },
         { "turbo.jpg", ART_turbo, ART_TURBO_LEN },
+        { "horizonte.jpg", ART_horizonte, ART_HORIZONTE_LEN },
+        { "pilot.png", ART_pilot, ART_PILOT_LEN },
+        { "psdm_akira.jpg", ART_psdm_akira, ART_PSDM_AKIRA_LEN },
+        { "psdm_arcade.jpg", ART_psdm_arcade, ART_PSDM_ARCADE_LEN },
+        { "psdm_cartucho.png", ART_psdm_cartucho, ART_PSDM_CARTUCHO_LEN },
+        { "psdm_neko.jpg", ART_psdm_neko, ART_PSDM_NEKO_LEN },
+        { "psdm_sky.jpg", ART_psdm_sky, ART_PSDM_SKY_LEN },
+        { "psdm_turbo.jpg", ART_psdm_turbo, ART_PSDM_TURBO_LEN },
     };
     for (size_t i = 0; i < sizeof(art) / sizeof(art[0]); i++)
         if (!strcmp(name, art[i].name)) {
