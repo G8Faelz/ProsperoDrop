@@ -2134,6 +2134,72 @@ header .ver,
   background: var(--ps-cyan); box-shadow: 0 0 8px var(--ps-cyan);
   display: inline-block; margin-left: 4px;
 }
+
+/* Fixed connections rate-limit warning */
+.conns-warn {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  margin-top: 8px; padding: 9px 12px; border-radius: 8px;
+  border: 1px solid rgba(251, 191, 36, .42);
+  border-left: 3px solid #fbbf24;
+  background: rgba(251, 191, 36, .10);
+  color: var(--ink); font-size: .82em; line-height: 1.38;
+}
+.conns-warn[hidden] { display: none !important; }
+.conns-warn .conns-warn-txt { flex: 1 1 200px; min-width: 0; }
+.conns-warn .btn.small { border-radius: 7px; flex: none; white-space: nowrap; }
+.net-opts-row .conns-warn { grid-column: 1 / -1; margin-top: 2px; }
+.live-conns-row .conns-warn { flex: 1 1 100%; margin-top: 4px; }
+
+/* Pre-submit known solution card */
+.diag-sol-card {
+  padding: 12px 14px; border-radius: 8px;
+  border: 1px solid rgba(56, 189, 248, .48);
+  border-left: 3px solid var(--ps-cyan);
+  background: rgba(56, 189, 248, .11);
+  color: var(--ink); line-height: 1.46;
+}
+.diag-sol-err {
+  display: inline-block; max-width: 100%; margin-bottom: 10px; padding: 4px 8px;
+  border-radius: 6px; border: 1px solid var(--line);
+  background: rgba(0, 0, 0, .24); color: var(--ink-dim);
+  font: .80em/1.35 ui-monospace, "Cascadia Code", Consolas, monospace;
+  word-break: break-word;
+}
+.diag-sol-text { margin: 0 0 10px; font-size: .95em; font-weight: 500; color: var(--ink); }
+.diag-sol-sub { margin: 0; font-size: .83em; color: var(--ink-dim); }
+.diag-sol-actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; margin-top: 12px; }
+.diag-sol-actions .btn { border-radius: 8px; }
+
+/* Debrid library Movies/Series (Stremio) filter bar */
+.lib-filter-row {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+.lib-fbtn {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 6px 11px; border-radius: 7px;
+  border: 1px solid var(--line); background: var(--surface-soft);
+  color: var(--ink-dim); font: inherit; font-size: .82em; font-weight: 600;
+  cursor: pointer; transition: border-color .15s, background .15s, color .15s;
+}
+.lib-fbtn:hover { border-color: var(--ps-cyan); color: var(--ink); }
+.lib-fbtn.active {
+  border-color: var(--ps-cyan); background: rgba(56, 189, 248, .14); color: var(--ink);
+}
+.lib-hidden-badge {
+  display: inline-flex; align-items: center; padding: 1px 6px;
+  border-radius: 5px; font-size: .86em; font-weight: 700;
+  border: 1px solid rgba(56, 189, 248, .35);
+  background: rgba(56, 189, 248, .12); color: var(--ps-cyan);
+  font-variant-numeric: tabular-nums;
+}
+.lib-empty-wrap {
+  display: flex; flex-direction: column; align-items: center; gap: 10px;
+  padding: 20px 14px; border-radius: 8px; text-align: center;
+  border: 1px dashed var(--line); background: var(--surface-soft);
+  color: var(--ink-dim); font-size: .90em;
+}
+.lib-empty-wrap .btn { border-radius: 7px; }
 </style>
 </head>
 <body>
@@ -2317,6 +2383,7 @@ header .ver,
                   <select id="limit"></select>
                 </div>
               </div>
+              <div class="conns-warn" id="conns-warn" hidden></div>
               <div class="row" style="margin-top:12px"><button type="button" class="btn small grow" id="save-later" data-t="save_later"></button></div>
             </div>
           </details>
@@ -2888,6 +2955,17 @@ const I18N = {
     sw_to_ad: "Resume via AllDebrid",
     sw_to_pm: "Resume via Premiumize",
     live_conns_lbl: "Connections (live):",
+    conns_fixed_warn: "Forcing fixed connections can trigger server rate limits (HTTP 429/503) and slow down or drop downloads. Auto is recommended.",
+    conns_use_auto: "Use Auto",
+    diag_known_t: "Known solution found",
+    diag_known_sub: "This matches a known issue you can usually fix right away without opening a ticket. If you already tried and it still fails, you can still send the report.",
+    diag_known_close: "Got it, close",
+    diag_send_anyway: "Send report anyway",
+    diag_rate_limit: "Please wait a moment before sending another report (anti-flood limit).",
+    lib_filter_games: "Games & files",
+    lib_show_all: "Show all",
+    lib_hidden_cnt: "{n} hidden",
+    lib_all_filtered: "All {n} items look like movies or series (Stremio) and were hidden.",
     choice_t: "What do you want to do?",
     choice_sub: "Choose how you want to install this link:",
     choice_single_t: "Download this link only",
@@ -3276,6 +3354,17 @@ const I18N = {
     sw_to_ad: "Retomar pelo AllDebrid",
     sw_to_pm: "Retomar pelo Premiumize",
     live_conns_lbl: "Conexões (ao vivo):",
+    conns_fixed_warn: "Forçar conexões fixas pode acionar limites do servidor (HTTP 429/503), deixar o download lento ou fazê-lo cair. O modo Automático é recomendado.",
+    conns_use_auto: "Usar Auto",
+    diag_known_t: "Solução conhecida encontrada",
+    diag_known_sub: "Este erro corresponde a um problema conhecido que você normalmente resolve na hora, sem abrir ticket. Se já tentou e continua falhando, pode enviar o report assim mesmo.",
+    diag_known_close: "Entendi, fechar",
+    diag_send_anyway: "Enviar assim mesmo",
+    diag_rate_limit: "Aguarde um pouco antes de enviar outro report (limite anti-flood).",
+    lib_filter_games: "Jogos e arquivos",
+    lib_show_all: "Mostrar tudo",
+    lib_hidden_cnt: "{n} ocultos",
+    lib_all_filtered: "Todos os {n} itens parecem filmes ou séries (Stremio) e foram ocultados.",
     choice_t: "O que você deseja fazer?",
     choice_sub: "Escolha como deseja baixar e instalar:",
     choice_single_t: "Baixar só este link",
@@ -3664,6 +3753,17 @@ const I18N = {
     sw_to_ad: "Reanudar por AllDebrid",
     sw_to_pm: "Reanudar por Premiumize",
     live_conns_lbl: "Conexiones (en vivo):",
+    conns_fixed_warn: "Forzar conexiones fijas puede activar límites del servidor (HTTP 429/503) y ralentizar o cortar descargas. Se recomienda Automático.",
+    conns_use_auto: "Usar Auto",
+    diag_known_t: "Solución conocida encontrada",
+    diag_known_sub: "Este error coincide con un problema conocido que suele resolverse al momento sin abrir ticket. Si ya lo probaste y sigue fallando, puedes enviarlo igualmente.",
+    diag_known_close: "Entendido, cerrar",
+    diag_send_anyway: "Enviar de todos modos",
+    diag_rate_limit: "Espera un momento antes de enviar otro reporte (límite anti-flood).",
+    lib_filter_games: "Juegos y archivos",
+    lib_show_all: "Mostrar todo",
+    lib_hidden_cnt: "{n} ocultos",
+    lib_all_filtered: "Los {n} elementos parecen películas o series (Stremio) y se ocultaron.",
     choice_t: "¿Qué deseas hacer?",
     choice_sub: "Elige cómo quieres descargar e instalar:",
     choice_single_t: "Descargar solo este enlace",
@@ -4052,6 +4152,17 @@ const I18N = {
     sw_to_ad: "Reprendre via AllDebrid",
     sw_to_pm: "Reprendre via Premiumize",
     live_conns_lbl: "Connexions (en direct) :",
+    conns_fixed_warn: "Forcer des connexions fixes peut déclencher des limites serveur (HTTP 429/503) et ralentir ou couper les téléchargements. Auto est recommandé.",
+    conns_use_auto: "Utiliser Auto",
+    diag_known_t: "Solution connue trouvée",
+    diag_known_sub: "Cela correspond à un problème connu que vous pouvez souvent résoudre sans ouvrir de ticket. Si le problème persiste, vous pouvez tout de même envoyer le rapport.",
+    diag_known_close: "Compris, fermer",
+    diag_send_anyway: "Envoyer quand même",
+    diag_rate_limit: "Veuillez patienter avant d’envoyer un autre rapport (limite anti-flood).",
+    lib_filter_games: "Jeux et fichiers",
+    lib_show_all: "Tout afficher",
+    lib_hidden_cnt: "{n} masqués",
+    lib_all_filtered: "Les {n} éléments ressemblent à des films ou séries (Stremio) et ont été masqués.",
     choice_t: "Que souhaitez-vous faire ?",
     choice_sub: "Choisissez comment installer ce lien :",
     choice_single_t: "Télécharger uniquement ce lien",
@@ -4440,6 +4551,17 @@ const I18N = {
     sw_to_ad: "Über AllDebrid fortsetzen",
     sw_to_pm: "Über Premiumize fortsetzen",
     live_conns_lbl: "Verbindungen (live):",
+    conns_fixed_warn: "Feste Verbindungen können Server-Limits (HTTP 429/503) auslösen und Downloads verlangsamen oder abbrechen. Auto wird empfohlen.",
+    conns_use_auto: "Auto nutzen",
+    diag_known_t: "Bekannte Lösung gefunden",
+    diag_known_sub: "Dies entspricht einem bekannten Problem, das sich meist sofort ohne Ticket lösen lässt. Falls es weiter fehlschlägt, kannst du den Bericht trotzdem senden.",
+    diag_known_close: "Verstanden, schließen",
+    diag_send_anyway: "Trotzdem senden",
+    diag_rate_limit: "Bitte warte kurz, bevor du einen weiteren Bericht sendest (Anti-Flood-Limit).",
+    lib_filter_games: "Spiele & Dateien",
+    lib_show_all: "Alle anzeigen",
+    lib_hidden_cnt: "{n} ausgeblendet",
+    lib_all_filtered: "Alle {n} Einträge wirken wie Filme oder Serien (Stremio) und wurden ausgeblendet.",
     choice_t: "Was möchtest du tun?",
     choice_sub: "Wähle, wie dieser Link installiert werden soll:",
     choice_single_t: "Nur diesen Link herunterladen",
@@ -4828,6 +4950,17 @@ const I18N = {
     sw_to_ad: "Продолжить через AllDebrid",
     sw_to_pm: "Продолжить через Premiumize",
     live_conns_lbl: "Потоки (на лету):",
+    conns_fixed_warn: "Фиксированные соединения могут вызвать лимиты сервера (HTTP 429/503), замедление или обрыв загрузки. Рекомендуется Авто.",
+    conns_use_auto: "Вкл. Авто",
+    diag_known_t: "Найдено известное решение",
+    diag_known_sub: "Эта ошибка похожа на известную проблему, которую можно решить сразу без тикета. Если она всё равно повторяется, отчёт можно отправить.",
+    diag_known_close: "Понятно, закрыть",
+    diag_send_anyway: "Всё равно отправить",
+    diag_rate_limit: "Подождите немного перед отправкой следующего отчёта (защита от флуда).",
+    lib_filter_games: "Игры и файлы",
+    lib_show_all: "Показать всё",
+    lib_hidden_cnt: "скрыто: {n}",
+    lib_all_filtered: "Все {n} элементов похожи на фильмы или сериалы (Stremio) и скрыты.",
     choice_t: "Что вы хотите сделать?",
     choice_sub: "Выберите способ загрузки и установки:",
     choice_single_t: "Скачать только эту ссылку",
@@ -5216,6 +5349,17 @@ const I18N = {
     sw_to_ad: "AllDebrid で再開",
     sw_to_pm: "Premiumize で再開",
     live_conns_lbl: "接続数（リアルタイム）:",
+    conns_fixed_warn: "接続数を固定するとサーバー制限（HTTP 429/503）で速度低下や切断が起きることがあります。自動を推奨します。",
+    conns_use_auto: "自動にする",
+    diag_known_t: "既知の解決策が見つかりました",
+    diag_known_sub: "チケットを開かなくてもすぐ直せる既知の問題に一致しました。試しても解決しない場合は、そのままレポートを送信できます。",
+    diag_known_close: "了解、閉じる",
+    diag_send_anyway: "そのまま送信する",
+    diag_rate_limit: "連続送信制限のため、しばらく待ってから再度送信してください。",
+    lib_filter_games: "ゲームとファイル",
+    lib_show_all: "すべて表示",
+    lib_hidden_cnt: "{n} 件非表示",
+    lib_all_filtered: "{n} 件すべてが映画・ドラマ（Stremio）と判定され非表示になりました。",
     choice_t: "どうしますか？",
     choice_sub: "ダウンロードとインストール方法を選んでください：",
     choice_single_t: "このリンクだけをダウンロード",
@@ -5333,7 +5477,7 @@ function applyLang() {
   if ($("help-log-toggle")) $("help-log-toggle").textContent = t(helpLogOpen ? "help_log_hide" : "help_log_show");
   if ($("quick-settings")) { $("quick-settings").title = t("quick_settings"); $("quick-settings").setAttribute("aria-label", t("quick_settings")); }
   showFolder(); renderDownloads(); renderHistory(); renderExtractions(); renderFaq(); renderFs(); renderPkg(); renderCatch(); renderSaved(); settingsShown = ""; renderSettings();
-  renderDlSpace(); renderPassBox(); renderDlSummary(); renderLinkPreview(); renderHelpDiag();
+  renderDlSpace(); renderPassBox(); renderDlSummary(); updateConnsWarn(); renderLinkPreview(); renderHelpDiag();
   tbKeyShown = tbListShown = torShown = torSetShown = ""; rdKeyShown = rdListShown = ""; adKeyShown = adListShown = ""; pmKeyShown = pmListShown = ""; renderTorbox(); renderRealDebrid(); renderAllDebrid(); renderPremiumize(); renderTorrents(); renderTorboxStatus();
 }
 
@@ -6208,15 +6352,90 @@ function showTelegramCommunity() {
   box.appendChild(cp);
   modal({ title: t("tg_comm_t"), text: t("tg_comm_text"), node: box, yes: t("support_close"), no: null });
 }
+async function queryKnownSolution(ctx) {
+  if (!ctx || (!ctx.error && !ctx.message)) return null;
+  let timer = null;
+  try {
+    const ctrl = typeof AbortController === "function" ? new AbortController() : null;
+    if (ctrl) timer = setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, 3000);
+    const body = {
+      error: ctx.error ? String(ctx.error).slice(0, 300) : "",
+      message: ctx.message ? String(ctx.message).slice(0, 400) : "",
+      stage: ctx.stage ? String(ctx.stage).slice(0, 120) : "",
+      version: ctx.version ? String(ctx.version).slice(0, 40) : "",
+      lang: ctx.lang ? String(ctx.lang).slice(0, 8) : (lang || "en")
+    };
+    const res = await fetch(REPORT_API + "/diagnose", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+      signal: ctrl ? ctrl.signal : undefined
+    });
+    if (!res.ok) return null;
+    const jr = await res.json();
+    if (jr && jr.ok && jr.matched && jr.text) return { id: String(jr.id || ""), text: String(jr.text) };
+  } catch (e) {}
+  finally { if (timer) clearTimeout(timer); }
+  return null;
+}
+async function showKnownSolutionModal(sol, errLabel) {
+  let sendAnyway = false;
+  const tgPill = el("span", "modal-tg-pill");
+  tgPill.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg><span>Telegram</span>';
+  const wrap = el("div");
+  const card = el("div", "diag-sol-card");
+  if (errLabel) card.appendChild(el("div", "diag-sol-err", String(errLabel).slice(0, 220)));
+  const pTxt = el("p", "diag-sol-text", sol.text);
+  card.appendChild(pTxt);
+  card.appendChild(el("p", "diag-sol-sub", t("diag_known_sub")));
+  wrap.appendChild(card);
+  const acts = el("div", "diag-sol-actions");
+  const sendBtn = el("button", "btn", t("diag_send_anyway"));
+  sendBtn.type = "button";
+  sendBtn.onclick = function () { sendAnyway = true; if (modalDone) modalDone(false); };
+  acts.appendChild(sendBtn);
+  wrap.appendChild(acts);
+  await modal({
+    title: t("diag_known_t"),
+    titleBadge: tgPill,
+    node: wrap,
+    yes: t("diag_known_close"),
+    no: null
+  });
+  return sendAnyway;
+}
 async function sendReport(prefill) {
   const pf = (prefill && typeof prefill === "object" && !(prefill instanceof Event)) ? prefill : null;
+  const sNow = state || {};
+  const strmNow = sNow.stream && sNow.stream.state !== "none" ? sNow.stream : null;
+  const dlNow = (sNow.downloads || []).find(function (x) { return x.state === "running" || x.state === "failed"; }) || null;
+  const ctxStage = (pf && pf.stage) ? String(pf.stage) : (strmNow ? ("Direct Stream · " + (strmNow.name || "")) : (dlNow ? ("Download · " + (dlNow.name || "")) : "Diagnostics"));
+  const ctxError = (pf && pf.error) ? String(pf.error) : (strmNow && strmNow.error ? String(strmNow.error) : (dlNow && dlNow.error ? String(dlNow.error) : ""));
+  const curVer = sNow.version || "";
+  const curLang = lang || sNow.lang || "en";
+  let checkedSolId = "";
+  if (ctxError) {
+    const sol = await queryKnownSolution({ error: ctxError, stage: ctxStage, version: curVer, lang: curLang });
+    if (sol) {
+      checkedSolId = sol.id;
+      const proceed = await showKnownSolutionModal(sol, scrubReportUrl(ctxError));
+      if (!proceed) return;
+    }
+  }
   const initMsg = pf && pf.error ? ("[" + (pf.stage || "Error") + "] " + String(pf.error)).slice(0, 400) : "";
   const tgPill = el("span", "modal-tg-pill");
   tgPill.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg><span>Telegram</span>';
   const message = await modal({ title: t("report_t"), titleBadge: tgPill, text: "**" + t("report_text").replace(/\. /, ".**\n"), input: initMsg, multiline: true, placeholder: t("report_msg"),
     maxlength: 2000, hint: t("report_privacy"), hintHighlight: true, yes: t("tg_send_diag"), no: t("cancel") });
   if (message === null) return;
-  let diag = null, log = "", sentCode = "", sentHint = "", copiedOk = false;
+  if (!checkedSolId && message.trim()) {
+    const sol2 = await queryKnownSolution({ error: ctxError, message: message.trim(), stage: ctxStage, version: curVer, lang: curLang });
+    if (sol2) {
+      const proceed2 = await showKnownSolutionModal(sol2, scrubReportUrl(ctxError || message.trim().slice(0, 120)));
+      if (!proceed2) return;
+    }
+  }
+  let diag = null, log = "", sentCode = "", sentHint = "", copiedOk = false, rateLimited = false;
   try {
     diag = await reportDiagnostics();
     log = await reportLog();
@@ -6241,7 +6460,9 @@ async function sendReport(prefill) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload)
     });
-    if (res.ok) {
+    if (res.status === 429) {
+      rateLimited = true;
+    } else if (res.ok) {
       const jr = await res.json();
       if (jr && jr.ok && jr.code) {
         sentCode = String(jr.code);
@@ -6249,6 +6470,11 @@ async function sendReport(prefill) {
       }
     }
   } catch (e) { sentCode = ""; }
+
+  if (rateLimited) {
+    await modal({ title: t("report_t"), text: t("diag_rate_limit"), yes: t("report_close"), no: null });
+    return;
+  }
 
   if (sentCode) {
     const wrap = el("div");
@@ -6908,10 +7134,38 @@ function showFolder() {
   renderDlSpace();
   renderDlSummary();
 }
+function makeConnsWarnEl(onUseAuto) {
+  const w = el("div", "conns-warn");
+  w.appendChild(el("span", "conns-warn-txt", "⚠️ " + t("conns_fixed_warn")));
+  const b = el("button", "btn small", t("conns_use_auto"));
+  b.type = "button";
+  b.onclick = function () { if (onUseAuto) onUseAuto(); };
+  w.appendChild(b);
+  return w;
+}
+function updateConnsWarn() {
+  const w = $("conns-warn"), c = $("conns");
+  if (!w || !c) return;
+  const cv = parseInt(c.value, 10) || 0;
+  if (cv <= 0) { w.hidden = true; return; }
+  w.innerHTML = "";
+  w.appendChild(el("span", "conns-warn-txt", "⚠️ " + t("conns_fixed_warn")));
+  const b = el("button", "btn small", t("conns_use_auto"));
+  b.type = "button";
+  b.onclick = function () {
+    c.value = "0";
+    store("ps5dm.conns", "0");
+    renderDlSummary();
+    updateConnsWarn();
+  };
+  w.appendChild(b);
+  w.hidden = false;
+}
 const savedConns = store("ps5dm.conns");
 if (savedConns !== null && Array.prototype.some.call($("conns").options, function (o) { return o.value === savedConns; }))
   $("conns").value = savedConns;
-$("conns").onchange = function () { store("ps5dm.conns", $("conns").value); };
+$("conns").onchange = function () { store("ps5dm.conns", $("conns").value); updateConnsWarn(); };
+updateConnsWarn();
 
 /* ---------- links with headers ---------- */
 /* The words of a command line: cmd (^ escapes, then C quotes) or bash ('..', $'..' and "..") */
@@ -8263,14 +8517,24 @@ function makeNetOptsRow(onConnChange) {
     cSel.appendChild(o);
   });
   cSel.value = String(curC);
+  const warnEl = makeConnsWarnEl(function () {
+    cSel.value = "0";
+    if ($("conns")) { $("conns").value = "0"; store("ps5dm.conns", "0"); renderDlSummary(); updateConnsWarn(); }
+    warnEl.hidden = true;
+    if (onConnChange) onConnChange(0);
+  });
+  warnEl.hidden = curC <= 0;
   cSel.onchange = function () {
     const nv = parseInt(cSel.value, 10) || 0;
+    warnEl.hidden = nv <= 0;
     if ($("conns")) {
       if (!Array.prototype.some.call($("conns").options, function (o) { return parseInt(o.value, 10) === nv; })) {
         $("conns").appendChild(new Option(String(nv), String(nv)));
       }
       $("conns").value = String(nv);
+      store("ps5dm.conns", String(nv));
       renderDlSummary();
+      updateConnsWarn();
     }
     if (onConnChange) onConnChange(nv);
   };
@@ -8281,6 +8545,7 @@ function makeNetOptsRow(onConnChange) {
   f2.appendChild(el("label", "", t("limit")));
   f2.appendChild(makeSpeedLimitSelect());
   box.appendChild(f2);
+  box.appendChild(warnEl);
   return box;
 }
 const speedHist = {};
@@ -8545,8 +8810,15 @@ function renderStream() {
         cSel.appendChild(o);
       });
       cSel.value = s.auto_conns ? "0" : String(s.conns || 8);
+      const sWarnEl = makeConnsWarnEl(function () {
+        cSel.value = "0";
+        sWarnEl.hidden = true;
+        act(function () { return api("POST", "/api/stream/conns", { connections: 0 }); });
+      });
+      sWarnEl.hidden = !!s.auto_conns;
       cSel.onchange = function () {
         const nv = parseInt(cSel.value, 10);
+        sWarnEl.hidden = nv <= 0;
         act(function () { return api("POST", "/api/stream/conns", { connections: nv }); });
       };
       cRow.appendChild(cSel);
@@ -8554,6 +8826,7 @@ function renderStream() {
       lGrp.appendChild(el("span", "", t("limit")));
       lGrp.appendChild(makeSpeedLimitSelect());
       cRow.appendChild(lGrp);
+      cRow.appendChild(sWarnEl);
       tech.appendChild(cRow);
     }
     card.appendChild(tech);
@@ -8781,8 +9054,15 @@ function renderDownloads() {
           cSel.appendChild(o);
         });
         cSel.value = d.auto_conns ? "0" : String(d.conns || 8);
+        const dWarnEl = makeConnsWarnEl(function () {
+          cSel.value = "0";
+          dWarnEl.hidden = true;
+          act(function () { return api("POST", "/api/downloads/" + d.id + "/conns", { connections: 0 }); });
+        });
+        dWarnEl.hidden = !!d.auto_conns;
         cSel.onchange = function () {
           const nv = parseInt(cSel.value, 10);
+          dWarnEl.hidden = nv <= 0;
           act(function () { return api("POST", "/api/downloads/" + d.id + "/conns", { connections: nv }); });
         };
         cRow.appendChild(cSel);
@@ -8790,6 +9070,7 @@ function renderDownloads() {
         lGrp.appendChild(el("span", "", t("limit")));
         lGrp.appendChild(makeSpeedLimitSelect());
         cRow.appendChild(lGrp);
+        cRow.appendChild(dWarnEl);
         tech.appendChild(cRow);
       }
       box.appendChild(tech);
@@ -9183,6 +9464,50 @@ function renderTorbox() {
     list.appendChild(box);
   });
 }
+/* ---------- Debrid Library Movies/Series (Stremio) filter ---------- */
+let libHideMedia = store("ps5dm.lib_hide_media") !== "0";
+const LIB_SAFE_EXT = /\.(?:pkg|fpkg|rar|zip|7z|r\d{2}|part\d+|tar|gz|xz|bz2|iso|bin|cue|elf|pup|vpk|nsp|xci|cia|chd|rom|torrent)$/i;
+const LIB_SAFE_GAME = /(?:^|[\s._\-\[(])(?:PPSA\d{5}|CUSA\d{5}|NPUB\d{5}|NPEB\d{5}|BLUS\d{5}|BLES\d{5}|PS5|PS4|PS3|PS2|PS1|PSX|PSP|PSVITA|FPKG|BACKPORT|DUPLEX|CYB1K|OPOISSO|PROSPERO|ITEMZFLOW|ETAHEN|KSTUFF)(?:$|[\s._\-\])])/i;
+const LIB_VID_EXT = /\.(?:mkv|mp4|avi|mov|wmv|m4v|webm|flv|ts|m2ts|vob|mpg|mpeg)$/i;
+const LIB_VID_AUX = /\.(?:mkv|mp4|avi|mov|wmv|m4v|webm|flv|ts|m2ts|vob|mpg|mpeg|srt|ass|sub|idx|nfo|txt|jpg|jpeg|png)$/i;
+const LIB_TV_EP = /(?:^|[\s._\-\[(])(?:S\d{1,2}\s*E\d{1,3}|S\d{1,2}(?:[\s._\-]*(?:Complete|Full|Pack|END))?(?:$|[\s._\-\])]|E\d{1,3})|\d{1,2}x\d{2}|Season[\s._-]?\d{1,2}|Temporada[\s._-]?\d{1,2}|Ep(?:isode|isodio|isódio)?[\s._-]?\d{1,3}|Mini[\s._-]?Series)(?:$|[\s._\-\])])/i;
+const LIB_VID_TAG = /(?:^|[\s._\-\[(])(?:2160p|1080p|720p|480p|4K[\s._-]UHD|UHD[\s._-]BluRay|WEB[\s._-]?DL|WEBRip|BluRay|BDRip|BRRip|HDRip|DVDRip|HDTV|REMUX|HEVC|x265|H\.?265|x264|H\.?264|AV1|10bit|Dolby[\s._-]?Vision|DoVi|HDR10\+?|ATMOS|DDP\d|TrueHD|DTS[\s._-]?HD|AAC\d\.\d|DUAL[\s._-]?AUDIO|DUBLADO|LEGENDADO|SUBTITULADO|VOSE|YTS|YIFY|RARBG|EZTV|TGx|PSA|SPARKS|NF\.WEB|AMZN\.WEB|DSNP\.WEB|HMAX\.WEB|ATVP\.WEB)(?:$|[\s._\-\])])/i;
+function isDebridMediaItem(it) {
+  const name = String((it && it.name) || "");
+  const files = Array.isArray(it && it.files) ? it.files : [];
+  if (LIB_SAFE_EXT.test(name) || LIB_SAFE_GAME.test(name)) return false;
+  if (files.length > 0 && files.some(function (f) { const fn = String((f && f.name) || ""); return LIB_SAFE_EXT.test(fn) || LIB_SAFE_GAME.test(fn); })) return false;
+  if (LIB_VID_EXT.test(name) || LIB_TV_EP.test(name) || LIB_VID_TAG.test(name)) return true;
+  if (files.length > 0 && files.some(function (f) { return LIB_VID_EXT.test(String((f && f.name) || "")); }) && files.every(function (f) { return LIB_VID_AUX.test(String((f && f.name) || "")); })) return true;
+  return false;
+}
+function makeLibMediaFilter(onChange) {
+  const row = el("div", "lib-filter-row");
+  const gamesBtn = el("button", "lib-fbtn");
+  gamesBtn.type = "button";
+  const allBtn = el("button", "lib-fbtn");
+  allBtn.type = "button";
+  gamesBtn.onclick = function () {
+    libHideMedia = true; store("ps5dm.lib_hide_media", "1"); onChange();
+  };
+  allBtn.onclick = function () {
+    libHideMedia = false; store("ps5dm.lib_hide_media", "0"); onChange();
+  };
+  row.appendChild(gamesBtn);
+  row.appendChild(allBtn);
+  function update(hiddenCount, totalCount) {
+    gamesBtn.classList.toggle("active", libHideMedia);
+    allBtn.classList.toggle("active", !libHideMedia);
+    gamesBtn.innerHTML = "";
+    gamesBtn.appendChild(document.createTextNode("🎮 " + t("lib_filter_games")));
+    if (hiddenCount > 0) gamesBtn.appendChild(el("span", "lib-hidden-badge", t("lib_hidden_cnt", { n: hiddenCount })));
+    allBtn.innerHTML = "";
+    allBtn.appendChild(document.createTextNode(t("lib_show_all") + (totalCount > 0 ? " (" + totalCount + ")" : "")));
+  }
+  update(0, 0);
+  return { el: row, update: update };
+}
+
 $("tb-lib-top").onclick = openTorboxLibrary;
 async function openTorboxLibrary() {
   const wrap = el("div"), bar = el("div", "tb-lib-bar"), q = el("input"), rf = el("button", "btn small", t("tb_lib_refresh"));
@@ -9194,13 +9519,28 @@ async function openTorboxLibrary() {
   if (freeNow >= 0) dest.appendChild(el("small", "", t("space_free_short", { free: fmtBytes(freeNow) })));
   const msg = el("p", "msg"); msg.hidden = true;
   const list = el("div", "tb-lib-list");
-  wrap.appendChild(dest); wrap.appendChild(bar); wrap.appendChild(msg); wrap.appendChild(list);
   let items = [];
+  const mf = makeLibMediaFilter(draw);
+  wrap.appendChild(dest); wrap.appendChild(bar); wrap.appendChild(mf.el); wrap.appendChild(msg); wrap.appendChild(list);
   function draw() {
     list.innerHTML = "";
     const term = q.value.trim().toLowerCase();
-    const shown = items.filter(function (it) { return !term || (it.name || "").toLowerCase().indexOf(term) >= 0; });
-    if (!shown.length) { list.appendChild(el("p", "empty", t("tb_lib_empty"))); return; }
+    const hiddenMedia = items.filter(isDebridMediaItem).length;
+    mf.update(hiddenMedia, items.length);
+    const shown = items.filter(function (it) { return (!libHideMedia || !isDebridMediaItem(it)) && (!term || (it.name || "").toLowerCase().indexOf(term) >= 0); });
+    if (!shown.length) {
+      if (libHideMedia && hiddenMedia > 0 && !term) {
+        const ew = el("div", "lib-empty-wrap");
+        ew.appendChild(el("span", "", t("lib_all_filtered", { n: hiddenMedia })));
+        const sb = el("button", "btn small primary", t("lib_show_all"));
+        sb.type = "button";
+        sb.onclick = function () { libHideMedia = false; store("ps5dm.lib_hide_media", "0"); draw(); };
+        ew.appendChild(sb);
+        list.appendChild(ew);
+        return;
+      }
+      list.appendChild(el("p", "empty", t("tb_lib_empty"))); return;
+    }
     shown.forEach(function (it) {
       const card = el("div", "tb-lib-item");
       const head = el("div", "name", it.name);
@@ -9639,13 +9979,28 @@ async function openRdLibrary() {
   if (freeNow >= 0) dest.appendChild(el("small", "", t("space_free_short", { free: fmtBytes(freeNow) })));
   const msg = el("p", "msg"); msg.hidden = true;
   const list = el("div", "tb-lib-list");
-  wrap.appendChild(dest); wrap.appendChild(bar); wrap.appendChild(msg); wrap.appendChild(list);
   let items = [];
+  const mf = makeLibMediaFilter(draw);
+  wrap.appendChild(dest); wrap.appendChild(bar); wrap.appendChild(mf.el); wrap.appendChild(msg); wrap.appendChild(list);
   function draw() {
     list.innerHTML = "";
     const term = q.value.trim().toLowerCase();
-    const shown = items.filter(function (it) { return !term || (it.name || "").toLowerCase().indexOf(term) >= 0; });
-    if (!shown.length) { list.appendChild(el("p", "empty", t("rd_lib_empty"))); return; }
+    const hiddenMedia = items.filter(isDebridMediaItem).length;
+    mf.update(hiddenMedia, items.length);
+    const shown = items.filter(function (it) { return (!libHideMedia || !isDebridMediaItem(it)) && (!term || (it.name || "").toLowerCase().indexOf(term) >= 0); });
+    if (!shown.length) {
+      if (libHideMedia && hiddenMedia > 0 && !term) {
+        const ew = el("div", "lib-empty-wrap");
+        ew.appendChild(el("span", "", t("lib_all_filtered", { n: hiddenMedia })));
+        const sb = el("button", "btn small primary", t("lib_show_all"));
+        sb.type = "button";
+        sb.onclick = function () { libHideMedia = false; store("ps5dm.lib_hide_media", "0"); draw(); };
+        ew.appendChild(sb);
+        list.appendChild(ew);
+        return;
+      }
+      list.appendChild(el("p", "empty", t("rd_lib_empty"))); return;
+    }
     shown.forEach(function (it) {
       const card = el("div", "tb-lib-item");
       const head = el("div", "name", it.name);
@@ -9888,13 +10243,28 @@ async function openAdLibrary() {
   if (freeNow >= 0) dest.appendChild(el("small", "", t("space_free_short", { free: fmtBytes(freeNow) })));
   const msg = el("p", "msg"); msg.hidden = true;
   const list = el("div", "tb-lib-list");
-  wrap.appendChild(dest); wrap.appendChild(bar); wrap.appendChild(msg); wrap.appendChild(list);
   let items = [];
+  const mf = makeLibMediaFilter(draw);
+  wrap.appendChild(dest); wrap.appendChild(bar); wrap.appendChild(mf.el); wrap.appendChild(msg); wrap.appendChild(list);
   function draw() {
     list.innerHTML = "";
     const term = q.value.trim().toLowerCase();
-    const shown = items.filter(function (it) { return !term || (it.name || "").toLowerCase().indexOf(term) >= 0; });
-    if (!shown.length) { list.appendChild(el("p", "empty", t("ad_lib_empty"))); return; }
+    const hiddenMedia = items.filter(isDebridMediaItem).length;
+    mf.update(hiddenMedia, items.length);
+    const shown = items.filter(function (it) { return (!libHideMedia || !isDebridMediaItem(it)) && (!term || (it.name || "").toLowerCase().indexOf(term) >= 0); });
+    if (!shown.length) {
+      if (libHideMedia && hiddenMedia > 0 && !term) {
+        const ew = el("div", "lib-empty-wrap");
+        ew.appendChild(el("span", "", t("lib_all_filtered", { n: hiddenMedia })));
+        const sb = el("button", "btn small primary", t("lib_show_all"));
+        sb.type = "button";
+        sb.onclick = function () { libHideMedia = false; store("ps5dm.lib_hide_media", "0"); draw(); };
+        ew.appendChild(sb);
+        list.appendChild(ew);
+        return;
+      }
+      list.appendChild(el("p", "empty", t("ad_lib_empty"))); return;
+    }
     shown.forEach(function (it) {
       const card = el("div", "tb-lib-item");
       const head = el("div", "name", it.name);
@@ -10116,13 +10486,28 @@ async function openPmLibrary() {
   if (freeNow >= 0) dest.appendChild(el("small", "", t("space_free_short", { free: fmtBytes(freeNow) })));
   const msg = el("p", "msg"); msg.hidden = true;
   const list = el("div", "tb-lib-list");
-  wrap.appendChild(dest); wrap.appendChild(bar); wrap.appendChild(msg); wrap.appendChild(list);
   let items = [];
+  const mf = makeLibMediaFilter(draw);
+  wrap.appendChild(dest); wrap.appendChild(bar); wrap.appendChild(mf.el); wrap.appendChild(msg); wrap.appendChild(list);
   function draw() {
     list.innerHTML = "";
     const term = q.value.trim().toLowerCase();
-    const shown = items.filter(function (it) { return !term || (it.name || "").toLowerCase().indexOf(term) >= 0; });
-    if (!shown.length) { list.appendChild(el("p", "empty", t("pm_lib_empty"))); return; }
+    const hiddenMedia = items.filter(isDebridMediaItem).length;
+    mf.update(hiddenMedia, items.length);
+    const shown = items.filter(function (it) { return (!libHideMedia || !isDebridMediaItem(it)) && (!term || (it.name || "").toLowerCase().indexOf(term) >= 0); });
+    if (!shown.length) {
+      if (libHideMedia && hiddenMedia > 0 && !term) {
+        const ew = el("div", "lib-empty-wrap");
+        ew.appendChild(el("span", "", t("lib_all_filtered", { n: hiddenMedia })));
+        const sb = el("button", "btn small primary", t("lib_show_all"));
+        sb.type = "button";
+        sb.onclick = function () { libHideMedia = false; store("ps5dm.lib_hide_media", "0"); draw(); };
+        ew.appendChild(sb);
+        list.appendChild(ew);
+        return;
+      }
+      list.appendChild(el("p", "empty", t("pm_lib_empty"))); return;
+    }
     shown.forEach(function (it) {
       const card = el("div", "tb-lib-item");
       const head = el("div", "name", it.name);
