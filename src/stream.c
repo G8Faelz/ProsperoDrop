@@ -599,16 +599,19 @@ static void note_rate_limit(int stream_id, int tries, int status)
         }
         g_st.retries++;
         g_st.refused_429++;
-        if (g_st.auto_conns && g_st.target_workers > AUTO_MIN_W && now - g_st.last_step_down_ms >= 3000) {
-            int next_w = g_st.target_workers >= 6 ? g_st.target_workers - 2 : AUTO_MIN_W;
-            g_st.target_workers = next_w;
-            if (next_w < g_st.auto_cap) g_st.auto_cap = next_w;
-            g_st.last_step_down_ms = now;
-            stepped = next_w;
+        if (g_st.target_workers > 2 && now - g_st.last_step_down_ms >= 3000) {
+            int next_w = g_st.target_workers / 2;
+            if (next_w < 2) next_w = 2;
+            if (next_w < g_st.target_workers) {
+                g_st.target_workers = next_w;
+                if (g_st.auto_conns && next_w < g_st.auto_cap) g_st.auto_cap = next_w;
+                g_st.last_step_down_ms = now;
+                stepped = next_w;
+            }
         }
     }
     pthread_mutex_unlock(&g_lock);
-    if (stepped) log_line("stream %d: auto conns stepped down to %d after HTTP %d", stream_id, stepped, status);
+    if (stepped) log_line("stream %d: conns stepped down to %d after HTTP %d", stream_id, stepped, status);
     if (extended) log_line("stream %d: HTTP %d rate limit, backing off %lld ms (try %d)", stream_id, status, wait_ms, tries + 1);
 }
 

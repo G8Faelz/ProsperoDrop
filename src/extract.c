@@ -11,6 +11,7 @@
 #include <dirent.h>
 #include <errno.h>
 #include <fcntl.h>
+#include <locale.h>
 #include <lzma.h>
 #include <mbedtls/md.h>
 #include <stdio.h>
@@ -19,6 +20,7 @@
 #include <strings.h>
 #include <sys/stat.h>
 #include <unistd.h>
+#include <wchar.h>
 #include <zlib.h>
 
 #include "archive_platform.h"
@@ -240,12 +242,68 @@ static int mac_ok(sum_t *s)
     return !memcmp(d, s->mac->want, 32);
 }
 
-/* A name that says what it holds when the archive gave none we can read */
-static const char *entry_name(struct archive_entry *e)
+/* Pure-C UTF-8 encoder for archive_entry_pathname_w fallback (avoids locale failures on PS5) */
+static size_t wc_to_utf8(const wchar_t *w, char *out, size_t n)
 {
-    const char *n = archive_entry_pathname(e);
-    if (!n) n = archive_entry_pathname_utf8(e);
-    return n ? n : "";
+    size_t o = 0;
+    if (!n) return 0;
+    for (; w && *w; w++) {
+        uint32_t cp = (uint32_t)*w;
+        if (cp >= 0xD800 && cp <= 0xDBFF && w[1] >= 0xDC00 && w[1] <= 0xDFFF) {
+            cp = 0x10000u + (((cp - 0xD800u) << 10) | ((uint32_t)w[1] - 0xDC00u));
+            w++;
+        }
+        if (cp < 0x80) {
+            if (o + 1 >= n) break;
+            out[o++] = (char)cp;
+        } else if (cp < 0x800) {
+            if (o + 2 >= n) break;
+            out[o++] = (char)(0xC0 | (cp >> 6));
+            out[o++] = (char)(0x80 | (cp & 0x3F));
+        } else if (cp < 0x10000) {
+            if (o + 3 >= n) break;
+            out[o++] = (char)(0xE0 | (cp >> 12));
+            out[o++] = (char)(0x80 | ((cp >> 6) & 0x3F));
+            out[o++] = (char)(0x80 | (cp & 0x3F));
+        } else if (cp <= 0x10FFFF) {
+            if (o + 4 >= n) break;
+            out[o++] = (char)(0xF0 | (cp >> 18));
+            out[o++] = (char)(0x80 | ((cp >> 12) & 0x3F));
+            out[o++] = (char)(0x80 | ((cp >> 6) & 0x3F));
+            out[o++] = (char)(0x80 | (cp & 0x3F));
+        }
+    }
+    out[o] = 0;
+    return o;
+}
+
+/* A name that says what it holds when the archive gave none we can read */
+static void entry_name_buf(struct archive_entry *e, char *out, size_t n, int idx)
+{
+    if (!n) return;
+    out[0] = 0;
+    const char *s = archive_entry_pathname_utf8(e);
+    if (s && s[0]) { snprintf(out, n, "%s", s); return; }
+    s = archive_entry_pathname(e);
+    if (s && s[0]) { snprintf(out, n, "%s", s); return; }
+    const wchar_t *w = archive_entry_pathname_w(e);
+    if (w && w[0] && wc_to_utf8(w, out, n) > 0 && out[0]) return;
+    if (archive_entry_size(e) > 0 && g_req.path[0]) {
+        const char *base = strrchr(g_req.path, '/');
+        base = base ? base + 1 : g_req.path;
+        char stem[256];
+        snprintf(stem, sizeof(stem), "%s", base);
+        size_t sl = strlen(stem);
+        if (sl > 7 && !strcasecmp(stem + sl - 7, ".7z.001")) stem[sl - 7] = 0;
+        else {
+            char *dot = strrchr(stem, '.');
+            if (dot && (!strcasecmp(dot, ".7z") || !strcasecmp(dot, ".rar") || !strcasecmp(dot, ".zip"))) *dot = 0;
+        }
+        if (stem[0]) {
+            if (idx > 0) snprintf(out, n, "%s_%d", stem, idx);
+            else snprintf(out, n, "%s", stem);
+        }
+    }
 }
 
 static int fail_la(struct archive *la, int had_password, const char *name)
@@ -391,6 +449,9 @@ static __attribute__((noinline)) int run(arc_t *a, const char *tmp, long long *o
     if (out_written) *out_written = 0;
     if (!ok) fs_job_error("memory", "out of memory");
     if (ok) {
+        if (!setlocale(LC_CTYPE, "C.UTF-8"))
+            if (!setlocale(LC_CTYPE, "en_US.UTF-8"))
+                setlocale(LC_CTYPE, "");
         int fmt = arc_format(a);
         /* Only register the format arc_open matched: with a seek callback, libarchive's
          * seekable ZIP bidder scans the tail for PK\5\6 and can outbid RAR/7z when a
@@ -418,9 +479,15 @@ static __attribute__((noinline)) int run(arc_t *a, const char *tmp, long long *o
             ok = fail_la(la, had_pw, "archive");
             break;
         }
-        snprintf(name, sizeof(name), "%s", entry_name(e));
-        sum_t sum = { arc_mac(a, index++), 0, b2 };
-        if (archive_entry_symlink(e) || archive_entry_filetype(e) == AE_IFLNK) {
+        int cur_idx = index++;
+        entry_name_buf(e, name, sizeof(name), cur_idx);
+        sum_t sum = { arc_mac(a, cur_idx), 0, b2 };
+        mode_t ft = archive_entry_filetype(e);
+        if (ft == 0) {
+            size_t nl = strlen(name);
+            ft = (nl > 0 && (name[nl - 1] == '/' || name[nl - 1] == '\\')) ? AE_IFDIR : AE_IFREG;
+        }
+        if (archive_entry_symlink(e) || ft == AE_IFLNK) {
             log_line("extract: link left out");
             continue;
         }
@@ -435,16 +502,17 @@ static __attribute__((noinline)) int run(arc_t *a, const char *tmp, long long *o
             ok = 0;
             break;
         }
-        if (where < 0 && archive_entry_filetype(e) == AE_IFDIR) continue;
-        if (where < 0 || (archive_entry_filetype(e) != AE_IFDIR && archive_entry_filetype(e) != AE_IFREG)) {
-            log_line("extract: an entry that is not a file was left out");
+        if (where < 0 && ft == AE_IFDIR) continue;
+        if (where < 0 || (ft != AE_IFDIR && ft != AE_IFREG)) {
+            log_line("extract: skipped non-file entry (ft=0x%x where=%d size=%lld name=%.80s)",
+                     (unsigned)ft, where, (long long)archive_entry_size(e), name);
             continue;
         }
         if (!g_req.subfolder && !top_is_free(tmp, path, top)) {
             ok = 0;
             break;
         }
-        if (archive_entry_filetype(e) == AE_IFDIR) {
+        if (ft == AE_IFDIR) {
             ok = make_dirs(tmp, path, 1);
             if (!ok) fs_job_error("write", "cannot create a folder on the drive");
             continue;
