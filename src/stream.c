@@ -183,6 +183,8 @@ static struct {
     int meta_next;
     int local_mode;
     int local_req_seq;
+    long long local_last_poll_ms;
+    int local_inflight;
     local_meta_t local_meta[LOCAL_META_MAX];
     int has_ring;
     pthread_t coord_th;
@@ -271,6 +273,8 @@ static void free_ring_locked(void)
         g_st.slots[i].local_req = 0;
         g_st.slots[i].local_ms = 0;
     }
+    g_st.local_inflight = 0;
+    g_st.local_last_poll_ms = 0;
     for (int i = 0; i < LOCAL_META_MAX; i++) {
         free(g_st.local_meta[i].buf);
         memset(&g_st.local_meta[i], 0, sizeof(g_st.local_meta[i]));
@@ -2354,6 +2358,17 @@ static void *coord_thread(void *arg)
                 last_save_ms = now;
                 save_stream_locked();
             }
+            if (g_st.local_mode && cur_state == ST_STREAMING && !cancel &&
+                g_st.local_last_poll_ms > 0 && now - g_st.local_last_poll_ms >= 45000) {
+                snprintf(g_st.error, sizeof(g_st.error), "PC/Mobile browser disconnected — keep the tab open during 1x LAN install");
+                g_st.state = ST_FAILED;
+                g_st.can_fallback = 0;
+                pthread_cond_broadcast(&g_cond);
+                pthread_mutex_unlock(&g_lock);
+                log_line("stream %d: local LAN browser timed out (>45s without poll)", stream_id);
+                notify_ps5(ui_text(UI_PKG_FAILED), name);
+                break;
+            }
             pthread_mutex_unlock(&g_lock);
             while (workers_n < need_pool && workers_n < MAX_WORKERS && !cancel && cur_state == ST_STREAMING) {
                 char wn[12];
@@ -2587,7 +2602,7 @@ void stream_stop(void)
 {
     if (!g_running) return;
     pthread_mutex_lock(&g_lock);
-    if (g_st.state == ST_STREAMING || g_st.state == ST_PROBING) g_st.pause_req = 1;
+    if (!g_st.local_mode && (g_st.state == ST_STREAMING || g_st.state == ST_PROBING)) g_st.pause_req = 1;
     pthread_mutex_unlock(&g_lock);
     stop_current_coord();
     g_running = 0;
@@ -2684,6 +2699,8 @@ int stream_start(const char *url, const char *fallback_dir, const char *name, lo
     g_st.can_fallback = 0;
     g_st.local_mode = 0;
     g_st.local_req_seq = 0;
+    g_st.local_last_poll_ms = 0;
+    g_st.local_inflight = 0;
     g_st.size = known_size > 0 ? known_size : 0;
     g_st.read_cursor = 0;
     g_st.net_bytes = 0;
@@ -2774,6 +2791,11 @@ int stream_cancel(char *err, size_t errn)
 int stream_pause(char *err, size_t errn)
 {
     pthread_mutex_lock(&g_lock);
+    if (g_st.local_mode && (g_st.state == ST_PROBING || g_st.state == ST_STREAMING)) {
+        pthread_mutex_unlock(&g_lock);
+        snprintf(err, errn, "cannot pause a 1x LAN stream");
+        return 0;
+    }
     int active = g_st.state == ST_PROBING || g_st.state == ST_STREAMING;
     int id = g_st.id;
     long long done = g_st.inst_bytes > 0 ? g_st.inst_bytes : g_st.sent_bytes;
@@ -2857,6 +2879,8 @@ int stream_clear(char *err, size_t errn)
     g_st.can_fallback = 0;
     g_st.local_mode = 0;
     g_st.local_req_seq = 0;
+    g_st.local_last_poll_ms = 0;
+    g_st.local_inflight = 0;
     g_st.pause_req = 0;
     g_st.resuming = 0;
     g_st.speed = g_st.net_speed = g_st.write_speed = g_st.avg = 0;
@@ -3031,7 +3055,7 @@ int stream_set_conns(int conns)
 {
     int id = 0, tgt = 0, is_auto = 0;
     pthread_mutex_lock(&g_lock);
-    if (g_st.state != ST_PROBING && g_st.state != ST_STREAMING && g_st.state != ST_PAUSED) {
+    if (g_st.local_mode || (g_st.state != ST_PROBING && g_st.state != ST_STREAMING && g_st.state != ST_PAUSED)) {
         pthread_mutex_unlock(&g_lock);
         return 0;
     }
@@ -3084,6 +3108,11 @@ int stream_switch_provider(const char *target_provider, const char *raw_link, co
     long long expect_size = 0;
     pthread_mutex_lock(&g_lock);
     int active = (g_st.state == ST_PROBING || g_st.state == ST_STREAMING || g_st.state == ST_PAUSED || g_st.state == ST_FAILED);
+    if (active && g_st.local_mode) {
+        pthread_mutex_unlock(&g_lock);
+        snprintf(err, errn, "cannot switch provider on a 1x LAN stream");
+        goto fail;
+    }
     if (active) {
         stream_id = g_st.id;
         expect_size = g_st.size;
@@ -3254,6 +3283,8 @@ int stream_start_local(const char *name, long long size, char *err, size_t errn)
     g_st.resuming = 0;
     g_st.local_mode = 1;
     g_st.local_req_seq = 1;
+    g_st.local_last_poll_ms = now_ms();
+    g_st.local_inflight = 0;
     g_st.auto_conns = 0;
     g_st.target_workers = 4;
     g_st.workers_n = 0;
@@ -3332,6 +3363,7 @@ int stream_local_next(int stream_id, int *req_out, long long *start_out, long lo
             return 0;
         }
         long long now = now_ms();
+        g_st.local_last_poll_ms = now;
         /* Priority 1: out-of-window metadata requests */
         for (int i = 0; i < LOCAL_META_MAX; i++) {
             local_meta_t *m = &g_st.local_meta[i];
@@ -3352,9 +3384,12 @@ int stream_local_next(int stream_id, int *req_out, long long *start_out, long lo
                 slot_t *s = &g_st.slots[i];
                 if (s->state == SL_FETCHING && s->local_req > 0 && now - s->local_ms > 25000) {
                     s->local_req = 0;
-                    s->state = SL_FREE;
+                    s->local_ms = 0;
+                    __atomic_store_n(&s->state, SL_FREE, __ATOMIC_RELEASE);
                     s->base = -1;
                     s->len = 0;
+                    if (g_st.local_inflight > 0) g_st.local_inflight--;
+                    g_st.active_workers = g_st.local_inflight;
                 }
             }
             long long base = next_chunk_base_locked();
@@ -3367,12 +3402,16 @@ int stream_local_next(int stream_id, int *req_out, long long *start_out, long lo
                     int tok = ++g_st.local_req_seq;
                     if (tok <= 0) tok = g_st.local_req_seq = 1;
                     slot_t *s = &g_st.slots[si];
-                    s->state = SL_FETCHING;
                     s->base = base;
                     s->len = clen;
+                    s->hedges = 0;
+                    s->hedge_ms = 0;
                     s->local_req = tok;
                     s->local_ms = now;
                     s->fetch_ms = now;
+                    __atomic_store_n(&s->state, SL_FETCHING, __ATOMIC_RELEASE);
+                    g_st.local_inflight++;
+                    g_st.active_workers = g_st.local_inflight;
                     *req_out = tok;
                     *start_out = base;
                     *end_out = base + clen - 1;
@@ -3403,6 +3442,7 @@ int stream_local_feed(int stream_id, int req_id, long long start, long long end,
         snprintf(err, errn, "local stream is no longer active");
         return 0;
     }
+    g_st.local_last_poll_ms = now_ms();
     if (req_id < 0) {
         for (int i = 0; i < LOCAL_META_MAX; i++) {
             local_meta_t *m = &g_st.local_meta[i];
@@ -3427,8 +3467,11 @@ int stream_local_feed(int stream_id, int req_id, long long start, long long end,
             if (s->state == SL_FETCHING && s->local_req == req_id && s->base == start) {
                 memcpy(s->buf, data, len);
                 s->len = (long long)len;
-                s->state = SL_READY;
                 s->local_req = 0;
+                s->local_ms = 0;
+                __atomic_store_n(&s->state, SL_READY, __ATOMIC_RELEASE);
+                if (g_st.local_inflight > 0) g_st.local_inflight--;
+                g_st.active_workers = g_st.local_inflight;
                 g_st.net_bytes += (long long)len;
                 g_st.last_cli_req_ms = g_st.last_cli_req_ms > 0 ? g_st.last_cli_req_ms : now_ms();
                 pthread_cond_broadcast(&g_cond);

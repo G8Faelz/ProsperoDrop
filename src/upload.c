@@ -37,6 +37,7 @@ typedef struct {
     long long got;
     long long spd_bytes;
     long long spd_t;
+    long long last_act_ms;
     double speed;
     int next_id;
 } up_sess_t;
@@ -182,7 +183,9 @@ static int build_safe_dest(const char *base_dir, const char *rel_path, const cha
                 return 0;
             }
             p += len;
-            int is_last = (*p == 0);
+            const char *q = p;
+            while (*q == '/' || *q == '\\') q++;
+            int is_last = (*q == 0);
             int k = snprintf(cur + o, sizeof(cur) - o, "/%s", clean);
             if (k < 0 || o + (size_t)k >= FS_PATH_MAX - 32) {
                 snprintf(err, errn, "destination path is too long");
@@ -262,8 +265,23 @@ int upload_init(const char *body, jb_t *b, char *err, size_t errn)
         snprintf(err, errn, "invalid file size");
         return 0;
     }
+    long long pre_free = fs_free_bytes(resolved);
+    if (pre_free >= 0 && size > 0 && pre_free < UP_ROOM_MARGIN) {
+        snprintf(err, errn, "not enough free space (need %.2f GB, %.2f GB free)",
+                 (double)(size + UP_ROOM_MARGIN) / 1073741824.0, (double)pre_free / 1073741824.0);
+        return 0;
+    }
     if (!build_safe_dest(resolved, rel, name, final_path, sizeof(final_path), clean_name, sizeof(clean_name), err, errn))
         return 0;
+
+    pthread_mutex_lock(&g_lock);
+    if (g_up.active && (strcmp(g_up.final_path, final_path) != 0 || g_up.total != size) &&
+        (now_ms() - g_up.last_act_ms < 60000)) {
+        pthread_mutex_unlock(&g_lock);
+        snprintf(err, errn, "another upload is already running");
+        return 0;
+    }
+    pthread_mutex_unlock(&g_lock);
 
     char part_path[FS_PATH_MAX + 16], meta_path[FS_PATH_MAX + 24];
     snprintf(part_path, sizeof(part_path), "%s.part", final_path);
@@ -313,6 +331,7 @@ int upload_init(const char *body, jb_t *b, char *err, size_t errn)
     g_up.got = resume_off;
     g_up.spd_bytes = resume_off;
     g_up.spd_t = now_ms();
+    g_up.last_act_ms = g_up.spd_t;
     g_up.speed = 0;
     pthread_mutex_unlock(&g_lock);
 
@@ -332,7 +351,7 @@ static int upload_write_stream(int id, long long off, int fd, const unsigned cha
         snprintf(err, errn, "upload session not found");
         return 0;
     }
-    if (off < 0 || (g_up.total > 0 && off + (long long)content_len > g_up.total)) {
+    if (off < 0 || off + (long long)content_len > g_up.total) {
         pthread_mutex_unlock(&g_lock);
         snprintf(err, errn, "chunk offset out of bounds");
         return 0;
@@ -386,6 +405,7 @@ static int upload_write_stream(int id, long long off, int fd, const unsigned cha
     if (g_up.active && g_up.id == id && ok) {
         if (cur_off > g_up.got) g_up.got = cur_off;
         long long now = now_ms(), dt = now - g_up.spd_t;
+        g_up.last_act_ms = now;
         if (dt >= 500) {
             double inst = (double)(g_up.got - g_up.spd_bytes) * 1000.0 / (double)dt;
             g_up.speed = g_up.speed > 0 ? g_up.speed * 0.5 + inst * 0.5 : inst;

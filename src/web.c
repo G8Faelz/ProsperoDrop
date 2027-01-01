@@ -1119,9 +1119,10 @@ static size_t read_head(int fd, char *head, size_t *pre_len, size_t *content_len
             len = (size_t)strtoul(h + 15, NULL, 10);
             break;
         }
-    *pre_len = have;
+    *pre_len = have > len ? len : have;
     *content_len = len;
-    head[head_len] = 0;
+    /* Terminate headers at blank-line CR without overwriting head[head_len] (byte 0 of body/pre) */
+    head[head_len - 2] = 0;
     return head_len;
 }
 

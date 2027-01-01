@@ -9536,7 +9536,10 @@ function renderStream() {
     const acts = el("div", "actions");
     if (s.state === "probing" || s.state === "streaming") {
       if (!s.local_mode) acts.appendChild(actionBtn(t("pause"), function () { act(function () { return api("POST", "/api/stream/pause"); }); }));
-      acts.appendChild(actionBtn(t("cancel"), function () { act(function () { return api("POST", "/api/stream/cancel"); }); }, "danger"));
+      acts.appendChild(actionBtn(t("cancel"), function () {
+        if (s.local_mode && localStreamCtrl) localStreamCtrl.cancelled = true;
+        act(function () { return api("POST", "/api/stream/cancel"); });
+      }, "danger"));
     }
     if (s.state === "paused") {
       acts.appendChild(actionBtn(t("resume"), function () { act(function () { return api("POST", "/api/stream/resume"); }); }, "primary"));
@@ -12228,7 +12231,8 @@ function reviewPkgs(pkgs, errors) {
     who.appendChild(el("small", "hint", [first.title_id, g.pkgs.length === 1 ? t("rv_one") : t("rv_many", { n: g.pkgs.length }), fmtBytes(g.size)].filter(Boolean).join(" · ")));
     head.appendChild(who); card.appendChild(head);
     const ol = el("ol", "rv-pkgs");
-    const localBase = g.pkgs.find(function (c) { return c.kind === "game" && c.marriage_digest; });
+    const localBase = g.pkgs.find(function (c) { return c.kind === "game"; });
+    const diffCards = [];
     g.pkgs.forEach(function (c) {
       const li = el("li");
       li.appendChild(el("span", "rv-n", String(++n)));
@@ -12238,15 +12242,26 @@ function reviewPkgs(pkgs, errors) {
       order.push(c.path);
       if (c.kind === "game" && c.installed) warns.push(t("rv_installed", { name: name, version: c.installed_version ? " (v" + c.installed_version + ")" : "" }));
       if (c.kind === "dlc" && c.dlc_installed) warns.push(t("es_dlc_installed"));
-      const localMarBad = (c.kind === "update" && localBase && c.marriage_digest &&
-                           localBase.marriage_digest.toUpperCase() !== c.marriage_digest.toUpperCase());
-      const rvCtx = (c.marriage === "mismatch" || c.region_mismatch)
-        ? { source: "installed", name: c.installed_name || name, title_id: c.title_id || "",
-            region: c.installed_region || "", version: c.installed_version || "",
-            marriage_digest: c.installed_marriage_digest || "" }
-        : (localMarBad ? { source: "bundle", name: localBase.name || baseName(localBase.path),
-            title_id: localBase.title_id || "", region: localBase.region || "",
-            version: localBase.version || "", marriage_digest: localBase.marriage_digest || "" } : null);
+      let rvCtx = null, marBad = false, regBad = false;
+      if (c.kind !== "game") {
+        if (localBase) {
+          marBad = !!(c.kind === "update" && localBase.marriage_digest && c.marriage_digest &&
+                      localBase.marriage_digest.toUpperCase() !== c.marriage_digest.toUpperCase());
+          regBad = !!(localBase.region && c.region &&
+                      localBase.region.toUpperCase() !== c.region.toUpperCase());
+          if (marBad || regBad) {
+            rvCtx = { source: "bundle", name: localBase.name || baseName(localBase.path),
+                      title_id: localBase.title_id || "", region: localBase.region || "",
+                      version: localBase.version || "", marriage_digest: localBase.marriage_digest || "" };
+          }
+        } else if (c.marriage === "mismatch" || c.region_mismatch) {
+          marBad = c.marriage === "mismatch";
+          regBad = !!c.region_mismatch;
+          rvCtx = { source: "installed", name: c.installed_name || name, title_id: c.title_id || "",
+                    region: c.installed_region || "", version: c.installed_version || "",
+                    marriage_digest: c.installed_marriage_digest || "" };
+        }
+      }
       if (rvCtx) {
         const dc = renderCompatDiff({
           pkg_type: c.kind === "game" ? "base" : c.kind,
@@ -12256,15 +12271,17 @@ function reviewPkgs(pkgs, errors) {
           region: c.region || "",
           version: c.version || "",
           marriage_digest: c.marriage_digest || "",
-          marriage: (c.marriage === "mismatch" || localMarBad) ? "mismatch" : c.marriage,
-          marriage_mismatch: c.marriage === "mismatch" || localMarBad,
-          region_mismatch: !!c.region_mismatch
+          marriage: marBad ? "mismatch" : c.marriage,
+          marriage_mismatch: marBad,
+          region_mismatch: regBad
         }, rvCtx);
-        if (dc) card.appendChild(dc);
+        if (dc) diffCards.push(dc);
       }
     });
     if (!hasGame && !first.installed && first.kind !== "game") warns.push(t("rv_no_base", { name: name }));
-    card.appendChild(ol); node.appendChild(card);
+    card.appendChild(ol);
+    diffCards.forEach(function (dc) { card.appendChild(dc); });
+    node.appendChild(card);
   });
   if (warns.length) {
     const w = el("div", "rv-warn"), ul = el("ul");
@@ -12290,12 +12307,29 @@ async function autoInstallPkg(path) {
 async function autoInstallPkgs(paths) {
   const delAfter = !!(state && state.settings && state.settings.pkg_auto_delete), errors = [];
   let queued = 0, skipped = 0;
-  const risky = [];
+  const risky = [], checks = [], batchBase = {};
   for (let i = 0; i < paths.length; i++) {
-    try {
-      const chk = await api("POST", "/api/pkg/check", { path: paths[i] });
-      if (chk && (chk.marriage === "mismatch" || chk.region_mismatch)) { risky.push(paths[i]); continue; }
-    } catch (e) {}
+    let chk = null;
+    try { chk = await api("POST", "/api/pkg/check", { path: paths[i] }); } catch (e) {}
+    checks.push(chk);
+    if (chk && chk.kind === "game" && chk.title_id && !batchBase[chk.title_id]) {
+      batchBase[chk.title_id] = chk;
+    }
+  }
+  for (let i = 0; i < paths.length; i++) {
+    const chk = checks[i];
+    if (chk && chk.kind !== "game") {
+      const lb = chk.title_id ? batchBase[chk.title_id] : null;
+      if (lb) {
+        const marBad = !!(chk.kind === "update" && lb.marriage_digest && chk.marriage_digest &&
+                          lb.marriage_digest.toUpperCase() !== chk.marriage_digest.toUpperCase());
+        const regBad = !!(lb.region && chk.region && lb.region.toUpperCase() !== chk.region.toUpperCase());
+        if (marBad || regBad) { risky.push(paths[i]); continue; }
+      } else if (chk.marriage === "mismatch" || chk.region_mismatch) {
+        risky.push(paths[i]);
+        continue;
+      }
+    }
     try {
       const res = await api("POST", "/api/pkg/install", { path: paths[i], delete_after: delAfter, skip_installed: true });
       if (res && res.skipped) skipped++;
@@ -13169,7 +13203,8 @@ function renderCompatDiff(r, baseCtx) {
   if (!tidBad && !regBad && !marBad && !fwBad) return null;
 
   const isInst = ctx.source === "installed";
-  const roleLbl = t("es_role_" + (r.pkg_type || "update"));
+  const rk = (r.pkg_type === "base" || r.pkg_type === "update" || r.pkg_type === "dlc") ? r.pkg_type : "update";
+  const roleLbl = t("es_role_" + rk);
   const card = el("div", "compat-diff");
   const headTxt = (tidBad || regBad || marBad)
     ? t(isInst ? "cd_head_inst" : "cd_head_bundle")
@@ -14505,13 +14540,14 @@ async function parseLocalPkgHeader(file) {
           const kOff = keys + sb[e] + (sb[e + 1] << 8);
           const vOff = data + readU32LE(sv, e + 12);
           const vLen = readU32LE(sv, e + 4);
+          if (kOff >= sb.length || vOff >= sb.length) continue;
           let kEnd = kOff; while (kEnd < sb.length && sb[kEnd] !== 0) kEnd++;
           const key = dec.decode(sb.subarray(kOff, kEnd));
           if (key === "TITLE") res.name = dec.decode(sb.subarray(vOff, Math.min(sb.length, vOff + vLen))).replace(/\0.*/g, "").trim();
           else if (key === "TITLE_ID") res.title_id = readCstr(sb, vOff, vLen);
           else if (key === "CATEGORY") category = readCstr(sb, vOff, vLen);
           else if (key === "APP_VER" || (key === "VERSION" && !res.version)) res.version = readCstr(sb, vOff, vLen);
-          else if (key === "SYSTEM_VER" && vLen >= 4) res.min_fw = fmtBcdFwJs(readU32LE(sv, vOff));
+          else if (key === "SYSTEM_VER" && vLen >= 4 && vOff + 4 <= sb.length) res.min_fw = fmtBcdFwJs(readU32LE(sv, vOff));
         }
       }
     }
@@ -14595,6 +14631,7 @@ function renderUpload() {
     }, st.paused ? "primary" : ""));
     acts.appendChild(actionBtn(t("cancel"), function () {
       st.cancelled = true;
+      try { if (st.abort) st.abort.abort(); } catch (e) {}
       if (st.id > 0) api("DELETE", "/api/upload?id=" + st.id).catch(function () {});
       localUploadCtrl = null;
       dropWakeLock();
@@ -14643,6 +14680,14 @@ async function runLocalStreamQueue(items) {
       };
       await Promise.all([worker(), worker(), worker(), worker()]);
       await poll();
+      const stAfter = state && state.stream;
+      if (ctrl.cancelled || !stAfter || stAfter.state === "cancelled") {
+        ctrl.cancelled = true;
+        break;
+      }
+      if (stAfter.state === "failed") {
+        throw new Error(stAfter.error || "failed");
+      }
     }
     if (!ctrl.cancelled) { addMsg(t("ls_stream_done"), false); setTimeout(function () { addMsg(""); }, 4500); }
   } catch (e) {
@@ -14660,7 +14705,7 @@ async function runFolderUploadQueue(items, dir, action, delAfter, password) {
   }
   const CHUNK = 4 * 1024 * 1024;
   const ctrl = { id: 0, idx: 0, totalFiles: items.length, curName: "", got: 0, total: 0, speed: 0,
-                 paused: false, cancelled: false, finishing: false, done: false, failed: false, error: "" };
+                 paused: false, cancelled: false, finishing: false, done: false, failed: false, error: "", abort: null };
   localUploadCtrl = ctrl;
   await grabWakeLock();
   try {
@@ -14683,11 +14728,22 @@ async function runFolderUploadQueue(items, dir, action, delAfter, password) {
           continue;
         }
         const end = Math.min(file.size, off + CHUNK);
-        const resp = await fetch("/api/upload/chunk?id=" + ctrl.id + "&off=" + off, {
-          method: "POST",
-          headers: { "Content-Type": "application/octet-stream" },
-          body: file.slice(off, end)
-        });
+        const ac = (typeof AbortController !== "undefined") ? new AbortController() : null;
+        ctrl.abort = ac;
+        let resp;
+        try {
+          resp = await fetch("/api/upload/chunk?id=" + ctrl.id + "&off=" + off, {
+            method: "POST",
+            headers: { "Content-Type": "application/octet-stream" },
+            body: file.slice(off, end),
+            signal: ac ? ac.signal : undefined
+          });
+        } catch (fe) {
+          ctrl.abort = null;
+          if (ctrl.cancelled) break;
+          throw fe;
+        }
+        ctrl.abort = null;
         if (!resp.ok) {
           let em = "HTTP " + resp.status;
           try { const j = await resp.json(); if (j && j.error) em = j.error; } catch (e) {}
@@ -14706,17 +14762,20 @@ async function runFolderUploadQueue(items, dir, action, delAfter, password) {
       ctrl.finishing = true; renderUpload();
       const finAct = (action === "install" && PKG_RX.test(file.name)) ? "install"
                    : (action === "extract" && ARC_RX.test(file.name)) ? "extract" : "none";
-      await api("POST", "/api/upload/finish", {
+      const finRes = await api("POST", "/api/upload/finish", {
         id: ctrl.id, action: finAct, delete_after: !!delAfter, auto_install: true, password: password || ""
       });
+      if (finRes && finRes.action_error) addMsg(errText(finRes.action_error), true);
       ctrl.id = 0;
     }
     if (!ctrl.cancelled) { ctrl.done = true; ctrl.finishing = false; ctrl.speed = 0; renderUpload(); poll(); }
   } catch (e) {
+    if (ctrl.cancelled) return;
     ctrl.failed = true; ctrl.finishing = false; ctrl.speed = 0; ctrl.error = e.message || String(e);
     if (ctrl.id > 0) api("DELETE", "/api/upload?id=" + ctrl.id).catch(function () {});
     renderUpload();
   } finally {
+    ctrl.abort = null;
     dropWakeLock();
   }
 }
@@ -14730,26 +14789,32 @@ async function openLocalSendModal(defaultDir) {
   let delAfter = !!(state && state.settings && state.settings.pkg_auto_delete);
   let arcPw = "";
   let checking = false;
+  let confirmBad = false;
 
-  async function ingestFiles(fileList) {
-    const arr = Array.prototype.slice.call(fileList || []);
-    if (!arr.length) return;
-    checking = true; draw();
-    const added = [];
-    for (let i = 0; i < arr.length; i++) {
-      const f = arr[i];
-      const meta = await parseLocalPkgHeader(f);
-      added.push({ file: f, rel: f.webkitRelativePath || "", meta: meta, probe: null });
+  async function refreshLocalPrecheck() {
+    const hasPkg = entries.some(function (x) { return x.meta.file_kind === "pkg"; });
+    const hasArc = entries.some(function (x) { return x.meta.file_kind === "archive"; });
+    const allPkg = entries.length > 0 && entries.every(function (x) { return x.meta.file_kind === "pkg"; });
+    if (!allPkg) mode = "upload";
+    if (postAction === "install" && !hasPkg) postAction = hasArc ? "extract" : "none";
+    if (postAction === "extract" && !hasArc) postAction = hasPkg ? "install" : "none";
+
+    const idxs = [];
+    for (let i = 0; i < entries.length && idxs.length < 32; i++) {
+      if (entries[i].meta.file_kind === "pkg") idxs.push(i);
     }
-    entries = entries.concat(added);
-    const hasNonPkg = entries.some(function (x) { return x.meta.file_kind !== "pkg"; });
-    if (hasNonPkg) mode = "upload";
+    for (let i = 0; i < entries.length && idxs.length < 32; i++) {
+      if (entries[i].meta.file_kind === "archive") idxs.push(i);
+    }
+    entries.forEach(function (x) { x.probe = null; });
+    baseCtx = { source: "bundle", name: "", title_id: "", region: "", version: "", marriage_digest: "" };
+    if (!idxs.length) return;
     try {
       const resp = await api("POST", "/api/precheck/local", {
-        items: entries.map(function (x) { return x.meta; })
+        items: idxs.map(function (i) { return entries[i].meta; })
       });
       if (resp && resp.items) {
-        entries.forEach(function (x, i) { x.probe = resp.items[i] || x.meta; });
+        idxs.forEach(function (ei, pi) { entries[ei].probe = resp.items[pi] || entries[ei].meta; });
         baseCtx = {
           source: resp.base_source || "bundle",
           name: resp.base_name || "",
@@ -14758,14 +14823,33 @@ async function openLocalSendModal(defaultDir) {
           version: resp.base_version || "",
           marriage_digest: resp.base_marriage_digest || ""
         };
-        const ord = { base: 0, update: 1, dlc: 2 };
-        entries.sort(function (a, b) {
-          const ka = (a.probe && a.probe.pkg_type) || a.meta.pkg_type || "z";
-          const kb = (b.probe && b.probe.pkg_type) || b.meta.pkg_type || "z";
-          return (ord[ka] ?? 9) - (ord[kb] ?? 9);
-        });
+        if (allPkg) {
+          const ord = { base: 0, update: 1, dlc: 2 };
+          entries.sort(function (a, b) {
+            const ka = (a.probe && a.probe.pkg_type) || a.meta.pkg_type || "z";
+            const kb = (b.probe && b.probe.pkg_type) || b.meta.pkg_type || "z";
+            return (ord[ka] ?? 9) - (ord[kb] ?? 9);
+          });
+        }
       }
     } catch (e) {}
+  }
+
+  async function ingestFiles(fileList) {
+    const arr = Array.prototype.slice.call(fileList || []);
+    if (!arr.length) return;
+    checking = true; confirmBad = false; draw();
+    const added = [];
+    for (let i = 0; i < arr.length; i++) {
+      const f = arr[i];
+      const meta = (PKG_RX.test(f.name) || ARC_RX.test(f.name))
+        ? await parseLocalPkgHeader(f)
+        : { role: "base", filename: f.name, name: "", size: f.size, file_kind: "other", pkg_valid: false,
+            pkg_type: "", content_id: "", title_id: "", region: "", version: "", min_fw: "", marriage_digest: "" };
+      added.push({ file: f, rel: f.webkitRelativePath || "", meta: meta, probe: null });
+    }
+    entries = entries.concat(added);
+    await refreshLocalPrecheck();
     checking = false;
     draw();
   }
@@ -14774,6 +14858,22 @@ async function openLocalSendModal(defaultDir) {
   const wrap = el("div");
   function draw() {
     wrap.innerHTML = "";
+    if (confirmBad) {
+      wrap.appendChild(el("div", "compat-diff", ""));
+      wrap.lastChild.appendChild(el("div", "compat-head", "⚠️ " + t("es_bad_confirm_t")));
+      wrap.lastChild.appendChild(el("p", "", t("es_bad_confirm_msg")));
+      const cFoot = el("div", "actions"); cFoot.style.marginTop = "12px";
+      cFoot.appendChild(actionBtn(t("back"), function () { confirmBad = false; draw(); }));
+      cFoot.appendChild(actionBtn(t("es_bad_confirm_yes"), function () {
+        const chosen = entries.slice(), m = mode, actV = postAction, dA = delAfter, pwV = arcPw;
+        if (doneFn) doneFn(true);
+        if (m === "stream") runLocalStreamQueue(chosen);
+        else runFolderUploadQueue(chosen, destDir, actV, dA, pwV);
+      }, "danger"));
+      wrap.appendChild(cFoot);
+      return;
+    }
+
     const drop = el("div", "ls-drop");
     drop.appendChild(el("div", "ls-drop-title", "📤 " + t("ls_drop_t")));
     drop.appendChild(el("div", "hint", t("ls_drop_sub")));
@@ -14796,14 +14896,21 @@ async function openLocalSendModal(defaultDir) {
     let hasArc = entries.some(function (x) { return x.meta.file_kind === "archive"; });
     if (entries.length) {
       const list = el("div", "ls-list");
+      const maxShow = 40;
       entries.forEach(function (it, idx) {
         const pr = it.probe || it.meta;
         const isBad = pr.file_kind === "invalid" || pr.title_mismatch || pr.region_mismatch || pr.marriage_mismatch || pr.marriage === "mismatch" || (pr.fw_checked && !pr.fw_ok);
         if (isBad) hasBad = true;
+        if (idx >= maxShow) return;
         const item = el("div", "ls-item" + (isBad ? " bad" : ""));
         const top = el("div", "ls-item-top");
         top.appendChild(el("span", "ls-item-name", (idx + 1) + ". " + (it.rel || it.file.name) + " (" + fmtBytes(it.file.size) + ")"));
-        top.appendChild(actionBtn("✕", function () { entries.splice(idx, 1); draw(); }, "small"));
+        top.appendChild(actionBtn("✕", async function () {
+          entries.splice(idx, 1);
+          checking = true; draw();
+          await refreshLocalPrecheck();
+          checking = false; draw();
+        }, "small"));
         item.appendChild(top);
         if (pr.file_kind === "pkg" || pr.file_kind === "invalid") {
           const b = el("div", "es-rev-badges");
@@ -14812,6 +14919,9 @@ async function openLocalSendModal(defaultDir) {
         }
         list.appendChild(item);
       });
+      if (entries.length > maxShow) {
+        list.appendChild(el("div", "hint", t("and_more", { n: entries.length - maxShow })));
+      }
       wrap.appendChild(list);
 
       const mLbl = el("div", "hint", t("ls_mode_lbl"));
@@ -14863,12 +14973,9 @@ async function openLocalSendModal(defaultDir) {
 
     const foot = el("div", "actions"); foot.style.marginTop = "12px";
     foot.appendChild(actionBtn(t("cancel"), function () { if (doneFn) doneFn(false); }));
-    const goBtn = actionBtn(mode === "stream" ? t("ls_start_1x") : t("ls_start_up"), async function () {
+    const goBtn = actionBtn(mode === "stream" ? t("ls_start_1x") : t("ls_start_up"), function () {
       if (!entries.length) { addMsg(t("ls_empty"), true); return; }
-      if (hasBad) {
-        const okBad = await modal({ title: t("es_bad_confirm_t"), text: t("es_bad_confirm_msg"), yes: t("es_bad_confirm_yes"), no: t("back"), danger: true });
-        if (!okBad) return;
-      }
+      if (hasBad) { confirmBad = true; draw(); return; }
       const chosen = entries.slice(), m = mode, actV = postAction, dA = delAfter, pwV = arcPw;
       if (doneFn) doneFn(true);
       if (m === "stream") runLocalStreamQueue(chosen);
@@ -14880,7 +14987,14 @@ async function openLocalSendModal(defaultDir) {
   }
 
   await new Promise(function (resolve) {
-    doneFn = function (v) { if (closed) return; closed = true; $("modal").hidden = true; modalDone = null; resolve(v); };
+    doneFn = function (v) {
+      if (closed) return;
+      closed = true;
+      $("modal").hidden = true;
+      $("modal").firstElementChild.classList.remove("wide");
+      modalDone = null;
+      resolve(v);
+    };
     draw();
     $("modal-title").textContent = t("ls_modal_t");
     $("modal-body").innerHTML = ""; $("modal-body").appendChild(wrap);

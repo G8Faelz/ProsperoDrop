@@ -320,6 +320,11 @@ class H(BaseHTTPRequestHandler):
     def do_POST(self):
         global NEXT_ID, JOB, SCANNED, CATCH, SAVED_NEXT, UPDATE_AT, SUPPORT
         u = urlparse(self.path)
+        if u.path in ("/api/upload/chunk", "/api/local-stream/chunk"):
+            cl = int(self.headers.get("Content-Length", "0"))
+            if cl > 0:
+                self.rfile.read(cl)
+            return self.send(200, {"ok": True, "got": cl} if u.path == "/api/upload/chunk" else {"ok": True})
         b = self.body()
         with LOCK:
             parts = u.path.split("/")
@@ -412,20 +417,10 @@ class H(BaseHTTPRequestHandler):
                                        "base_marriage_digest": b_dig, "items": out})
             if u.path == "/api/upload/init":
                 return self.send(200, {"ok": True, "id": 1, "offset": 0, "path": b.get("dir", "/data") + "/" + b.get("name", "file")})
-            if u.path == "/api/upload/chunk":
-                cl = int(self.headers.get("Content-Length", "0"))
-                if cl > 0:
-                    self.rfile.read(cl)
-                return self.send(200, {"ok": True, "got": cl})
             if u.path == "/api/upload/finish":
                 return self.send(200, {"ok": True, "path": "/data/uploaded.pkg", "action": b.get("action", "none")})
             if u.path == "/api/local-stream/start":
                 return self.send(200, {"ok": True, "id": 99})
-            if u.path == "/api/local-stream/chunk":
-                cl = int(self.headers.get("Content-Length", "0"))
-                if cl > 0:
-                    self.rfile.read(cl)
-                return self.send(200, {"ok": True})
             if u.path == "/api/pkg/check":
                 known = next((f for f in FOUND if f["path"] == b["path"]), None)
                 if not known:
