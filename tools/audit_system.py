@@ -114,7 +114,29 @@ def audit_static():
 
     # LAN transfer & cover fetch engine invariants
     upload_code = "\n".join(l for l in upload_c.splitlines() if not l.strip().startswith("//"))
+    extract_c = (ROOT / "src/extract.c").read_text(encoding="utf-8")
+    extract_h = (ROOT / "src/extract.h").read_text(encoding="utf-8")
+    exhist_c = (ROOT / "src/exhistory.c").read_text(encoding="utf-8")
     expect("fs_tell_changed(NULL" not in upload_code, "upload.c does not call fs_tell_changed(NULL, ...) (prevents SIGSEGV)")
+    expect("extract_start_auto" in extract_h and "extract_start_auto" in extract_c and "extract_start_auto(" in upload_code,
+           "extract_start_auto declared, implemented & called in upload_finish")
+    expect("history_add_full(0, name, final_path, total, 1, el_s, 0, want_managed)" in upload_code,
+           "upload.c marks hybrid/auto post-action history entries as managed")
+    expect(r'\"total_pkgs\":%d' in exhist_c, "exhistory.c emits total_pkgs metadata")
+    expect("!localUploadCtrl && !localStreamCtrl" in html, "loadHistory()/loadPkg() suppress popups during local transfers")
+    expect("h_pack_log_toggle" in html and "ls_hybrid_pack_done" in html and "accent_auto" in html,
+           "beta.22 i18n keys present (h_pack_log_toggle, ls_hybrid_pack_done, accent_auto)")
+    expect("function extractCoverAccent(" in html and "function clearAutoAccentVars(" in html,
+           "auto cover accent extraction helpers present")
+    expect("sgb-wide" in html and "sgb-sharp" in html and "sgb-blur" in html,
+           "unstretched 16:9 & square cover framing rules present")
+    expect("tile.onmouseenter" not in html and "tile.onfocus" not in html,
+           "home game tiles no longer auto-switch on hover or focus")
+    expect('openInstalledGameUpdater("", "")' in html, "home game Update/DLC button opens full picker gallery")
+    expect("line-height: 1;" in html and "font-variant-numeric: tabular-nums;" in html,
+           ".hg-count badge uses centered line-height: 1 and tabular-nums")
+    expect("color-mix(in srgb, var(--ps-cyan) 11%" in html and "color-mix(in srgb, var(--ps-cyan) 22%" in html,
+           "Prospero header/body/scene/badges derive tints from --ps-cyan")
     expect("http_get(url, -1, -1" in pkg_c and "info.status != 206" in pkg_c, "pkg.c cover_http_get omits Range & accepts HTTP 200/206")
     expect("if (g_changed && from && from[0])" in (ROOT / "src/fs.c").read_text(encoding="utf-8"), "fs.c guards fs_tell_changed against NULL from")
     expect("[data-theme][data-accent=" in html, "accent CSS overrides appear with [data-theme][data-accent] cascade priority")

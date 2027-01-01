@@ -849,7 +849,8 @@ int upload_finish(const char *body, jb_t *b, char *err, size_t errn)
     unlink(meta_path);
     long long el_s = started_ms > 0 ? (now_ms() - started_ms) / 1000 : 0;
     if (el_s < 0) el_s = 0;
-    history_add_timed(0, name, final_path, total, 1, el_s, 0);
+    int want_managed = ((!strcmp(action, "install") && is_pkg_name(final_path)) || !strcmp(action, "extract")) ? 1 : 0;
+    history_add_full(0, name, final_path, total, 1, el_s, 0, want_managed);
     log_line("upload %d: finished %s (%lld B, %lld s, action=%s)", id, final_path, total, el_s, action);
 
     char act_err[192] = "";
@@ -858,7 +859,7 @@ int upload_finish(const char *body, jb_t *b, char *err, size_t errn)
         if (pkg_install(final_path, del_after, act_err, sizeof(act_err))) done_act = "install";
         else log_line("upload %d: auto-install refused: %s", id, act_err);
     } else if (!strcmp(action, "extract")) {
-        if (extract_start_managed(final_path, dir, password, del_after, auto_inst, 1, act_err, sizeof(act_err)))
+        if (extract_start_auto(final_path, dir, password, 1, del_after, auto_inst, del_after, 1, act_err, sizeof(act_err)))
             done_act = "extract";
         else log_line("upload %d: auto-extract refused: %s", id, act_err);
     }

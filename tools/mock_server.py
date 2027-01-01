@@ -329,6 +329,8 @@ class H(BaseHTTPRequestHandler):
                 return self.send(200, {"games": MOCK_INSTALLED})
             if u.path == "/api/pkg/cover":
                 tid = (q.get("title_id", [""])[0] or "").upper()
+                if tid == "PPSA93339" and ICON.is_file():
+                    return self.send(200, ICON.read_bytes(), "image/png")
                 art = MOCK_COVERS.get(tid)
                 if art and (ROOT / "web" / "art" / art).is_file():
                     return self.send(200, (ROOT / "web" / "art" / art).read_bytes(), "image/jpeg")
@@ -629,7 +631,7 @@ class H(BaseHTTPRequestHandler):
                     SETTINGS["speed_unit"] = b["speed_unit"]
                 if "show_covers" in b:
                     SETTINGS["show_covers"] = bool(b["show_covers"])
-                if "accent" in b and b["accent"] in ("default", "cyan", "blue", "indigo", "purple", "emerald", "gold", "crimson", "pink"):
+                if "accent" in b and b["accent"] in ("default", "auto", "cyan", "blue", "indigo", "purple", "emerald", "gold", "crimson", "pink"):
                     SETTINGS["accent"] = b["accent"]
                 for k in ("pkg_auto_delete", "pkg_auto_install", "arc_auto_extract", "arc_auto_delete", "pkg_stream_install", "auto_update_check", "beta_updates", "cd_debrid", "cd_mode", "cd_torrent", "cd_action", "history_days"):
                     if k in b:

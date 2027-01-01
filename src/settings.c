@@ -71,7 +71,7 @@ static int valid_speed_unit(const char *u)
 static int valid_accent(const char *a)
 {
     if (!a || !a[0]) return 0;
-    return !strcmp(a, "default") || !strcmp(a, "cyan") || !strcmp(a, "blue") ||
+    return !strcmp(a, "default") || !strcmp(a, "auto") || !strcmp(a, "cyan") || !strcmp(a, "blue") ||
            !strcmp(a, "indigo") || !strcmp(a, "purple") || !strcmp(a, "emerald") ||
            !strcmp(a, "gold") || !strcmp(a, "crimson") || !strcmp(a, "pink");
 }

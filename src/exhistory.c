@@ -47,7 +47,7 @@ static void write_records(jb_t *b, int live)
             if (n++) jb_printf(b, ",");
             jb_str(b, r->pkg[k]);
         }
-        jb_printf(b, "],\"managed\":%s}", r->managed ? "true" : "false");
+        jb_printf(b, "],\"total_pkgs\":%d,\"managed\":%s}", r->npkg, r->managed ? "true" : "false");
     }
     jb_printf(b, "]}\n");
 }

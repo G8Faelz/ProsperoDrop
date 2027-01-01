@@ -13,4 +13,9 @@ int extract_start(const char *path, const char *to, const char *password, int su
 int extract_start_managed(const char *path, const char *to, const char *password, int subfolder, int delete_after,
                           int managed, char *err, size_t errn);
 
+/* Like extract_start_managed, also auto-queuing extracted PKGs (Base -> Update -> DLC) on completion. */
+int extract_start_auto(const char *path, const char *to, const char *password, int subfolder,
+                       int delete_arc_after, int auto_install, int delete_pkg_after,
+                       int managed, char *err, size_t errn);
+
 #endif /* EXTRACT_H */

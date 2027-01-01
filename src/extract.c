@@ -36,7 +36,7 @@
 
 static struct {
     char path[FS_PATH_MAX], to[FS_PATH_MAX], password[256];
-    int subfolder, delete_after, managed;
+    int subfolder, delete_after, auto_install, delete_pkg_after, managed;
 } g_req;
 
 static char g_pkg[EXHIST_PKGS][EXHIST_NAME];  /* packages that came out, inside the folder */
@@ -504,6 +504,41 @@ static __attribute__((noinline)) void record(int ok, const char *out)
         }
         if (tid[0]) pkg_record_installed_link("", g_req.path, arc_sz, tid, kind, ver, cids, nc);
     }
+    if (ok && g_req.auto_install && g_npkg > 0) {
+        int kinds[EXHIST_PKGS];
+        char *full_buf = malloc(OUT_MAX);
+        if (full_buf) {
+            for (int k = 0; k < g_npkg && k < EXHIST_PKGS; k++) {
+                pkg_info_t pi;
+                char pe[128] = "";
+                kinds[k] = 3;
+                snprintf(full_buf, OUT_MAX, "%s/%s", out, g_pkg[k]);
+                if (pkg_read(full_buf, &pi, pe, sizeof(pe))) {
+                    if (!strcmp(pi.kind, "game")) kinds[k] = 0;
+                    else if (!strcmp(pi.kind, "update")) kinds[k] = 1;
+                    else if (!strcmp(pi.kind, "dlc")) kinds[k] = 2;
+                }
+            }
+            int queued = 0, skipped_cnt = 0;
+            for (int prio = 0; prio <= 3; prio++) {
+                for (int k = 0; k < g_npkg && k < EXHIST_PKGS; k++) {
+                    if (kinds[k] != prio) continue;
+                    char pe[192] = "";
+                    int skipped = 0;
+                    snprintf(full_buf, OUT_MAX, "%s/%s", out, g_pkg[k]);
+                    if (pkg_install_ex(full_buf, g_req.delete_pkg_after, 1, &skipped, pe, sizeof(pe))) {
+                        if (skipped) skipped_cnt++;
+                        else queued++;
+                    } else {
+                        log_line("extract: auto-install skipped/failed for %s: %s", g_pkg[k], pe);
+                    }
+                }
+            }
+            free(full_buf);
+            log_line("extract: auto-queued %d/%d PKG(s) (skipped %d already installed, delete_pkg_after=%d)",
+                     queued, g_npkg, skipped_cnt, g_req.delete_pkg_after);
+        }
+    }
 }
 
 static __attribute__((noinline)) int run(arc_t *a, const char *tmp, long long *out_written)
@@ -770,8 +805,9 @@ out:
     return ok;
 }
 
-int extract_start_managed(const char *path, const char *to, const char *password, int subfolder, int delete_after,
-                          int managed, char *err, size_t errn)
+int extract_start_auto(const char *path, const char *to, const char *password, int subfolder,
+                       int delete_arc_after, int auto_install, int delete_pkg_after,
+                       int managed, char *err, size_t errn)
 {
     char p[FS_PATH_MAX], d[FS_PATH_MAX];
     struct stat st;
@@ -788,9 +824,17 @@ int extract_start_managed(const char *path, const char *to, const char *password
     snprintf(g_req.to, sizeof(g_req.to), "%s", d);
     snprintf(g_req.password, sizeof(g_req.password), "%s", password ? password : "");
     g_req.subfolder = subfolder;
-    g_req.delete_after = delete_after;
+    g_req.delete_after = delete_arc_after;
+    g_req.auto_install = auto_install ? 1 : 0;
+    g_req.delete_pkg_after = delete_pkg_after ? 1 : 0;
     g_req.managed = managed ? 1 : 0;
     return fs_job_launch(job, err, errn);
+}
+
+int extract_start_managed(const char *path, const char *to, const char *password, int subfolder, int delete_after,
+                          int managed, char *err, size_t errn)
+{
+    return extract_start_auto(path, to, password, subfolder, delete_after, 0, 0, managed, err, errn);
 }
 
 int extract_start(const char *path, const char *to, const char *password, int subfolder, int delete_after, char *err,
