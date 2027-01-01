@@ -1407,14 +1407,29 @@ static int pick_slot_locked(long long target_base, int urgent)
         if (g_st.slots[i].state == SL_FREE) return i;
     }
     long long floor = safe_floor_locked();
+    long long ceil_win = floor + (long long)g_st.ring_n * RING_CHUNK;
     int pick = -1;
-    long long best_old = 0;
+    long long best_far = -1;
+    /* Priority 1: evict zombie slots far beyond the active window (e.g. startup EOF footer reads at 33 GB) */
     for (int i = 0; i < g_st.ring_n; i++) {
         slot_t *s = &g_st.slots[i];
-        if (s->state == SL_READY && s->refs == 0 && s->base >= 0 && s->base < floor && !is_wanted_locked(s->base)) {
-            if (pick < 0 || s->base < best_old) {
+        if (s->state == SL_READY && s->refs == 0 && s->base >= ceil_win && !is_wanted_locked(s->base)) {
+            if (pick < 0 || s->base > best_far) {
                 pick = i;
-                best_old = s->base;
+                best_far = s->base;
+            }
+        }
+    }
+    /* Priority 2: evict already-consumed slots behind safe_floor */
+    if (pick < 0) {
+        long long best_old = 0;
+        for (int i = 0; i < g_st.ring_n; i++) {
+            slot_t *s = &g_st.slots[i];
+            if (s->state == SL_READY && s->refs == 0 && s->base >= 0 && s->base < floor && !is_wanted_locked(s->base)) {
+                if (pick < 0 || s->base < best_old) {
+                    pick = i;
+                    best_old = s->base;
+                }
             }
         }
     }
@@ -1979,10 +1994,11 @@ static void *accept_loop(void *arg)
 static void count_ring_locked(int *ready_mb, int *fetch_mb)
 {
     long long floor = safe_floor_locked();
+    long long ceil_win = floor + (long long)g_st.ring_n * RING_CHUNK;
     int rn = 0, fn = 0;
     for (int i = 0; i < g_st.ring_n; i++) {
         slot_t *sl = &g_st.slots[i];
-        if (sl->state == SL_READY && sl->base >= floor) rn++;
+        if (sl->state == SL_READY && sl->base >= floor && sl->base < ceil_win) rn++;
         else if (sl->state == SL_FETCHING) fn++;
     }
     *ready_mb = rn * (RING_CHUNK / (1024 * 1024));
@@ -2414,8 +2430,9 @@ static void *coord_thread(void *arg)
             if (g_st.auto_conns && cur_state == ST_STREAMING && now >= g_st.auto_next_ms) {
                 int ready_n = 0;
                 long long fl = safe_floor_locked();
+                long long ceil_win = fl + (long long)g_st.ring_n * RING_CHUNK;
                 for (int i = 0; i < g_st.ring_n; i++) {
-                    if (g_st.slots[i].state == SL_READY && g_st.slots[i].base >= fl) ready_n++;
+                    if (g_st.slots[i].state == SL_READY && g_st.slots[i].base >= fl && g_st.slots[i].base < ceil_win) ready_n++;
                 }
                 long long step_wait = g_st.cli_wait_ms - g_st.auto_wait_mark;
                 g_st.auto_wait_mark = g_st.cli_wait_ms;
@@ -3671,7 +3688,7 @@ int stream_local_next(int stream_id, int max_chunks, int wait_ms, int *req_out, 
                     s->fetch_ms = now;
                     __atomic_store_n(&s->state, SL_FETCHING, __ATOMIC_RELEASE);
                     long long end_pos = base + clen - 1;
-                    if (!urgent && max_chunks > 1 && base >= safe_floor_locked() + 4LL * RING_CHUNK) {
+                    if (!urgent && max_chunks > 1 && base >= safe_floor_locked() + RING_CHUNK) {
                         for (int k = 1; k < max_chunks; k++) {
                             long long next_b = base + (long long)k * RING_CHUNK;
                             if (next_b >= g_st.size || has_chunk_locked(next_b)) break;

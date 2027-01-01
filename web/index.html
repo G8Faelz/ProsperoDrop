@@ -15658,7 +15658,7 @@ async function runLocalStreamQueue(items, opts) {
   // Keep 2 of Chrome's 6 per-origin sockets free for /api/state, cancel and metadata probes
   const maxWorkers = 4;
   let activeTarget = (dev.isMobile || dev.isSlowLink) ? 2 : 4;
-  let batchChunks = (dev.isMobile || dev.isSlowLink) ? 1 : 2;
+  let batchChunks = (dev.isMobile || dev.isSlowLink) ? 1 : 4;
   let lanEmaBps = 0, okStreak = 0, lastAdaptMs = Date.now(), lastRetryMs = 0;
   try {
     for (let qi = 0; qi < items.length && !ctrl.cancelled; qi++) {
