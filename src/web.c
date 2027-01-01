@@ -22,6 +22,7 @@
 #include "premiumize.h"
 #include "realdebrid.h"
 #include "ui_text.h"
+#include "upload.h"
 #include "util.h"
 #include "version.h"
 #include "web_index.h"  /* generated from web/index.html by tools/embed_web.py */
@@ -250,6 +251,8 @@ static void send_state(int fd, const char *head)
     tor_state_json(&b);
     jb_printf(&b, ",");
     stream_json(&b);
+    jb_printf(&b, ",");
+    upload_json(&b);
     jb_printf(&b, ",");
     easysetup_json(&b);
     jb_printf(&b, ",\"pkg_active\":%s,\"support\":%s}", pkg_is_active() ? "true" : "false",
@@ -1092,13 +1095,14 @@ static void api_torrents(int fd, const char *method, const char *rest, const cha
     }
 }
 
-/* Reads the request: head, then a body of Content-Length bytes, *body_len of them. Returns the head length or 0. */
-static size_t read_request(int fd, char *head, char **body, size_t *body_len)
+/* Reads HTTP request headers and keeps any already-received body prefix bytes in pre/pre_len. */
+static size_t read_head(int fd, char *head, size_t *pre_len, size_t *content_len)
 {
     size_t n = 0;
     char *end = NULL;
     struct pollfd p = { fd, POLLIN, 0 };
-    *body = NULL;
+    *pre_len = 0;
+    *content_len = 0;
     while (n < HEAD_MAX - 1 && poll(&p, 1, 3000) > 0) {
         ssize_t r = read(fd, head + n, HEAD_MAX - 1 - n);
         if (r <= 0) break;
@@ -1115,21 +1119,29 @@ static size_t read_request(int fd, char *head, char **body, size_t *body_len)
             len = (size_t)strtoul(h + 15, NULL, 10);
             break;
         }
+    *pre_len = have;
+    *content_len = len;
+    head[head_len] = 0;
+    return head_len;
+}
+
+static char *read_body(int fd, const char *head, const char *pre, size_t pre_len, size_t content_len, size_t *body_len)
+{
     size_t most = !strncmp(head, "POST /api/torrents/file", 23) ? TOR_FILE_MAX + 1 : BODY_MAX;
-    if (len > most) len = most;
-    *body = malloc(len + 1);
-    if (!*body) return 0;
-    if (have > len) have = len;
-    memcpy(*body, head + head_len, have);
+    size_t len = content_len > most ? most : content_len;
+    size_t have = pre_len > len ? len : pre_len;
+    char *body = malloc(len + 1);
+    if (!body) return NULL;
+    if (have > 0) memcpy(body, pre, have);
+    struct pollfd p = { fd, POLLIN, 0 };
     while (have < len && poll(&p, 1, 3000) > 0) {
-        ssize_t r = read(fd, *body + have, len - have);
+        ssize_t r = read(fd, body + have, len - have);
         if (r <= 0) break;
         have += (size_t)r;
     }
-    (*body)[have] = 0;
+    body[have] = 0;
     *body_len = have;
-    head[head_len] = 0;
-    return head_len;
+    return body;
 }
 
 /* The API can delete files, so only our own page may call it. A request another site's page makes
@@ -1148,31 +1160,42 @@ static int from_our_page(const char *head)
     return strcasecmp(origin, ours) == 0;
 }
 
-static void handle(int fd)
+/* Returns 1 when server() should close(fd), or 0 when an async worker thread took ownership of fd. */
+static int handle(int fd)
 {
     static char head[HEAD_MAX];
-    char *body = NULL;
-    size_t body_len = 0;
-    if (!read_request(fd, head, &body, &body_len)) {
-        free(body);
-        return;
-    }
+    size_t pre_len = 0, content_len = 0, body_len = 0;
+    size_t head_len = read_head(fd, head, &pre_len, &content_len);
+    if (!head_len) return 1;
     char method[8], target[2048];
     if (sscanf(head, "%7s %2047s", method, target) != 2) {
         respond(fd, 400, "text/plain", NULL, "bad request", 11);
-        free(body);
-        return;
+        return 1;
     }
     static char none[1];
     char *query = strchr(target, '?');
     if (query) *query++ = 0;
     else query = none;
-    if (strcmp(method, "GET") != 0) log_line("web: %s %s", method, target);
+    if (strcmp(method, "GET") != 0 && strcmp(target, "/api/upload/chunk") != 0 &&
+        strcmp(target, "/api/local-stream/chunk") != 0)
+        log_line("web: %s %s", method, target);
 
     if (!strncmp(target, "/api/", 5) && !from_our_page(head)) {
         log_line("web: %s %s refused: not from our page", method, target);
         respond(fd, 403, "text/plain", NULL, "only the page itself may use the API", 36);
-    } else if (!strcmp(target, "/") || !strcmp(target, "/index.html")) {
+        return 1;
+    }
+    /* Non-blocking hand-off for heavy LAN binary uploads and local-stream long-polls */
+    if (!strcmp(target, "/api/upload/chunk") || !strcmp(target, "/api/local-stream/next") ||
+        !strcmp(target, "/api/local-stream/chunk")) {
+        if (upload_handle_async(fd, method, target, query, (const unsigned char *)(head + head_len), pre_len, content_len))
+            return 0;
+        respond(fd, 500, "text/plain", NULL, "upload worker unavailable", 25);
+        return 1;
+    }
+    char *body = read_body(fd, head, head + head_len, pre_len, content_len, &body_len);
+    if (!body) return 1;
+    if (!strcmp(target, "/") || !strcmp(target, "/index.html")) {
         respond(fd, 200, "text/html; charset=utf-8", NULL, HTML_INDEX, HTML_INDEX_LEN);
     } else if (!strcmp(target, "/start")) {
         respond_cacheable(fd, "text/html; charset=utf-8", NULL, HTML_START, HTML_START_LEN);
@@ -1316,6 +1339,44 @@ static void handle(int fd)
                (!strcmp(target, "/api/stream") && !strcmp(method, "DELETE"))) {
         char serr[192] = "";
         respond_result(fd, stream_clear(serr, sizeof(serr)), serr);
+    } else if (!strcmp(target, "/api/precheck/local") && !strcmp(method, "POST")) {
+        jb_t b;
+        jb_init(&b);
+        precheck_local_json(body, &b);
+        respond_json(fd, 200, &b);
+        jb_free(&b);
+    } else if (!strcmp(target, "/api/local-stream/start") && !strcmp(method, "POST")) {
+        char sname[256] = "", serr[192] = "";
+        json_str(body, "name", sname, sizeof(sname));
+        long long ssize = json_num(body, "size", 0);
+        int sid = stream_start_local(sname, ssize, serr, sizeof(serr));
+        if (sid > 0) {
+            jb_t b;
+            jb_init(&b);
+            jb_printf(&b, "{\"ok\":true,\"id\":%d}", sid);
+            respond_json(fd, 200, &b);
+            jb_free(&b);
+        } else {
+            respond_result(fd, 0, serr);
+        }
+    } else if (!strcmp(target, "/api/upload/init") && !strcmp(method, "POST")) {
+        jb_t b;
+        char uerr[192] = "";
+        jb_init(&b);
+        if (upload_init(body, &b, uerr, sizeof(uerr))) respond_json(fd, 200, &b);
+        else respond_result(fd, 0, uerr);
+        jb_free(&b);
+    } else if (!strcmp(target, "/api/upload/finish") && !strcmp(method, "POST")) {
+        jb_t b;
+        char uerr[192] = "";
+        jb_init(&b);
+        if (upload_finish(body, &b, uerr, sizeof(uerr))) respond_json(fd, 200, &b);
+        else respond_result(fd, 0, uerr);
+        jb_free(&b);
+    } else if (!strcmp(target, "/api/upload") && !strcmp(method, "DELETE")) {
+        char sid[24] = "", uerr[192] = "";
+        query_get(query, "id", sid, sizeof(sid));
+        respond_result(fd, upload_cancel(atoi(sid), uerr, sizeof(uerr)), uerr);
     } else if (!strcmp(target, "/api/precheck") && !strcmp(method, "POST")) {
         jb_t b;
         jb_init(&b);
@@ -1415,6 +1476,7 @@ static void handle(int fd)
         respond(fd, 404, "text/plain", NULL, "not found", 9);
     }
     free(body);
+    return 1;
 }
 
 static int open_listener(int quiet)
@@ -1466,8 +1528,7 @@ static void *server(void *arg)
         struct timeval tv = { .tv_sec = 5, .tv_usec = 0 };
         setsockopt(c, SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof(tv));
         setsockopt(c, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
-        handle(c);
-        close(c);
+        if (handle(c)) close(c);
     }
     return NULL;
 }

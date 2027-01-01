@@ -19,6 +19,7 @@
 #include "realdebrid.h"
 #include "ui_text.h"
 #include "update.h"
+#include "upload.h"
 #include "util.h"
 #include "version.h"
 #include "web.h"
@@ -134,12 +135,12 @@ static void path_changed(const char *from, const char *to)
 /* An update waits while the console works */
 static int console_busy(void)
 {
-    return dl_is_active() || fs_job_running() || pkg_is_active() || stream_is_active() || easysetup_is_active() || catch_is_active() || tb_is_active() || rd_is_active() || ad_is_active() || pm_is_active() || tor_is_active();
+    return dl_is_active() || fs_job_running() || pkg_is_active() || stream_is_active() || upload_is_active() || easysetup_is_active() || catch_is_active() || tb_is_active() || rd_is_active() || ad_is_active() || pm_is_active() || tor_is_active();
 }
 
 static int busy_path(const char *path)
 {
-    return dl_busy_path(path) || pkg_busy_path(path) || tor_busy_path(path);
+    return dl_busy_path(path) || pkg_busy_path(path) || tor_busy_path(path) || upload_busy_path(path);
 }
 
 /* A link of a page, just given by the user: the PS5's browser opens it */
@@ -214,6 +215,7 @@ int main(void)
         pkg_prune(keep_days);
     }
     if (!stream_init(PSDM_STREAM_PORT, STATE_DIR)) log_line("main: direct streaming proxy did not start");
+    upload_init_module();
     if (!easysetup_init(STATE_DIR)) log_line("main: Easy Setup did not start");
     log_step("starting the page");
     if (!web_init(PSDM_PORT, LOG_PATH)) log_line("main: the page did not start");
@@ -261,6 +263,7 @@ int main(void)
     upd_stop();
     catch_stop();
     easysetup_stop();
+    upload_stop_module();
     stream_stop();
     tor_stop();
     tb_stop();

@@ -58,4 +58,14 @@ int stream_set_conns(int conns);
 /* Hot-swaps the upstream Debrid/direct provider on an active or paused stream without interrupting the PS5 installer. */
 int stream_switch_provider(const char *target_provider, const char *raw_link, const char *password, char *err, size_t errn);
 
+/* Starts a 1x Direct Streaming install fed over LAN by the user's PC/Mobile browser. Returns stream id > 0 or 0. */
+int stream_start_local(const char *name, long long size, char *err, size_t errn);
+
+/* Long-polls (up to 2s) for the next byte range [start..end] needed by an active local LAN stream.
+ * Returns 1 with *req_out != 0 (work ready), 0 with *done_out=1 (stream finished/stopped), or 0 with *done_out=0 (wait). */
+int stream_local_next(int stream_id, int *req_out, long long *start_out, long long *end_out, int *done_out);
+
+/* Feeds raw bytes received from the browser for a local LAN stream request. Returns 1 on success. */
+int stream_local_feed(int stream_id, int req_id, long long start, long long end, const unsigned char *data, size_t len, char *err, size_t errn);
+
 #endif /* STREAM_H */

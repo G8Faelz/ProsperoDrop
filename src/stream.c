@@ -58,6 +58,7 @@
 #define META_MAX_BYTES  (4 * 1024 * 1024)
 #define META_CACHE_N    4
 #define META_CACHE_MAX  (256 * 1024)
+#define LOCAL_META_MAX  4
 
 enum { ST_NONE, ST_PROBING, ST_STREAMING, ST_PAUSED, ST_DONE, ST_FAILED, ST_CANCELLED };
 static const char *const k_state[] = { "none", "probing", "streaming", "paused", "done", "failed", "cancelled" };
@@ -70,10 +71,20 @@ typedef struct {
     int hedges;
     long long hedge_ms;
     long long fetch_ms;
+    int local_req;      /* non-zero token when assigned to a LAN browser worker */
+    long long local_ms; /* timestamp assigned to LAN browser worker */
     long long base;     /* aligned file offset, -1 if unused */
     long long len;      /* valid bytes in slot (<= RING_CHUNK) */
     int refs;           /* client threads currently reading this slot */
 } slot_t;
+
+typedef struct {
+    int used, assigned, ready, failed;
+    int req_id, stream_id;
+    long long start, end, assigned_ms;
+    unsigned char *buf;
+    size_t len;
+} local_meta_t;
 
 typedef struct {
     long long start, end;
@@ -170,6 +181,9 @@ static struct {
     int ring_n;
     meta_entry_t meta[META_CACHE_N];
     int meta_next;
+    int local_mode;
+    int local_req_seq;
+    local_meta_t local_meta[LOCAL_META_MAX];
     int has_ring;
     pthread_t coord_th;
     int coord_started;
@@ -254,6 +268,12 @@ static void free_ring_locked(void)
         g_st.slots[i].base = -1;
         g_st.slots[i].len = 0;
         g_st.slots[i].refs = 0;
+        g_st.slots[i].local_req = 0;
+        g_st.slots[i].local_ms = 0;
+    }
+    for (int i = 0; i < LOCAL_META_MAX; i++) {
+        free(g_st.local_meta[i].buf);
+        memset(&g_st.local_meta[i], 0, sizeof(g_st.local_meta[i]));
     }
     for (int i = 0; i < META_CACHE_N; i++) {
         free(g_st.meta[i].buf);
@@ -275,6 +295,7 @@ static int is_torbox_source(const char *url);
 
 static void save_stream_locked(void)
 {
+    if (g_st.local_mode) return;
     if (!g_state_file[0] || !g_st.orig_url[0]) return;
     jb_t b;
     char tmp[FS_PATH_MAX + 40];
@@ -778,6 +799,71 @@ static void refresh_link_if_needed(int stream_id, char *url, size_t n, int is_tb
         if (g_st.id == stream_id) g_st.last_refresh_ms = now_ms() - 8000;
         pthread_mutex_unlock(&g_lock);
     }
+}
+
+static int fetch_range_local(int stream_id, long long start, long long end, unsigned char *dst, char *err, size_t errn)
+{
+    size_t want = (size_t)(end - start + 1);
+    int slot = -1, req = 0;
+    pthread_mutex_lock(&g_lock);
+    long long deadline = now_ms() + 30000;
+    while (slot < 0 && g_running && !g_st.cancel && g_st.id == stream_id && g_st.local_mode && g_st.state == ST_STREAMING) {
+        for (int i = 0; i < LOCAL_META_MAX; i++) {
+            if (!g_st.local_meta[i].used) { slot = i; break; }
+        }
+        if (slot >= 0) break;
+        if (now_ms() >= deadline) break;
+        struct timespec ts;
+        clock_gettime(CLOCK_REALTIME, &ts);
+        ts.tv_nsec += 100000000L;
+        if (ts.tv_nsec >= 1000000000L) { ts.tv_sec++; ts.tv_nsec -= 1000000000L; }
+        pthread_cond_timedwait(&g_cond, &g_lock, &ts);
+    }
+    if (slot < 0) {
+        pthread_mutex_unlock(&g_lock);
+        snprintf(err, errn, "local metadata fetch timed out");
+        return 0;
+    }
+    unsigned char *buf = malloc(want > 0 ? want : 1);
+    if (!buf) {
+        pthread_mutex_unlock(&g_lock);
+        snprintf(err, errn, "out of memory");
+        return 0;
+    }
+    req = -(++g_st.local_req_seq);
+    local_meta_t *m = &g_st.local_meta[slot];
+    m->used = 1;
+    m->assigned = 0;
+    m->ready = 0;
+    m->failed = 0;
+    m->req_id = req;
+    m->stream_id = stream_id;
+    m->start = start;
+    m->end = end;
+    m->assigned_ms = 0;
+    m->buf = buf;
+    m->len = want;
+    pthread_cond_broadcast(&g_cond);
+
+    int ok = 0;
+    while (g_running && !g_st.cancel && g_st.id == stream_id && g_st.local_mode && g_st.state == ST_STREAMING) {
+        if (m->ready) {
+            memcpy(dst, m->buf, want);
+            ok = 1;
+            break;
+        }
+        if (m->failed || now_ms() >= deadline) break;
+        struct timespec ts;
+        clock_gettime(CLOCK_REALTIME, &ts);
+        ts.tv_nsec += 150000000L;
+        if (ts.tv_nsec >= 1000000000L) { ts.tv_sec++; ts.tv_nsec -= 1000000000L; }
+        pthread_cond_timedwait(&g_cond, &g_lock, &ts);
+    }
+    free(m->buf);
+    memset(m, 0, sizeof(*m));
+    pthread_mutex_unlock(&g_lock);
+    if (!ok) snprintf(err, errn, "local browser did not deliver metadata range");
+    return ok;
 }
 
 static int fetch_range_exact(int stream_id, long long start, long long end, unsigned char *dst, char *err, size_t errn)
@@ -1557,7 +1643,14 @@ static void serve_client(client_t *cl)
         }
         unsigned char *tmp = malloc((size_t)clen);
         char err[128] = "";
-        if (tmp && fetch_range_exact(req_id, start, end, tmp, err, sizeof(err))) {
+        int local_m = 0;
+        pthread_mutex_lock(&g_lock);
+        local_m = (g_st.id == req_id && g_st.local_mode);
+        pthread_mutex_unlock(&g_lock);
+        int fetched = tmp && (local_m
+            ? fetch_range_local(req_id, start, end, tmp, err, sizeof(err))
+            : fetch_range_exact(req_id, start, end, tmp, err, sizeof(err)));
+        if (fetched) {
             send_all(fd, tmp, (size_t)clen);
             if (clen <= META_CACHE_MAX) {
                 pthread_mutex_lock(&g_lock);
@@ -1795,141 +1888,164 @@ static void *coord_thread(void *arg)
         return NULL;
     }
 
-    if (!resolve_upstream(stream_id, url, HTTP_URL_MAX, err, sizeof(err))) {
-        pthread_mutex_lock(&g_lock);
-        if (g_st.id == stream_id) {
-            snprintf(g_st.error, sizeof(g_st.error), "%s", err[0] ? err : "failed to resolve link");
-            g_st.state = ST_FAILED;
-            g_st.can_fallback = 1;
-        }
-        pthread_mutex_unlock(&g_lock);
-        free(url);
-        return NULL;
-    }
-
+    int is_local = 0;
     pthread_mutex_lock(&g_lock);
-    size = g_st.size;
-    snprintf(name, sizeof(name), "%s", g_st.name);
-    workers_n = g_st.workers_n;
-    int is_tb_src = is_torbox_source(g_st.orig_url);
+    is_local = (g_st.id == stream_id && g_st.local_mode);
+    if (is_local) {
+        size = g_st.size;
+        snprintf(name, sizeof(name), "%s", g_st.name);
+        workers_n = 0;
+    }
     pthread_mutex_unlock(&g_lock);
 
-    /* Probe file size & range support; failover TorBox CDN if edge cache is warming or size drifts */
-    http_info_t info;
-    http_conn_t *pc = NULL;
-    int ok_range = 0;
-    long long expect_size = size;
-    char skip_cdns[128] = "";
-    char *final_url = malloc(HTTP_URL_MAX);
-    if (final_url) final_url[0] = 0;
-    for (int attempt = 0; ; attempt++) {
-        memset(&info, 0, sizeof(info));
-        if (final_url) final_url[0] = 0;
-        http_opts_t *sopts = NULL;
-        pthread_mutex_lock(&g_lock);
-        if (g_st.id == stream_id && g_st.cookie[0]) {
-            sopts = calloc(1, sizeof(*sopts));
-            if (sopts) snprintf(sopts->cookie, sizeof(sopts->cookie), "%s", g_st.cookie);
-        }
-        pthread_mutex_unlock(&g_lock);
-        pc = http_get(url, 0, 0, 1, sopts, sopts ? url : NULL, &info, final_url, final_url ? HTTP_URL_MAX : 0);
-        if (sopts) { memset(sopts, 0, sizeof(*sopts)); free(sopts); }
-        if (!pc) {
+    if (!is_local) {
+        if (!resolve_upstream(stream_id, url, HTTP_URL_MAX, err, sizeof(err))) {
             pthread_mutex_lock(&g_lock);
             if (g_st.id == stream_id) {
-                snprintf(g_st.error, sizeof(g_st.error), "%s", info.error[0] ? info.error : "no answer from server");
+                snprintf(g_st.error, sizeof(g_st.error), "%s", err[0] ? err : "failed to resolve link");
                 g_st.state = ST_FAILED;
                 g_st.can_fallback = 1;
             }
             pthread_mutex_unlock(&g_lock);
-            free(final_url);
             free(url);
             return NULL;
         }
-        ok_range = info.status == 206 && info.range_total > 0;
-        int truncated = is_tb_src && expect_size > 0 && ok_range && info.range_total < expect_size - (1024LL * 1024);
-        int bad_cdn = info.cache_warming || truncated;
-        if (is_tb_src && bad_cdn && attempt < 2) {
-            char fhost[128] = "", chosen[16] = "", ferr[192] = "";
-            host_from_url(url, fhost, sizeof(fhost));
-            log_line("stream %d: TorBox CDN %s %s (got %lld, expect %lld), switching CDN (%d/2)",
-                     stream_id, fhost[0] ? fhost : "cdn", info.cache_warming ? "cache warming" : "size mismatch",
-                     ok_range ? info.range_total : -1LL, expect_size, attempt + 1);
-            http_close(pc);
-            pc = NULL;
-            if (!tb_failover_cdn(fhost, skip_cdns, chosen, sizeof(chosen), ferr, sizeof(ferr))) {
-                log_line("stream %d: TorBox CDN failover failed (%s)", stream_id, ferr[0] ? ferr : "no alternative");
-                break;
-            }
-            size_t slen = strlen(skip_cdns), clen = strlen(chosen);
-            if (clen > 0 && slen + (slen ? 1 : 0) + clen + 1 < sizeof(skip_cdns)) {
-                if (slen) skip_cdns[slen++] = ',';
-                memcpy(skip_cdns + slen, chosen, clen + 1);
-            }
-            sleep_ms(1200);
-            if (!resolve_upstream(stream_id, url, HTTP_URL_MAX, err, sizeof(err))) {
-                log_line("stream %d: resolve failed after CDN switch (%s)", stream_id, err[0] ? err : "unknown");
-                break;
-            }
-            continue;
-        }
-        break;
-    }
-    int truncated = is_tb_src && expect_size > 0 && ok_range && info.range_total < expect_size - (1024LL * 1024);
-    if (!pc || info.cache_warming || truncated) {
-        if (pc) http_close(pc);
-        free(final_url);
-        free(url);
-        pthread_mutex_lock(&g_lock);
-        if (g_st.id == stream_id) {
-            if (info.cache_warming) {
-                snprintf(g_st.error, sizeof(g_st.error), "cdn cache warming: server returned incomplete size");
-            } else if (truncated) {
-                snprintf(g_st.error, sizeof(g_st.error),
-                         "resume blocked: the file size changed on the server (was %.2f GB, now %.2f GB)",
-                         expect_size / (1024.0 * 1024.0 * 1024.0), info.range_total / (1024.0 * 1024.0 * 1024.0));
-            } else {
-                snprintf(g_st.error, sizeof(g_st.error), "cdn cache warming: server returned incomplete size");
-            }
-            g_st.state = ST_FAILED;
-            g_st.can_fallback = 1;
-        }
-        pthread_mutex_unlock(&g_lock);
-        return NULL;
-    }
-    if (expect_size > 0 && ok_range && info.range_total != expect_size) {
-        log_line("stream %d: server size %lld differs from expected %lld, using server size",
-                 stream_id, info.range_total, expect_size);
-    }
-    if (ok_range) size = info.range_total;
-    if (!name[0] && info.filename[0]) fs_clean_name(info.filename, name, sizeof(name));
-    http_close(pc);
-    /* Pin post-redirect final URL (e.g. AllDebrid 301 -> edge CDN) so workers reuse keep-alive sockets */
-    if (final_url && final_url[0] && strcmp(final_url, url) != 0) {
-        char fhost[128] = "";
-        host_from_url(final_url, fhost, sizeof(fhost));
-        pthread_mutex_lock(&g_lock);
-        if (g_st.id == stream_id) snprintf(g_st.active_url, sizeof(g_st.active_url), "%s", final_url);
-        pthread_mutex_unlock(&g_lock);
-        log_line("stream %d: pinned post-redirect CDN host %s", stream_id, fhost[0] ? fhost : "cdn");
-    }
-    free(final_url);
-    free(url);
 
-    if (info.page || !ok_range || size <= 0) {
         pthread_mutex_lock(&g_lock);
-        if (g_st.id == stream_id) {
-            if (info.page) {
-                snprintf(g_st.error, sizeof(g_st.error), "the link opens a web page, not a file");
-                g_st.can_fallback = 0;
-            } else {
-                snprintf(g_st.error, sizeof(g_st.error), "server does not support byte ranges for streaming");
+        size = g_st.size;
+        snprintf(name, sizeof(name), "%s", g_st.name);
+        workers_n = g_st.workers_n;
+        int is_tb_src = is_torbox_source(g_st.orig_url);
+        pthread_mutex_unlock(&g_lock);
+
+        /* Probe file size & range support; failover TorBox CDN if edge cache is warming or size drifts */
+        http_info_t info;
+        http_conn_t *pc = NULL;
+        int ok_range = 0;
+        long long expect_size = size;
+        char skip_cdns[128] = "";
+        char *final_url = malloc(HTTP_URL_MAX);
+        if (final_url) final_url[0] = 0;
+        for (int attempt = 0; ; attempt++) {
+            memset(&info, 0, sizeof(info));
+            if (final_url) final_url[0] = 0;
+            http_opts_t *sopts = NULL;
+            pthread_mutex_lock(&g_lock);
+            if (g_st.id == stream_id && g_st.cookie[0]) {
+                sopts = calloc(1, sizeof(*sopts));
+                if (sopts) snprintf(sopts->cookie, sizeof(sopts->cookie), "%s", g_st.cookie);
+            }
+            pthread_mutex_unlock(&g_lock);
+            pc = http_get(url, 0, 0, 1, sopts, sopts ? url : NULL, &info, final_url, final_url ? HTTP_URL_MAX : 0);
+            if (sopts) { memset(sopts, 0, sizeof(*sopts)); free(sopts); }
+            if (!pc) {
+                pthread_mutex_lock(&g_lock);
+                if (g_st.id == stream_id) {
+                    snprintf(g_st.error, sizeof(g_st.error), "%s", info.error[0] ? info.error : "no answer from server");
+                    g_st.state = ST_FAILED;
+                    g_st.can_fallback = 1;
+                }
+                pthread_mutex_unlock(&g_lock);
+                free(final_url);
+                free(url);
+                return NULL;
+            }
+            ok_range = info.status == 206 && info.range_total > 0;
+            int truncated = is_tb_src && expect_size > 0 && ok_range && info.range_total < expect_size - (1024LL * 1024);
+            int bad_cdn = info.cache_warming || truncated;
+            if (is_tb_src && bad_cdn && attempt < 2) {
+                char fhost[128] = "", chosen[16] = "", ferr[192] = "";
+                host_from_url(url, fhost, sizeof(fhost));
+                log_line("stream %d: TorBox CDN %s %s (got %lld, expect %lld), switching CDN (%d/2)",
+                         stream_id, fhost[0] ? fhost : "cdn", info.cache_warming ? "cache warming" : "size mismatch",
+                         ok_range ? info.range_total : -1LL, expect_size, attempt + 1);
+                http_close(pc);
+                pc = NULL;
+                if (!tb_failover_cdn(fhost, skip_cdns, chosen, sizeof(chosen), ferr, sizeof(ferr))) {
+                    log_line("stream %d: TorBox CDN failover failed (%s)", stream_id, ferr[0] ? ferr : "no alternative");
+                    break;
+                }
+                size_t slen = strlen(skip_cdns), clen = strlen(chosen);
+                if (clen > 0 && slen + (slen ? 1 : 0) + clen + 1 < sizeof(skip_cdns)) {
+                    if (slen) skip_cdns[slen++] = ',';
+                    memcpy(skip_cdns + slen, chosen, clen + 1);
+                }
+                sleep_ms(1200);
+                if (!resolve_upstream(stream_id, url, HTTP_URL_MAX, err, sizeof(err))) {
+                    log_line("stream %d: resolve failed after CDN switch (%s)", stream_id, err[0] ? err : "unknown");
+                    break;
+                }
+                continue;
+            }
+            break;
+        }
+        int truncated = is_tb_src && expect_size > 0 && ok_range && info.range_total < expect_size - (1024LL * 1024);
+        if (!pc || info.cache_warming || truncated) {
+            if (pc) http_close(pc);
+            free(final_url);
+            free(url);
+            pthread_mutex_lock(&g_lock);
+            if (g_st.id == stream_id) {
+                if (info.cache_warming) {
+                    snprintf(g_st.error, sizeof(g_st.error), "cdn cache warming: server returned incomplete size");
+                } else if (truncated) {
+                    snprintf(g_st.error, sizeof(g_st.error),
+                             "resume blocked: the file size changed on the server (was %.2f GB, now %.2f GB)",
+                             expect_size / (1024.0 * 1024.0 * 1024.0), info.range_total / (1024.0 * 1024.0 * 1024.0));
+                } else {
+                    snprintf(g_st.error, sizeof(g_st.error), "cdn cache warming: server returned incomplete size");
+                }
+                g_st.state = ST_FAILED;
                 g_st.can_fallback = 1;
             }
-            g_st.state = ST_FAILED;
+            pthread_mutex_unlock(&g_lock);
+            return NULL;
         }
-        pthread_mutex_unlock(&g_lock);
-        return NULL;
+        if (expect_size > 0 && ok_range && info.range_total != expect_size) {
+            log_line("stream %d: server size %lld differs from expected %lld, using server size",
+                     stream_id, info.range_total, expect_size);
+        }
+        if (ok_range) size = info.range_total;
+        if (!name[0] && info.filename[0]) fs_clean_name(info.filename, name, sizeof(name));
+        http_close(pc);
+        /* Pin post-redirect final URL (e.g. AllDebrid 301 -> edge CDN) so workers reuse keep-alive sockets */
+        if (final_url && final_url[0] && strcmp(final_url, url) != 0) {
+            char fhost[128] = "";
+            host_from_url(final_url, fhost, sizeof(fhost));
+            pthread_mutex_lock(&g_lock);
+            if (g_st.id == stream_id) snprintf(g_st.active_url, sizeof(g_st.active_url), "%s", final_url);
+            pthread_mutex_unlock(&g_lock);
+            log_line("stream %d: pinned post-redirect CDN host %s", stream_id, fhost[0] ? fhost : "cdn");
+        }
+        free(final_url);
+        free(url);
+
+        if (info.page || !ok_range || size <= 0) {
+            pthread_mutex_lock(&g_lock);
+            if (g_st.id == stream_id) {
+                if (info.page) {
+                    snprintf(g_st.error, sizeof(g_st.error), "the link opens a web page, not a file");
+                    g_st.can_fallback = 0;
+                } else {
+                    snprintf(g_st.error, sizeof(g_st.error), "server does not support byte ranges for streaming");
+                    g_st.can_fallback = 1;
+                }
+                g_st.state = ST_FAILED;
+            }
+            pthread_mutex_unlock(&g_lock);
+            return NULL;
+        }
+    } else {
+        free(url);
+        if (size <= 0) {
+            pthread_mutex_lock(&g_lock);
+            if (g_st.id == stream_id) {
+                snprintf(g_st.error, sizeof(g_st.error), "invalid local package size");
+                g_st.state = ST_FAILED;
+            }
+            pthread_mutex_unlock(&g_lock);
+            return NULL;
+        }
     }
 
     pthread_mutex_lock(&g_lock);
@@ -1967,12 +2083,14 @@ static void *coord_thread(void *arg)
              is_auto ? "auto" : "fixed", tgt_w, is_resuming ? " (resuming)" : "");
 
     memset(g_worker_started, 0, sizeof(g_worker_started));
-    for (int i = 0; i < workers_n; i++) {
-        char wn[12];
-        snprintf(wn, sizeof(wn), "strm_w%d", i + 1);
-        g_wargs[i].stream_id = stream_id;
-        g_wargs[i].idx = i;
-        g_worker_started[i] = thread_start(&g_worker_th[i], worker_fn, &g_wargs[i], wn);
+    if (!is_local) {
+        for (int i = 0; i < workers_n; i++) {
+            char wn[12];
+            snprintf(wn, sizeof(wn), "strm_w%d", i + 1);
+            g_wargs[i].stream_id = stream_id;
+            g_wargs[i].idx = i;
+            g_worker_started[i] = thread_start(&g_worker_th[i], worker_fn, &g_wargs[i], wn);
+        }
     }
 
     int accepted = 0;
@@ -2564,6 +2682,8 @@ int stream_start(const char *url, const char *fallback_dir, const char *name, lo
     g_st.content_id[0] = 0;
     g_st.error[0] = 0;
     g_st.can_fallback = 0;
+    g_st.local_mode = 0;
+    g_st.local_req_seq = 0;
     g_st.size = known_size > 0 ? known_size : 0;
     g_st.read_cursor = 0;
     g_st.net_bytes = 0;
@@ -2735,6 +2855,8 @@ int stream_clear(char *err, size_t errn)
     g_st.content_id[0] = 0;
     g_st.error[0] = 0;
     g_st.can_fallback = 0;
+    g_st.local_mode = 0;
+    g_st.local_req_seq = 0;
     g_st.pause_req = 0;
     g_st.resuming = 0;
     g_st.speed = g_st.net_speed = g_st.write_speed = g_st.avg = 0;
@@ -2872,11 +2994,12 @@ void stream_json(jb_t *b)
     jb_str(b, g_st.source_origin);
     jb_printf(b, ",\"bottleneck\":");
     jb_str(b, g_st.bottleneck[0] ? g_st.bottleneck : "balanced");
-    int can_sw = !g_st.is_torrent && (g_st.raw_link[0] != 0 || strstr(g_st.orig_url, "/psdm_unrestrict?") != NULL ||
+    int can_sw = !g_st.local_mode && !g_st.is_torrent && (g_st.raw_link[0] != 0 || strstr(g_st.orig_url, "/psdm_unrestrict?") != NULL ||
                                       strstr(g_st.orig_url, "/psdm_unlock?") != NULL ||
                                       strstr(g_st.orig_url, "/psdm_directdl?") != NULL ||
                                       (!is_torbox_source(g_st.orig_url) && strstr(g_st.orig_url, "/psdm_item?") == NULL && g_st.orig_url[0] != 0));
-    jb_printf(b, ",\"retries\":%lld,\"can_fallback\":%s,\"can_switch\":%s,\"is_torrent\":%s,\"seeds\":%d,\"peers\":%d,\"error\":",
+    jb_printf(b, ",\"local_mode\":%s,\"retries\":%lld,\"can_fallback\":%s,\"can_switch\":%s,\"is_torrent\":%s,\"seeds\":%d,\"peers\":%d,\"error\":",
+              g_st.local_mode ? "true" : "false",
               g_st.retries, g_st.can_fallback ? "true" : "false", can_sw ? "true" : "false",
               g_st.is_torrent ? "true" : "false", g_st.seeds, g_st.peers);
     jb_str(b, g_st.error);
@@ -3096,4 +3219,224 @@ fail:
     memset(pw, 0, sizeof(pw));
     free(link); free(resolved); free(final_u); free(new_orig); free(enc);
     return 0;
+}
+
+int stream_start_local(const char *name, long long size, char *err, size_t errn)
+{
+    if (!g_running) {
+        snprintf(err, errn, "streaming proxy is not running");
+        return 0;
+    }
+    if (size <= 0) {
+        snprintf(err, errn, "invalid package size");
+        return 0;
+    }
+    if (!name || !stream_is_pkg_name(name)) {
+        snprintf(err, errn, "only .pkg or .fpkg files can be streamed directly");
+        return 0;
+    }
+    if (stream_is_active()) {
+        snprintf(err, errn, "another direct streaming install is already running");
+        return 0;
+    }
+    stop_current_coord();
+
+    char clean_name[256] = "";
+    fs_clean_name(name, clean_name, sizeof(clean_name));
+
+    pthread_mutex_lock(&g_lock);
+    free_ring_locked();
+    int id = g_st.next_id++;
+    g_st.id = id;
+    g_st.state = ST_PROBING;
+    g_st.cancel = 0;
+    g_st.pause_req = 0;
+    g_st.resuming = 0;
+    g_st.local_mode = 1;
+    g_st.local_req_seq = 1;
+    g_st.auto_conns = 0;
+    g_st.target_workers = 4;
+    g_st.workers_n = 0;
+    g_st.auto_cap = 4;
+    g_st.refused_429 = 0;
+    g_st.orig_url[0] = 0;
+    g_st.active_url[0] = 0;
+    g_st.raw_link[0] = 0;
+    g_st.raw_pw[0] = 0;
+    g_st.cookie[0] = 0;
+    snprintf(g_st.dir, sizeof(g_st.dir), "/data");
+    snprintf(g_st.name, sizeof(g_st.name), "%s", clean_name[0] ? clean_name : "package.pkg");
+    snprintf(g_st.source_kind, sizeof(g_st.source_kind), "local_lan");
+    snprintf(g_st.source_host, sizeof(g_st.source_host), "LAN (PC/Mobile)");
+    snprintf(g_st.source_origin, sizeof(g_st.source_origin), "browser");
+    g_st.source_chunks = 0;
+    g_st.is_torrent = g_st.seeds = g_st.peers = 0;
+    g_st.cli_wait_ms = g_st.cli_send_ms = 0;
+    g_st.diag_last_ms = g_st.diag_wait_mark = g_st.diag_send_mark = 0;
+    snprintf(g_st.bottleneck, sizeof(g_st.bottleneck), "balanced");
+    g_st.content_id[0] = 0;
+    g_st.error[0] = 0;
+    g_st.can_fallback = 0;
+    g_st.size = size;
+    g_st.read_cursor = 0;
+    g_st.net_bytes = 0;
+    g_st.sent_bytes = 0;
+    g_st.max_sent_end = 0;
+    g_st.last_cli_req_ms = 0;
+    g_st.inst_bytes = 0;
+    g_st.req_logged = 0;
+    g_st.active_clients = 0;
+    g_st.retries = 0;
+    g_st.playable_ms = 0;
+    g_st.rate_limit_until = 0;
+    g_st.last_refresh_ms = 0;
+    g_st.last_failover_ms = 0;
+    g_st.failover_in_progress = 0;
+    g_st.net_fail_streak = 0;
+    g_st.failed_cdns[0] = 0;
+    g_st.speed = g_st.avg = g_st.eta_speed = 0;
+    g_st.net_speed = g_st.write_speed = 0;
+    g_st.net_spd_t = g_st.net_spd_bytes = 0;
+    g_st.wr_spd_t = g_st.wr_spd_bytes = 0;
+    g_st.eta_s = -1;
+    g_st.elapsed_s = 0;
+    g_st.active_workers = 0;
+    g_st.coord_started = thread_start(&g_st.coord_th, coord_thread, (void *)(intptr_t)id, "stream_ln");
+    int ok = g_st.coord_started;
+    if (!ok) {
+        g_st.state = ST_FAILED;
+        snprintf(g_st.error, sizeof(g_st.error), "could not start local streaming thread");
+    }
+    pthread_mutex_unlock(&g_lock);
+    if (!ok) {
+        snprintf(err, errn, "could not start local streaming thread");
+        return 0;
+    }
+    log_line("stream %d: started LAN 1x streaming for %s (%lld bytes)", id, clean_name[0] ? clean_name : "package.pkg", size);
+    return id;
+}
+
+int stream_local_next(int stream_id, int *req_out, long long *start_out, long long *end_out, int *done_out)
+{
+    *req_out = 0;
+    *start_out = 0;
+    *end_out = 0;
+    *done_out = 0;
+    long long deadline = now_ms() + 2000;
+    pthread_mutex_lock(&g_lock);
+    for (;;) {
+        if (!g_running || g_st.id != stream_id || !g_st.local_mode || g_st.cancel ||
+            (g_st.state != ST_PROBING && g_st.state != ST_STREAMING)) {
+            *done_out = 1;
+            pthread_mutex_unlock(&g_lock);
+            return 0;
+        }
+        long long now = now_ms();
+        /* Priority 1: out-of-window metadata requests */
+        for (int i = 0; i < LOCAL_META_MAX; i++) {
+            local_meta_t *m = &g_st.local_meta[i];
+            if (m->used && m->stream_id == stream_id && !m->ready && !m->failed &&
+                (!m->assigned || now - m->assigned_ms > 15000)) {
+                m->assigned = 1;
+                m->assigned_ms = now;
+                *req_out = m->req_id;
+                *start_out = m->start;
+                *end_out = m->end;
+                pthread_mutex_unlock(&g_lock);
+                return 1;
+            }
+        }
+        /* Priority 2: ring buffer slots */
+        if (g_st.state == ST_STREAMING && g_st.has_ring) {
+            for (int i = 0; i < g_st.ring_n; i++) {
+                slot_t *s = &g_st.slots[i];
+                if (s->state == SL_FETCHING && s->local_req > 0 && now - s->local_ms > 25000) {
+                    s->local_req = 0;
+                    s->state = SL_FREE;
+                    s->base = -1;
+                    s->len = 0;
+                }
+            }
+            long long base = next_chunk_base_locked();
+            if (base >= 0 && base < g_st.size) {
+                int urgent = is_wanted_locked(base);
+                int si = pick_slot_locked(base, urgent);
+                if (si >= 0) {
+                    long long clen = g_st.size - base;
+                    if (clen > RING_CHUNK) clen = RING_CHUNK;
+                    int tok = ++g_st.local_req_seq;
+                    if (tok <= 0) tok = g_st.local_req_seq = 1;
+                    slot_t *s = &g_st.slots[si];
+                    s->state = SL_FETCHING;
+                    s->base = base;
+                    s->len = clen;
+                    s->local_req = tok;
+                    s->local_ms = now;
+                    s->fetch_ms = now;
+                    *req_out = tok;
+                    *start_out = base;
+                    *end_out = base + clen - 1;
+                    pthread_mutex_unlock(&g_lock);
+                    return 1;
+                }
+            }
+        }
+        if (now >= deadline) break;
+        struct timespec ts;
+        clock_gettime(CLOCK_REALTIME, &ts);
+        ts.tv_nsec += 150000000L;
+        if (ts.tv_nsec >= 1000000000L) { ts.tv_sec++; ts.tv_nsec -= 1000000000L; }
+        pthread_cond_timedwait(&g_cond, &g_lock, &ts);
+    }
+    pthread_mutex_unlock(&g_lock);
+    return 0;
+}
+
+int stream_local_feed(int stream_id, int req_id, long long start, long long end,
+                      const unsigned char *data, size_t len, char *err, size_t errn)
+{
+    (void)end;
+    pthread_mutex_lock(&g_lock);
+    if (!g_running || g_st.id != stream_id || !g_st.local_mode || g_st.cancel ||
+        (g_st.state != ST_STREAMING && g_st.state != ST_PROBING)) {
+        pthread_mutex_unlock(&g_lock);
+        snprintf(err, errn, "local stream is no longer active");
+        return 0;
+    }
+    if (req_id < 0) {
+        for (int i = 0; i < LOCAL_META_MAX; i++) {
+            local_meta_t *m = &g_st.local_meta[i];
+            if (m->used && m->stream_id == stream_id && m->req_id == req_id && !m->ready) {
+                if (len == m->len && data) {
+                    memcpy(m->buf, data, len);
+                    m->ready = 1;
+                } else {
+                    m->failed = 1;
+                }
+                pthread_cond_broadcast(&g_cond);
+                pthread_mutex_unlock(&g_lock);
+                return 1;
+            }
+        }
+        pthread_mutex_unlock(&g_lock);
+        return 1;
+    }
+    if (req_id > 0 && g_st.has_ring && len <= RING_CHUNK && data) {
+        for (int i = 0; i < g_st.ring_n; i++) {
+            slot_t *s = &g_st.slots[i];
+            if (s->state == SL_FETCHING && s->local_req == req_id && s->base == start) {
+                memcpy(s->buf, data, len);
+                s->len = (long long)len;
+                s->state = SL_READY;
+                s->local_req = 0;
+                g_st.net_bytes += (long long)len;
+                g_st.last_cli_req_ms = g_st.last_cli_req_ms > 0 ? g_st.last_cli_req_ms : now_ms();
+                pthread_cond_broadcast(&g_cond);
+                pthread_mutex_unlock(&g_lock);
+                return 1;
+            }
+        }
+    }
+    pthread_mutex_unlock(&g_lock);
+    return 1;
 }

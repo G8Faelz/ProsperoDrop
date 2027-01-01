@@ -32,4 +32,7 @@ void precheck_url(const char *url, const char *password, precheck_info_t *out);
  * {"ok":true,"console_fw":"...","items":[...]} with cross-validation hints. */
 void precheck_batch_json(const char *body, jb_t *b);
 
+/* Cross-validates client-parsed local PKG metadata (PC/Mobile sender) without any network calls. */
+void precheck_local_json(const char *body, jb_t *b);
+
 #endif /* PRECHECK_H */

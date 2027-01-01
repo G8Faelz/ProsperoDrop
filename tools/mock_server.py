@@ -297,6 +297,8 @@ class H(BaseHTTPRequestHandler):
                 return self.send(404, "no picture", "text/plain")
             if u.path == "/api/pkg":
                 return self.send(200, {"installs": INSTALLS, "free": PKG_FREE, "margin": 512 * 1024 ** 2, "scanning": False, "scanned": SCANNED, "found": FOUND if SCANNED else []})
+            if u.path == "/api/local-stream/next":
+                return self.send(200, {"ok": True, "done": True})
             if u.path == "/api/fs/roots":
                 return self.send(200, {"roots": roots()})
             if u.path == "/api/fs/list":
@@ -305,8 +307,11 @@ class H(BaseHTTPRequestHandler):
         self.send(404, "not found", "text/plain")
 
     def do_DELETE(self):
+        u = urlparse(self.path)
+        if u.path == "/api/upload":
+            return self.send(200, {"ok": True})
         with LOCK:
-            did = int(self.path.rsplit("/", 1)[1])
+            did = int(u.path.rsplit("/", 1)[1])
             items = {"history": HISTORY, "saved": SAVED, "extractions": EXTRACTIONS, "pkg": INSTALLS,
                      "torbox": TORBOX, "realdebrid": REALDEBRID, "alldebrid": ALLDEBRID, "premiumize": PREMIUMIZE}.get(self.path.split("/")[2], DOWNLOADS)
             items[:] = [d for d in items if d["id"] != did]
@@ -382,11 +387,52 @@ class H(BaseHTTPRequestHandler):
             if u.path == "/api/pkg/scan":
                 SCANNED = True
                 return self.send(200, {"ok": True})
+            if u.path == "/api/precheck/local":
+                items = b.get("items") or []
+                out = []
+                base = next((x for x in items if x.get("pkg_type") == "base"), None)
+                b_tid = (base or {}).get("title_id", "CUSA18676")
+                b_name = (base or {}).get("name", "eFootball PES 2021")
+                b_reg = (base or {}).get("region", "USA")
+                b_ver = (base or {}).get("version", "01.00")
+                b_dig = (base or {}).get("marriage_digest", "A755791CA4BD8D2A")
+                b_src = "bundle" if base else "installed"
+                for idx, it in enumerate(items):
+                    is_upd = it.get("pkg_type") == "update"
+                    mar = "mismatch" if (is_upd and it.get("marriage_digest") and it.get("marriage_digest") != b_dig) else ("ok" if is_upd and it.get("marriage_digest") else "")
+                    tid_m = bool(b_tid and it.get("title_id") and it.get("title_id") == b_tid and it is not base)
+                    tid_x = bool(b_tid and it.get("title_id") and it.get("title_id") != b_tid and it is not base)
+                    reg_x = bool(b_reg and it.get("region") and it.get("region") != b_reg and it is not base)
+                    out.append(dict(it, index=idx, probed=True, fw_checked=bool(it.get("min_fw")), fw_ok=True,
+                                    console_fw="14.42", title_match=tid_m, title_mismatch=tid_x,
+                                    region_mismatch=reg_x, marriage=mar, marriage_mismatch=(mar == "mismatch"),
+                                    compat="bad" if (tid_x or reg_x or mar == "mismatch") else "ok"))
+                return self.send(200, {"ok": True, "console_fw": "14.42", "base_name": b_name, "base_source": b_src,
+                                       "base_title_id": b_tid, "base_region": b_reg, "base_version": b_ver,
+                                       "base_marriage_digest": b_dig, "items": out})
+            if u.path == "/api/upload/init":
+                return self.send(200, {"ok": True, "id": 1, "offset": 0, "path": b.get("dir", "/data") + "/" + b.get("name", "file")})
+            if u.path == "/api/upload/chunk":
+                cl = int(self.headers.get("Content-Length", "0"))
+                if cl > 0:
+                    self.rfile.read(cl)
+                return self.send(200, {"ok": True, "got": cl})
+            if u.path == "/api/upload/finish":
+                return self.send(200, {"ok": True, "path": "/data/uploaded.pkg", "action": b.get("action", "none")})
+            if u.path == "/api/local-stream/start":
+                return self.send(200, {"ok": True, "id": 99})
+            if u.path == "/api/local-stream/chunk":
+                cl = int(self.headers.get("Content-Length", "0"))
+                if cl > 0:
+                    self.rfile.read(cl)
+                return self.send(200, {"ok": True})
             if u.path == "/api/pkg/check":
                 known = next((f for f in FOUND if f["path"] == b["path"]), None)
                 if not known:
                     return self.send(409, {"ok": False, "error": "this file is not a package the PS5 can install"})
-                return self.send(200, dict(known, free=PKG_FREE, margin=512 * 1024 ** 2))
+                return self.send(200, dict(known, free=PKG_FREE, margin=512 * 1024 ** 2,
+                                           installed_name="", installed_region="", installed_marriage_digest="",
+                                           marriage="", marriage_digest="", region="", region_mismatch=False))
             if u.path == "/api/pkg/install":
                 known = next((f for f in FOUND if f["path"] == b["path"]), None)
                 if not known:

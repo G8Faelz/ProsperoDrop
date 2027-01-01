@@ -32,9 +32,10 @@ unsigned char *pkg_icon(const char *path, size_t *len);
 /* 1 if the given Title ID (game) is currently installed on the PS5 (with optional version). */
 int pkg_is_title_installed(const char *title_id, char *ver_out, size_t vn);
 
-/* Reads installed game region, version and PS4 Base marriage digest (from app.pkg). Returns 1 if installed. */
-int pkg_installed_base_info(const char *title_id, char *region_out, size_t rn,
-                            char *ver_out, size_t vn, char *digest_out, size_t dn);
+/* Reads installed game name, region, version and PS4 Base marriage digest (from app.pkg). Returns 1 if installed. */
+int pkg_installed_base_info(const char *title_id, char *name_out, size_t nn,
+                            char *region_out, size_t rn, char *ver_out, size_t vn,
+                            char *digest_out, size_t dn);
 
 /* 1 if the given DLC/content (by title_id + content_id) is already installed on the PS5. */
 int pkg_is_content_installed(const char *title_id, const char *content_id);

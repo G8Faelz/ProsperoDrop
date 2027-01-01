@@ -605,55 +605,27 @@ cleanup:
     free(probe_url); free(final_url); free(hdr);
 }
 
-void precheck_batch_json(const char *body, jb_t *b)
+static void emit_batch_json(const char *body, precheck_info_t *res, char (*roles)[16], int n,
+                            const char *console_fw, jb_t *b)
 {
-    char console_fw[16] = "";
-    platform_firmware(console_fw, sizeof(console_fw));
-    const char *arr = json_get(body, "items"), *item;
-    if (!arr || *arr != '[') {
-        jb_printf(b, "{\"ok\":false,\"error\":\"items array is required\"}");
-        return;
-    }
-
-    precheck_info_t *res = calloc(PC_MAX_ITEMS, sizeof(*res));
-    char (*roles)[16] = calloc(PC_MAX_ITEMS, sizeof(*roles));
-    if (!res || !roles) {
-        free(res); free(roles);
-        jb_printf(b, "{\"ok\":false,\"error\":\"out of memory\"}");
-        return;
-    }
-
-    int n = 0;
-    char *url = malloc(HTTP_URL_MAX);
-    char pw[256];
-    const char *p = arr;
-    while (url && n < PC_MAX_ITEMS && (p = json_next(p, &item)) != NULL) {
-        url[0] = 0;
-        pw[0] = 0;
-        roles[n][0] = 0;
-        json_str(item, "url", url, HTTP_URL_MAX);
-        json_str(item, "role", roles[n], sizeof(roles[n]));
-        json_str(item, "password", pw, sizeof(pw));
-        precheck_url(url, pw, &res[n]);
-        memset(pw, 0, sizeof(pw));
-        n++;
-    }
-    free(url);
-
-    /* Smart Base Resolution across all 3 flows:
+    /* Smart Base Resolution across all flows:
      * 1) Explicit base_title_id (Update/DLC for installed game)
      * 2) Multi-item bundle (prefer detected base PKG, else role=="base", else first item / installed base)
-     * 3) Single update/dlc link (check if its Title ID is already installed on PS5) */
-    char base_tid[16] = "", base_reg[16] = "", base_ver[24] = "", base_digest[65] = "";
-    char inst_reg[16] = "", inst_ver[16] = "", inst_dig[65] = "";
+     * 3) Single update/dlc item (check if its Title ID is already installed on PS5) */
+    char base_name[128] = "", base_tid[16] = "", base_reg[16] = "", base_ver[24] = "", base_digest[65] = "";
+    char inst_name[128] = "", inst_reg[16] = "", inst_ver[16] = "", inst_dig[65] = "";
+    const char *base_source = "";
     int external_base = 0, base_idx = -1, base_installed = -1;
     if (json_str(body, "base_title_id", base_tid, sizeof(base_tid)) && base_tid[0]) {
         external_base = 1;
         base_installed = 1;
+        base_source = "installed";
+        json_str(body, "base_name", base_name, sizeof(base_name));
         json_str(body, "base_region", base_reg, sizeof(base_reg));
         json_str(body, "base_version", base_ver, sizeof(base_ver));
-        if (pkg_installed_base_info(base_tid, inst_reg, sizeof(inst_reg), inst_ver, sizeof(inst_ver),
-                                    base_digest, sizeof(base_digest))) {
+        if (pkg_installed_base_info(base_tid, inst_name, sizeof(inst_name), inst_reg, sizeof(inst_reg),
+                                    inst_ver, sizeof(inst_ver), base_digest, sizeof(base_digest))) {
+            if (!base_name[0] && inst_name[0]) snprintf(base_name, sizeof(base_name), "%s", inst_name);
             if (!base_reg[0] && inst_reg[0]) snprintf(base_reg, sizeof(base_reg), "%s", inst_reg);
             if (!base_ver[0] && inst_ver[0]) snprintf(base_ver, sizeof(base_ver), "%s", inst_ver);
         }
@@ -668,10 +640,12 @@ void precheck_batch_json(const char *body, jb_t *b)
             for (int i = 0; i < n; i++) {
                 if (!res[i].title_id[0]) continue;
                 if ((!strcmp(res[i].pkg_type, "update") || !strcmp(res[i].pkg_type, "dlc")) &&
-                    pkg_installed_base_info(res[i].title_id, inst_reg, sizeof(inst_reg), inst_ver, sizeof(inst_ver),
-                                            inst_dig, sizeof(inst_dig))) {
+                    pkg_installed_base_info(res[i].title_id, inst_name, sizeof(inst_name), inst_reg, sizeof(inst_reg),
+                                            inst_ver, sizeof(inst_ver), inst_dig, sizeof(inst_dig))) {
                     external_base = 1;
                     base_installed = 1;
+                    base_source = "installed";
+                    snprintf(base_name, sizeof(base_name), "%s", inst_name);
                     snprintf(base_tid, sizeof(base_tid), "%s", res[i].title_id);
                     snprintf(base_reg, sizeof(base_reg), "%s", inst_reg);
                     snprintf(base_ver, sizeof(base_ver), "%s", inst_ver);
@@ -683,6 +657,9 @@ void precheck_batch_json(const char *body, jb_t *b)
             }
         }
         if (base_idx >= 0) {
+            base_source = "bundle";
+            snprintf(base_name, sizeof(base_name), "%s",
+                     res[base_idx].name[0] ? res[base_idx].name : res[base_idx].filename);
             snprintf(base_tid, sizeof(base_tid), "%s", res[base_idx].title_id);
             snprintf(base_reg, sizeof(base_reg), "%s", res[base_idx].region);
             snprintf(base_ver, sizeof(base_ver), "%s", res[base_idx].version);
@@ -691,10 +668,12 @@ void precheck_batch_json(const char *body, jb_t *b)
     } else if (n == 1 && res[0].pkg_valid &&
                (!strcmp(res[0].pkg_type, "update") || !strcmp(res[0].pkg_type, "dlc")) &&
                res[0].title_id[0]) {
-        if (pkg_installed_base_info(res[0].title_id, inst_reg, sizeof(inst_reg), inst_ver, sizeof(inst_ver),
-                                    inst_dig, sizeof(inst_dig))) {
+        if (pkg_installed_base_info(res[0].title_id, inst_name, sizeof(inst_name), inst_reg, sizeof(inst_reg),
+                                    inst_ver, sizeof(inst_ver), inst_dig, sizeof(inst_dig))) {
             external_base = 1;
             base_installed = 1;
+            base_source = "installed";
+            snprintf(base_name, sizeof(base_name), "%s", inst_name);
             snprintf(base_tid, sizeof(base_tid), "%s", res[0].title_id);
             snprintf(base_reg, sizeof(base_reg), "%s", inst_reg);
             snprintf(base_ver, sizeof(base_ver), "%s", inst_ver);
@@ -706,6 +685,10 @@ void precheck_batch_json(const char *body, jb_t *b)
 
     jb_printf(b, "{\"ok\":true,\"console_fw\":");
     jb_str(b, console_fw);
+    jb_printf(b, ",\"base_name\":");
+    jb_str(b, base_name);
+    jb_printf(b, ",\"base_source\":");
+    jb_str(b, base_source);
     jb_printf(b, ",\"base_title_id\":");
     jb_str(b, base_tid);
     jb_printf(b, ",\"base_region\":");
@@ -775,6 +758,102 @@ void precheck_batch_json(const char *body, jb_t *b)
         jb_printf(b, "}");
     }
     jb_printf(b, "]}");
+}
+
+void precheck_batch_json(const char *body, jb_t *b)
+{
+    char console_fw[16] = "";
+    platform_firmware(console_fw, sizeof(console_fw));
+    const char *arr = json_get(body, "items"), *item;
+    if (!arr || *arr != '[') {
+        jb_printf(b, "{\"ok\":false,\"error\":\"items array is required\"}");
+        return;
+    }
+
+    precheck_info_t *res = calloc(PC_MAX_ITEMS, sizeof(*res));
+    char (*roles)[16] = calloc(PC_MAX_ITEMS, sizeof(*roles));
+    if (!res || !roles) {
+        free(res); free(roles);
+        jb_printf(b, "{\"ok\":false,\"error\":\"out of memory\"}");
+        return;
+    }
+
+    int n = 0;
+    char *url = malloc(HTTP_URL_MAX);
+    char pw[256];
+    const char *p = arr;
+    while (url && n < PC_MAX_ITEMS && (p = json_next(p, &item)) != NULL) {
+        url[0] = 0;
+        pw[0] = 0;
+        roles[n][0] = 0;
+        json_str(item, "url", url, HTTP_URL_MAX);
+        json_str(item, "role", roles[n], sizeof(roles[n]));
+        json_str(item, "password", pw, sizeof(pw));
+        precheck_url(url, pw, &res[n]);
+        memset(pw, 0, sizeof(pw));
+        n++;
+    }
+    free(url);
+
+    emit_batch_json(body, res, roles, n, console_fw, b);
+    free(res);
+    free(roles);
+}
+
+void precheck_local_json(const char *body, jb_t *b)
+{
+    char console_fw[16] = "";
+    platform_firmware(console_fw, sizeof(console_fw));
+    const char *arr = json_get(body, "items"), *item;
+    if (!arr || *arr != '[') {
+        jb_printf(b, "{\"ok\":false,\"error\":\"items array is required\"}");
+        return;
+    }
+
+    precheck_info_t *res = calloc(PC_MAX_ITEMS, sizeof(*res));
+    char (*roles)[16] = calloc(PC_MAX_ITEMS, sizeof(*roles));
+    if (!res || !roles) {
+        free(res); free(roles);
+        jb_printf(b, "{\"ok\":false,\"error\":\"out of memory\"}");
+        return;
+    }
+
+    int n = 0;
+    const char *p = arr;
+    while (n < PC_MAX_ITEMS && (p = json_next(p, &item)) != NULL) {
+        precheck_info_t *r = &res[n];
+        r->probed = 1;
+        r->fw_ok = 1;
+        r->size = json_num(item, "size", -1);
+        snprintf(r->console_fw, sizeof(r->console_fw), "%s", console_fw);
+        json_str(item, "role", roles[n], sizeof(roles[n]));
+        json_str(item, "file_kind", r->file_kind, sizeof(r->file_kind));
+        if (!r->file_kind[0]) snprintf(r->file_kind, sizeof(r->file_kind), "unknown");
+        r->pkg_valid = json_bool(item, "pkg_valid", 0);
+        json_str(item, "pkg_type", r->pkg_type, sizeof(r->pkg_type));
+        json_str(item, "content_id", r->content_id, sizeof(r->content_id));
+        json_str(item, "title_id", r->title_id, sizeof(r->title_id));
+        json_str(item, "region", r->region, sizeof(r->region));
+        json_str(item, "version", r->version, sizeof(r->version));
+        json_str(item, "name", r->name, sizeof(r->name));
+        json_str(item, "filename", r->filename, sizeof(r->filename));
+        json_str(item, "min_fw", r->min_fw, sizeof(r->min_fw));
+        json_str(item, "marriage_digest", r->marriage_digest, sizeof(r->marriage_digest));
+        if (!r->title_id[0] && strlen(r->content_id) >= 16)
+            snprintf(r->title_id, sizeof(r->title_id), "%.9s", r->content_id + 7);
+        if (!r->region[0] && r->content_id[0])
+            derive_region(r->content_id, r->region, sizeof(r->region));
+        if (!strcmp(r->file_kind, "archive") || !strcmp(r->file_kind, "pkg"))
+            parse_filename_hints(r->filename, r);
+        if (r->pkg_valid && !strcmp(r->pkg_type, "dlc") && r->title_id[0] && r->content_id[0])
+            r->already_installed = pkg_is_content_installed(r->title_id, r->content_id);
+        else if (r->pkg_valid && !strcmp(r->pkg_type, "base") && r->title_id[0])
+            r->already_installed = pkg_is_title_installed(r->title_id, NULL, 0);
+        check_fw(r);
+        n++;
+    }
+
+    emit_batch_json(body, res, roles, n, console_fw, b);
     free(res);
     free(roles);
 }
