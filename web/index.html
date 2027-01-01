@@ -599,14 +599,18 @@ details[open] > summary .chev { transform: rotate(90deg); opacity: 1; }
 .dl.has-cover, .es-gal-item.has-gal-bg, .paste-cover { position: relative; overflow: hidden; }
 .dl.has-cover > *:not(.cover-bg), .es-gal-item.has-gal-bg > *:not(.cover-bg), .paste-cover > *:not(.cover-bg) { position: relative; z-index: 1; }
 .cover-bg { position: absolute; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; border-radius: inherit; }
-.cover-bg img { width: 100%; height: 100%; object-fit: cover; object-position: center 22%; opacity: .28; filter: saturate(1.15); transform: scale(1.03); }
+.cover-bg img { width: 100%; height: 100%; object-fit: cover; object-position: center 22%; opacity: .88; filter: saturate(1.18); transform: scale(1.03); }
 .cover-bg::after {
   content: ""; position: absolute; inset: 0;
-  background: linear-gradient(90deg, rgba(8, 13, 25, .86) 0%, rgba(8, 13, 25, .62) 52%, rgba(8, 13, 25, .86) 100%);
+  background: linear-gradient(90deg, rgba(8, 13, 25, .82) 0%, rgba(8, 13, 25, .54) 52%, rgba(8, 13, 25, .26) 100%);
+  background: linear-gradient(90deg,
+    color-mix(in srgb, var(--surface, #0f172a) 84%, transparent) 0%,
+    color-mix(in srgb, var(--surface, #0f172a) 56%, color-mix(in srgb, var(--ps-cyan, #38bdf8) 10%, transparent)) 54%,
+    color-mix(in srgb, var(--surface, #0f172a) 26%, color-mix(in srgb, var(--ps-cyan, #38bdf8) 8%, transparent)) 100%);
 }
-[data-theme="light"] .cover-bg img { opacity: .20; }
+[data-theme="light"] .cover-bg img { opacity: .72; }
 [data-theme="light"] .cover-bg::after {
-  background: linear-gradient(90deg, rgba(255, 255, 255, .90) 0%, rgba(255, 255, 255, .70) 52%, rgba(255, 255, 255, .90) 100%);
+  background: linear-gradient(90deg, rgba(255, 255, 255, .92) 0%, rgba(255, 255, 255, .68) 54%, rgba(255, 255, 255, .34) 100%);
 }
 .cover-thumb {
   width: 34px; height: 34px; border-radius: 8px; object-fit: cover; flex: none;
@@ -628,10 +632,114 @@ details[open] > summary .chev { transform: rotate(90deg); opacity: 1; }
 .paste-cover-lbl { font-size: .82em; color: var(--ink-dim); }
 [data-theme="light"] .paste-cover { background: #f8fafc; border-color: #7dd3fc; }
 [data-theme="light"] .paste-cover-tid { color: #0369a1; background: #e0f2fe; border-color: #7dd3fc; }
-.es-gal-item.has-gal-bg .cover-bg img { opacity: .34; }
+.es-gal-item.has-gal-bg .cover-bg img { opacity: .82; }
 .es-gal-item.has-gal-bg .cover-bg::after {
-  background: linear-gradient(90deg, rgba(10, 18, 34, .88) 0%, rgba(10, 18, 34, .60) 60%, rgba(10, 18, 34, .84) 100%);
+  background: linear-gradient(90deg, rgba(10, 18, 34, .82) 0%, rgba(10, 18, 34, .54) 55%, rgba(10, 18, 34, .28) 100%);
+  background: linear-gradient(90deg,
+    color-mix(in srgb, var(--surface, #0f172a) 84%, transparent) 0%,
+    color-mix(in srgb, var(--surface, #0f172a) 54%, color-mix(in srgb, var(--ps-cyan, #38bdf8) 12%, transparent)) 58%,
+    color-mix(in srgb, var(--surface, #0f172a) 26%, color-mix(in srgb, var(--ps-cyan, #38bdf8) 10%, transparent)) 100%);
 }
+[data-theme="light"] .es-gal-item.has-gal-bg .cover-bg::after {
+  background: linear-gradient(90deg, rgba(255, 255, 255, .92) 0%, rgba(255, 255, 255, .68) 56%, rgba(255, 255, 255, .36) 100%);
+}
+/* PS5 Home-style live installed games showcase inside .scene hero */
+.scene-game-bg {
+  position: absolute; inset: 0; z-index: 0; pointer-events: none; overflow: hidden;
+  opacity: 0; transition: opacity .35s ease;
+}
+.scene-game-bg.on { opacity: 1; }
+.scene-game-bg img {
+  width: 100%; height: 100%; object-fit: cover; object-position: center 22%;
+  opacity: .84; filter: saturate(1.14); transform: scale(1.02);
+}
+.scene-game-bg::after {
+  content: ""; position: absolute; inset: 0;
+  background: linear-gradient(90deg, rgba(8, 13, 25, .86) 0%, rgba(8, 13, 25, .58) 48%, rgba(8, 13, 25, .28) 100%);
+  background: linear-gradient(90deg,
+    color-mix(in srgb, var(--poster, var(--bg-deep, #070b14)) 86%, transparent) 0%,
+    color-mix(in srgb, var(--poster, var(--bg-deep, #070b14)) 54%, color-mix(in srgb, var(--ps-cyan, #38bdf8) 10%, transparent)) 52%,
+    color-mix(in srgb, var(--poster, var(--bg-deep, #070b14)) 26%, color-mix(in srgb, var(--ps-cyan, #38bdf8) 8%, transparent)) 100%);
+}
+[data-theme="light"] .scene-game-bg img { opacity: .76; }
+[data-theme="light"] .scene-game-bg::after {
+  background: linear-gradient(90deg, rgba(255, 255, 255, .92) 0%, rgba(255, 255, 255, .68) 52%, rgba(255, 255, 255, .36) 100%);
+}
+.scene > .scene-art { transition: opacity .35s ease; }
+.scene.has-game-bg > .scene-art { opacity: .14; }
+.home-games {
+  position: relative; z-index: 2; width: calc(100% - 4vw); margin-top: 14px;
+  padding: 12px 14px; border-radius: 16px;
+  background: rgba(10, 16, 30, .72);
+  background: color-mix(in srgb, var(--surface, #0f172a) 68%, transparent);
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--line-bright);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, .38);
+}
+.home-games[hidden] { display: none; }
+[data-theme="light"] .home-games {
+  background: rgba(255, 255, 255, .78);
+  border-color: rgba(15, 23, 42, .16);
+  color: #0f172a;
+}
+@media (min-width: 960px) {
+  .home-games {
+    position: absolute; right: 2.6vw; bottom: 2.2vw; width: min(44vw, 620px); margin-top: 0;
+  }
+  body.tv .home-games { bottom: max(4.2vw, 72px); }
+}
+.hg-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.hg-title { display: inline-flex; align-items: center; gap: 7px; font-weight: 800; font-size: .88em; letter-spacing: .01em; color: var(--ink); }
+.hg-count {
+  display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 20px; padding: 0 6px;
+  border-radius: 999px; font-size: .82em; font-weight: 800;
+  background: rgba(56, 189, 248, .18); color: var(--ps-cyan); border: 1px solid rgba(56, 189, 248, .35);
+}
+.hg-nav { display: inline-flex; align-items: center; gap: 6px; }
+.hg-btn {
+  padding: 4px 10px; border-radius: 999px; font: inherit; font-size: .75em; font-weight: 700; cursor: pointer;
+  color: var(--ink); background: rgba(255, 255, 255, .08); border: 1px solid var(--line);
+}
+.hg-btn:hover, .hg-btn:focus-visible { border-color: var(--ps-cyan); background: rgba(56, 189, 248, .16); outline: none; }
+.hg-arr {
+  width: 28px; height: 28px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center;
+  font-size: 1.2em; line-height: 1; font-weight: 700; cursor: pointer;
+  color: var(--ink); background: rgba(255, 255, 255, .08); border: 1px solid var(--line);
+}
+.hg-arr:hover, .hg-arr:focus-visible { border-color: var(--ps-cyan); background: rgba(56, 189, 248, .18); outline: none; }
+.hg-strip {
+  display: flex; gap: 10px; overflow-x: auto; scrollbar-width: none; padding: 6px 3px 8px; scroll-behavior: smooth;
+}
+.hg-strip::-webkit-scrollbar { display: none; }
+.hg-tile {
+  width: 66px; height: 66px; border-radius: 12px; overflow: hidden; flex: none; padding: 0;
+  background: rgba(15, 23, 42, .65); border: 2px solid rgba(255, 255, 255, .18); cursor: pointer;
+  transition: transform .16s ease, border-color .16s ease, box-shadow .16s ease;
+}
+.hg-tile img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.hg-tile .hg-fb { width: 100%; height: 100%; display: grid; place-items: center; font-weight: 800; font-size: .72em; color: var(--ink-dim); }
+.hg-tile.active, .hg-tile:hover, .hg-tile:focus-visible {
+  transform: translateY(-3px) scale(1.07); border-color: var(--ps-cyan);
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, .28), 0 8px 20px rgba(0, 0, 0, .55); outline: none;
+}
+body.tv .hg-tile { width: 78px; height: 78px; }
+@media (max-width: 600px) { .hg-tile { width: 56px; height: 56px; } }
+.hg-detail {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  margin-top: 4px; padding-top: 8px; border-top: 1px solid rgba(255, 255, 255, .12);
+}
+[data-theme="light"] .hg-detail { border-top-color: rgba(15, 23, 42, .12); }
+.hg-dinfo { min-width: 0; flex: 1; }
+.hg-dname { font-weight: 800; font-size: .95em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--ink); }
+.hg-dtags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 4px; }
+.hg-tag {
+  font-size: .72em; font-weight: 700; padding: 2px 7px; border-radius: 999px;
+  background: rgba(255, 255, 255, .08); border: 1px solid var(--line); color: var(--ink-dim);
+}
+.hg-tag.tid { color: var(--ps-cyan); border-color: rgba(56, 189, 248, .35); background: rgba(56, 189, 248, .12); font-family: ui-monospace, Consolas, monospace; }
+[data-theme="light"] .hg-tag { background: rgba(15, 23, 42, .06); color: #334155; }
+[data-theme="light"] .hg-tag.tid { color: #0369a1; background: #e0f2fe; border-color: #7dd3fc; }
+.hg-detail .btn { flex: none; }
 @media (max-width: 640px) { .dl-hero-stats { flex-wrap: wrap; overflow-x: visible; } }
 .inst-meta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .inst-tag {
@@ -2490,6 +2598,7 @@ header .ver,
     <div class="scene" id="phone-card" hidden>
       <div class="scene-art" aria-hidden="true">
       </div>
+      <div class="scene-game-bg" id="scene-game-bg" aria-hidden="true"></div>
       <div class="pair">
         <div class="qr" id="qr" aria-hidden="true"></div>
         <div>
@@ -2503,6 +2612,18 @@ header .ver,
         </div>
       </div>
       <p class="or"><span data-t="phone_or"></span> <span class="addr" id="phone-addr"></span></p>
+      <div class="home-games" id="home-games" hidden>
+        <div class="hg-head">
+          <span class="hg-title"><span data-t="hg_title"></span> <b class="hg-count" id="hg-count">0</b></span>
+          <div class="hg-nav">
+            <button type="button" class="hg-btn" id="hg-theme-btn" hidden></button>
+            <button type="button" class="hg-arr" id="hg-prev" aria-label="Previous">&#8249;</button>
+            <button type="button" class="hg-arr" id="hg-next" aria-label="Next">&#8250;</button>
+          </div>
+        </div>
+        <div class="hg-strip" id="hg-strip" role="listbox"></div>
+        <div class="hg-detail" id="hg-detail" hidden></div>
+      </div>
       <a class="scene-tg" id="scene-tg" href="https://t.me/ProsperoDrop" target="_blank" rel="noopener">
         <div class="stg-qr" id="scene-tg-qr" aria-hidden="true"></div>
         <div class="stg-info">
@@ -3272,6 +3393,11 @@ const I18N = {
     es_empty_list: "Keep at least one link in the queue.",
     es_installed_btn: "Update / DLC for installed game",
     es_gal_t: "Choose an installed game",
+    hg_title: "Installed games",
+    hg_upd_btn: "Update / DLC",
+    hg_theme_bg: "Theme backdrop",
+    hg_prev: "Previous game",
+    hg_next: "Next game",
     es_gal_loading: "Scanning installed games on your PS5...",
     es_gal_search: "Search by name or Title ID (PPSA/CUSA)...",
     es_gal_empty: "No installed games found on this console.",
@@ -3789,6 +3915,11 @@ const I18N = {
     es_empty_list: "Deixe pelo menos um link na fila.",
     es_installed_btn: "Update / DLC para jogo instalado",
     es_gal_t: "Escolha um jogo instalado",
+    hg_title: "Jogos instalados",
+    hg_upd_btn: "Atualizar / DLC",
+    hg_theme_bg: "Fundo do tema",
+    hg_prev: "Jogo anterior",
+    hg_next: "Próximo jogo",
     es_gal_loading: "Buscando jogos instalados no seu PS5...",
     es_gal_search: "Buscar por nome ou Title ID (PPSA/CUSA)...",
     es_gal_empty: "Nenhum jogo instalado encontrado neste console.",
@@ -4306,6 +4437,11 @@ const I18N = {
     es_empty_list: "Mantén al menos un enlace en la cola.",
     es_installed_btn: "Update / DLC para juego instalado",
     es_gal_t: "Elige un juego instalado",
+    hg_title: "Juegos instalados",
+    hg_upd_btn: "Actualizar / DLC",
+    hg_theme_bg: "Fondo del tema",
+    hg_prev: "Juego anterior",
+    hg_next: "Siguiente juego",
     es_gal_loading: "Buscando juegos instalados en tu PS5...",
     es_gal_search: "Buscar por nombre o Title ID (PPSA/CUSA)...",
     es_gal_empty: "No se encontraron juegos instalados.",
@@ -4823,6 +4959,11 @@ const I18N = {
     es_empty_list: "Gardez au moins un lien dans la file.",
     es_installed_btn: "Mise à jour / DLC pour jeu installé",
     es_gal_t: "Choisir un jeu installé",
+    hg_title: "Jeux installés",
+    hg_upd_btn: "Mise à jour / DLC",
+    hg_theme_bg: "Fond du thème",
+    hg_prev: "Jeu précédent",
+    hg_next: "Jeu suivant",
     es_gal_loading: "Recherche des jeux installés sur la PS5...",
     es_gal_search: "Chercher par nom ou Title ID (PPSA/CUSA)...",
     es_gal_empty: "Aucun jeu installé trouvé.",
@@ -5340,6 +5481,11 @@ const I18N = {
     es_empty_list: "Mindestens einen Link behalten.",
     es_installed_btn: "Update / DLC für installiertes Spiel",
     es_gal_t: "Installiertes Spiel wählen",
+    hg_title: "Installierte Spiele",
+    hg_upd_btn: "Update / DLC",
+    hg_theme_bg: "Theme-Hintergrund",
+    hg_prev: "Vorheriges Spiel",
+    hg_next: "Nächstes Spiel",
     es_gal_loading: "Installierte Spiele auf der PS5 werden gesucht...",
     es_gal_search: "Nach Name oder Title ID (PPSA/CUSA) suchen...",
     es_gal_empty: "Keine installierten Spiele gefunden.",
@@ -5857,6 +6003,11 @@ const I18N = {
     es_empty_list: "Оставьте хотя бы одну ссылку.",
     es_installed_btn: "Update / DLC для установленной игры",
     es_gal_t: "Выберите установленную игру",
+    hg_title: "Установленные игры",
+    hg_upd_btn: "Обновить / DLC",
+    hg_theme_bg: "Фон темы",
+    hg_prev: "Предыдущая игра",
+    hg_next: "Следующая игра",
     es_gal_loading: "Поиск установленных игр на PS5...",
     es_gal_search: "Поиск по названию или Title ID (PPSA/CUSA)...",
     es_gal_empty: "Установленные игры не найдены.",
@@ -6374,6 +6525,11 @@ const I18N = {
     es_empty_list: "少なくとも1つのリンクを残してください。",
     es_installed_btn: "インストール済みゲームの Update / DLC",
     es_gal_t: "インストール済みのゲームを選択",
+    hg_title: "インストール済みゲーム",
+    hg_upd_btn: "更新 / DLC",
+    hg_theme_bg: "テーマ背景",
+    hg_prev: "前のゲーム",
+    hg_next: "次のゲーム",
     es_gal_loading: "PS5 のインストール済みゲームを検索中...",
     es_gal_search: "名前または Title ID (PPSA/CUSA) で検索...",
     es_gal_empty: "インストール済みのゲームが見つかりませんでした。",
@@ -14609,7 +14765,10 @@ async function openInstalledGameUpdater(preUrl, prePw) {
     modalDone = function () { done(null); };
   });
   if (!picked) return;
-
+  await runInstalledUpdateWizard(picked, preUrl, prePw);
+}
+async function runInstalledUpdateWizard(picked, preUrl, prePw) {
+  if (!picked) return;
   const pickParts = [picked.title_id];
   if (picked.version) pickParts.push("v" + picked.version);
   if (picked.region) pickParts.push(picked.region);
@@ -16591,6 +16750,168 @@ if ($("fs-upload-btn")) {
   $("fs-upload-btn").onclick = function () { openLocalSendModal(fsPath || dlFolder); };
 }
 
+/* ---------- PS5 Home-style live installed games showcase ---------- */
+let homeGames = [], homeGamesKey = "", homeSelectedTid = "", homeCoverActive = false;
+let homeLastRefreshMs = 0, homeLoading = false, homeLastStreamState = "";
+
+function setHomeSceneCover(tid) {
+  const scene = $("phone-card"), bg = $("scene-game-bg"), tbtn = $("hg-theme-btn");
+  if (!scene || !bg) return;
+  if (!tid) {
+    homeCoverActive = false;
+    bg.classList.remove("on");
+    bg.innerHTML = "";
+    scene.classList.remove("has-game-bg");
+    if (tbtn) tbtn.hidden = true;
+    return;
+  }
+  const src = "/api/pkg/cover?title_id=" + encodeURIComponent(tid) + "&kind=bg";
+  const curImg = bg.querySelector("img");
+  if (curImg && curImg.getAttribute("data-tid") === tid && homeCoverActive) return;
+  const im = new Image();
+  im.alt = "";
+  im.setAttribute("data-tid", tid);
+  im.onload = function () {
+    if (homeSelectedTid !== tid) return;
+    bg.innerHTML = "";
+    bg.appendChild(im);
+    bg.classList.add("on");
+    scene.classList.add("has-game-bg");
+    homeCoverActive = true;
+    if (tbtn) { tbtn.textContent = t("hg_theme_bg"); tbtn.hidden = false; }
+  };
+  im.onerror = function () {
+    if (homeSelectedTid !== tid) return;
+    setHomeSceneCover("");
+  };
+  im.src = src;
+}
+
+function renderHomeGameDetail(g) {
+  const det = $("hg-detail"); if (!det) return;
+  if (!g) { det.hidden = true; det.innerHTML = ""; return; }
+  det.innerHTML = "";
+  const info = el("div", "hg-dinfo");
+  info.appendChild(el("div", "hg-dname", g.name || g.title_id));
+  const tags = el("div", "hg-dtags");
+  tags.appendChild(el("span", "hg-tag tid", g.title_id));
+  if (g.platform) tags.appendChild(el("span", "hg-tag", g.platform));
+  if (g.version) tags.appendChild(el("span", "hg-tag", "v" + g.version));
+  if (g.region) tags.appendChild(el("span", "hg-tag", g.region));
+  if (g.dlc_count > 0) tags.appendChild(el("span", "hg-tag", t("es_gal_dlcs", { n: g.dlc_count })));
+  if (g.min_fw) tags.appendChild(el("span", "hg-tag", t("es_gal_fw", { fw: g.min_fw })));
+  info.appendChild(tags);
+  det.appendChild(info);
+  const upBtn = actionBtn("⬆️ " + t("hg_upd_btn"), function () {
+    runInstalledUpdateWizard(g, "", "");
+  }, "small primary");
+  det.appendChild(upBtn);
+  det.hidden = false;
+}
+
+function selectHomeGame(tid, scrollTile) {
+  if (!homeGames.length) return;
+  const g = homeGames.find(function (x) { return x && x.title_id === tid; }) || homeGames[0];
+  if (!g) return;
+  homeSelectedTid = g.title_id;
+  const strip = $("hg-strip");
+  if (strip) {
+    const tiles = strip.querySelectorAll(".hg-tile");
+    for (let i = 0; i < tiles.length; i++) {
+      const isOn = tiles[i].getAttribute("data-tid") === g.title_id;
+      tiles[i].classList.toggle("active", isOn);
+      tiles[i].setAttribute("aria-selected", isOn ? "true" : "false");
+      if (isOn && scrollTile && tiles[i].scrollIntoView) {
+        tiles[i].scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
+      }
+    }
+  }
+  renderHomeGameDetail(g);
+  setHomeSceneCover(g.title_id);
+}
+
+function stepHomeGame(delta, focusBtn) {
+  if (!homeGames.length) return;
+  let idx = homeGames.findIndex(function (x) { return x && x.title_id === homeSelectedTid; });
+  if (idx < 0) idx = 0;
+  idx = (idx + delta + homeGames.length) % homeGames.length;
+  const g = homeGames[idx];
+  selectHomeGame(g.title_id, true);
+  if (focusBtn && $("hg-strip")) {
+    const tEl = $("hg-strip").querySelector('.hg-tile[data-tid="' + g.title_id + '"]');
+    if (tEl) tEl.focus();
+  }
+}
+
+function renderHomeGames() {
+  const box = $("home-games"), strip = $("hg-strip"), cnt = $("hg-count");
+  if (!box || !strip) return;
+  if (!homeGames.length) {
+    box.hidden = true;
+    strip.innerHTML = "";
+    renderHomeGameDetail(null);
+    setHomeSceneCover("");
+    return;
+  }
+  box.hidden = false;
+  if (cnt) cnt.textContent = String(homeGames.length);
+  const pBtn = $("hg-prev"), nBtn = $("hg-next");
+  if (pBtn) pBtn.setAttribute("aria-label", t("hg_prev"));
+  if (nBtn) nBtn.setAttribute("aria-label", t("hg_next"));
+  strip.innerHTML = "";
+  homeGames.forEach(function (g) {
+    const tile = el("button", "hg-tile");
+    tile.type = "button";
+    tile.setAttribute("role", "option");
+    tile.setAttribute("data-tid", g.title_id);
+    tile.setAttribute("title", g.name || g.title_id);
+    if (g.icon) {
+      const im = el("img");
+      im.src = "/api/pkg/icon?title_id=" + encodeURIComponent(g.title_id);
+      im.alt = g.name || g.title_id;
+      im.loading = "lazy";
+      im.onerror = function () { im.replaceWith(el("span", "hg-fb", g.platform || "PS5")); };
+      tile.appendChild(im);
+    } else {
+      tile.appendChild(el("span", "hg-fb", g.platform || "PS5"));
+    }
+    tile.onmouseenter = function () { selectHomeGame(g.title_id, false); };
+    tile.onfocus = function () { selectHomeGame(g.title_id, true); };
+    tile.onclick = function () { selectHomeGame(g.title_id, true); };
+    tile.onkeydown = function (ev) {
+      if (ev.key === "ArrowRight") { ev.preventDefault(); stepHomeGame(1, true); }
+      else if (ev.key === "ArrowLeft") { ev.preventDefault(); stepHomeGame(-1, true); }
+    };
+    strip.appendChild(tile);
+  });
+  const keepTid = homeGames.some(function (x) { return x && x.title_id === homeSelectedTid; }) ? homeSelectedTid : homeGames[0].title_id;
+  selectHomeGame(keepTid, false);
+}
+
+async function refreshHomeGames(force) {
+  if (homeLoading) return;
+  homeLoading = true;
+  homeLastRefreshMs = Date.now();
+  try {
+    const resp = await api("GET", "/api/pkg/installed");
+    const games = (resp && Array.isArray(resp.games)) ? resp.games : [];
+    const nextKey = JSON.stringify(games);
+    if (force || nextKey !== homeGamesKey) {
+      homeGames = games;
+      homeGamesKey = nextKey;
+      renderHomeGames();
+    }
+  } catch (e) {
+    /* keep previous list on transient network error */
+  } finally {
+    homeLoading = false;
+  }
+}
+
+if ($("hg-prev")) $("hg-prev").onclick = function () { stepHomeGame(-1, false); };
+if ($("hg-next")) $("hg-next").onclick = function () { stepHomeGame(1, false); };
+if ($("hg-theme-btn")) $("hg-theme-btn").onclick = function () { setHomeSceneCover(""); };
+
 applyLang();
 showFolder();
 if (!store("ps5dm.folder")) {
@@ -16599,10 +16920,15 @@ if (!store("ps5dm.folder")) {
   }).catch(function () { dlFolder = "/data"; showFolder(); });
 }
 poll();
+refreshHomeGames(true);
 /* Every second, visible or not: the PS5's browser may call a page on screen hidden, which froze
  * the progress there */
 setInterval(function () {
   poll();
+  const curSs = (state && state.stream && state.stream.state) ? state.stream.state : "";
+  if (curSs === "done" && homeLastStreamState !== "done") refreshHomeGames(false);
+  homeLastStreamState = curSs;
+  if (!document.hidden && Date.now() - homeLastRefreshMs >= 12000) refreshHomeGames(false);
   if (tab === "log") loadLog(false);
   if (tab === "help" && helpLogOpen && $("help-log-auto").checked) loadHelpLog(false);
 }, 1000);

@@ -419,11 +419,12 @@ unsigned char *pkg_title_icon(const char *title_id, size_t *len)
 
 /* ---------- game cover art (local SSD + disk cache + online lookup) ---------- */
 
-#define COVER_MAX_BYTES   (1536 * 1024)
-#define COVER_HTML_MAX    (64 * 1024)
-#define COVER_CACHE_MAX   60
-#define COVER_MISS_MAX    64
-#define COVER_MISS_TTL_S  1800
+#define COVER_LOCAL_MAX_BYTES  (10 * 1024 * 1024) /* PS5 4K pic0.png/pic1.png are commonly 2-8 MiB */
+#define COVER_ONLINE_MAX_BYTES (3 * 1024 * 1024)  /* online webp/png covers */
+#define COVER_HTML_MAX         (64 * 1024)
+#define COVER_CACHE_MAX        60
+#define COVER_MISS_MAX         64
+#define COVER_MISS_TTL_S       1800
 
 typedef struct {
     char tid[16];
@@ -471,12 +472,12 @@ static const char *cover_mime(const unsigned char *b, size_t len)
     return NULL;
 }
 
-static unsigned char *read_cover_file(const char *path, size_t *len, const char **mime_out)
+static unsigned char *read_cover_file(const char *path, size_t max_bytes, size_t *len, const char **mime_out)
 {
     struct stat st;
     if (len) *len = 0;
     if (mime_out) *mime_out = NULL;
-    if (!path || stat(path, &st) != 0 || !S_ISREG(st.st_mode) || st.st_size < 12 || st.st_size > COVER_MAX_BYTES)
+    if (!path || stat(path, &st) != 0 || !S_ISREG(st.st_mode) || st.st_size < 12 || (size_t)st.st_size > max_bytes)
         return NULL;
     FILE *f = fopen(path, "rb");
     if (!f) return NULL;
@@ -498,7 +499,7 @@ static unsigned char *read_cover_file(const char *path, size_t *len, const char 
     return b;
 }
 
-static int title_cover_local_path(const char *tid, int is_bg, char *out, size_t n)
+static unsigned char *load_local_title_cover(const char *tid, int is_bg, size_t *len, const char **mime_out)
 {
     static const char *const bg_places[] = {
         "/user/appmeta/%s/pic0.png", "/user/appmeta/%s/pic1.png",
@@ -506,15 +507,19 @@ static int title_cover_local_path(const char *tid, int is_bg, char *out, size_t 
         "/system_data/priv/appmeta/%s/pic0.png", "/system_data/priv/appmeta/%s/pic1.png",
         "/user/app/%s/sce_sys/pic0.png", "/user/app/%s/sce_sys/pic1.png"
     };
-    struct stat st;
-    if (!title_id_ok(tid)) return 0;
+    char path[128];
+    if (!title_id_ok(tid)) return NULL;
     if (is_bg) {
         for (size_t i = 0; i < sizeof(bg_places) / sizeof(bg_places[0]); i++) {
-            snprintf(out, n, bg_places[i], tid);
-            if (stat(out, &st) == 0 && S_ISREG(st.st_mode) && st.st_size >= 12) return 1;
+            snprintf(path, sizeof(path), bg_places[i], tid);
+            unsigned char *b = read_cover_file(path, COVER_LOCAL_MAX_BYTES, len, mime_out);
+            if (b) return b;
         }
+        return NULL;
     }
-    return title_icon_path(tid, out, n);
+    return title_icon_path(tid, path, sizeof(path))
+        ? read_cover_file(path, COVER_LOCAL_MAX_BYTES, len, mime_out)
+        : NULL;
 }
 
 static int cover_cache_path(const char *tid, int is_bg, char *out, size_t n)
@@ -558,7 +563,7 @@ static void cover_cache_prune(const char *dir)
 
 static void cover_cache_write(const char *tid, int is_bg, const unsigned char *b, size_t len)
 {
-    if (!g_dir[0] || !b || len < 12 || len > COVER_MAX_BYTES) return;
+    if (!g_dir[0] || !b || len < 12 || len > COVER_ONLINE_MAX_BYTES) return;
     char *dir = malloc(FS_PATH_MAX), *path = malloc(FS_PATH_MAX), *tmp = malloc(FS_PATH_MAX + 8);
     if (!dir || !path || !tmp) { free(dir); free(path); free(tmp); return; }
     snprintf(dir, FS_PATH_MAX, "%s/covers", g_dir);
@@ -674,12 +679,12 @@ static unsigned char *fetch_cover_online(const char *tid, int is_bg, size_t *len
 
     memset(&info, 0, sizeof(info));
     c = http_get(img_url, 0, -1, 1, NULL, NULL, &info, NULL, 0);
-    if (!c || info.status != 200 || info.length > COVER_MAX_BYTES) {
+    if (!c || info.status != 200 || info.length > COVER_ONLINE_MAX_BYTES) {
         if (c) http_close(c);
         return NULL;
     }
     size_t cap = info.length > 0 ? (size_t)info.length : (256 * 1024);
-    if (cap > COVER_MAX_BYTES) cap = COVER_MAX_BYTES;
+    if (cap > COVER_ONLINE_MAX_BYTES) cap = COVER_ONLINE_MAX_BYTES;
     unsigned char *buf = malloc(cap);
     if (!buf) {
         http_close(c);
@@ -689,13 +694,13 @@ static unsigned char *fetch_cover_online(const char *tid, int is_bg, size_t *len
     int overflow = 0;
     for (;;) {
         if (got == cap) {
-            if (cap >= COVER_MAX_BYTES) {
+            if (cap >= COVER_ONLINE_MAX_BYTES) {
                 unsigned char extra;
                 if (http_read(c, (char *)&extra, 1) > 0) overflow = 1;
                 break;
             }
             size_t ncap = cap * 2;
-            if (ncap > COVER_MAX_BYTES) ncap = COVER_MAX_BYTES;
+            if (ncap > COVER_ONLINE_MAX_BYTES) ncap = COVER_ONLINE_MAX_BYTES;
             unsigned char *nb = realloc(buf, ncap);
             if (!nb) { overflow = 1; break; }
             buf = nb;
@@ -723,24 +728,28 @@ unsigned char *pkg_title_cover(const char *title_id, int is_bg, int allow_online
     if (mime_out) *mime_out = NULL;
     if (!title_id || !pkg_extract_title_id(title_id, tid, sizeof(tid))) return NULL;
 
-    /* 1. Prefer local PS5 SSD appmeta / sce_sys artwork */
-    if (title_cover_local_path(tid, is_bg, path, sizeof(path))) {
-        unsigned char *b = read_cover_file(path, len, mime_out);
-        if (b) return b;
-    }
+    /* 1. Prefer local PS5 SSD appmeta / sce_sys artwork (up to 10 MiB for 4K pic0/pic1) */
+    unsigned char *b = load_local_title_cover(tid, is_bg, len, mime_out);
+    if (b) return b;
     /* 2. Check cached cover under state_dir/covers/ */
     if (cover_cache_path(tid, is_bg, path, sizeof(path))) {
-        unsigned char *b = read_cover_file(path, len, mime_out);
+        b = read_cover_file(path, COVER_ONLINE_MAX_BYTES, len, mime_out);
         if (b) return b;
     }
-    if (!allow_online || cover_miss_check(tid, is_bg)) return NULL;
     /* 3. Fetch once online from ProsperoPatches / OrbisPatches CDN and cache locally */
-    unsigned char *b = fetch_cover_online(tid, is_bg, len, mime_out);
-    if (b) {
-        cover_cache_write(tid, is_bg, b, *len);
-        return b;
+    if (allow_online && !cover_miss_check(tid, is_bg)) {
+        b = fetch_cover_online(tid, is_bg, len, mime_out);
+        if (b) {
+            cover_cache_write(tid, is_bg, b, *len);
+            return b;
+        }
+        cover_miss_set(tid, is_bg);
     }
-    cover_miss_set(tid, is_bg);
+    /* 4. Final fallback for widescreen bg: local icon0.png so custom/homebrew games always have a backdrop */
+    if (is_bg) {
+        b = load_local_title_cover(tid, 0, len, mime_out);
+        if (b) return b;
+    }
     return NULL;
 }
 
