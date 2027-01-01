@@ -46,7 +46,8 @@
 #define DEFAULT_CONNS     32
 #define AUTO_START_CONNS  8
 #define AUTO_TB_START        8
-#define AUTO_TB_MAX          32
+#define AUTO_TB_MAX          24             /* TorBox CDN rate-limits near ~16-24 concurrent sockets (300s 429 lockout) */
+#define AUTO_DEBRID_MAX      64             /* RD/AD/PM: speed-verified climb up to 64 when route benefits */
 #define AUTO_MIN_STEADY      4              /* never drop below 4 on a pure speed dip with 0 refusals/errors */
 #define AUTO_TB_MIN_STEADY   8              /* never drop bridges below 8 on a pure speed dip with 0 refusals/errors */
 #define AUTO_DROP_COOLDOWN_MS 30000         /* 30 s recovery probe after a pure speed-dip drop */
@@ -227,7 +228,7 @@ static void host_of(const char *url, char *out, size_t n)
     snprintf(out, n, "%.*s", (int)strcspn(s, "/?#"), s);
 }
 
-static int is_torbox_host(const char *url)
+static int host_matches_any(const char *url, const char *const *list, size_t count)
 {
     char host[256];
     if (!url || !url[0]) return 0;
@@ -235,33 +236,45 @@ static int is_torbox_host(const char *url)
     char *colon = strchr(host, ':');
     if (colon) *colon = 0;
     size_t n = strlen(host);
-    static const char *const k_tb[] = {
-        "torbox.app", "tb-cdn.cx", "tb-cdn.earth", "tb-cdn.net", "torbox.cloud",
-        "real-debrid.com", "rdeb.io", "alldebrid.com", "alld.io", "debrid.it"
-    };
-    for (size_t i = 0; i < sizeof(k_tb) / sizeof(k_tb[0]); i++) {
-        size_t m = strlen(k_tb[i]);
-        if (n == m && !strcasecmp(host, k_tb[i])) return 1;
-        if (n > m && host[n - m - 1] == '.' && !strcasecmp(host + n - m, k_tb[i])) return 1;
+    for (size_t i = 0; i < count; i++) {
+        size_t m = strlen(list[i]);
+        if (n == m && !strcasecmp(host, list[i])) return 1;
+        if (n > m && host[n - m - 1] == '.' && !strcasecmp(host + n - m, list[i])) return 1;
     }
     return 0;
 }
 
+static int is_torbox_host(const char *url)
+{
+    static const char *const k_tb[] = { "torbox.app", "tb-cdn.cx", "tb-cdn.earth", "tb-cdn.net", "torbox.cloud" };
+    return host_matches_any(url, k_tb, sizeof(k_tb) / sizeof(k_tb[0]));
+}
+
+static int is_rd_host(const char *url)
+{
+    static const char *const k_rd[] = { "real-debrid.com", "rdeb.io" };
+    return host_matches_any(url, k_rd, sizeof(k_rd) / sizeof(k_rd[0]));
+}
+
+static int is_ad_host(const char *url)
+{
+    static const char *const k_ad[] = { "alldebrid.com", "alld.io", "debrid.it" };
+    return host_matches_any(url, k_ad, sizeof(k_ad) / sizeof(k_ad[0]));
+}
+
 static int is_pm_host(const char *url)
 {
-    char host[256];
-    if (!url || !url[0]) return 0;
-    host_of(url, host, sizeof(host));
-    char *colon = strchr(host, ':');
-    if (colon) *colon = 0;
-    size_t n = strlen(host);
     static const char *const k_pm[] = { "premiumize.me", "energycdn.com", "fastcdn.me" };
-    for (size_t i = 0; i < sizeof(k_pm) / sizeof(k_pm[0]); i++) {
-        size_t m = strlen(k_pm[i]);
-        if (n == m && !strcasecmp(host, k_pm[i])) return 1;
-        if (n > m && host[n - m - 1] == '.' && !strcasecmp(host + n - m, k_pm[i])) return 1;
-    }
-    return 0;
+    return host_matches_any(url, k_pm, sizeof(k_pm) / sizeof(k_pm[0]));
+}
+
+static const char *url_provider_kind(const char *url)
+{
+    if (is_torbox_host(url)) return "torbox";
+    if (is_rd_host(url)) return "realdebrid";
+    if (is_ad_host(url)) return "alldebrid";
+    if (is_pm_host(url)) return "premiumize";
+    return "direct";
 }
 
 static int auto_step_up(int cur)
@@ -1445,14 +1458,17 @@ static void scale_workers(dl_t *d, int target)
     }
 }
 
-static int is_debrid_dl(const dl_t *d)
+static const char *dl_provider_kind(const dl_t *d)
 {
     if (d->provider[0] &&
         (!strcmp(d->provider, "torbox") || !strcmp(d->provider, "realdebrid") ||
          !strcmp(d->provider, "alldebrid") || !strcmp(d->provider, "premiumize")))
-        return 1;
-    return is_torbox_host(d->url) || is_torbox_host(d->link) || is_torbox_host(d->final_url) ||
-           is_pm_host(d->url) || is_pm_host(d->link) || is_pm_host(d->final_url);
+        return d->provider;
+    const char *k = url_provider_kind(d->url);
+    if (strcmp(k, "direct") != 0) return k;
+    k = url_provider_kind(d->link);
+    if (strcmp(k, "direct") != 0) return k;
+    return url_provider_kind(d->final_url);
 }
 
 static void *worker_main(void *arg)
@@ -1854,14 +1870,21 @@ static void auto_init(auto_t *a, dl_t *d, long long now)
 {
     memset(a, 0, sizeof(*a));
     if (!d->auto_conns || !d->ranges) return;
-    int tb = is_torbox_host(d->url) || is_torbox_host(d->link) || is_torbox_host(d->final_url);
-    int pm = is_pm_host(d->url) || is_pm_host(d->link) || is_pm_host(d->final_url);
-    int fast_debrid = is_debrid_dl(d);
+    const char *prov = dl_provider_kind(d);
+    int is_tb = !strcmp(prov, "torbox");
+    int is_rd = !strcmp(prov, "realdebrid");
+    int is_debrid = strcmp(prov, "direct") != 0;
+    int cap = is_tb ? AUTO_TB_MAX : (is_debrid ? AUTO_DEBRID_MAX : DL_MAX_CONNS);
+    if (is_rd) {
+        int rd_chunks = 0;
+        if (rd_last_route(NULL, 0, NULL, 0, &rd_chunks, NULL) && rd_chunks >= 4 && rd_chunks <= 16 && rd_chunks < cap)
+            cap = rd_chunks;
+    }
     a->enabled = 1;
-    a->cap = fast_debrid ? AUTO_TB_MAX : DL_MAX_CONNS;
-    a->max_cap = a->cap;
-    a->min_steady = fast_debrid ? AUTO_TB_MIN_STEADY : AUTO_MIN_STEADY;
-    a->target = d->conns > 0 ? d->conns : (fast_debrid ? AUTO_TB_START : AUTO_START_CONNS);
+    a->cap = cap;
+    a->max_cap = cap;
+    a->min_steady = is_debrid ? AUTO_TB_MIN_STEADY : AUTO_MIN_STEADY;
+    a->target = d->conns > 0 ? d->conns : (is_debrid ? AUTO_TB_START : AUTO_START_CONNS);
     if (a->target > a->cap) a->target = a->cap;
     a->eval_ms = AUTO_EVAL_MS;
     a->settle_ms = AUTO_SETTLE_MS;
@@ -1888,9 +1911,8 @@ static void auto_init(auto_t *a, dl_t *d, long long now)
     d->auto_cap = a->cap;
     auto_snapshot_locked(a, d, now);
     pthread_mutex_unlock(&g_lock);
-    if (fast_debrid) log_line("dl %d: auto connections for %s starting at %d (up to %d, every %d s)", d->id,
-                              d->provider[0] ? d->provider : (tb ? "TorBox/RD/AD" : (pm ? "Premiumize" : "debrid")),
-                              a->target, a->cap, a->eval_ms / 1000);
+    if (is_debrid) log_line("dl %d: auto connections for %s starting at %d (up to %d, every %d s)", d->id,
+                            prov, a->target, a->cap, a->eval_ms / 1000);
     else log_line("dl %d: auto connections starting at %d (up to %d, every %d s)", d->id, a->target, a->cap, a->eval_ms / 1000);
 }
 
@@ -2168,8 +2190,7 @@ static void run(dl_t *d)
     }
     char part[FS_PATH_MAX + 300];
     part_path(d, part, sizeof(part), ".part");
-    int is_tb = is_torbox_host(d->url) || is_torbox_host(d->link) || is_torbox_host(d->final_url);
-    int is_pm = is_pm_host(d->url) || is_pm_host(d->link) || is_pm_host(d->final_url);
+    int is_debrid_sz = strcmp(dl_provider_kind(d), "direct") != 0;
     const char *why = NULL;
     char size_msg[192] = "";
     pthread_mutex_lock(&g_lock);
@@ -2213,7 +2234,7 @@ static void run(dl_t *d)
     }
     if (d->invalid_part || (!d->nseg && (d->done > 0 || exists(part)))) why = "missing or invalid progress data";
     else if (d->nseg == 0 && d->expected_size > 0 && size > 0 && size != d->expected_size) {
-        if ((is_tb || is_pm) && size < d->expected_size - (1024LL * 1024)) {
+        if (is_debrid_sz && size < d->expected_size - (1024LL * 1024)) {
             char old_s[32], new_s[32];
             gb(d->expected_size, old_s, sizeof(old_s));
             gb(size, new_s, sizeof(new_s));
@@ -2395,6 +2416,10 @@ static void run(dl_t *d)
             if (req_c >= 0 && alive > 0 && !d->stop && d->ranges) {
                 if (req_c == 0) {
                     auto_init(&ac, d, now);
+                    if (ac.enabled && ac.target != nworkers) {
+                        scale_workers(d, ac.target);
+                        nworkers = ac.target;
+                    }
                 } else {
                     ac.enabled = 0;
                     man_ref_mark = d->refused;
@@ -2689,7 +2714,7 @@ int dl_add_sized(const char *url, const char *dir, const char *name, long long e
         return 0;
     }
     int auto_conns = conns == DL_CONNS_AUTO;
-    if (auto_conns) conns = (is_torbox_host(url) || is_pm_host(url)) ? AUTO_TB_START : AUTO_START_CONNS;
+    if (auto_conns) conns = strcmp(url_provider_kind(url), "direct") != 0 ? AUTO_TB_START : AUTO_START_CONNS;
     else if (conns < 0) conns = DEFAULT_CONNS;
     if (conns > DL_MAX_CONNS) conns = DL_MAX_CONNS;
     pthread_mutex_lock(&g_lock);
@@ -3153,7 +3178,7 @@ void dl_state_json(jb_t *b)
         jb_printf(b, ",\"dir\":");
         jb_str(b, d->dir);
         jb_printf(b, ",\"provider\":");
-        jb_str(b, d->provider[0] ? d->provider : (is_torbox_host(d->url) ? "torbox" : (strstr(d->url, "real-debrid.com") ? "realdebrid" : (strstr(d->url, "alldebrid.com") ? "alldebrid" : (is_pm_host(d->url) ? "premiumize" : "direct")))));
+        jb_str(b, dl_provider_kind(d));
         jb_printf(b, ",\"has_orig\":%s,\"managed\":%s", d->orig_url[0] ? "true" : "false", d->managed ? "true" : "false");
         jb_printf(b,
                   ",\"state\":\"%s\",\"size\":%lld,\"done\":%lld,\"speed\":%.0f,\"write_speed\":%.0f,\"avg\":%.0f,\"eta\":%lld,\"conns\":%d,\"auto_conns\":%s,"
