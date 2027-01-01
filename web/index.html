@@ -2270,6 +2270,16 @@ header .ver,
 .conns-warn .btn.small { border-radius: 7px; flex: none; white-space: nowrap; }
 .net-opts-row .conns-warn { grid-column: 1 / -1; margin-top: 2px; }
 .live-conns-row .conns-warn { flex: 1 1 100%; margin-top: 4px; }
+.conns-warn.hot { border-color: rgba(249, 115, 22, .65); border-left-color: #f97316; background: rgba(249, 115, 22, .12); }
+.auto-guard-box {
+  margin: 10px 0 4px; padding: 10px 12px; border-radius: 10px;
+  border: 1px solid rgba(56, 189, 248, .5); border-left: 4px solid var(--ps-cyan, #38bdf8);
+  background: color-mix(in srgb, var(--ps-cyan, #38bdf8) 10%, transparent);
+  font-size: .86em; line-height: 1.45; color: var(--ink);
+}
+.auto-guard-box b { display: block; margin-bottom: 3px; }
+.auto-guard-btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.auto-guard-btns .btn.small { border-radius: 7px; }
 
 /* Pre-submit known solution card */
 .diag-sol-card {
@@ -2340,6 +2350,8 @@ header .ver,
 [data-theme="light"] .tor-tr-list .tor-tr.ok { color: #059669; font-weight: 600; }
 [data-theme="light"] .conns-warn { background: #fffbeb; border-color: #f59e0b; border-left-color: #d97706; color: #78350f; }
 [data-theme="light"] .conns-warn .btn.small { background: #fef3c7; border-color: #d97706; color: #78350f; }
+[data-theme="light"] .conns-warn.hot { background: #fff7ed; border-color: #f97316; border-left-color: #ea580c; color: #7c2d12; }
+[data-theme="light"] .auto-guard-box { background: #f0f9ff; border-color: #38bdf8; border-left-color: #0284c7; color: #0f172a; }
 [data-theme="light"] .diag-sol-card { background: #f0f9ff; border-color: #38bdf8; border-left-color: #0284c7; color: #0f172a; }
 [data-theme="light"] .diag-sol-text { color: #0f172a; }
 [data-theme="light"] .diag-sol-sub { color: #475569; }
@@ -2526,7 +2538,7 @@ header .ver,
               <div class="adv-grid-2">
                 <div>
                   <label for="conns" data-t="connections"></label>
-                  <select id="conns"><option value="0" selected data-t="conns_auto_short"></option><option value="1">1</option><option value="2">2</option><option value="4">4</option><option value="8">8</option><option value="16">16</option><option value="32">32</option><option value="64">64</option></select>
+                  <select id="conns"><option value="0" selected data-t="conns_auto_short"></option><option value="1">1</option><option value="2">2</option><option value="4">4</option><option value="6">6</option><option value="8">8</option><option value="12">12</option><option value="16">16</option><option value="24">24</option><option value="32">32</option><option value="48">48</option><option value="64">64</option></select>
                 </div>
                 <div>
                   <label for="limit" data-t="limit"></label>
@@ -3104,6 +3116,13 @@ const I18N = {
     debrid_free_link_warn: "{name} is connected on a Free plan (no paid subscription) — this link will download directly until you subscribe.",
     debrid_free_fallback_tor: "{names} is on a Free plan (no paid subscription) — using native Torrent instead.",
     debrid_free_plan_err: "{name} is on a Free plan (no active paid subscription). Upgrade your plan or choose direct download.",
+    conns_high_warn: "{n} fixed connections is aggressive and may trigger HTTP 429/503 limits. Smart Auto-Protection will automatically switch to Auto if the server rejects or stumbles.",
+    conns_frequent_warn: "You changed connections several times recently. Rapid switching can trigger temporary server blocks. Auto finds the best count automatically (2, 4, 6, 8, 12, 16, 24, 32…).",
+    conns_enable_auto_now: "Enable Auto now",
+    conns_auto_guard_t: "Auto mode turned on to avoid problems",
+    conns_auto_guard_refused: "The server rejected connections at {from} fixed, so Auto mode was enabled safely (now running at {cur}) to prevent dropping the link. You can stay on Auto or test a lower manual option below.",
+    conns_auto_guard_errors: "Repeated connection errors happened at {from} fixed, so Auto mode was enabled safely (now running at {cur}) to prevent dropping the link. You can stay on Auto or test a lower manual option below.",
+    conns_keep_auto: "Keep Auto",
     pc_region: "Region {reg}",
     pc_ver: "v{ver}",
     sw_to_rd: "Resume on Real-Debrid (same byte)",
@@ -3614,6 +3633,13 @@ const I18N = {
     debrid_free_link_warn: "{name} está no plano Grátis (sem plano pago) — este link baixará direto até você assinar.",
     debrid_free_fallback_tor: "{names} está no plano Grátis (sem plano pago) — usando o Torrent nativo do PS5.",
     debrid_free_plan_err: "{name} está no plano Grátis (sem assinatura paga ativa). Ative um plano ou escolha download direto.",
+    conns_high_warn: "{n} conexões fixas é agressivo e pode acionar limites HTTP 429/503. A proteção inteligente ativa o modo Automático sozinha se o servidor rejeitar ou tropeçar.",
+    conns_frequent_warn: "Você alterou as conexões várias vezes seguidas. Mudar rápido pode gerar bloqueio temporário no servidor. O modo Automático descobre o melhor limite sozinho (2, 4, 6, 8, 12, 16, 24, 32…).",
+    conns_enable_auto_now: "Ativar Automático agora",
+    conns_auto_guard_t: "Modo automático ativado para evitar problemas",
+    conns_auto_guard_refused: "O servidor rejeitou conexões com {from} fixas, então o modo automático foi ligado (agora em {cur}) para evitar derrubar o link. Você pode manter no Automático ou testar outro valor menor abaixo.",
+    conns_auto_guard_errors: "Ocorreram falhas repetidas com {from} fixas, então o modo automático foi ligado (agora em {cur}) para evitar derrubar o link. Você pode manter no Automático ou testar outro valor menor abaixo.",
+    conns_keep_auto: "Manter Automático",
     pc_region: "Região {reg}",
     pc_ver: "v{ver}",
     sw_to_rd: "Continuar no Real-Debrid (mesmo byte)",
@@ -4124,6 +4150,13 @@ const I18N = {
     debrid_free_link_warn: "{name} está en plan Gratuito (sin plan de pago) — este enlace se descargará directo hasta que te suscribas.",
     debrid_free_fallback_tor: "{names} está en plan Gratuito (sin plan de pago) — usando el Torrent nativo de PS5.",
     debrid_free_plan_err: "{name} está en plan Gratuito (sin suscripción de pago activa). Activa un plan o elige descarga directa.",
+    conns_high_warn: "{n} conexiones fijas es agresivo y puede activar límites HTTP 429/503. La protección inteligente activará Automático si el servidor rechaza o falla.",
+    conns_frequent_warn: "Cambiaste las conexiones varias veces seguidas. Cambiar rápido puede bloquear temporalmente el servidor. Automático encuentra el mejor valor solo (2, 4, 6, 8, 12, 16, 24, 32…).",
+    conns_enable_auto_now: "Activar Automático ahora",
+    conns_auto_guard_t: "Modo automático activado para evitar problemas",
+    conns_auto_guard_refused: "El servidor rechazó conexiones con {from} fijas, así que se activó Automático (ahora en {cur}) para no tirar el enlace. Puedes quedarte en Automático o probar un valor menor abajo.",
+    conns_auto_guard_errors: "Hubo errores repetidos con {from} fijas, así que se activó Automático (ahora en {cur}) para no tirar el enlace. Puedes quedarte en Automático o probar un valor menor abajo.",
+    conns_keep_auto: "Mantener Automático",
     pc_region: "Región {reg}",
     pc_ver: "v{ver}",
     sw_to_rd: "Reanudar en Real-Debrid (mismo byte)",
@@ -4634,6 +4667,13 @@ const I18N = {
     debrid_free_link_warn: "{name} est sur le forfait Gratuit (sans abonnement) — ce lien sera téléchargé en direct.",
     debrid_free_fallback_tor: "{names} est sur le forfait Gratuit (sans abonnement) — utilisation du Torrent natif PS5.",
     debrid_free_plan_err: "{name} est sur le forfait Gratuit (sans abonnement payant actif). Activez un forfait ou choisissez le téléchargement direct.",
+    conns_high_warn: "{n} connexions fixes est agressif et peut déclencher des limites HTTP 429/503. La protection intelligente basculera en Auto si le serveur refuse ou échoue.",
+    conns_frequent_warn: "Vous avez changé les connexions plusieurs fois. Changer rapidement peut bloquer temporairement le serveur. Auto trouve la meilleure valeur seul (2, 4, 6, 8, 12, 16, 24, 32…).",
+    conns_enable_auto_now: "Activer Auto maintenant",
+    conns_auto_guard_t: "Mode Auto activé pour éviter les problèmes",
+    conns_auto_guard_refused: "Le serveur a refusé des connexions à {from} fixes, le mode Auto a donc été activé (maintenant à {cur}) pour éviter de couper le lien. Gardez Auto ou testez une valeur inférieure ci-dessous.",
+    conns_auto_guard_errors: "Des erreurs répétées se sont produites à {from} fixes, le mode Auto a donc été activé (maintenant à {cur}) pour éviter de couper le lien. Gardez Auto ou testez une valeur inférieure ci-dessous.",
+    conns_keep_auto: "Garder Auto",
     pc_region: "Région {reg}",
     pc_ver: "v{ver}",
     sw_to_rd: "Reprendre via Real-Debrid (même octet)",
@@ -5144,6 +5184,13 @@ const I18N = {
     debrid_free_link_warn: "{name} ist im Gratis-Tarif (kein Abo) — dieser Link wird direkt heruntergeladen.",
     debrid_free_fallback_tor: "{names} ist im Gratis-Tarif (kein Abo) — verwende stattdessen den nativen PS5-Torrent.",
     debrid_free_plan_err: "{name} ist im Gratis-Tarif (kein aktives Abo). Bitte Tarif upgraden oder Direktdownload wählen.",
+    conns_high_warn: "{n} feste Verbindungen sind aggressiv und können HTTP 429/503 auslösen. Der intelligente Schutz schaltet automatisch auf Auto, falls der Server ablehnt oder stockt.",
+    conns_frequent_warn: "Du hast die Verbindungen mehrfach kurz hintereinander geändert. Häufiges Wechseln kann zu temporären Sperren führen. Auto findet den besten Wert automatisch (2, 4, 6, 8, 12, 16, 24, 32…).",
+    conns_enable_auto_now: "Auto jetzt aktivieren",
+    conns_auto_guard_t: "Auto-Modus zur Sicherheit aktiviert",
+    conns_auto_guard_refused: "Der Server hat bei {from} festen Verbindungen abgelehnt, daher wurde Auto aktiviert (jetzt {cur}), um den Link nicht zu verlieren. Du kannst bei Auto bleiben oder unten einen kleineren Wert testen.",
+    conns_auto_guard_errors: "Bei {from} festen Verbindungen traten wiederholte Fehler auf, daher wurde Auto aktiviert (jetzt {cur}), um den Link nicht zu verlieren. Du kannst bei Auto bleiben oder unten einen kleineren Wert testen.",
+    conns_keep_auto: "Auto behalten",
     pc_region: "Region {reg}",
     pc_ver: "v{ver}",
     sw_to_rd: "Über Real-Debrid fortsetzen (gleiches Byte)",
@@ -5654,6 +5701,13 @@ const I18N = {
     debrid_free_link_warn: "{name} на бесплатном тарифе (нет подписки) — ссылка будет загружена напрямую.",
     debrid_free_fallback_tor: "{names} на бесплатном тарифе (нет подписки) — используется встроенный торрент PS5.",
     debrid_free_plan_err: "{name} на бесплатном тарифе (нет активной подписки). Оплатите тариф или выберите прямую загрузку.",
+    conns_high_warn: "{n} фикс. потоков — агрессивно, сервер может выдать HTTP 429/503. Умная защита сама включит Авто, если сервер начнёт отклонять или сбоить.",
+    conns_frequent_warn: "Вы несколько раз меняли число потоков подряд. Частые смены могут вызвать временную блокировку. Авто сам подбирает лучший вариант (2, 4, 6, 8, 12, 16, 24, 32…).",
+    conns_enable_auto_now: "Включить Авто сейчас",
+    conns_auto_guard_t: "Включён авторежим для защиты загрузки",
+    conns_auto_guard_refused: "Сервер отклонил соединения при {from} фикс. потоках, поэтому был включён Авто (сейчас {cur}), чтобы не оборвать ссылку. Можно оставить Авто или выбрать меньшее значение ниже.",
+    conns_auto_guard_errors: "При {from} фикс. потоках возникли повторные ошибки, поэтому был включён Авто (сейчас {cur}), чтобы не оборвать ссылку. Можно оставить Авто или выбрать меньшее значение ниже.",
+    conns_keep_auto: "Оставить Авто",
     pc_region: "Регион {reg}",
     pc_ver: "v{ver}",
     sw_to_rd: "Продолжить в Real-Debrid (с того же байта)",
@@ -6164,6 +6218,13 @@ const I18N = {
     debrid_free_link_warn: "{name} は無料プランのため、このリンクは直接ダウンロードされます。",
     debrid_free_fallback_tor: "{names} は無料プランのため、PS5 内蔵トレントを使用します。",
     debrid_free_plan_err: "{name} は無料プランです（有効な有料プランなし）。プランを有効にするか直接ダウンロードを選んでください。",
+    conns_high_warn: "{n} 本固定は強めのため HTTP 429/503 制限を招く可能性があります。拒否や不安定さを検知すると自動で「自動」へ切り替わります。",
+    conns_frequent_warn: "短時間に接続数を何度も変更しています。頻繁な変更は一時的なサーバー制限の原因になります。自動モードが最適値（2, 4, 6, 8, 12, 16, 24, 32…）を見つけます。",
+    conns_enable_auto_now: "今すぐ自動にする",
+    conns_auto_guard_t: "問題を避けるため自動モードを有効にしました",
+    conns_auto_guard_refused: "{from} 本固定でサーバーが接続を拒否したため、切断を防ぐ目的で自動モード（現在 {cur} 本）に切り替えました。そのまま自動を使うか、下で少ない本数を試せます。",
+    conns_auto_guard_errors: "{from} 本固定でエラーが繰り返されたため、切断を防ぐ目的で自動モード（現在 {cur} 本）に切り替えました。そのまま自動を使うか、下で少ない本数を試せます。",
+    conns_keep_auto: "自動のままにする",
     pc_region: "リージョン {reg}",
     pc_ver: "v{ver}",
     sw_to_rd: "Real-Debrid で再開（同じ位置から）",
@@ -8122,37 +8183,95 @@ function showFolder() {
   renderDlSpace();
   renderDlSummary();
 }
-function makeConnsWarnEl(onUseAuto) {
-  const w = el("div", "conns-warn");
-  w.appendChild(el("span", "conns-warn-txt", "⚠️ " + t("conns_fixed_warn")));
-  const b = el("button", "btn small", t("conns_use_auto"));
+const CONNS_OPTS = [0, 1, 2, 4, 6, 8, 12, 16, 24, 32, 48, 64];
+const connChangeHist = {};
+const autoGuardDismissed = {};
+const autoGuardToasted = {};
+function recordConnChange(ctxKey, val) {
+  const k = ctxKey || "global";
+  const now = Date.now();
+  let arr = (connChangeHist[k] || []).filter(function (ts) { return now - ts < 60000; });
+  if (val > 0) arr.push(now);
+  connChangeHist[k] = arr;
+  return arr.length;
+}
+function connChangeCount(ctxKey) {
+  const k = ctxKey || "global";
+  const now = Date.now();
+  const arr = (connChangeHist[k] || []).filter(function (ts) { return now - ts < 60000; });
+  connChangeHist[k] = arr;
+  return arr.length;
+}
+function updateSmartConnsWarn(w, val, ctxKey, onUseAuto) {
+  if (!w) return;
+  const cv = parseInt(val, 10) || 0;
+  if (cv <= 0) { w.hidden = true; w.className = "conns-warn"; return; }
+  const changes = connChangeCount(ctxKey);
+  const isFreq = changes >= 3;
+  const isHigh = cv >= 32;
+  w.className = "conns-warn" + ((isFreq || isHigh) ? " hot" : "");
+  w.innerHTML = "";
+  const txt = isFreq ? t("conns_frequent_warn") : (isHigh ? t("conns_high_warn", { n: cv }) : t("conns_fixed_warn"));
+  w.appendChild(el("span", "conns-warn-txt", (isFreq ? "🚨 " : "⚠️ ") + txt));
+  const b = el("button", "btn small", t(isFreq ? "conns_enable_auto_now" : "conns_use_auto"));
   b.type = "button";
   b.onclick = function () { if (onUseAuto) onUseAuto(); };
   w.appendChild(b);
+  w.hidden = false;
+}
+function makeConnsWarnEl(onUseAuto) {
+  const w = el("div", "conns-warn");
+  updateSmartConnsWarn(w, 1, "init", onUseAuto);
   return w;
 }
-function updateConnsWarn() {
+function updateConnsWarn(record) {
   const w = $("conns-warn"), c = $("conns");
   if (!w || !c) return;
   const cv = parseInt(c.value, 10) || 0;
-  if (cv <= 0) { w.hidden = true; return; }
-  w.innerHTML = "";
-  w.appendChild(el("span", "conns-warn-txt", "⚠️ " + t("conns_fixed_warn")));
-  const b = el("button", "btn small", t("conns_use_auto"));
-  b.type = "button";
-  b.onclick = function () {
+  if (record && cv > 0) recordConnChange("global", cv);
+  updateSmartConnsWarn(w, cv, "global", function () {
     c.value = "0";
     store("ps5dm.conns", "0");
     renderDlSummary();
-    updateConnsWarn();
-  };
-  w.appendChild(b);
-  w.hidden = false;
+    updateConnsWarn(false);
+  });
+}
+function pickGuardSuggestions(fromVal) {
+  const steps = [2, 4, 6, 8, 12, 16, 24, 32];
+  const lim = Math.max(2, fromVal || 32);
+  const lower = steps.filter(function (v) { return v < lim; });
+  return lower.length > 5 ? lower.slice(lower.length - 5) : lower;
+}
+function makeAutoGuardBanner(item, onPickConn, onDismiss, dismissKey) {
+  if (!item || !item.auto_switched || autoGuardDismissed[dismissKey]) return null;
+  if (!autoGuardToasted[dismissKey]) {
+    autoGuardToasted[dismissKey] = true;
+    if (typeof addMsg === "function") {
+      addMsg("🛡️ " + t("conns_auto_guard_t") + " (" + (item.auto_from || "?") + " → " + (item.conns || "?") + ")", false);
+    }
+  }
+  const box = el("div", "auto-guard-box");
+  box.appendChild(el("b", "", "🛡️ " + t("conns_auto_guard_t")));
+  const key = item.auto_reason === "errors" ? "conns_auto_guard_errors" : "conns_auto_guard_refused";
+  box.appendChild(el("span", "", t(key, { from: item.auto_from || "?", cur: item.conns || "?" })));
+  const btns = el("div", "auto-guard-btns");
+  btns.appendChild(actionBtn("✓ " + t("conns_keep_auto"), function () {
+    autoGuardDismissed[dismissKey] = true;
+    if (onDismiss) onDismiss();
+  }, "primary"));
+  pickGuardSuggestions(item.auto_from).forEach(function (v) {
+    btns.appendChild(actionBtn(String(v), function () {
+      autoGuardDismissed[dismissKey] = true;
+      if (onPickConn) onPickConn(v);
+    }));
+  });
+  box.appendChild(btns);
+  return box;
 }
 const savedConns = store("ps5dm.conns");
 if (savedConns !== null && Array.prototype.some.call($("conns").options, function (o) { return o.value === savedConns; }))
   $("conns").value = savedConns;
-$("conns").onchange = function () { store("ps5dm.conns", $("conns").value); updateConnsWarn(); };
+$("conns").onchange = function () { store("ps5dm.conns", $("conns").value); renderDlSummary(); updateConnsWarn(true); };
 updateConnsWarn();
 
 /* ---------- links with headers ---------- */
@@ -9535,7 +9654,7 @@ function makeNetOptsRow(onConnChange) {
   f1.appendChild(el("label", "", t("conns")));
   const cSel = el("select");
   const curC = parseInt(($("conns") && $("conns").value) || "0", 10) || 0;
-  const opts = [0, 1, 2, 4, 6, 8, 12, 16, 20, 24, 32];
+  const opts = CONNS_OPTS.slice();
   if (curC > 0 && opts.indexOf(curC) < 0) { opts.push(curC); opts.sort(function (a, b) { return a - b; }); }
   opts.forEach(function (v) {
     const o = el("option", "", v === 0 ? t("conns_auto_short") : String(v));
@@ -9543,16 +9662,18 @@ function makeNetOptsRow(onConnChange) {
     cSel.appendChild(o);
   });
   cSel.value = String(curC);
-  const warnEl = makeConnsWarnEl(function () {
+  const resetNetAuto = function () {
     cSel.value = "0";
-    if ($("conns")) { $("conns").value = "0"; store("ps5dm.conns", "0"); renderDlSummary(); updateConnsWarn(); }
-    warnEl.hidden = true;
+    if ($("conns")) { $("conns").value = "0"; store("ps5dm.conns", "0"); renderDlSummary(); updateConnsWarn(false); }
+    updateSmartConnsWarn(warnEl, 0, "global", resetNetAuto);
     if (onConnChange) onConnChange(0);
-  });
-  warnEl.hidden = curC <= 0;
+  };
+  const warnEl = makeConnsWarnEl(resetNetAuto);
+  updateSmartConnsWarn(warnEl, curC, "global", resetNetAuto);
   cSel.onchange = function () {
     const nv = parseInt(cSel.value, 10) || 0;
-    warnEl.hidden = nv <= 0;
+    if (nv > 0) recordConnChange("global", nv);
+    updateSmartConnsWarn(warnEl, nv, "global", resetNetAuto);
     if ($("conns")) {
       if (!Array.prototype.some.call($("conns").options, function (o) { return parseInt(o.value, 10) === nv; })) {
         $("conns").appendChild(new Option(String(nv), String(nv)));
@@ -9560,7 +9681,7 @@ function makeNetOptsRow(onConnChange) {
       $("conns").value = String(nv);
       store("ps5dm.conns", String(nv));
       renderDlSummary();
-      updateConnsWarn();
+      updateConnsWarn(false);
     }
     if (onConnChange) onConnChange(nv);
   };
@@ -9736,7 +9857,9 @@ function renderStream() {
   const hasAdS = !!(state && state.settings && state.settings.alldebrid && state.settings.alldebrid_licensed);
   const hasPmS = !!(state && state.settings && state.settings.premiumize && state.settings.premiumize_licensed);
   const esOwnsStream = !!(state && state.easysetup && (state.easysetup.state === "running" || state.easysetup.state === "paused_error") && state.easysetup.items && state.easysetup.items.some(function (x) { return x.used_stream && (x.state === "downloading" || x.state === "paused_error"); }));
-  const sk = lang + "|" + simpleMode + "|" + ((state && state.settings && state.settings.limit) || 0) + "|" + s.id + "|" + s.state + "|" + (esOwnsStream ? 1 : 0) + "|" + (s.error || "") + "|" + (s.can_fallback ? 1 : 0) + "|" + (s.can_switch ? 1 : 0) + "|" + (s.auto_conns ? "a" : s.conns) + "|" + (hasTbS ? 1 : 0) + (hasRdS ? 1 : 0) + (hasAdS ? 1 : 0) + (hasPmS ? 1 : 0) + "|" + (s.source_kind || "") + "|" + (s.source_origin || "") + "|" + (s.source_host || "") + "|" + (s.is_torrent ? 1 : 0) + "|" + (s.seeds || 0) + "|" + (s.peers || 0);
+  const sGuardKey = "s:" + s.id + ":" + (s.auto_from || 0) + ":" + (s.auto_reason || "");
+  const sGuardOn = !!(s.auto_switched && !autoGuardDismissed[sGuardKey]);
+  const sk = lang + "|" + simpleMode + "|" + ((state && state.settings && state.settings.limit) || 0) + "|" + s.id + "|" + s.state + "|" + (esOwnsStream ? 1 : 0) + "|" + (s.error || "") + "|" + (s.can_fallback ? 1 : 0) + "|" + (s.can_switch ? 1 : 0) + "|" + (s.auto_conns ? "a" : s.conns) + "|" + (sGuardOn ? sGuardKey + ":" + s.conns : "0") + "|" + (hasTbS ? 1 : 0) + (hasRdS ? 1 : 0) + (hasAdS ? 1 : 0) + (hasPmS ? 1 : 0) + "|" + (s.source_kind || "") + "|" + (s.source_origin || "") + "|" + (s.source_host || "") + "|" + (s.is_torrent ? 1 : 0) + "|" + (s.seeds || 0) + "|" + (s.peers || 0);
   if (!streamView || streamView.sk !== sk) {
     box.innerHTML = "";
     const card = el("div", "dl");
@@ -9830,7 +9953,7 @@ function renderStream() {
       const cRow = el("div", "live-conns-row");
       cRow.appendChild(el("span", "", t("live_conns_lbl")));
       const cSel = el("select");
-      const opts = [0, 1, 2, 4, 6, 8, 12, 16, 20, 24, 32];
+      const opts = CONNS_OPTS.slice();
       if (!s.auto_conns && s.conns > 0 && opts.indexOf(s.conns) < 0) opts.push(s.conns);
       opts.sort(function (a, b) { return a - b; });
       opts.forEach(function (v) {
@@ -9839,15 +9962,18 @@ function renderStream() {
         cSel.appendChild(o);
       });
       cSel.value = s.auto_conns ? "0" : String(s.conns || 8);
-      const sWarnEl = makeConnsWarnEl(function () {
+      const sCtx = "stream:" + s.id;
+      const resetSAuto = function () {
         cSel.value = "0";
-        sWarnEl.hidden = true;
+        updateSmartConnsWarn(sWarnEl, 0, sCtx, resetSAuto);
         act(function () { return api("POST", "/api/stream/conns", { connections: 0 }); });
-      });
-      sWarnEl.hidden = !!s.auto_conns;
+      };
+      const sWarnEl = makeConnsWarnEl(resetSAuto);
+      updateSmartConnsWarn(sWarnEl, s.auto_conns ? 0 : (s.conns || 8), sCtx, resetSAuto);
       cSel.onchange = function () {
         const nv = parseInt(cSel.value, 10);
-        sWarnEl.hidden = nv <= 0;
+        if (nv > 0) recordConnChange(sCtx, nv);
+        updateSmartConnsWarn(sWarnEl, nv, sCtx, resetSAuto);
         act(function () { return api("POST", "/api/stream/conns", { connections: nv }); });
       };
       cRow.appendChild(cSel);
@@ -9893,6 +10019,10 @@ function renderStream() {
       });
       card.appendChild(pBar);
     }
+    const sGuardEl = makeAutoGuardBanner(s, function (v) {
+      act(function () { return api("POST", "/api/stream/conns", { connections: v }); });
+    }, function () { streamView = null; renderStream(); }, sGuardKey);
+    if (sGuardEl) card.appendChild(sGuardEl);
     if (s.state === "paused") card.appendChild(el("p", "hint", t("strm_paused_hint")));
     if (s.state === "failed" && s.error) errBox(card, s.error);
     const acts = el("div", "actions");
@@ -10037,7 +10167,9 @@ function renderDownloads() {
   const okKey = items.map(function (d) {
     const page = d.state === "failed" && pageOpen(d.id);
     const hasTb = !!(state && state.settings && state.settings.torbox), hasRd = !!(state && state.settings && state.settings.realdebrid), hasAd = !!(state && state.settings && state.settings.alldebrid), hasPm = !!(state && state.settings && state.settings.premiumize);
-    return d.id + "|" + d.state + "|" + dlStageKind(d.name) + "|" + lang + "|" + simpleMode + "|" + (page ? 1 : 0) + "|" + (d.error || "") + "|" + (d.cert_error ? 1 : 0) + "|" + (d.page_error ? 1 : 0) + "|" + (d.ranges ? 1 : 0) + "|" + (d.host || "") + "|" + (d.provider || "") + "|" + (d.done > 0 ? 1 : 0) + "|" + (hasTb ? 1 : 0) + "|" + (hasRd ? 1 : 0) + "|" + (hasAd ? 1 : 0) + "|" + (hasPm ? 1 : 0) + "|" + (d.auto_conns ? "a" : d.conns);
+    const dGk = "d:" + d.id + ":" + (d.auto_from || 0) + ":" + (d.auto_reason || "");
+    const dGon = !!(d.auto_switched && !autoGuardDismissed[dGk]);
+    return d.id + "|" + d.state + "|" + dlStageKind(d.name) + "|" + lang + "|" + simpleMode + "|" + (page ? 1 : 0) + "|" + (d.error || "") + "|" + (d.cert_error ? 1 : 0) + "|" + (d.page_error ? 1 : 0) + "|" + (d.ranges ? 1 : 0) + "|" + (d.host || "") + "|" + (d.provider || "") + "|" + (d.done > 0 ? 1 : 0) + "|" + (hasTb ? 1 : 0) + "|" + (hasRd ? 1 : 0) + "|" + (hasAd ? 1 : 0) + "|" + (hasPm ? 1 : 0) + "|" + (d.auto_conns ? "a" : d.conns) + "|" + (dGon ? dGk + ":" + d.conns : "0");
   }).join(";");
   if (okKey !== dlOrderKey) {
     dlOrderKey = okKey; dlViews = {}; list.innerHTML = "";
@@ -10084,7 +10216,7 @@ function renderDownloads() {
         const cRow = el("div", "live-conns-row");
         cRow.appendChild(el("span", "", t("live_conns_lbl")));
         const cSel = el("select");
-        const dOpts = [0, 1, 2, 4, 6, 8, 12, 16, 24, 32, 48, 64];
+        const dOpts = CONNS_OPTS.slice();
         if (!d.auto_conns && d.conns > 0 && dOpts.indexOf(d.conns) < 0) { dOpts.push(d.conns); dOpts.sort(function (a, b) { return a - b; }); }
         dOpts.forEach(function (v) {
           const o = el("option", "", v === 0 ? t("conns_auto_short") : String(v));
@@ -10092,15 +10224,18 @@ function renderDownloads() {
           cSel.appendChild(o);
         });
         cSel.value = d.auto_conns ? "0" : String(d.conns || 8);
-        const dWarnEl = makeConnsWarnEl(function () {
+        const dCtx = "dl:" + d.id;
+        const resetDAuto = function () {
           cSel.value = "0";
-          dWarnEl.hidden = true;
+          updateSmartConnsWarn(dWarnEl, 0, dCtx, resetDAuto);
           act(function () { return api("POST", "/api/downloads/" + d.id + "/conns", { connections: 0 }); });
-        });
-        dWarnEl.hidden = !!d.auto_conns;
+        };
+        const dWarnEl = makeConnsWarnEl(resetDAuto);
+        updateSmartConnsWarn(dWarnEl, d.auto_conns ? 0 : (d.conns || 8), dCtx, resetDAuto);
         cSel.onchange = function () {
           const nv = parseInt(cSel.value, 10);
-          dWarnEl.hidden = nv <= 0;
+          if (nv > 0) recordConnChange(dCtx, nv);
+          updateSmartConnsWarn(dWarnEl, nv, dCtx, resetDAuto);
           act(function () { return api("POST", "/api/downloads/" + d.id + "/conns", { connections: nv }); });
         };
         cRow.appendChild(cSel);
@@ -10112,6 +10247,11 @@ function renderDownloads() {
         tech.appendChild(cRow);
       }
       box.appendChild(tech);
+      const dGuardKey = "d:" + d.id + ":" + (d.auto_from || 0) + ":" + (d.auto_reason || "");
+      const dGuardEl = makeAutoGuardBanner(d, function (v) {
+        act(function () { return api("POST", "/api/downloads/" + d.id + "/conns", { connections: v }); });
+      }, function () { dlOrderKey = ""; renderDownloads(); }, dGuardKey);
+      if (dGuardEl) box.appendChild(dGuardEl);
       const canForceResume = d.state === "failed" && !page && !!d.error && /^resume blocked:/i.test(d.error) && /(ETag|Last-Modified)/i.test(d.error);
       const canRestartFresh = d.state === "failed" && !page && !!d.error && /^resume blocked:/i.test(d.error) && !canForceResume;
       if (d.state === "failed" && d.error && !page) {

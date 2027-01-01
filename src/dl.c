@@ -64,7 +64,7 @@
 #define MAX_REFRESH       3                 /* new links asked for in a run without progress */
 #define OPTS_MSG          "the cookie and the other headers must be one line each"
 
-static const int k_auto_steps[] = { 1, 2, 4, 8, 16, 32, 64 };
+static const int k_auto_steps[] = { 1, 2, 4, 6, 8, 12, 16, 24, 32, 48, 64 };
 #define AUTO_STEPS_COUNT ((int)(sizeof(k_auto_steps) / sizeof(k_auto_steps[0])))
 
 enum { ST_QUEUED, ST_RUNNING, ST_PAUSED, ST_DONE, ST_FAILED };
@@ -132,6 +132,8 @@ struct dl {
     int resolved_cookie;        /* 1 when opts.cookie came from resolve_link_ex (scoped to d->link) */
     int conns, auto_conns, insecure, managed;
     int auto_cap, target_conns, req_conns;
+    int auto_switched, auto_from_conns;
+    char auto_reason[24];
     int state;
     char error[192];
     int cert_error;
@@ -2299,6 +2301,9 @@ static void run(dl_t *d)
     }
     for (int i = 0; i < d->nseg; i++) d->seg[i].owner = -1;
     d->accepted = d->refused = 0;
+    d->auto_switched = 0;
+    d->auto_from_conns = 0;
+    d->auto_reason[0] = 0;
     d->werr[0] = 0;
     pthread_mutex_unlock(&g_lock);
     save_part(d);
@@ -2311,6 +2316,7 @@ static void run(dl_t *d)
     long long minute_t = last_save, minute_b = d->recv, minute_done = d->done;
     long long minute_writes = 0, minute_write_ms = 0, minute_wait_ms = 0, minute_idle_ms = 0;
     d->wait_ms = d->write_ms = d->writes = d->idle_ms = d->idle_since = d->errs = 0;
+    long long man_ref_mark = d->refused, man_err_mark = d->errs, man_guard_t = last_save;
     auto_t ac;
     auto_init(&ac, d, last_save);
     long long samples_t[8], samples_b[8], samples_w[8];
@@ -2376,8 +2382,51 @@ static void run(dl_t *d)
                     auto_init(&ac, d, now);
                 } else {
                     ac.enabled = 0;
+                    man_ref_mark = d->refused;
+                    man_err_mark = d->errs;
+                    man_guard_t = now;
                     scale_workers(d, req_c);
                     nworkers = req_c;
+                }
+            } else if (!ac.enabled && alive > 0 && !d->stop && d->ranges && d->conns > 1) {
+                pthread_mutex_lock(&g_lock);
+                long long new_ref = d->refused - man_ref_mark;
+                long long new_err = d->errs - man_err_mark;
+                int cur_c = d->conns, acc_c = d->accepted;
+                pthread_mutex_unlock(&g_lock);
+                if (now - man_guard_t >= 15000 && new_ref == 0 && new_err == 0) {
+                    man_guard_t = now;
+                    man_err_mark = d->errs;
+                }
+                int err_trig = cur_c / 4;
+                if (err_trig < 3) err_trig = 3;
+                if (new_ref >= 2 || (new_ref >= 1 && acc_c > 0 && acc_c < cur_c) || new_err >= err_trig) {
+                    int prev_manual = cur_c;
+                    int safe = (acc_c > 0 && acc_c < prev_manual) ? auto_step_floor(acc_c) : auto_step_down(prev_manual);
+                    if (safe > 16) safe = 16;
+                    if (safe >= prev_manual && prev_manual > 1) safe = auto_step_down(prev_manual);
+                    if (safe < 1) safe = 1;
+                    const char *why_g = new_ref > 0 ? "refused" : "errors";
+                    pthread_mutex_lock(&g_lock);
+                    d->auto_conns = 1;
+                    d->conns = safe;
+                    d->target_conns = safe;
+                    d->auto_cap = safe;
+                    d->auto_switched = 1;
+                    d->auto_from_conns = prev_manual;
+                    snprintf(d->auto_reason, sizeof(d->auto_reason), "%s", why_g);
+                    g_dirty = 1;
+                    pthread_mutex_unlock(&g_lock);
+                    auto_init(&ac, d, now);
+                    ac.cap = safe;
+                    ac.last_refused_at = now;
+                    scale_workers(d, safe);
+                    nworkers = safe;
+                    man_ref_mark = d->refused;
+                    man_err_mark = d->errs;
+                    man_guard_t = now;
+                    log_line("dl %d: smart guard switched manual %d -> auto (%d) due to %s (refused +%lld, errs +%lld)",
+                             d->id, prev_manual, safe, why_g, new_ref, new_err);
                 }
             } else if (ac.enabled && alive > 0 && !d->stop) {
                 const char *why = NULL;
@@ -2862,12 +2911,18 @@ int dl_set_conns(int id, int conns)
     if (conns <= 0) {
         d->auto_conns = 1;
         d->req_conns = 0;
+        d->auto_switched = 0;
+        d->auto_from_conns = 0;
+        d->auto_reason[0] = 0;
         log_line("dl %d: connections set to auto", id);
     } else {
         if (conns > DL_MAX_CONNS) conns = DL_MAX_CONNS;
         d->auto_conns = 0;
         d->conns = conns;
         d->req_conns = conns;
+        d->auto_switched = 0;
+        d->auto_from_conns = 0;
+        d->auto_reason[0] = 0;
         log_line("dl %d: connections set manually to %d", id, conns);
     }
     save_queue_locked();
@@ -3087,10 +3142,14 @@ void dl_state_json(jb_t *b)
         jb_printf(b, ",\"has_orig\":%s,\"managed\":%s", d->orig_url[0] ? "true" : "false", d->managed ? "true" : "false");
         jb_printf(b,
                   ",\"state\":\"%s\",\"size\":%lld,\"done\":%lld,\"speed\":%.0f,\"write_speed\":%.0f,\"avg\":%.0f,\"eta\":%lld,\"conns\":%d,\"auto_conns\":%s,"
-                  "\"active\":%d,\"accepted\":%d,\"refused\":%d,\"ranges\":%s,\"insecure\":%s,\"cert_error\":%s,\"page_error\":%s,\"error\":",
+                  "\"auto_switched\":%s,\"auto_from\":%d,\"auto_reason\":",
                   k_state[d->state], d->size, d->done, d->state == ST_RUNNING ? d->speed : 0.0,
                   d->state == ST_RUNNING ? d->write_speed : 0.0, d->avg, eta, d->conns,
                   d->auto_conns ? "true" : "false",
+                  d->auto_switched ? "true" : "false", d->auto_from_conns);
+        jb_str(b, d->auto_reason);
+        jb_printf(b,
+                  ",\"active\":%d,\"accepted\":%d,\"refused\":%d,\"ranges\":%s,\"insecure\":%s,\"cert_error\":%s,\"page_error\":%s,\"error\":",
                   d->state == ST_RUNNING ? d->active : 0, d->accepted, d->refused, d->ranges ? "true" : "false",
                   d->insecure ? "true" : "false", d->cert_error ? "true" : "false", d->state == ST_FAILED && d->page_error ? "true" : "false");
         jb_str(b, d->state == ST_FAILED ? d->error : "");

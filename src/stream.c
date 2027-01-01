@@ -34,12 +34,29 @@
 #define MIN_RING_SLOTS  16
 #define RING_CHUNK      (4 * 1024 * 1024)
 #define BATCH_CHUNKS_MAX 8
-#define MAX_WORKERS     32
+#define MAX_WORKERS     64
 #define AUTO_MAX_W      16
 #define AUTO_START_W    8
 #define RD_AUTO_START_W 8
 #define DIRECT_AUTO_START_W 4
 #define RD_AUTO_MAX_W   16
+
+static const int k_stream_steps[] = { 1, 2, 4, 6, 8, 12, 16, 24, 32, 48, 64 };
+#define STREAM_STEPS_COUNT ((int)(sizeof(k_stream_steps) / sizeof(k_stream_steps[0])))
+
+static int stream_step_up(int cur)
+{
+    for (int i = 0; i < STREAM_STEPS_COUNT; i++)
+        if (k_stream_steps[i] > cur) return k_stream_steps[i];
+    return k_stream_steps[STREAM_STEPS_COUNT - 1];
+}
+
+static int stream_step_down(int cur)
+{
+    for (int i = STREAM_STEPS_COUNT - 1; i >= 0; i--)
+        if (k_stream_steps[i] < cur) return k_stream_steps[i];
+    return k_stream_steps[0];
+}
 #define AUTO_MIN_W      2
 #define AUTO_STEP_MS    6000
 #define HOL_URGENT_MS   1800
@@ -155,7 +172,11 @@ static struct {
     int auto_conns;
     int target_workers;
     int auto_cap;
+    int auto_switched;
+    int auto_from_conns;
+    char auto_reason[24];
     int refused_429;
+    long long last_refused_ms;
     long long auto_next_ms;
     long long auto_refused_mark;
     long long auto_wait_mark;
@@ -636,7 +657,7 @@ static void note_rate_limit(int stream_id, int tries, int status)
     if (wait_ms > 30000) wait_ms = 30000;
     long long now = now_ms();
     long long target = now + wait_ms;
-    int stepped = 0, extended = 0;
+    int stepped = 0, extended = 0, switched_auto = 0, prev_manual = 0;
     pthread_mutex_lock(&g_lock);
     if (g_st.id == stream_id) {
         if (target > g_st.rate_limit_until) {
@@ -645,19 +666,36 @@ static void note_rate_limit(int stream_id, int tries, int status)
         }
         g_st.retries++;
         g_st.refused_429++;
-        if (g_st.target_workers > 2 && now - g_st.last_step_down_ms >= 3000) {
-            int next_w = g_st.target_workers / 2;
+        g_st.last_refused_ms = now;
+        if (!g_st.auto_conns && g_st.target_workers > 1) {
+            prev_manual = g_st.target_workers;
+            int safe = stream_step_down(prev_manual);
+            if (safe > 16) safe = 16;
+            if (prev_manual > 2 && safe < 2) safe = 2;
+            if (safe >= prev_manual && prev_manual > 1) safe = stream_step_down(prev_manual);
+            g_st.auto_conns = 1;
+            g_st.auto_switched = 1;
+            g_st.auto_from_conns = prev_manual;
+            snprintf(g_st.auto_reason, sizeof(g_st.auto_reason), "refused");
+            g_st.target_workers = safe;
+            g_st.auto_cap = safe;
+            g_st.last_step_down_ms = now;
+            stepped = safe;
+            switched_auto = 1;
+        } else if (g_st.auto_conns && g_st.target_workers > 2 && now - g_st.last_step_down_ms >= 3000) {
+            int next_w = stream_step_down(g_st.target_workers);
             if (next_w < 2) next_w = 2;
             if (next_w < g_st.target_workers) {
                 g_st.target_workers = next_w;
-                if (g_st.auto_conns && next_w < g_st.auto_cap) g_st.auto_cap = next_w;
+                if (next_w < g_st.auto_cap) g_st.auto_cap = next_w;
                 g_st.last_step_down_ms = now;
                 stepped = next_w;
             }
         }
     }
     pthread_mutex_unlock(&g_lock);
-    if (stepped) log_line("stream %d: conns stepped down to %d after HTTP %d", stream_id, stepped, status);
+    if (switched_auto) log_line("stream %d: smart guard switched manual %d -> auto (%d) after HTTP %d", stream_id, prev_manual, stepped, status);
+    else if (stepped) log_line("stream %d: conns stepped down to %d after HTTP %d", stream_id, stepped, status);
     if (extended) log_line("stream %d: HTTP %d rate limit, backing off %lld ms (try %d)", stream_id, status, wait_ms, tries + 1);
 }
 
@@ -1171,13 +1209,32 @@ static int fetch_batch_into_slots(http_sess_t *sess, int stream_id, int w_idx, l
         if (broken && done_k < n_batch) {
             if (is_hedge) break;
             tries++;
-            int streak = 0;
+            int streak = 0, sw_auto = 0, prev_m = 0, safe_m = 0;
+            long long now_e = now_ms();
             pthread_mutex_lock(&g_lock);
             if (g_st.id == stream_id) {
                 g_st.retries++;
                 streak = ++g_st.net_fail_streak;
+                if (streak >= 3 && !g_st.auto_conns && g_st.target_workers > 2 &&
+                    now_e - g_st.last_step_down_ms >= 3000) {
+                    prev_m = g_st.target_workers;
+                    safe_m = stream_step_down(prev_m);
+                    if (safe_m > 16) safe_m = 16;
+                    if (safe_m < 2) safe_m = 2;
+                    g_st.auto_conns = 1;
+                    g_st.auto_switched = 1;
+                    g_st.auto_from_conns = prev_m;
+                    snprintf(g_st.auto_reason, sizeof(g_st.auto_reason), "errors");
+                    g_st.target_workers = safe_m;
+                    g_st.auto_cap = safe_m;
+                    g_st.last_step_down_ms = now_e;
+                    g_st.last_refused_ms = now_e;
+                    g_st.net_fail_streak = 0;
+                    sw_auto = 1;
+                }
             }
             pthread_mutex_unlock(&g_lock);
+            if (sw_auto) log_line("stream %d: smart guard switched manual %d -> auto (%d) after repeated errors", stream_id, prev_m, safe_m);
             if (is_tb && (streak >= 2 || tries >= 2)) {
                 if (try_cdn_failover(stream_id, url, HTTP_URL_MAX, is_tb)) {
                     tries = 0;
@@ -2321,15 +2378,24 @@ static void *coord_thread(void *arg)
                 long long step_wait = g_st.cli_wait_ms - g_st.auto_wait_mark;
                 g_st.auto_wait_mark = g_st.cli_wait_ms;
                 int is_tb_s = is_torbox_source(g_st.orig_url);
+                int max_cap_s = is_tb_s ? AUTO_MAX_W : RD_AUTO_MAX_W;
+                if (!is_tb_s && g_st.source_chunks >= 4 && g_st.source_chunks < max_cap_s) max_cap_s = g_st.source_chunks;
+                if (g_st.last_refused_ms > 0 && now - g_st.last_refused_ms >= 90000 &&
+                    g_st.refused_429 == g_st.auto_refused_mark && g_st.auto_cap < max_cap_s) {
+                    int new_cap = stream_step_up(g_st.auto_cap);
+                    if (new_cap > max_cap_s) new_cap = max_cap_s;
+                    g_st.auto_cap = new_cap;
+                    g_st.last_refused_ms = now;
+                }
                 int need_more = (ready_n < g_st.ring_n - 8) || (step_wait >= 800);
                 if (g_st.sent_bytes >= 16LL * 1024 * 1024 &&
                     g_st.refused_429 == g_st.auto_refused_mark && g_st.target_workers < g_st.auto_cap &&
                     need_more) {
-                    int inc = is_tb_s ? 4 : 4;
                     g_st.auto_prev_spd = g_st.net_speed > 0 ? g_st.net_speed : g_st.speed;
                     step_from = g_st.target_workers;
-                    g_st.target_workers += inc;
-                    if (g_st.target_workers > g_st.auto_cap) g_st.target_workers = g_st.auto_cap;
+                    int nxt = stream_step_up(g_st.target_workers);
+                    if (nxt > g_st.auto_cap) nxt = g_st.auto_cap;
+                    g_st.target_workers = nxt;
                     if (g_st.target_workers > g_st.workers_n) g_st.workers_n = g_st.target_workers;
                     need_pool = g_st.workers_n > MAX_WORKERS ? MAX_WORKERS : g_st.workers_n;
                     step_to = g_st.target_workers;
@@ -2710,7 +2776,11 @@ int stream_start(const char *url, const char *fallback_dir, const char *name, lo
     g_st.workers_n = pool_n;
     g_st.target_workers = is_auto ? auto_start : pool_n;
     g_st.auto_cap = auto_cap;
+    g_st.auto_switched = 0;
+    g_st.auto_from_conns = 0;
+    g_st.auto_reason[0] = 0;
     g_st.refused_429 = 0;
+    g_st.last_refused_ms = 0;
     g_st.auto_refused_mark = 0;
     g_st.auto_next_ms = 0;
     g_st.auto_wait_mark = 0;
@@ -2891,6 +2961,10 @@ int stream_resume(char *err, size_t errn)
     g_st.last_cli_req_ms = 0;
     g_st.playable_ms = 0;
     g_st.rate_limit_until = 0;
+    g_st.auto_switched = 0;
+    g_st.auto_from_conns = 0;
+    g_st.auto_reason[0] = 0;
+    g_st.last_refused_ms = 0;
     g_st.failover_in_progress = 0;
     g_st.net_fail_streak = 0;
     g_st.coord_started = thread_start(&g_st.coord_th, coord_thread, (void *)(intptr_t)id, "stream_co");
@@ -3058,12 +3132,16 @@ void stream_json(jb_t *b)
     int buf_mb = g_st.alloc_buf_mb > 0 ? g_st.alloc_buf_mb : g_st.ring_n * (RING_CHUNK / (1024 * 1024));
     int buf_ready_mb = 0, buf_fetch_mb = 0;
     if (g_st.state == ST_STREAMING && g_st.has_ring) count_ring_locked(&buf_ready_mb, &buf_fetch_mb);
-    jb_printf(b, ",\"state\":\"%s\",\"size\":%lld,\"net_bytes\":%lld,\"sent_bytes\":%lld,\"inst_bytes\":%lld,\"speed\":%.0f,\"net_speed\":%.0f,\"write_speed\":%.0f,\"avg\":%.0f,\"eta\":%lld,\"elapsed\":%lld,\"conns\":%d,\"auto_conns\":%s,\"active\":%d,\"refused\":%d,\"buf_mb\":%d,\"buf_ready_mb\":%d,\"buf_fetch_mb\":%d,\"source_chunks\":%d,\"source_kind\":",
+    jb_printf(b, ",\"state\":\"%s\",\"size\":%lld,\"net_bytes\":%lld,\"sent_bytes\":%lld,\"inst_bytes\":%lld,\"speed\":%.0f,\"net_speed\":%.0f,\"write_speed\":%.0f,\"avg\":%.0f,\"eta\":%lld,\"elapsed\":%lld,\"conns\":%d,\"auto_conns\":%s,\"auto_switched\":%s,\"auto_from\":%d,\"auto_reason\":",
               k_state[g_st.state], g_st.size, g_st.net_bytes, g_st.sent_bytes, g_st.inst_bytes, g_st.speed,
               g_st.state == ST_STREAMING ? g_st.net_speed : 0.0,
               g_st.state == ST_STREAMING ? g_st.write_speed : 0.0,
               g_st.avg, eta, elapsed_s,
-              g_st.target_workers, g_st.auto_conns ? "true" : "false", g_st.active_workers, g_st.refused_429,
+              g_st.target_workers, g_st.auto_conns ? "true" : "false",
+              g_st.auto_switched ? "true" : "false", g_st.auto_from_conns);
+    jb_str(b, g_st.auto_reason);
+    jb_printf(b, ",\"active\":%d,\"refused\":%d,\"buf_mb\":%d,\"buf_ready_mb\":%d,\"buf_fetch_mb\":%d,\"source_chunks\":%d,\"source_kind\":",
+              g_st.active_workers, g_st.refused_429,
               buf_mb, buf_ready_mb, buf_fetch_mb, g_st.source_chunks);
     jb_str(b, g_st.source_kind);
     jb_printf(b, ",\"source_host\":");
@@ -3115,6 +3193,9 @@ int stream_set_conns(int conns)
     }
     id = g_st.id;
     int is_tb = is_torbox_source(g_st.orig_url);
+    g_st.auto_switched = 0;
+    g_st.auto_from_conns = 0;
+    g_st.auto_reason[0] = 0;
     if (conns <= 0) {
         is_auto = 1;
         g_st.auto_conns = 1;
@@ -3256,6 +3337,10 @@ int stream_switch_provider(const char *target_provider, const char *raw_link, co
         if (pw[0]) snprintf(g_st.raw_pw, sizeof(g_st.raw_pw), "%s", pw);
         g_st.rate_limit_until = 0;
         g_st.refused_429 = 0;
+        g_st.last_refused_ms = 0;
+        g_st.auto_switched = 0;
+        g_st.auto_from_conns = 0;
+        g_st.auto_reason[0] = 0;
         g_st.auto_refused_mark = 0;
         g_st.net_fail_streak = 0;
         g_st.sess_gen++;

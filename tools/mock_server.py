@@ -43,13 +43,13 @@ TREE = {
 }
 DOWNLOADS = [
     {"id": 1, "name": "my-homebrew.zip", "host": "files.example.org", "dir": "/data/games", "state": "running",
-     "size": int(25.69 * GB), "done": int(3.1 * GB), "speed": 0, "avg": 0, "eta": -1, "conns": 8, "active": 4,
+     "size": int(25.69 * GB), "done": int(3.1 * GB), "speed": 0, "avg": 0, "eta": -1, "conns": 8, "auto_switched": False, "auto_from": 0, "auto_reason": "", "active": 4,
      "accepted": 4, "refused": 4, "ranges": True, "insecure": False, "cert_error": False, "error": ""},
     {"id": 2, "name": "OBS-Studio-30.2.3-Windows.zip", "host": "github.com", "dir": "/data", "state": "done",
-     "size": 158525553, "done": 158525553, "speed": 0, "avg": 18_400_000, "eta": -1, "conns": 8, "active": 0,
+     "size": 158525553, "done": 158525553, "speed": 0, "avg": 18_400_000, "eta": -1, "conns": 8, "auto_switched": False, "auto_from": 0, "auto_reason": "", "active": 0,
      "accepted": 8, "refused": 0, "ranges": True, "insecure": False, "cert_error": False, "error": ""},
     {"id": 3, "name": "", "host": "example.org", "dir": "/data", "state": "failed", "size": -1, "done": 0, "speed": 0,
-     "avg": 0, "eta": -1, "conns": 8, "active": 0, "accepted": 0, "refused": 0, "ranges": False, "insecure": False,
+     "avg": 0, "eta": -1, "conns": 8, "auto_switched": False, "auto_from": 0, "auto_reason": "", "active": 0, "accepted": 0, "refused": 0, "ranges": False, "insecure": False,
      "cert_error": False, "page_error": True, "error": "the link opens a web page, not a file"},
 ]
 JOB = None
@@ -350,7 +350,7 @@ class H(BaseHTTPRequestHandler):
                     return self.send(400, {"ok": False, "error": "the link must start with http:// or https://"})
                 DOWNLOADS.append({"id": NEXT_ID, "name": "", "host": urlparse(b["url"]).hostname or "?", "dir": b.get("dir", "/data"),
                                   "state": "queued", "size": -1, "done": 0, "speed": 0, "avg": 0, "eta": -1,
-                                  "conns": b.get("connections", 8), "active": 0, "accepted": 0, "refused": 0, "ranges": True,
+                                  "conns": b.get("connections", 8), "auto_switched": False, "auto_from": 0, "auto_reason": "", "active": 0, "accepted": 0, "refused": 0, "ranges": True,
                                   "insecure": bool(b.get("insecure")), "cert_error": False, "error": ""})
                 if "/f/" in b["url"]:
                     DOWNLOADS[-1].update(state="failed", page_error=True, error="the link opens a web page, not a file")
