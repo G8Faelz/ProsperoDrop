@@ -49,7 +49,11 @@ static int has_ext_ci(const char *s, const char *ext)
 static int is_archive_name(const char *s)
 {
     return has_ext_ci(s, ".rar") || has_ext_ci(s, ".7z") || has_ext_ci(s, ".zip") ||
-           has_ext_ci(s, ".tar") || has_ext_ci(s, ".tar.gz") || has_ext_ci(s, ".tar.xz") ||
+           has_ext_ci(s, ".tar") || has_ext_ci(s, ".tar.gz") || has_ext_ci(s, ".tgz") ||
+           has_ext_ci(s, ".tar.xz") || has_ext_ci(s, ".txz") || has_ext_ci(s, ".tar.zst") ||
+           has_ext_ci(s, ".tzst") || has_ext_ci(s, ".zst") || has_ext_ci(s, ".gz") ||
+           has_ext_ci(s, ".xz") || has_ext_ci(s, ".iso") || has_ext_ci(s, ".cab") ||
+           has_ext_ci(s, ".lha") || has_ext_ci(s, ".lzh") || has_ext_ci(s, ".cpio") ||
            has_ext_ci(s, ".001");
 }
 

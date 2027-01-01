@@ -24,11 +24,11 @@ typedef struct {
     uint8_t key[32];
 } arc_mac_t;
 
-/* What the plain file is: a zip, rar or 7z, or a tar, packed or not */
-enum { ARC_FILES, ARC_TAR, ARC_TAR_GZ, ARC_TAR_XZ };
+/* What the plain file is: a container, or a tar/stream packed or not */
+enum { ARC_FILES, ARC_TAR, ARC_TAR_GZ, ARC_TAR_XZ, ARC_TAR_ZST };
 
 /* Which format reader opened the plain file */
-enum { ARC_FMT_TAR, ARC_FMT_ZIP, ARC_FMT_7Z, ARC_FMT_RAR4, ARC_FMT_RAR5 };
+enum { ARC_FMT_TAR, ARC_FMT_ZIP, ARC_FMT_7Z, ARC_FMT_RAR4, ARC_FMT_RAR5, ARC_FMT_ISO, ARC_FMT_CAB, ARC_FMT_LHA, ARC_FMT_CPIO };
 
 /* An archive as one plain, readable file: parts joined, encryption removed */
 typedef struct arc arc_t;

@@ -8190,7 +8190,7 @@ $("multi-load").onclick = function () {
 };
 function isObviousArchiveUrl(u) {
   const clean = String(u || "").split("?")[0].split("#")[0];
-  return /\.(rar|zip|7z|r\d{2}|z\d{2}|part\d+\.rar|\d{3})$/i.test(clean);
+  return /\.(rar|zip|7z|tar|tgz|txz|tzst|zst|gz|xz|iso|cab|lha|lzh|cpio|tar\.(gz|xz|zst)|r\d{2}|z\d{2}|part\d+\.rar|\d{3})$/i.test(clean);
 }
 function freeBytesForFolder(dir) {
   let best = null;
@@ -11345,7 +11345,7 @@ const pendingAutoArcs = {}, triedAutoArcIds = {};
 function isMultiPartArchive(name) { return /(\.part\d+\.rar|\.\d{3}|\.[rsz]\d\d)$/i.test(name || ""); }
 function archiveSetKey(path) {
   const dir = parentOf(path), name = baseName(path);
-  const base = name.replace(/(\.(zip|rar|7z|tar|tgz|txz|gz|xz|part\d+|[rsz]\d\d|\d{3}))+$/i, "") || name;
+  const base = name.replace(/(\.(zip|rar|7z|tar|tgz|txz|tzst|zst|gz|xz|iso|cab|lha|lzh|cpio|part\d+|[rsz]\d\d|\d{3}))+$/i, "") || name;
   return dir + "/" + base;
 }
 function arcSetStillDownloading(setKey) {
@@ -12125,7 +12125,7 @@ function renderCatch() {
 }
 
 /* ---------- extraction ---------- */
-const ARCHIVE = /\.(zip|rar|7z|tar|tgz|txz|tar\.[gx]z|(zip|7z|rar|tar|tgz|txz|[gx]z)\.\d{3}|[rsz]\d\d)$/i;
+const ARCHIVE = /\.(zip|rar|7z|tar|tgz|txz|tzst|zst|gz|xz|iso|cab|lha|lzh|cpio|tar\.([gx]z|zst)|(zip|7z|rar|tar|tgz|txz|tzst|zst|[gx]z)\.\d{3}|[rsz]\d\d)$/i;
 /* Only the first part offers the button in the history */
 function firstPart(name) { return ARCHIVE.test(name) && !/\.(part0*([2-9]|[1-9]\d+)\.rar|\w+\.0*([2-9]|[1-9]\d+)|[rsz]\d\d)$/i.test(name); }
 let extracting = null;
@@ -12138,7 +12138,7 @@ async function extractFile(path) {
     row.appendChild(box); row.appendChild(el("span", "", text)); extra.appendChild(row);
     return box;
   };
-  const folder = name.replace(/(\.(zip|rar|7z|tar|tgz|txz|gz|xz|part\d+|[rsz]\d\d|\d{3}))+$/i, "") || name;
+  const folder = name.replace(/(\.(zip|rar|7z|tar|tgz|txz|tzst|zst|gz|xz|iso|cab|lha|lzh|cpio|part\d+|[rsz]\d\d|\d{3}))+$/i, "") || name;
   const sub = option(t("subfolder", { name: folder }), true), del = option(t("delete_after"), false);
   const dest = { label: t("extract_dest"), path: function (dir) { return sub.checked ? joinPath(dir, folder) : dir; } };
   const to = await pickFolder(parentOf(path), { title: t("extract_t", { name: name }), text: t("extract_to"), extra: extra, dest: dest, yes: t("extract") });

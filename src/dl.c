@@ -108,15 +108,15 @@ typedef struct {
 } worker_t;
 
 typedef struct {
-    int enabled, target, cap, min_steady;
+    int enabled, target, cap, max_cap, min_steady;
     int best_conns, probing, prev_conns;
     int drop_strikes, flat_probes, settling;
     double best_speed;
-    long long changed_at, cooldown_until;
+    long long changed_at, cooldown_until, last_refused_at;
     long long win_t, win_done, win_recv;
     long long win_writes, win_write_ms, win_wait_ms, win_idle_ms;
     long long win_refused, win_errs, last_refused;
-    int eval_ms, settle_ms, cooldown_ms, cooldown_max_ms;
+    int eval_ms, settle_ms, cooldown_ms, cooldown_max_ms, cap_recover_ms;
 } auto_t;
 
 struct dl {
@@ -1830,6 +1830,7 @@ static void auto_init(auto_t *a, dl_t *d, long long now)
     int fast_debrid = tb || pm;
     a->enabled = 1;
     a->cap = fast_debrid ? AUTO_TB_MAX : DL_MAX_CONNS;
+    a->max_cap = a->cap;
     a->min_steady = fast_debrid ? AUTO_TB_MIN_STEADY : AUTO_MIN_STEADY;
     a->target = d->conns > 0 ? d->conns : (fast_debrid ? AUTO_TB_START : AUTO_START_CONNS);
     if (a->target > a->cap) a->target = a->cap;
@@ -1837,6 +1838,7 @@ static void auto_init(auto_t *a, dl_t *d, long long now)
     a->settle_ms = AUTO_SETTLE_MS;
     a->cooldown_ms = AUTO_COOLDOWN_MS;
     a->cooldown_max_ms = AUTO_COOLDOWN_MAX_MS;
+    a->cap_recover_ms = 120000;
 #ifndef __PROSPERO__
     if (getenv("PS5DM_AUTO_MS")) {
         int v = atoi(getenv("PS5DM_AUTO_MS"));
@@ -1845,6 +1847,7 @@ static void auto_init(auto_t *a, dl_t *d, long long now)
             a->settle_ms = v / 4;
             a->cooldown_ms = v * 4;
             a->cooldown_max_ms = v * 16;
+            a->cap_recover_ms = v * 6;
         }
     }
 #endif
@@ -1906,6 +1909,7 @@ static int auto_tick(auto_t *a, dl_t *d, int alive, long long now, const char **
         a->best_speed = 0;
         a->drop_strikes = 0;
         a->cooldown_until = now + a->cooldown_ms;
+        a->last_refused_at = now;
         a->settling = 1;
         a->changed_at = now;
         if (next != prev) {
@@ -1975,6 +1979,7 @@ static int auto_tick(auto_t *a, dl_t *d, int alive, long long now, const char **
             if (rcap < a->cap) a->cap = rcap;
             next = prev > a->cap ? a->cap : auto_step_down(prev);
             if (next < a->cap) a->cap = next;
+            a->last_refused_at = now;
             why = "refused";
         } else {
             next = a->probing ? a->prev_conns : auto_step_down(prev);
@@ -2038,6 +2043,19 @@ static int auto_tick(auto_t *a, dl_t *d, int alive, long long now, const char **
                 a->best_conns = prev;
             }
             int up = auto_step_up(prev);
+            if (!disk_busy && a->cap < a->max_cap && a->last_refused_at > 0 && now - a->last_refused_at >= a->cap_recover_ms &&
+                d_refused == 0 && prev >= a->cap) {
+                int new_cap = a->cap < 4 ? a->cap + 1 : auto_step_up(a->cap);
+                if (new_cap > a->max_cap) new_cap = a->max_cap;
+                a->cap = new_cap;
+                a->last_refused_at = now;
+                pthread_mutex_lock(&g_lock);
+                d->auto_cap = a->cap;
+                g_dirty = 1;
+                pthread_mutex_unlock(&g_lock);
+                log_line("dl %d: auto cap relaxed to %d after calm window", d->id, a->cap);
+                up = a->cap;
+            }
             if (now >= a->cooldown_until && !disk_busy && up > prev && up <= a->cap && auto_can_probe(d, up)) {
                 /* Against the speed of now: the best one may be from when the site was faster */
                 a->best_speed = useful;

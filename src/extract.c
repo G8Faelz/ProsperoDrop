@@ -22,6 +22,7 @@
 #include <unistd.h>
 #include <wchar.h>
 #include <zlib.h>
+#include <zstd.h>
 
 #include "archive_platform.h"
 #include "archive_blake2.h"
@@ -49,6 +50,8 @@ typedef struct {
     char *buf, *in;
     z_stream z;
     lzma_stream x;
+    ZSTD_DStream *zs;
+    ZSTD_inBuffer zin;
     int on, ended;       /* the unpacker runs; it reached the end */
 } source_t;
 
@@ -126,6 +129,50 @@ static int unpack_xz(struct archive *la, source_t *s)
     return (int)(READ_BUF - s->x.avail_out);
 }
 
+static int unpack_zstd(struct archive *la, source_t *s)
+{
+    if (!s->on) {
+        s->zs = ZSTD_createDStream();
+        if (!s->zs || ZSTD_isError(ZSTD_initDStream(s->zs))) return cut_short(la);
+        s->zin.src = s->in;
+        s->zin.size = 0;
+        s->zin.pos = 0;
+        s->on = 1;
+    }
+    ZSTD_outBuffer zout = { s->buf, READ_BUF, 0 };
+    while (zout.pos < zout.size && !s->ended) {
+        if (s->zin.pos >= s->zin.size) {
+            long long n = more_in(s);
+            if (n < 0) return cut_short(la);
+            if (n == 0) {
+                /* Unexpected EOF mid-frame if ZSTD never returned 0 at frame boundary */
+                return cut_short(la);
+            }
+            s->zin.src = s->in;
+            s->zin.size = (size_t)n;
+            s->zin.pos = 0;
+        }
+        size_t ret = ZSTD_decompressStream(s->zs, &zout, &s->zin);
+        if (ZSTD_isError(ret)) return cut_short(la);
+        if (ret == 0) {
+            /* Frame complete; handle concatenated zstd frames if more bytes follow */
+            if (s->zin.pos >= s->zin.size) {
+                long long n = more_in(s);
+                if (n < 0) return cut_short(la);
+                if (n == 0) {
+                    s->ended = 1;
+                    break;
+                }
+                s->zin.src = s->in;
+                s->zin.size = (size_t)n;
+                s->zin.pos = 0;
+            }
+            if (ZSTD_isError(ZSTD_initDStream(s->zs))) return cut_short(la);
+        }
+    }
+    return (int)zout.pos;
+}
+
 static la_ssize_t src_read(struct archive *la, void *data, const void **out)
 {
     source_t *s = data;
@@ -133,6 +180,7 @@ static la_ssize_t src_read(struct archive *la, void *data, const void **out)
     long long n;
     if (pack == ARC_TAR_GZ) n = unpack_gz(la, s);
     else if (pack == ARC_TAR_XZ) n = unpack_xz(la, s);
+    else if (pack == ARC_TAR_ZST) n = unpack_zstd(la, s);
     else {
         n = arc_read(s->a, s->buf, READ_BUF, s->pos);
         if (n > 0) s->pos += n;
@@ -277,15 +325,39 @@ static size_t wc_to_utf8(const wchar_t *w, char *out, size_t n)
     return o;
 }
 
+static void strip_raw_name(const char *path, char *out, size_t n)
+{
+    const char *base = strrchr(path, '/');
+    base = base ? base + 1 : path;
+    snprintf(out, n, "%s", base);
+    size_t sl = strlen(out);
+    if (sl > 4 && !strcasecmp(out + sl - 4, ".zst")) out[sl - 4] = 0;
+    else if (sl > 3 && (!strcasecmp(out + sl - 3, ".gz") || !strcasecmp(out + sl - 3, ".xz"))) out[sl - 3] = 0;
+}
+
 /* A name that says what it holds when the archive gave none we can read */
-static void entry_name_buf(struct archive_entry *e, char *out, size_t n, int idx)
+static void entry_name_buf(struct archive_entry *e, char *out, size_t n, int idx, int is_raw)
 {
     if (!n) return;
     out[0] = 0;
     const char *s = archive_entry_pathname_utf8(e);
-    if (s && s[0]) { snprintf(out, n, "%s", s); return; }
+    if (s && s[0]) {
+        if (is_raw && !strcmp(s, "data") && g_req.path[0]) {
+            strip_raw_name(g_req.path, out, n);
+            if (out[0]) return;
+        }
+        snprintf(out, n, "%s", s);
+        return;
+    }
     s = archive_entry_pathname(e);
-    if (s && s[0]) { snprintf(out, n, "%s", s); return; }
+    if (s && s[0]) {
+        if (is_raw && !strcmp(s, "data") && g_req.path[0]) {
+            strip_raw_name(g_req.path, out, n);
+            if (out[0]) return;
+        }
+        snprintf(out, n, "%s", s);
+        return;
+    }
     const wchar_t *w = archive_entry_pathname_w(e);
     if (w && w[0] && wc_to_utf8(w, out, n) > 0 && out[0]) return;
     if (archive_entry_size(e) > 0 && g_req.path[0]) {
@@ -312,7 +384,8 @@ static int fail_la(struct archive *la, int had_password, const char *name)
     char msg[192];
     if (!m) m = "unknown error";
     /* A block header that makes no sense is bad data, not a kind of archive */
-    if (!strstr(m, "block header") && (strstr(m, "unavailable") || strstr(m, "nsupported") || strstr(m, "not supported"))) {
+    if (!strstr(m, "block header") &&
+        (strstr(m, "unavailable") || strstr(m, "nsupported") || strstr(m, "not supported") || strstr(m, "No support for"))) {
         snprintf(msg, sizeof(msg), "this kind of archive is not supported (%.110s)", m);
         fs_job_error("unsupported", msg);
         return 0;
@@ -456,15 +529,22 @@ static __attribute__((noinline)) int run(arc_t *a, const char *tmp, long long *o
         /* Only register the format arc_open matched: with a seek callback, libarchive's
          * seekable ZIP bidder scans the tail for PK\5\6 and can outbid RAR/7z when a
          * stored archive holds a ZIP or PS5 PKG (PlayGo footer) near the end. */
-        if (fmt == ARC_FMT_TAR) archive_read_support_format_tar(la);
+        if (fmt == ARC_FMT_TAR) {
+            archive_read_support_format_tar(la);
+            if (pack > ARC_TAR) archive_read_support_format_raw(la);
+        }
         else if (fmt == ARC_FMT_ZIP) archive_read_support_format_zip(la);
         else if (fmt == ARC_FMT_7Z) archive_read_support_format_7zip(la);
         else if (fmt == ARC_FMT_RAR4) archive_read_support_format_rar(la);
         else if (fmt == ARC_FMT_RAR5) archive_read_support_format_rar5(la);
+        else if (fmt == ARC_FMT_ISO) archive_read_support_format_iso9660(la);
+        else if (fmt == ARC_FMT_CAB) archive_read_support_format_cab(la);
+        else if (fmt == ARC_FMT_LHA) archive_read_support_format_lha(la);
+        else if (fmt == ARC_FMT_CPIO) archive_read_support_format_cpio(la);
         if (fmt == ARC_FMT_ZIP) archive_read_set_option(la, "zip", "ignorecrc32", NULL);
         if (had_pw) archive_read_add_passphrase(la, g_req.password);
         archive_read_set_read_callback(la, src_read);
-        if (pack != ARC_TAR_GZ && pack != ARC_TAR_XZ) {
+        if (pack != ARC_TAR_GZ && pack != ARC_TAR_XZ && pack != ARC_TAR_ZST) {
             archive_read_set_seek_callback(la, src_seek);
             archive_read_set_skip_callback(la, src_skip);
         }
@@ -480,7 +560,8 @@ static __attribute__((noinline)) int run(arc_t *a, const char *tmp, long long *o
             break;
         }
         int cur_idx = index++;
-        entry_name_buf(e, name, sizeof(name), cur_idx);
+        int is_raw = (arc_format(a) == ARC_FMT_TAR && pack > ARC_TAR && archive_format(la) == ARCHIVE_FORMAT_RAW);
+        entry_name_buf(e, name, sizeof(name), cur_idx, is_raw);
         sum_t sum = { arc_mac(a, cur_idx), 0, b2 };
         mode_t ft = archive_entry_filetype(e);
         if (ft == 0) {
@@ -577,6 +658,7 @@ static __attribute__((noinline)) int run(arc_t *a, const char *tmp, long long *o
         if (r < 0) ok = fail_la(la, 0, "archive");
     if (src.on && pack == ARC_TAR_GZ) inflateEnd(&src.z);
     if (src.on && pack == ARC_TAR_XZ) lzma_end(&src.x);
+    if (src.on && pack == ARC_TAR_ZST && src.zs) ZSTD_freeDStream(src.zs);
     if (la) archive_read_free(la);
     free(src.buf);
     free(src.in);
@@ -599,8 +681,12 @@ static void base_name(const char *path, char *out, size_t n)
         int num = dot[1] && strspn(dot + 1, "0123456789") == strlen(dot + 1);
         int part = !strncasecmp(dot, ".part", 5) && dot[5] && strspn(dot + 5, "0123456789") == strlen(dot + 5);
         int vol = strlen(dot) == 4 && strchr("rRsSzZ", dot[1]) && strspn(dot + 2, "0123456789") == 2;
-        int tar = !strcasecmp(dot, ".tar") || !strcasecmp(dot, ".tgz") || !strcasecmp(dot, ".txz") || !strcasecmp(dot, ".gz") || !strcasecmp(dot, ".xz");
-        if (!strcasecmp(dot, ".rar") || !strcasecmp(dot, ".zip") || !strcasecmp(dot, ".7z") || tar || part || vol ||
+        int tar = !strcasecmp(dot, ".tar") || !strcasecmp(dot, ".tgz") || !strcasecmp(dot, ".txz") ||
+                  !strcasecmp(dot, ".tzst") || !strcasecmp(dot, ".gz") || !strcasecmp(dot, ".xz") ||
+                  !strcasecmp(dot, ".zst");
+        int other = !strcasecmp(dot, ".iso") || !strcasecmp(dot, ".cab") || !strcasecmp(dot, ".lha") ||
+                    !strcasecmp(dot, ".lzh") || !strcasecmp(dot, ".cpio");
+        if (!strcasecmp(dot, ".rar") || !strcasecmp(dot, ".zip") || !strcasecmp(dot, ".7z") || tar || other || part || vol ||
             (num && strlen(dot) == 4)) {
             *dot = 0;
             again = 1;

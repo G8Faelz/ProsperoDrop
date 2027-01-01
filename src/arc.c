@@ -454,6 +454,23 @@ static int open_tar(arc_t *a, int pack)
     return arc_put_raw(a, 0, a->raw_size) && arc_count(a, -1, NULL) ? ARC_OK : ARC_IO;
 }
 
+static int open_raw_container(arc_t *a)
+{
+    a->pack = ARC_FILES;
+    return arc_put_raw(a, 0, a->raw_size) && arc_count(a, -1, NULL) ? ARC_OK : ARC_IO;
+}
+
+static int is_iso9660(arc_t *a)
+{
+    static const long long offs[3] = { 0x8001, 0x8801, 0x9001 };
+    uint8_t cd[5];
+    for (int i = 0; i < 3; i++) {
+        if (arc_raw_read(a, cd, 5, offs[i]) == 5 && !memcmp(cd, "CD001", 5))
+            return 1;
+    }
+    return 0;
+}
+
 arc_t *arc_open(const char *path, const char *password, int *code, char *err, size_t errn)
 {
     arc_t *a = calloc(1, sizeof(*a));
@@ -501,12 +518,28 @@ arc_t *arc_open(const char *path, const char *password, int *code, char *err, si
     } else if (!memcmp(sig, "\xfd""7zXZ", 6)) {
         a->format = ARC_FMT_TAR;
         *code = open_tar(a, ARC_TAR_XZ);
+    } else if (sig[0] == 0x28 && sig[1] == 0xb5 && sig[2] == 0x2f && sig[3] == 0xfd) {
+        a->format = ARC_FMT_TAR;
+        *code = open_tar(a, ARC_TAR_ZST);
+    } else if (!memcmp(sig, "MSCF\0\0\0\0", 8)) {
+        a->format = ARC_FMT_CAB;
+        *code = open_raw_container(a);
+    } else if ((!memcmp(sig + 2, "-lh", 3) || !memcmp(sig + 2, "-lz", 3)) && sig[6] == '-') {
+        a->format = ARC_FMT_LHA;
+        *code = open_raw_container(a);
+    } else if (!memcmp(sig, "070701", 6) || !memcmp(sig, "070702", 6) || !memcmp(sig, "070707", 6) ||
+               (sig[0] == 0x71 && sig[1] == 0xc7) || (sig[0] == 0xc7 && sig[1] == 0x71)) {
+        a->format = ARC_FMT_CPIO;
+        *code = open_raw_container(a);
+    } else if (is_iso9660(a)) {
+        a->format = ARC_FMT_ISO;
+        *code = open_raw_container(a);
     } else if ((arc_raw_read(a, tar, 5, 257) == 5 && !memcmp(tar, "ustar", 5)) || has_suffix(a->parts.path[0], ".tar")) {
         a->format = ARC_FMT_TAR;
         *code = open_tar(a, ARC_TAR);
     } else {
         *code = ARC_BAD;
-        snprintf(err, errn, "this is not a zip, rar, 7z or tar file");
+        snprintf(err, errn, "this is not a zip, rar, 7z, tar, gz, xz, zst, iso, cab, lha or cpio file");
     }
     if (*code == ARC_OK) return a;
 fail:
