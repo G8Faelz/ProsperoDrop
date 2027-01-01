@@ -8257,6 +8257,7 @@ function makeAutoGuardBanner(item, onPickConn, onDismiss, dismissKey) {
   const btns = el("div", "auto-guard-btns");
   btns.appendChild(actionBtn("✓ " + t("conns_keep_auto"), function () {
     autoGuardDismissed[dismissKey] = true;
+    if ($("conns")) { $("conns").value = "0"; store("ps5dm.conns", "0"); renderDlSummary(); updateConnsWarn(false); }
     if (onDismiss) onDismiss();
   }, "primary"));
   pickGuardSuggestions(item.auto_from).forEach(function (v) {

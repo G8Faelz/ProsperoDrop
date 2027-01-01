@@ -450,11 +450,15 @@ static void raise_rcvbuf(void)
         found++;
         len = sizeof(cur);
         if (getsockopt(fd, SOL_SOCKET, SO_RCVBUF, &cur, &len) != 0 || cur >= RCVBUF_WANT) continue;
-        int want = RCVBUF_WANT;
-        setsockopt(fd, SOL_SOCKET, SO_RCVBUF, &want, sizeof(want));
-        int now = 0;
-        len = sizeof(now);
-        getsockopt(fd, SOL_SOCKET, SO_RCVBUF, &now, &len);
+        int wants[2] = { 1024 * 1024, RCVBUF_WANT };
+        int now = cur;
+        for (int wi = 0; wi < 2; wi++) {
+            int want = wants[wi];
+            setsockopt(fd, SOL_SOCKET, SO_RCVBUF, &want, sizeof(want));
+            len = sizeof(now);
+            getsockopt(fd, SOL_SOCKET, SO_RCVBUF, &now, &len);
+            if (now > cur) break;
+        }
         if (now > cur) raised++;
         before = cur;
         after = now;

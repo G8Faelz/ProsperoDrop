@@ -35,11 +35,13 @@
 #define RING_CHUNK      (4 * 1024 * 1024)
 #define BATCH_CHUNKS_MAX 8
 #define MAX_WORKERS     64
-#define AUTO_MAX_W      16
+#define AUTO_MAX_W      32
 #define AUTO_START_W    8
 #define RD_AUTO_START_W 8
+#define RD_AUTO_MAX_W   32
 #define DIRECT_AUTO_START_W 4
-#define RD_AUTO_MAX_W   16
+#define DIRECT_AUTO_MAX_W   16
+#define AUTO_COOLDOWN_MS    45000
 
 static const int k_stream_steps[] = { 1, 2, 4, 6, 8, 12, 16, 24, 32, 48, 64 };
 #define STREAM_STEPS_COUNT ((int)(sizeof(k_stream_steps) / sizeof(k_stream_steps[0])))
@@ -177,6 +179,9 @@ static struct {
     char auto_reason[24];
     int refused_429;
     long long last_refused_ms;
+    int auto_probing;
+    int auto_prev_conns;
+    long long auto_cooldown_until;
     long long auto_next_ms;
     long long auto_refused_mark;
     long long auto_wait_mark;
@@ -667,6 +672,8 @@ static void note_rate_limit(int stream_id, int tries, int status)
         g_st.retries++;
         g_st.refused_429++;
         g_st.last_refused_ms = now;
+        g_st.auto_probing = 0;
+        g_st.auto_cooldown_until = now + AUTO_COOLDOWN_MS;
         if (!g_st.auto_conns && g_st.target_workers > 1) {
             prev_manual = g_st.target_workers;
             int safe = stream_step_down(prev_manual);
@@ -1466,11 +1473,13 @@ static void *worker_fn(void *arg)
         file_size = g_st.size;
         if (!is_hedge) {
             long long floor = safe_floor_locked();
-            /* On rate-limited hosters, batch 4 x 4 MiB (16 MiB) per Range request to cut requests/min by 4x. */
+            /* On rate-limited hosters or fast >200 Mbps fiber Debrids, batch 4 x 4 MiB (16 MiB) per Range request. */
             if (g_st.refused_429 > 0) {
                 max_b = 4;
-            } else if (is_wanted_locked(base) || base < floor + 12LL * RING_CHUNK) {
+            } else if (is_wanted_locked(base) || base < floor + 8LL * RING_CHUNK) {
                 max_b = 1;
+            } else if (g_st.net_speed >= 25.0 * 1024.0 * 1024.0) {
+                max_b = 4;
             } else {
                 max_b = 2;
             }
@@ -2378,7 +2387,9 @@ static void *coord_thread(void *arg)
                 long long step_wait = g_st.cli_wait_ms - g_st.auto_wait_mark;
                 g_st.auto_wait_mark = g_st.cli_wait_ms;
                 int is_tb_s = is_torbox_source(g_st.orig_url);
-                int max_cap_s = is_tb_s ? AUTO_MAX_W : RD_AUTO_MAX_W;
+                int is_debrid_s = is_tb_s || is_rd_source(g_st.orig_url) || is_ad_source(g_st.orig_url) ||
+                                  is_pm_source(g_st.orig_url) || (g_st.source_kind[0] && strcmp(g_st.source_kind, "direct") != 0);
+                int max_cap_s = is_debrid_s ? (is_tb_s ? AUTO_MAX_W : RD_AUTO_MAX_W) : DIRECT_AUTO_MAX_W;
                 if (!is_tb_s && g_st.source_chunks >= 4 && g_st.source_chunks < max_cap_s) max_cap_s = g_st.source_chunks;
                 if (g_st.last_refused_ms > 0 && now - g_st.last_refused_ms >= 90000 &&
                     g_st.refused_429 == g_st.auto_refused_mark && g_st.auto_cap < max_cap_s) {
@@ -2387,11 +2398,35 @@ static void *coord_thread(void *arg)
                     g_st.auto_cap = new_cap;
                     g_st.last_refused_ms = now;
                 }
+                double cur_spd = g_st.net_speed > 0 ? g_st.net_speed : g_st.speed;
                 int need_more = (ready_n < g_st.ring_n - 8) || (step_wait >= 800);
-                if (g_st.sent_bytes >= 16LL * 1024 * 1024 &&
+                if (g_st.auto_probing) {
+                    if (g_st.refused_429 > g_st.auto_refused_mark) {
+                        g_st.auto_probing = 0;
+                        g_st.auto_cooldown_until = now + AUTO_COOLDOWN_MS;
+                    } else if (cur_spd >= g_st.auto_prev_spd * 1.05) {
+                        g_st.auto_probing = 0;
+                        g_st.auto_prev_spd = cur_spd;
+                    } else if (g_st.auto_prev_spd > 0 && cur_spd < g_st.auto_prev_spd * 0.90 && g_st.auto_prev_conns > 0) {
+                        step_from = g_st.target_workers;
+                        g_st.target_workers = g_st.auto_prev_conns;
+                        g_st.auto_probing = 0;
+                        g_st.auto_cooldown_until = now + AUTO_COOLDOWN_MS;
+                        step_to = g_st.target_workers;
+                        step_spd = cur_spd / 1048576.0;
+                        pthread_cond_broadcast(&g_cond);
+                    } else {
+                        g_st.auto_probing = 0;
+                        g_st.auto_cooldown_until = now + AUTO_COOLDOWN_MS;
+                    }
+                }
+                if (!g_st.auto_probing && now >= g_st.auto_cooldown_until &&
+                    g_st.sent_bytes >= 16LL * 1024 * 1024 &&
                     g_st.refused_429 == g_st.auto_refused_mark && g_st.target_workers < g_st.auto_cap &&
-                    need_more) {
-                    g_st.auto_prev_spd = g_st.net_speed > 0 ? g_st.net_speed : g_st.speed;
+                    need_more && step_to == 0) {
+                    g_st.auto_prev_conns = g_st.target_workers;
+                    g_st.auto_prev_spd = cur_spd;
+                    g_st.auto_probing = 1;
                     step_from = g_st.target_workers;
                     int nxt = stream_step_up(g_st.target_workers);
                     if (nxt > g_st.auto_cap) nxt = g_st.auto_cap;
@@ -2399,7 +2434,7 @@ static void *coord_thread(void *arg)
                     if (g_st.target_workers > g_st.workers_n) g_st.workers_n = g_st.target_workers;
                     need_pool = g_st.workers_n > MAX_WORKERS ? MAX_WORKERS : g_st.workers_n;
                     step_to = g_st.target_workers;
-                    step_spd = (g_st.net_speed > 0 ? g_st.net_speed : g_st.speed) / 1048576.0;
+                    step_spd = cur_spd / 1048576.0;
                     pthread_cond_broadcast(&g_cond);
                 }
                 g_st.auto_refused_mark = g_st.refused_429;
@@ -2762,8 +2797,8 @@ int stream_start(const char *url, const char *fallback_dir, const char *name, lo
     int is_tb = is_torbox_source(url);
     int is_debrid = is_tb || is_rd_source(url) || is_ad_source(url) || is_pm_source(url);
     int auto_start = is_tb ? AUTO_START_W : (is_debrid ? RD_AUTO_START_W : DIRECT_AUTO_START_W);
-    int auto_cap = is_tb ? AUTO_MAX_W : RD_AUTO_MAX_W;
-    int pool_n = is_auto ? auto_cap : (conns > MAX_WORKERS ? MAX_WORKERS : conns);
+    int auto_cap = is_debrid ? (is_tb ? AUTO_MAX_W : RD_AUTO_MAX_W) : DIRECT_AUTO_MAX_W;
+    int pool_n = is_auto ? auto_start : (conns > MAX_WORKERS ? MAX_WORKERS : conns);
     pthread_mutex_lock(&g_lock);
     int id = g_st.next_id++;
     g_st.id = id;
@@ -2779,6 +2814,9 @@ int stream_start(const char *url, const char *fallback_dir, const char *name, lo
     g_st.auto_switched = 0;
     g_st.auto_from_conns = 0;
     g_st.auto_reason[0] = 0;
+    g_st.auto_probing = 0;
+    g_st.auto_prev_conns = 0;
+    g_st.auto_cooldown_until = 0;
     g_st.refused_429 = 0;
     g_st.last_refused_ms = 0;
     g_st.auto_refused_mark = 0;
@@ -2964,6 +3002,9 @@ int stream_resume(char *err, size_t errn)
     g_st.auto_switched = 0;
     g_st.auto_from_conns = 0;
     g_st.auto_reason[0] = 0;
+    g_st.auto_probing = 0;
+    g_st.auto_prev_conns = 0;
+    g_st.auto_cooldown_until = 0;
     g_st.last_refused_ms = 0;
     g_st.failover_in_progress = 0;
     g_st.net_fail_streak = 0;
@@ -3193,16 +3234,21 @@ int stream_set_conns(int conns)
     }
     id = g_st.id;
     int is_tb = is_torbox_source(g_st.orig_url);
+    int is_debrid = is_tb || is_rd_source(g_st.orig_url) || is_ad_source(g_st.orig_url) ||
+                    is_pm_source(g_st.orig_url) || (g_st.source_kind[0] && strcmp(g_st.source_kind, "direct") != 0);
     g_st.auto_switched = 0;
     g_st.auto_from_conns = 0;
     g_st.auto_reason[0] = 0;
+    g_st.auto_probing = 0;
+    g_st.auto_prev_conns = 0;
+    g_st.auto_cooldown_until = 0;
     if (conns <= 0) {
         is_auto = 1;
         g_st.auto_conns = 1;
-        g_st.auto_cap = is_tb ? AUTO_MAX_W : RD_AUTO_MAX_W;
+        g_st.auto_cap = is_debrid ? (is_tb ? AUTO_MAX_W : RD_AUTO_MAX_W) : DIRECT_AUTO_MAX_W;
         if (!is_tb && g_st.source_chunks >= 4 && g_st.source_chunks < g_st.auto_cap)
             g_st.auto_cap = g_st.source_chunks;
-        int min_start = is_tb ? AUTO_START_W : RD_AUTO_START_W;
+        int min_start = is_debrid ? AUTO_START_W : DIRECT_AUTO_START_W;
         if (g_st.target_workers < min_start) g_st.target_workers = min_start;
         if (g_st.target_workers > g_st.auto_cap) g_st.target_workers = g_st.auto_cap;
         if (g_st.auto_cap > g_st.workers_n) g_st.workers_n = g_st.auto_cap;
@@ -3341,6 +3387,9 @@ int stream_switch_provider(const char *target_provider, const char *raw_link, co
         g_st.auto_switched = 0;
         g_st.auto_from_conns = 0;
         g_st.auto_reason[0] = 0;
+        g_st.auto_probing = 0;
+        g_st.auto_prev_conns = 0;
+        g_st.auto_cooldown_until = 0;
         g_st.auto_refused_mark = 0;
         g_st.net_fail_streak = 0;
         g_st.sess_gen++;

@@ -31,6 +31,7 @@
 /* Bytes gathered before each write: writing every small read capped a PS5 downloader near 8 MB/s,
  * 1 MiB writes reached 137 MB/s (ps5-patchdl issue 17, PS5 13.60, Oct) */
 #define BUF_SIZE      (1024 * 1024)
+#define BUF_SIZE_MED  (2 * 1024 * 1024)     /* 2 MiB writes for 17..32 conns: halves /data nullfs pwrite overhead */
 #define BUF_SIZE_FAST (4 * 1024 * 1024)     /* 4 MiB writes for <= 16 conns: cuts /data nullfs pwrite overhead 4x */
 /* Where a file is written in order, each connection takes the next chunk and holds it in memory until
  * everything before it is on disk. A write past the end of an exFAT file first fills the gap with zeros:
@@ -45,18 +46,18 @@
 #define DEFAULT_CONNS     32
 #define AUTO_START_CONNS  8
 #define AUTO_TB_START        8
-#define AUTO_TB_MAX          16
+#define AUTO_TB_MAX          32
 #define AUTO_MIN_STEADY      4              /* never drop below 4 on a pure speed dip with 0 refusals/errors */
-#define AUTO_TB_MIN_STEADY   8              /* never drop TorBox below 8 on a pure speed dip with 0 refusals/errors */
+#define AUTO_TB_MIN_STEADY   8              /* never drop bridges below 8 on a pure speed dip with 0 refusals/errors */
 #define AUTO_DROP_COOLDOWN_MS 30000         /* 30 s recovery probe after a pure speed-dip drop */
-#define AUTO_EVAL_MS      20000             /* 20 s useful-speed evaluation interval */
-#define AUTO_SETTLE_MS    5000              /* warmup after changing worker count */
-#define AUTO_COOLDOWN_MS     120000         /* base wait before probing higher again */
-#define AUTO_COOLDOWN_MAX_MS 900000         /* max wait (15 min) after repeated flat probes */
+#define AUTO_EVAL_MS      10000             /* 10 s useful-speed evaluation interval (2x faster ramp-up) */
+#define AUTO_SETTLE_MS    3000              /* warmup after changing worker count */
+#define AUTO_COOLDOWN_MS     45000          /* base wait before probing higher again */
+#define AUTO_COOLDOWN_MAX_MS 600000         /* max wait (10 min) after repeated flat probes */
 #define HEDGE_MIN_MS         4000           /* min wait before hedging a stuck head chunk */
 #define HEDGE_MAX_MS         12000          /* max wait before hedging a stuck head chunk */
 #define HEDGE_DEFAULT_MS     6000           /* wait before first chunk timing sample exists */
-#define AUTO_GAIN_PCT     112               /* +12% useful speed needed to accept/continue scaling up */
+#define AUTO_GAIN_PCT     106               /* +6% useful speed keeps real gains on finer ladder steps */
 #define AUTO_PROBE_DROP   90                /* < 90% of best while probing reverts immediately */
 #define AUTO_STEADY_DROP  80                /* < 80% of best in steady state triggers strike */
 #define AUTO_DROP_STRIKES 2                 /* consecutive steady drop windows before reducing */
@@ -234,7 +235,10 @@ static int is_torbox_host(const char *url)
     char *colon = strchr(host, ':');
     if (colon) *colon = 0;
     size_t n = strlen(host);
-    static const char *const k_tb[] = { "torbox.app", "tb-cdn.cx", "real-debrid.com" };
+    static const char *const k_tb[] = {
+        "torbox.app", "tb-cdn.cx", "tb-cdn.earth", "tb-cdn.net", "torbox.cloud",
+        "real-debrid.com", "rdeb.io", "alldebrid.com", "alld.io", "debrid.it"
+    };
     for (size_t i = 0; i < sizeof(k_tb) / sizeof(k_tb[0]); i++) {
         size_t m = strlen(k_tb[i]);
         if (n == m && !strcasecmp(host, k_tb[i])) return 1;
@@ -1441,12 +1445,22 @@ static void scale_workers(dl_t *d, int target)
     }
 }
 
+static int is_debrid_dl(const dl_t *d)
+{
+    if (d->provider[0] &&
+        (!strcmp(d->provider, "torbox") || !strcmp(d->provider, "realdebrid") ||
+         !strcmp(d->provider, "alldebrid") || !strcmp(d->provider, "premiumize")))
+        return 1;
+    return is_torbox_host(d->url) || is_torbox_host(d->link) || is_torbox_host(d->final_url) ||
+           is_pm_host(d->url) || is_pm_host(d->link) || is_pm_host(d->final_url);
+}
+
 static void *worker_main(void *arg)
 {
     worker_t *w = arg;
     dl_t *d = w->d;
     log_thread_name(w->name);
-    size_t size = d->in_order ? (size_t)d->chunk : (d->conns <= 16 ? BUF_SIZE_FAST : BUF_SIZE);
+    size_t size = d->in_order ? (size_t)d->chunk : (d->conns <= 16 ? BUF_SIZE_FAST : (d->conns <= 32 ? BUF_SIZE_MED : BUF_SIZE));
     char *buf = d->window ? NULL : malloc(size);
     http_sess_t *sess = http_sess_new();
     if (!d->window && !buf) log_line("dl %d: connection %d has no memory for its buffer", d->id, w->idx + 1);
@@ -1842,7 +1856,7 @@ static void auto_init(auto_t *a, dl_t *d, long long now)
     if (!d->auto_conns || !d->ranges) return;
     int tb = is_torbox_host(d->url) || is_torbox_host(d->link) || is_torbox_host(d->final_url);
     int pm = is_pm_host(d->url) || is_pm_host(d->link) || is_pm_host(d->final_url);
-    int fast_debrid = tb || pm;
+    int fast_debrid = is_debrid_dl(d);
     a->enabled = 1;
     a->cap = fast_debrid ? AUTO_TB_MAX : DL_MAX_CONNS;
     a->max_cap = a->cap;
@@ -1853,7 +1867,7 @@ static void auto_init(auto_t *a, dl_t *d, long long now)
     a->settle_ms = AUTO_SETTLE_MS;
     a->cooldown_ms = AUTO_COOLDOWN_MS;
     a->cooldown_max_ms = AUTO_COOLDOWN_MAX_MS;
-    a->cap_recover_ms = 120000;
+    a->cap_recover_ms = 60000;
 #ifndef __PROSPERO__
     if (getenv("PS5DM_AUTO_MS")) {
         int v = atoi(getenv("PS5DM_AUTO_MS"));
@@ -1874,8 +1888,9 @@ static void auto_init(auto_t *a, dl_t *d, long long now)
     d->auto_cap = a->cap;
     auto_snapshot_locked(a, d, now);
     pthread_mutex_unlock(&g_lock);
-    if (tb) log_line("dl %d: auto connections for TorBox starting at %d (up to %d, every %d s)", d->id, a->target, a->cap, a->eval_ms / 1000);
-    else if (pm) log_line("dl %d: auto connections for Premiumize starting at %d (up to %d, every %d s)", d->id, a->target, a->cap, a->eval_ms / 1000);
+    if (fast_debrid) log_line("dl %d: auto connections for %s starting at %d (up to %d, every %d s)", d->id,
+                              d->provider[0] ? d->provider : (tb ? "TorBox/RD/AD" : (pm ? "Premiumize" : "debrid")),
+                              a->target, a->cap, a->eval_ms / 1000);
     else log_line("dl %d: auto connections starting at %d (up to %d, every %d s)", d->id, a->target, a->cap, a->eval_ms / 1000);
 }
 
