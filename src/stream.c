@@ -10,6 +10,7 @@
 #include "alldebrid.h"
 #include "premiumize.h"
 #include "realdebrid.h"
+#include "resolve.h"
 #include "ui_text.h"
 #include "util.h"
 
@@ -115,6 +116,7 @@ static struct {
     char raw_pw[256];
     char dir[FS_PATH_MAX];
     char name[256];
+    char cookie[256];           /* optional Cookie set by direct resolver (e.g. gofile guest accountToken) */
     char content_id[49];
     int existed_before;         /* 1 if title was already installed before this stream started */
     char error[192];
@@ -566,11 +568,18 @@ static int resolve_upstream(int stream_id, char *out, size_t n, char *err, size_
         memset(pw, 0, sizeof(pw)); free(orig); free(raw);
         return 0;
     }
-    snprintf(out, n, "%s", orig);
+    char res_cookie[256] = "";
+    if (!resolve_link_ex(orig, 1, NULL, out, n, res_cookie, sizeof(res_cookie))) {
+        snprintf(out, n, "%s", orig);
+    }
     pthread_mutex_lock(&g_lock);
-    if (g_st.id == stream_id) snprintf(g_st.active_url, sizeof(g_st.active_url), "%s", orig);
+    if (g_st.id == stream_id) {
+        snprintf(g_st.active_url, sizeof(g_st.active_url), "%s", out);
+        snprintf(g_st.cookie, sizeof(g_st.cookie), "%s", res_cookie);
+    }
     pthread_mutex_unlock(&g_lock);
-    record_upstream_route(stream_id, orig, orig);
+    record_upstream_route(stream_id, orig, out);
+    memset(res_cookie, 0, sizeof(res_cookie));
     memset(pw, 0, sizeof(pw)); free(orig); free(raw);
     return 1;
 }
@@ -794,7 +803,15 @@ static int fetch_range_exact(int stream_id, long long start, long long end, unsi
         if (stop) break;
 
         http_info_t info;
-        http_conn_t *c = http_get(url, start, end, 1, NULL, NULL, &info, NULL, 0);
+        http_opts_t *sopts = NULL;
+        pthread_mutex_lock(&g_lock);
+        if (g_st.id == stream_id && g_st.cookie[0]) {
+            sopts = calloc(1, sizeof(*sopts));
+            if (sopts) snprintf(sopts->cookie, sizeof(sopts->cookie), "%s", g_st.cookie);
+        }
+        pthread_mutex_unlock(&g_lock);
+        http_conn_t *c = http_get(url, start, end, 1, sopts, sopts ? url : NULL, &info, NULL, 0);
+        if (sopts) { memset(sopts, 0, sizeof(*sopts)); free(sopts); }
         if (!c) {
             if (info.status == 429 || info.status == 503) {
                 if (info.error[0]) snprintf(err, errn, "%s", info.error);
@@ -919,9 +936,17 @@ static int fetch_batch_into_slots(http_sess_t *sess, int stream_id, int w_idx, l
 
         long long start_off = base + (long long)done_k * RING_CHUNK;
         http_info_t info;
+        http_opts_t *sopts = NULL;
+        pthread_mutex_lock(&g_lock);
+        if (g_st.id == stream_id && g_st.cookie[0]) {
+            sopts = calloc(1, sizeof(*sopts));
+            if (sopts) snprintf(sopts->cookie, sizeof(sopts->cookie), "%s", g_st.cookie);
+        }
+        pthread_mutex_unlock(&g_lock);
         http_conn_t *c = is_hedge
-            ? http_get(url, start_off, batch_end, 1, NULL, NULL, &info, NULL, 0)
-            : http_get_reuse(sess, url, start_off, batch_end, 1, NULL, NULL, &info, NULL, 0);
+            ? http_get(url, start_off, batch_end, 1, sopts, sopts ? url : NULL, &info, NULL, 0)
+            : http_get_reuse(sess, url, start_off, batch_end, 1, sopts, sopts ? url : NULL, &info, NULL, 0);
+        if (sopts) { memset(sopts, 0, sizeof(*sopts)); free(sopts); }
         if (!c) {
             if (__atomic_load_n(&g_st.slots[slot_ids[done_k]].state, __ATOMIC_ACQUIRE) != SL_FETCHING) {
                 done_k++;
@@ -1784,7 +1809,15 @@ static void *coord_thread(void *arg)
     for (int attempt = 0; ; attempt++) {
         memset(&info, 0, sizeof(info));
         if (final_url) final_url[0] = 0;
-        pc = http_get(url, 0, 0, 1, NULL, NULL, &info, final_url, final_url ? HTTP_URL_MAX : 0);
+        http_opts_t *sopts = NULL;
+        pthread_mutex_lock(&g_lock);
+        if (g_st.id == stream_id && g_st.cookie[0]) {
+            sopts = calloc(1, sizeof(*sopts));
+            if (sopts) snprintf(sopts->cookie, sizeof(sopts->cookie), "%s", g_st.cookie);
+        }
+        pthread_mutex_unlock(&g_lock);
+        pc = http_get(url, 0, 0, 1, sopts, sopts ? url : NULL, &info, final_url, final_url ? HTTP_URL_MAX : 0);
+        if (sopts) { memset(sopts, 0, sizeof(*sopts)); free(sopts); }
         if (!pc) {
             pthread_mutex_lock(&g_lock);
             if (g_st.id == stream_id) {
@@ -2510,6 +2543,7 @@ int stream_start(const char *url, const char *fallback_dir, const char *name, lo
     memset(g_last_raw_pw, 0, sizeof(g_last_raw_pw));
     snprintf(g_st.dir, sizeof(g_st.dir), "%s", (fallback_dir && fallback_dir[0]) ? fallback_dir : "/data");
     snprintf(g_st.name, sizeof(g_st.name), "%s", clean_name[0] ? clean_name : "package.pkg");
+    g_st.cookie[0] = 0;
     g_st.content_id[0] = 0;
     g_st.error[0] = 0;
     g_st.can_fallback = 0;

@@ -14,6 +14,7 @@ typedef struct {
     char auth[2048];       /* the Authorization header's value */
     char referer[1024];
     char agent[256];
+    int hx_request;        /* send HX-Request: true header (e.g. Buzzheavier download endpoint) */
 } http_opts_t;
 
 /* What a GET answered */
@@ -25,6 +26,7 @@ typedef struct {
     char etag[128];
     char last_modified[64];
     char filename[256];      /* from Content-Disposition, "" when not sent */
+    char hx_redirect[1024];  /* from HX-Redirect, "" when not sent */
     int page;                /* it is a web page, not a file */
     int typed;               /* the server said what kind of content it is */
     int cert_error;          /* the server's certificate was not trusted */

@@ -32,7 +32,7 @@ test: $(DEPS_O)
 	for f in web/art/*; do n=$$(basename $$f); python3 tools/embed_web.py $$f $(GEN)/art_$${n%.*}_$${n##*.}.h ART_$${n%.*}; done
 	$(CC_HOST) $(HFLAGS) src/json.c src/http.c src/log.c tests/test_parse.c -lpthread -o $(BUILD)/test_parse
 	./$(BUILD)/test_parse
-	$(CC_HOST) $(HFLAGS) src/http.c src/log.c src/resolve.c tests/test_resolve.c -lpthread -o $(BUILD)/test_resolve
+	$(CC_HOST) $(HFLAGS) src/json.c src/http.c src/log.c src/resolve.c tests/test_resolve.c -lpthread -o $(BUILD)/test_resolve
 	./$(BUILD)/test_resolve
 	$(CC_HOST) $(HFLAGS) src/util.c src/log.c src/json.c src/fs.c tests/test_fs.c -lpthread -o $(BUILD)/test_fs
 	./$(BUILD)/test_fs > $(BUILD)/test_fs.out || (cat $(BUILD)/test_fs.out; false)

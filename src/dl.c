@@ -129,6 +129,7 @@ struct dl {
     char dir[FS_PATH_MAX];
     char name[256];
     http_opts_t opts;           /* never logged nor shown; forgotten when the file is complete */
+    int resolved_cookie;        /* 1 when opts.cookie came from resolve_link_ex (scoped to d->link) */
     int conns, auto_conns, insecure, managed;
     int auto_cap, target_conns, req_conns;
     int state;
@@ -836,7 +837,8 @@ static int work_segment(worker_t *w, http_sess_t *sess, int si, char *buf, size_
         http_info_t info;
         int ignored_range = 0;
         const char *url = use_original ? d->link : d->final_url;
-        http_conn_t *c = http_get_reuse(sess, url, d->ranges ? pos : -1, d->ranges ? end : -1, d->insecure, &d->opts, d->url,
+        const char *site = d->resolved_cookie ? d->link : d->url;
+        http_conn_t *c = http_get_reuse(sess, url, d->ranges ? pos : -1, d->ranges ? end : -1, d->insecure, &d->opts, site,
                                         &info, NULL, 0);
         if (c && info.page) {
             /* It was a file when the download started: a link that works once, or has expired */
@@ -1661,11 +1663,13 @@ static long long probed_total_size(const http_info_t *info)
 /* Asks for one byte, to learn the size, whether ranges work, and where redirects end. link is the file's own link,
  * which a site's page link leads to: another place each time, so it is looked up at every start.
  * For TorBox-managed links, switches CDN automatically up to 2 times when the edge reports warming cache or a size mismatch. */
-static int probe_ex(const char *url, int insecure, const http_opts_t *opts, long long expect_size,
-                    char *link, char *final_url, http_info_t *info, int *switched_cdn)
+static int probe_ex(const char *url, int insecure, http_opts_t *opts, long long expect_size,
+                    char *link, char *final_url, http_info_t *info, int *switched_cdn, int *got_res_cookie)
 {
     char err[192], skip[128] = "", fhost[256] = "", chosen[32] = "", ferr[192] = "", where[300];
+    char res_cookie[256] = "";
     if (switched_cdn) *switched_cdn = 0;
+    if (got_res_cookie) *got_res_cookie = 0;
     int tb = tb_file_link(url, link, HTTP_URL_MAX, err, sizeof(err));
     if (tb < 0) {
         memset(info, 0, sizeof(*info));
@@ -1690,12 +1694,20 @@ static int probe_ex(const char *url, int insecure, const http_opts_t *opts, long
         snprintf(info->error, sizeof(info->error), "%s", err);
         return 0;
     }
-    if (!tb && !rd && !ad && !pm && !resolve_link(url, insecure, opts, link, HTTP_URL_MAX)) snprintf(link, HTTP_URL_MAX, "%s", url);
+    int resolved_ck = 0;
+    if (!tb && !rd && !ad && !pm && !resolve_link_ex(url, insecure, opts, link, HTTP_URL_MAX, res_cookie, sizeof(res_cookie))) {
+        snprintf(link, HTTP_URL_MAX, "%s", url);
+    } else if (res_cookie[0] && opts) {
+        snprintf(opts->cookie, sizeof(opts->cookie), "%s", res_cookie);
+        resolved_ck = 1;
+        if (got_res_cookie) *got_res_cookie = 1;
+    }
+    memset(res_cookie, 0, sizeof(res_cookie));
 
     for (int attempt = 0; ; attempt++) {
         memset(info, 0, sizeof(*info));
         if (final_url) final_url[0] = 0;
-        http_conn_t *c = http_get(link, 0, 0, insecure, opts, url, info, final_url, HTTP_URL_MAX);
+        http_conn_t *c = http_get(link, 0, 0, insecure, opts, resolved_ck ? link : url, info, final_url, HTTP_URL_MAX);
         if (!c) return 0;
         if (!info->typed && info->status == 200) {
             char head[256];
@@ -1738,9 +1750,9 @@ static int probe_ex(const char *url, int insecure, const http_opts_t *opts, long
     return 1;
 }
 
-static int probe(const char *url, int insecure, const http_opts_t *opts, char *link, char *final_url, http_info_t *info)
+static int probe(const char *url, int insecure, http_opts_t *opts, char *link, char *final_url, http_info_t *info)
 {
-    return probe_ex(url, insecure, opts, -1, link, final_url, info, NULL);
+    return probe_ex(url, insecure, opts, -1, link, final_url, info, NULL, NULL);
 }
 
 /* A link given while another download runs is looked at right away, so that a page opens without waiting in line */
@@ -1787,8 +1799,9 @@ static int refresh_link(dl_t *d)
     static char link[HTTP_URL_MAX], final_url[HTTP_URL_MAX];
     char where[300];
     http_info_t info;
-    int switched_cdn = 0;
-    if (d->stop || !probe_ex(d->url, d->insecure, &d->opts, d->size, link, final_url, &info, &switched_cdn) || info.page) return 0;
+    int switched_cdn = 0, got_ck = 0;
+    if (d->stop || !probe_ex(d->url, d->insecure, &d->opts, d->size, link, final_url, &info, &switched_cdn, &got_ck) || info.page) return 0;
+    if (got_ck) d->resolved_cookie = 1;
     long long size = info.status == 206 && info.range_total > 0 ? info.range_total : -1;
     if (size != d->size || (!switched_cdn && ((d->etag[0] && info.etag[0] && strcmp(d->etag, info.etag)) ||
         (!d->etag[0] && d->lastmod[0] && info.last_modified[0] && strcmp(d->lastmod, info.last_modified))))) {
@@ -2103,12 +2116,15 @@ static void run(dl_t *d)
     pthread_mutex_lock(&g_lock);
     long long expect_size = d->nseg > 0 ? d->size : (d->expected_size > 0 ? d->expected_size : -1);
     pthread_mutex_unlock(&g_lock);
-    if (!probe_ex(d->url, d->insecure, &d->opts, expect_size, d->link, d->final_url, &info, &switched_cdn)) {
+    int got_ck = 0;
+    if (!probe_ex(d->url, d->insecure, &d->opts, expect_size, d->link, d->final_url, &info, &switched_cdn, &got_ck)) {
+        if (got_ck) d->resolved_cookie = 1;
         d->page_error = info.page;
         if (d->stop) finish_stopped(d, d->stop);
         else fail(d, info.error, info.cert_error);
         return;
     }
+    if (got_ck) d->resolved_cookie = 1;
     int ranges = info.status == 206 && info.range_total > 0;
     long long size = ranges ? info.range_total : info.status == 200 ? info.length : -1;
     http_url_for_log(d->final_url, where, sizeof(where));

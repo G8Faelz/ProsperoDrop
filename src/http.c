@@ -216,6 +216,7 @@ typedef struct {
     const char *method;                  /* NULL for GET */
     const char *type, *body;             /* Content-Type and body, NULL for none */
     size_t body_len;
+    int hx_request;
 } sent_t;
 
 /* What of opts goes to url: a redirect to another host gets no cookie and no login, and only the
@@ -229,6 +230,7 @@ static void pick_headers(const http_opts_t *opts, const char *site, const char *
     if (opts->agent[0]) h->agent = opts->agent;
     if (own && opts->cookie[0]) h->cookie = opts->cookie;
     if (own && opts->auth[0]) h->auth = opts->auth;
+    if (own && opts->hx_request) h->hx_request = 1;
     if (!opts->referer[0]) return;
     if (own) snprintf(h->referer, sizeof(h->referer), "%s", opts->referer);
     else if (origin_len(opts->referer)) snprintf(h->referer, sizeof(h->referer), "%.*s/", (int)origin_len(opts->referer), opts->referer);
@@ -273,6 +275,7 @@ static void read_info(const char *hdrs, size_t len, http_info_t *info)
     read_kind(hdrs, len, info);
     http_header(hdrs, len, "ETag", info->etag, sizeof(info->etag));
     http_header(hdrs, len, "Last-Modified", info->last_modified, sizeof(info->last_modified));
+    http_header(hdrs, len, "HX-Redirect", info->hx_redirect, sizeof(info->hx_redirect));
     if (http_header(hdrs, len, "Content-Disposition", v, sizeof(v)))
         http_disposition_name(v, info->filename, sizeof(info->filename));
     if ((http_header(hdrs, len, "X-Range-Cache", v, sizeof(v)) && !strcasecmp(v, "warming")) ||
@@ -754,6 +757,7 @@ static http_conn_t *open_once(http_sess_t *s, const char *url, const char *range
         if (h->cookie) sceHttpAddRequestHeader(c->req, "Cookie", h->cookie, HEADER_OVERWRITE);
         if (h->auth) sceHttpAddRequestHeader(c->req, "Authorization", h->auth, HEADER_OVERWRITE);
         if (h->referer[0]) sceHttpAddRequestHeader(c->req, "Referer", h->referer, HEADER_OVERWRITE);
+        if (h->hx_request) sceHttpAddRequestHeader(c->req, "HX-Request", "true", HEADER_OVERWRITE);
         if (h->type) sceHttpAddRequestHeader(c->req, "Content-Type", h->type, HEADER_OVERWRITE);
         r = sceHttpSendRequest(c->req, h->body, h->body ? h->body_len : 0);
         if (r < 0) {
@@ -979,11 +983,12 @@ static http_conn_t *open_once(http_sess_t *s, const char *url, const char *range
         if (sent->body)
             snprintf(body_hdr, sizeof(body_hdr), "Content-Type: %s\r\nContent-Length: %zu\r\n", sent->type ? sent->type : "application/octet-stream",
                      sent->body_len);
-        int n = !req ? -1 : snprintf(req, REQ_MAX, "%s %s%s HTTP/1.1\r\nHost: %.*s\r\nUser-Agent: %s\r\n%s%s%s%s%s%s%s%s%s%s%s%s%sConnection: %s\r\n\r\n",
+        int n = !req ? -1 : snprintf(req, REQ_MAX, "%s %s%s HTTP/1.1\r\nHost: %.*s\r\nUser-Agent: %s\r\n%s%s%s%s%s%s%s%s%s%s%s%s%s%sConnection: %s\r\n\r\n",
                          sent->method ? sent->method : "GET", *path == '/' ? "" : "/", path, (int)hl, h, sent->agent, range ? "Range: " : "", range ? range : "",
                          range ? "\r\n" : "", sent->cookie ? "Cookie: " : "", sent->cookie ? sent->cookie : "", sent->cookie ? "\r\n" : "",
                          sent->auth ? "Authorization: " : "", sent->auth ? sent->auth : "", sent->auth ? "\r\n" : "",
-                         sent->referer[0] ? "Referer: " : "", sent->referer, sent->referer[0] ? "\r\n" : "", body_hdr,
+                         sent->referer[0] ? "Referer: " : "", sent->referer, sent->referer[0] ? "\r\n" : "",
+                         sent->hx_request ? "HX-Request: true\r\n" : "", body_hdr,
                          use_sess ? "keep-alive" : "close");
         int went = n > 0 && n < (int)REQ_MAX && send(fd, req, (size_t)n, MSG_NOSIGNAL) == n &&
                    (!sent->body || send(fd, sent->body, sent->body_len, MSG_NOSIGNAL) == (ssize_t)sent->body_len);
