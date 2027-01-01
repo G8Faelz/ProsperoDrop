@@ -1,6 +1,7 @@
 #include "history.h"
 #include "fs.h"
 #include "log.h"
+#include "pkg.h"
 
 #include <pthread.h>
 #include <stdio.h>
@@ -174,10 +175,16 @@ int history_prune(int max_days)
 {
     if (max_days <= 0) return 0;
     long long cutoff = (long long)time(NULL) - (long long)max_days * 86400LL;
-    int removed = 0;
+    char pruned_tids[MAX_HIST][16];
+    int n_pt = 0, removed = 0;
     pthread_mutex_lock(&g_lock);
     for (int i = g_n - 1; i >= 0; i--) {
         if (g_hist[i].time > 0 && g_hist[i].time < cutoff) {
+            char tid[16] = "";
+            if ((pkg_extract_title_id(g_hist[i].name, tid, sizeof(tid)) ||
+                 pkg_extract_title_id(g_hist[i].path, tid, sizeof(tid))) && n_pt < MAX_HIST) {
+                snprintf(pruned_tids[n_pt++], sizeof(pruned_tids[0]), "%s", tid);
+            }
             g_n--;
             if (i < g_n) memmove(&g_hist[i], &g_hist[i + 1], sizeof(g_hist[0]) * (size_t)(g_n - i));
             removed++;
@@ -185,8 +192,42 @@ int history_prune(int max_days)
     }
     if (removed > 0) save_locked();
     pthread_mutex_unlock(&g_lock);
+    for (int i = 0; i < n_pt; i++) {
+        if (!history_has_tid(pruned_tids[i])) pkg_cover_purge(pruned_tids[i]);
+    }
     if (removed > 0) log_line("history: pruned %d record(s) older than %d day(s)", removed, max_days);
     return removed;
+}
+
+int history_get_entry_tid(int id, char *tid_out, size_t tn)
+{
+    if (!tid_out || tn < 10) return 0;
+    tid_out[0] = 0;
+    int found = 0;
+    pthread_mutex_lock(&g_lock);
+    for (int i = 0; i < g_n && !found; i++) {
+        if (g_hist[i].id != id) continue;
+        found = pkg_extract_title_id(g_hist[i].name, tid_out, tn) ||
+                pkg_extract_title_id(g_hist[i].path, tid_out, tn);
+    }
+    pthread_mutex_unlock(&g_lock);
+    return found;
+}
+
+int history_has_tid(const char *tid)
+{
+    if (!tid || !tid[0]) return 0;
+    int found = 0;
+    char cur[16];
+    pthread_mutex_lock(&g_lock);
+    for (int i = 0; i < g_n && !found; i++) {
+        if ((pkg_extract_title_id(g_hist[i].name, cur, sizeof(cur)) && !strcasecmp(cur, tid)) ||
+            (pkg_extract_title_id(g_hist[i].path, cur, sizeof(cur)) && !strcasecmp(cur, tid))) {
+            found = 1;
+        }
+    }
+    pthread_mutex_unlock(&g_lock);
+    return found;
 }
 
 int history_remove(int id)

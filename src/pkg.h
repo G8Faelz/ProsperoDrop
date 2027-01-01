@@ -52,6 +52,15 @@ int pkg_check_installed_link(const char *orig_url, const char *filename, long lo
 /* The picture of an installed game by Title ID (e.g. PPSA01234). A malloc'd PNG the caller frees, or NULL. */
 unsigned char *pkg_title_icon(const char *title_id, size_t *len);
 
+/* Extracts uppercase PPSA##### or CUSA##### from a filename, path or URL. Returns 1 if found. */
+int pkg_extract_title_id(const char *text, char *out, size_t n);
+
+/* Loads game icon (is_bg=0) or widescreen cover (is_bg=1) from PS5 SSD, local cache, or online (allow_online=1). Caller frees buffer. */
+unsigned char *pkg_title_cover(const char *title_id, int is_bg, int allow_online, size_t *len, const char **mime_out);
+
+/* Removes cached cover/icon files for title_id from state_dir/covers/. */
+void pkg_cover_purge(const char *title_id);
+
 /* {"games":[{title_id,name,version,region,platform,icon}]}: installed PS5/PS4 games on the console. */
 void pkg_installed_json(jb_t *b);
 

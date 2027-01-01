@@ -913,6 +913,27 @@ static void *async_worker(void *arg)
                 send_json(w->fd, 200, "{\"ok\":true}");
             }
         }
+    } else if (!strcmp(w->target, "/api/pkg/cover") && !strcmp(w->method, "GET")) {
+        char tid[32] = "", kind[16] = "";
+        query_param(w->query, "title_id", tid, sizeof(tid));
+        query_param(w->query, "kind", kind, sizeof(kind));
+        int is_bg = !strcmp(kind, "bg");
+        size_t len = 0;
+        const char *mime = NULL;
+        unsigned char *img = pkg_title_cover(tid, is_bg, 1, &len, &mime);
+        if (img && len > 0) {
+            char hdr[256];
+            int hl = snprintf(hdr, sizeof(hdr),
+                              "HTTP/1.1 200 OK\r\nContent-Type: %s\r\nContent-Length: %zu\r\n"
+                              "Cache-Control: max-age=86400\r\nConnection: close\r\n\r\n",
+                              mime ? mime : "image/webp", len);
+            if (hl > 0) send_all(w->fd, hdr, (size_t)hl);
+            send_all(w->fd, img, len);
+            free(img);
+        } else {
+            const char *nf = "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nCache-Control: max-age=300\r\nConnection: close\r\n\r\n";
+            send_all(w->fd, nf, strlen(nf));
+        }
     } else {
         send_err(w->fd, 404, "not found");
     }

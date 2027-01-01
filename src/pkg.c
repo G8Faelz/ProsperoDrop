@@ -1,9 +1,11 @@
 #include "pkg.h"
 #include "fs.h"
+#include "http.h"
 #include "log.h"
 #include "ui_text.h"
 #include "util.h"
 
+#include <ctype.h>
 #include <dirent.h>
 #include <errno.h>
 #include <pthread.h>
@@ -413,6 +415,342 @@ unsigned char *pkg_title_icon(const char *title_id, size_t *len)
 {
     *len = 0;
     return title_id ? title_icon(title_id, len) : NULL;
+}
+
+/* ---------- game cover art (local SSD + disk cache + online lookup) ---------- */
+
+#define COVER_MAX_BYTES   (1536 * 1024)
+#define COVER_HTML_MAX    (64 * 1024)
+#define COVER_CACHE_MAX   60
+#define COVER_MISS_MAX    64
+#define COVER_MISS_TTL_S  1800
+
+typedef struct {
+    char tid[16];
+    int is_bg;
+    long long ts;
+} cover_miss_t;
+
+static pthread_mutex_t g_cover_lock = PTHREAD_MUTEX_INITIALIZER;
+static cover_miss_t g_cover_miss[COVER_MISS_MAX];
+static int g_cover_miss_next;
+
+static int is_alnum_c(unsigned char c)
+{
+    return isalnum(c) != 0;
+}
+
+int pkg_extract_title_id(const char *text, char *out, size_t n)
+{
+    if (!text || !out || n < 10) return 0;
+    out[0] = 0;
+    for (const char *p = text; *p; p++) {
+        if ((!strncasecmp(p, "PPSA", 4) || !strncasecmp(p, "CUSA", 4)) &&
+            isdigit((unsigned char)p[4]) && isdigit((unsigned char)p[5]) &&
+            isdigit((unsigned char)p[6]) && isdigit((unsigned char)p[7]) &&
+            isdigit((unsigned char)p[8])) {
+            int ok_prev = (p == text) || !is_alnum_c((unsigned char)p[-1]);
+            int ok_next = !p[9] || !is_alnum_c((unsigned char)p[9]);
+            if (ok_prev && ok_next) {
+                for (int i = 0; i < 4; i++) out[i] = (char)toupper((unsigned char)p[i]);
+                memcpy(out + 4, p + 4, 5);
+                out[9] = 0;
+                return 1;
+            }
+        }
+    }
+    return 0;
+}
+
+static const char *cover_mime(const unsigned char *b, size_t len)
+{
+    if (!b || len < 12) return NULL;
+    if (!memcmp(b, "\x89PNG\r\n\x1a\n", 8)) return "image/png";
+    if (!memcmp(b, "RIFF", 4) && !memcmp(b + 8, "WEBP", 4)) return "image/webp";
+    if (b[0] == 0xFF && b[1] == 0xD8 && b[2] == 0xFF) return "image/jpeg";
+    return NULL;
+}
+
+static unsigned char *read_cover_file(const char *path, size_t *len, const char **mime_out)
+{
+    struct stat st;
+    if (len) *len = 0;
+    if (mime_out) *mime_out = NULL;
+    if (!path || stat(path, &st) != 0 || !S_ISREG(st.st_mode) || st.st_size < 12 || st.st_size > COVER_MAX_BYTES)
+        return NULL;
+    FILE *f = fopen(path, "rb");
+    if (!f) return NULL;
+    size_t sz = (size_t)st.st_size;
+    unsigned char *b = malloc(sz);
+    size_t got = b ? fread(b, 1, sz, f) : 0;
+    fclose(f);
+    if (!b || got != sz) {
+        free(b);
+        return NULL;
+    }
+    const char *m = cover_mime(b, got);
+    if (!m) {
+        free(b);
+        return NULL;
+    }
+    if (len) *len = got;
+    if (mime_out) *mime_out = m;
+    return b;
+}
+
+static int title_cover_local_path(const char *tid, int is_bg, char *out, size_t n)
+{
+    static const char *const bg_places[] = {
+        "/user/appmeta/%s/pic0.png", "/user/appmeta/%s/pic1.png",
+        "/user/appmeta/external/%s/pic0.png", "/user/appmeta/external/%s/pic1.png",
+        "/system_data/priv/appmeta/%s/pic0.png", "/system_data/priv/appmeta/%s/pic1.png",
+        "/user/app/%s/sce_sys/pic0.png", "/user/app/%s/sce_sys/pic1.png"
+    };
+    struct stat st;
+    if (!title_id_ok(tid)) return 0;
+    if (is_bg) {
+        for (size_t i = 0; i < sizeof(bg_places) / sizeof(bg_places[0]); i++) {
+            snprintf(out, n, bg_places[i], tid);
+            if (stat(out, &st) == 0 && S_ISREG(st.st_mode) && st.st_size >= 12) return 1;
+        }
+    }
+    return title_icon_path(tid, out, n);
+}
+
+static int cover_cache_path(const char *tid, int is_bg, char *out, size_t n)
+{
+    if (!g_dir[0] || !title_id_ok(tid)) return 0;
+    int k = snprintf(out, n, "%s/covers/%s_%s.img", g_dir, tid, is_bg ? "bg" : "icon");
+    return k > 0 && (size_t)k < n;
+}
+
+static void cover_cache_prune(const char *dir)
+{
+    DIR *d = opendir(dir);
+    if (!d) return;
+    typedef struct { char path[FS_PATH_MAX]; time_t mt; } entry_t;
+    size_t max_n = COVER_CACHE_MAX + 16;
+    entry_t *list = calloc(max_n, sizeof(*list));
+    if (!list) { closedir(d); return; }
+    int n = 0;
+    struct dirent *e;
+    while ((e = readdir(d)) != NULL && (size_t)n < max_n) {
+        if (e->d_name[0] == '.') continue;
+        char fp[FS_PATH_MAX];
+        int k = snprintf(fp, sizeof(fp), "%s/%s", dir, e->d_name);
+        if (k <= 0 || (size_t)k >= sizeof(fp)) continue;
+        struct stat st;
+        if (stat(fp, &st) != 0 || !S_ISREG(st.st_mode)) continue;
+        snprintf(list[n].path, sizeof(list[n].path), "%s", fp);
+        list[n].mt = st.st_mtime;
+        n++;
+    }
+    closedir(d);
+    while (n > COVER_CACHE_MAX) {
+        int oldest = 0;
+        for (int i = 1; i < n; i++)
+            if (list[i].mt < list[oldest].mt) oldest = i;
+        unlink(list[oldest].path);
+        list[oldest] = list[--n];
+    }
+    free(list);
+}
+
+static void cover_cache_write(const char *tid, int is_bg, const unsigned char *b, size_t len)
+{
+    if (!g_dir[0] || !b || len < 12 || len > COVER_MAX_BYTES) return;
+    char *dir = malloc(FS_PATH_MAX), *path = malloc(FS_PATH_MAX), *tmp = malloc(FS_PATH_MAX + 8);
+    if (!dir || !path || !tmp) { free(dir); free(path); free(tmp); return; }
+    snprintf(dir, FS_PATH_MAX, "%s/covers", g_dir);
+    mkdir(dir, 0777);
+    if (!cover_cache_path(tid, is_bg, path, FS_PATH_MAX)) {
+        free(dir); free(path); free(tmp);
+        return;
+    }
+    snprintf(tmp, FS_PATH_MAX + 8, "%s.tmp", path);
+    FILE *f = fopen(tmp, "wb");
+    int ok = f && fwrite(b, 1, len, f) == len;
+    if (f && fclose(f) != 0) ok = 0;
+    if (ok && rename(tmp, path) == 0) cover_cache_prune(dir);
+    else unlink(tmp);
+    free(dir); free(path); free(tmp);
+}
+
+static int cover_miss_check(const char *tid, int is_bg)
+{
+    long long now = (long long)time(NULL);
+    int hit = 0;
+    pthread_mutex_lock(&g_cover_lock);
+    for (int i = 0; i < COVER_MISS_MAX; i++) {
+        if (g_cover_miss[i].is_bg == is_bg && !strcasecmp(g_cover_miss[i].tid, tid)) {
+            if (now - g_cover_miss[i].ts < COVER_MISS_TTL_S) hit = 1;
+            break;
+        }
+    }
+    pthread_mutex_unlock(&g_cover_lock);
+    return hit;
+}
+
+static void cover_miss_set(const char *tid, int is_bg)
+{
+    long long now = (long long)time(NULL);
+    pthread_mutex_lock(&g_cover_lock);
+    for (int i = 0; i < COVER_MISS_MAX; i++) {
+        if (g_cover_miss[i].is_bg == is_bg && !strcasecmp(g_cover_miss[i].tid, tid)) {
+            g_cover_miss[i].ts = now;
+            pthread_mutex_unlock(&g_cover_lock);
+            return;
+        }
+    }
+    int idx = g_cover_miss_next++ % COVER_MISS_MAX;
+    snprintf(g_cover_miss[idx].tid, sizeof(g_cover_miss[idx].tid), "%s", tid);
+    g_cover_miss[idx].is_bg = is_bg;
+    g_cover_miss[idx].ts = now;
+    pthread_mutex_unlock(&g_cover_lock);
+}
+
+static void cover_miss_clear(const char *tid)
+{
+    pthread_mutex_lock(&g_cover_lock);
+    for (int i = 0; i < COVER_MISS_MAX; i++) {
+        if (!strcasecmp(g_cover_miss[i].tid, tid)) g_cover_miss[i].tid[0] = 0;
+    }
+    pthread_mutex_unlock(&g_cover_lock);
+}
+
+static int find_patch_cdn_img(const char *html, const char *prefix, const char *leaf, char *out, size_t outn)
+{
+    size_t plen = strlen(prefix), llen = strlen(leaf);
+    const char *p = html;
+    while (p && (p = strstr(p, prefix)) != NULL) {
+        const char *e = p + plen;
+        while (*e && *e != '"' && *e != '\'' && *e != '<' && *e != '>' && !isspace((unsigned char)*e)) e++;
+        size_t ulen = (size_t)(e - p);
+        if (ulen > plen + llen && ulen < outn && !memcmp(e - llen, leaf, llen)) {
+            memcpy(out, p, ulen);
+            out[ulen] = 0;
+            return 1;
+        }
+        p = e;
+    }
+    return 0;
+}
+
+static unsigned char *fetch_cover_online(const char *tid, int is_bg, size_t *len, const char **mime_out)
+{
+    int is_ps5 = !strncmp(tid, "PPSA", 4);
+    int is_ps4 = !strncmp(tid, "CUSA", 4);
+    if (!is_ps5 && !is_ps4) return NULL;
+    char page_url[128], img_url[320] = "";
+    const char *cdn_prefix = is_ps5 ? "https://cdn.prosperopatches.com/titles/" : "https://cdn.orbispatches.com/titles/";
+    snprintf(page_url, sizeof(page_url), "https://%s/%s", is_ps5 ? "prosperopatches.com" : "orbispatches.com", tid);
+
+    http_info_t info;
+    memset(&info, 0, sizeof(info));
+    http_conn_t *c = http_get(page_url, 0, -1, 1, NULL, NULL, &info, NULL, 0);
+    if (!c || info.status != 200) {
+        if (c) http_close(c);
+        return NULL;
+    }
+    char *html = malloc(COVER_HTML_MAX + 1);
+    if (!html) {
+        http_close(c);
+        return NULL;
+    }
+    size_t hgot = 0;
+    while (hgot < COVER_HTML_MAX) {
+        int r = http_read(c, html + hgot, COVER_HTML_MAX - hgot);
+        if (r <= 0) break;
+        hgot += (size_t)r;
+    }
+    html[hgot] = 0;
+    http_close(c);
+
+    int found = 0;
+    if (is_bg) found = find_patch_cdn_img(html, cdn_prefix, "/pic0.webp", img_url, sizeof(img_url));
+    if (!found) found = find_patch_cdn_img(html, cdn_prefix, "/icon0.webp", img_url, sizeof(img_url));
+    free(html);
+    if (!found) return NULL;
+
+    memset(&info, 0, sizeof(info));
+    c = http_get(img_url, 0, -1, 1, NULL, NULL, &info, NULL, 0);
+    if (!c || info.status != 200 || info.length > COVER_MAX_BYTES) {
+        if (c) http_close(c);
+        return NULL;
+    }
+    size_t cap = info.length > 0 ? (size_t)info.length : (256 * 1024);
+    if (cap > COVER_MAX_BYTES) cap = COVER_MAX_BYTES;
+    unsigned char *buf = malloc(cap);
+    if (!buf) {
+        http_close(c);
+        return NULL;
+    }
+    size_t got = 0;
+    int overflow = 0;
+    for (;;) {
+        if (got == cap) {
+            if (cap >= COVER_MAX_BYTES) {
+                unsigned char extra;
+                if (http_read(c, (char *)&extra, 1) > 0) overflow = 1;
+                break;
+            }
+            size_t ncap = cap * 2;
+            if (ncap > COVER_MAX_BYTES) ncap = COVER_MAX_BYTES;
+            unsigned char *nb = realloc(buf, ncap);
+            if (!nb) { overflow = 1; break; }
+            buf = nb;
+            cap = ncap;
+        }
+        int r = http_read(c, (char *)buf + got, cap - got);
+        if (r <= 0) break;
+        got += (size_t)r;
+    }
+    http_close(c);
+    const char *m = (!overflow && got >= 12) ? cover_mime(buf, got) : NULL;
+    if (!m) {
+        free(buf);
+        return NULL;
+    }
+    if (len) *len = got;
+    if (mime_out) *mime_out = m;
+    return buf;
+}
+
+unsigned char *pkg_title_cover(const char *title_id, int is_bg, int allow_online, size_t *len, const char **mime_out)
+{
+    char tid[16], path[FS_PATH_MAX];
+    if (len) *len = 0;
+    if (mime_out) *mime_out = NULL;
+    if (!title_id || !pkg_extract_title_id(title_id, tid, sizeof(tid))) return NULL;
+
+    /* 1. Prefer local PS5 SSD appmeta / sce_sys artwork */
+    if (title_cover_local_path(tid, is_bg, path, sizeof(path))) {
+        unsigned char *b = read_cover_file(path, len, mime_out);
+        if (b) return b;
+    }
+    /* 2. Check cached cover under state_dir/covers/ */
+    if (cover_cache_path(tid, is_bg, path, sizeof(path))) {
+        unsigned char *b = read_cover_file(path, len, mime_out);
+        if (b) return b;
+    }
+    if (!allow_online || cover_miss_check(tid, is_bg)) return NULL;
+    /* 3. Fetch once online from ProsperoPatches / OrbisPatches CDN and cache locally */
+    unsigned char *b = fetch_cover_online(tid, is_bg, len, mime_out);
+    if (b) {
+        cover_cache_write(tid, is_bg, b, *len);
+        return b;
+    }
+    cover_miss_set(tid, is_bg);
+    return NULL;
+}
+
+void pkg_cover_purge(const char *title_id)
+{
+    char tid[16], path[FS_PATH_MAX];
+    if (!title_id || !pkg_extract_title_id(title_id, tid, sizeof(tid))) return;
+    if (cover_cache_path(tid, 0, path, sizeof(path))) unlink(path);
+    if (cover_cache_path(tid, 1, path, sizeof(path))) unlink(path);
+    cover_miss_clear(tid);
 }
 
 int pkg_is_title_installed(const char *title_id, char *ver_out, size_t vn)

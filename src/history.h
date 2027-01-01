@@ -3,6 +3,8 @@
 
 #include "json.h"
 
+#include <stddef.h>
+
 /* Loads state_dir/history.json. */
 void history_init(const char *state_dir);
 
@@ -35,5 +37,11 @@ int history_has_file(const char *name, long long size);
 
 /* How many records are finished downloads (the file kept or deleted since), not cancelled ones. */
 int history_done_count(void);
+
+/* Extracts a PPSA/CUSA Title ID from history record id's name or path. Returns 1 if found. */
+int history_get_entry_tid(int id, char *tid_out, size_t tn);
+
+/* 1 when any remaining history record references tid in its name or path. */
+int history_has_tid(const char *tid);
 
 #endif /* HISTORY_H */

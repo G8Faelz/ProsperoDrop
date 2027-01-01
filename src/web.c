@@ -506,12 +506,17 @@ static void send_icon(int fd, const char *query)
 {
     char path[FS_PATH_MAX], tid[32];
     size_t len = 0;
-    unsigned char *png = NULL;
-    if (query_get(query, "title_id", tid, sizeof(tid)) && tid[0]) png = pkg_title_icon(tid, &len);
-    else if (query_get(query, "path", path, sizeof(path))) png = pkg_icon(path, &len);
-    if (png) respond_cacheable(fd, "image/png", "Cache-Control: max-age=86400\r\n", png, len);
+    const char *mime = "image/png";
+    unsigned char *img = NULL;
+    if (query_get(query, "title_id", tid, sizeof(tid)) && tid[0]) {
+        img = pkg_title_icon(tid, &len);
+        if (!img) img = pkg_title_cover(tid, 0, 0, &len, &mime);
+    } else if (query_get(query, "path", path, sizeof(path))) {
+        img = pkg_icon(path, &len);
+    }
+    if (img) respond_cacheable(fd, mime ? mime : "image/png", "Cache-Control: max-age=86400\r\n", img, len);
     else respond(fd, 404, "text/plain", NULL, "no picture", 10);
-    free(png);
+    free(img);
 }
 
 static void api_pkg(int fd, const char *method, const char *rest, const char *body)
@@ -1254,9 +1259,9 @@ static int handle(int fd)
         respond(fd, 403, "text/plain", NULL, "only the page itself may use the API", 36);
         return 1;
     }
-    /* Non-blocking hand-off for heavy LAN binary uploads and local-stream long-polls */
+    /* Non-blocking hand-off for heavy LAN binary uploads, local-stream long-polls and online game cover fetches */
     if (!strcmp(target, "/api/upload/chunk") || !strcmp(target, "/api/local-stream/next") ||
-        !strcmp(target, "/api/local-stream/chunk")) {
+        !strcmp(target, "/api/local-stream/chunk") || !strcmp(target, "/api/pkg/cover")) {
         if (upload_handle_async(fd, method, target, query, (const unsigned char *)(head + head_len), pre_len, content_len))
             return 0;
         respond(fd, 500, "text/plain", NULL, "upload worker unavailable", 25);
@@ -1295,8 +1300,13 @@ static int handle(int fd)
         jb_free(&b);
     } else if (!strncmp(target, "/api/history/", 13) && !strcmp(method, "DELETE")) {
         int id = atoi(target + 13);
+        char htid[16] = "";
+        history_get_entry_tid(id, htid, sizeof(htid));
         int ok = history_remove(id);
-        if (ok) dl_forget_done(id);
+        if (ok) {
+            dl_forget_done(id);
+            if (htid[0] && !history_has_tid(htid)) pkg_cover_purge(htid);
+        }
         respond_result(fd, ok, "no such record");
     } else if (!strncmp(target, "/api/saved", 10) && (target[10] == 0 || target[10] == '/')) {
         api_saved(fd, method, target[10] ? target + 11 : "", body);
