@@ -658,7 +658,7 @@ static __attribute__((noinline)) int run(arc_t *a, const char *tmp, long long *o
         if (r < 0) ok = fail_la(la, 0, "archive");
     if (src.on && pack == ARC_TAR_GZ) inflateEnd(&src.z);
     if (src.on && pack == ARC_TAR_XZ) lzma_end(&src.x);
-    if (src.on && pack == ARC_TAR_ZST && src.zs) ZSTD_freeDStream(src.zs);
+    if (pack == ARC_TAR_ZST && src.zs) ZSTD_freeDStream(src.zs);
     if (la) archive_read_free(la);
     free(src.buf);
     free(src.in);
