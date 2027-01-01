@@ -7147,6 +7147,14 @@ function fmtBytes(n) {
   while (v >= 1024 && i < u.length - 1) { v /= 1024; i++; }
   return (i === 0 ? v.toFixed(0) : v.toFixed(v >= 100 ? 0 : v >= 10 ? 1 : 2)) + " " + u[i];
 }
+function fmtStorageBytes(n) {
+  if (n === undefined || n === null || n < 0) return "?";
+  const u = ["B", "KB", "MB", "GB", "TB"]; let i = 0; let v = n;
+  while (v >= 1000 && i < u.length - 1) { v /= 1000; i++; }
+  if (i === 0) return v.toFixed(0) + " B";
+  const s = v >= 10 ? v.toFixed(1) : v.toFixed(2);
+  return s.replace(/\.0+$/, "") + " " + u[i];
+}
 function fmtSpeed(n) {
   if (!(n > 0)) return "–";
   if (getSpeedUnit() === "mbs") {
@@ -8893,7 +8901,7 @@ function renderDlSpace() {
     box.className = "dl-space" + (idx === 1 ? " tor-space" : "") + (crit ? " bad" : low ? " warn" : "");
     box.innerHTML = "";
     const top = el("div", "dl-space-top");
-    top.appendChild(el("span", "", t("free_of", { free: fmtBytes(r.free), total: fmtBytes(r.total) })));
+    top.appendChild(el("span", "", t("free_of", { free: fmtStorageBytes(r.free), total: fmtStorageBytes(r.total) })));
     if (low) top.appendChild(el("b", "", t("space_low")));
     box.appendChild(top);
     const bar = el("div", "dl-space-bar"), fill = el("div");
@@ -9151,7 +9159,7 @@ function renderDlSummary() {
   dirPill.appendChild(document.createTextNode(d ? d.name : placeText(dlFolder)));
   if (f >= 0) {
     dirPill.appendChild(document.createTextNode(" · "));
-    dirPill.appendChild(el("span", "sum-free", t("space_free_short", { free: fmtBytes(f) })));
+    dirPill.appendChild(el("span", "sum-free", t("space_free_short", { free: fmtStorageBytes(f) })));
   }
   box.appendChild(dirPill);
   const s = state && state.settings;
@@ -10001,7 +10009,7 @@ async function pickInstallModeModal(knownSizeBytes) {
   cmp.appendChild(r1);
   if (freeB > 0) {
     const r2 = el("div", "cmp-row");
-    r2.appendChild(el("span", "", t("inst_cmp_ssd", { free: fmtBytes(freeB), max1: fmtBytes(freeB), max2: fmtBytes(Math.floor(freeB / 2)) })));
+    r2.appendChild(el("span", "", t("inst_cmp_ssd", { free: fmtStorageBytes(freeB), max1: fmtStorageBytes(freeB), max2: fmtStorageBytes(Math.floor(freeB / 2)) })));
     cmp.appendChild(r2);
   }
   wrap.appendChild(cmp);
@@ -12745,7 +12753,7 @@ async function chooseTorrent(id) {
     }
     const ticks = fileTicks(d.files, on, function () {
       const list = ticked(d.files, on), size = sizeOf(list);
-      sum.textContent = t("tor_sel", { n: list.length, total: d.files.length, size: fmtBytes(size), free: root ? fmtBytes(root.free) : "?" });
+      sum.textContent = t("tor_sel", { n: list.length, total: d.files.length, size: fmtBytes(size), free: root ? fmtStorageBytes(root.free) : "?" });
       const over = root && size > root.free;
       sum.className = over ? "msg bad" : "hint";
       if (over && timer) stopAuto();
@@ -13598,11 +13606,11 @@ async function confirmInstall(paths) {
     fill.style.width = (free > 0 ? Math.min(100, Math.max(2, need * 100 / free)) : 100) + "%";
     bar.appendChild(fill); box.appendChild(bar);
     const grid = el("div", "room-grid");
-    [[t("room_need"), fmtBytes(need)], [t("room_free"), fmtBytes(free)], [t("room_after"), fits ? fmtBytes(free - need) : "—"]].forEach(function (r) {
+    [[t("room_need"), fmtBytes(need)], [t("room_free"), fmtStorageBytes(free)], [t("room_after"), fits ? fmtStorageBytes(free - need) : "—"]].forEach(function (r) {
       const c = el("div"); c.appendChild(el("span", "hint", r[0])); c.appendChild(el("b", "", r[1])); grid.appendChild(c);
     });
     box.appendChild(grid);
-    if (!fits) box.appendChild(el("p", "msg bad", t("pkg_no_room", { need: fmtBytes(need), free: fmtBytes(free), short: fmtBytes(need + margin - free) })));
+    if (!fits) box.appendChild(el("p", "msg bad", t("pkg_no_room", { need: fmtBytes(need), free: fmtStorageBytes(free), short: fmtStorageBytes(need + margin - free) })));
   } else box.appendChild(el("p", "hint", t("pkg_room_unknown")));
   const review = reviewPkgs(pkgs, errors);
   /* Games go to the console whatever drive the package is on: the free space above is the console's */
@@ -13886,8 +13894,8 @@ function pkgRoom(p) {
   const free = pkgData.free, margin = pkgData.margin || 0;
   if (!(free >= 0) || !(p.size > 0)) return null;
   const fits = p.size + margin <= free;
-  return { fits: fits, text: fits ? t("pkg_room", { need: fmtBytes(p.size), free: fmtBytes(free), after: fmtBytes(free - p.size) })
-    : t("pkg_no_room", { need: fmtBytes(p.size), free: fmtBytes(free), short: fmtBytes(p.size + margin - free) }) };
+  return { fits: fits, text: fits ? t("pkg_room", { need: fmtBytes(p.size), free: fmtStorageBytes(free), after: fmtStorageBytes(free - p.size) })
+    : t("pkg_no_room", { need: fmtBytes(p.size), free: fmtStorageBytes(free), short: fmtStorageBytes(p.size + margin - free) }) };
 }
 async function deletePkg(path) {
   const d = driveOf(path);
@@ -14173,7 +14181,7 @@ function renderRoots(box, onPick, current) {
     top.appendChild(el("span", "", d ? d.name : r.path));
     top.appendChild(el("span", "", usedPct + "%"));
     b.appendChild(top);
-    b.appendChild(el("small", "", (d ? r.path + " · " : "") + t("free_of", { free: fmtBytes(r.free), total: fmtBytes(r.total) })));
+    b.appendChild(el("small", "", (d ? r.path + " · " : "") + t("free_of", { free: fmtStorageBytes(r.free), total: fmtStorageBytes(r.total) })));
     const meter = el("span", "root-meter"), fill = el("i"); fill.style.width = usedPct + "%"; meter.appendChild(fill);
     b.appendChild(meter);
     b.onclick = function () { onPick(r.path); };
@@ -14943,7 +14951,7 @@ async function openEasySetupConfirm(items, installedGame) {
         })));
         if (freeB >= 0 && effPeak > 0) {
           if (freeB >= effPeak) {
-            spBox.appendChild(el("span", "", t("es_space_ok", { free: fmtBytes(freeB) })));
+            spBox.appendChild(el("span", "", t("es_space_ok", { free: fmtStorageBytes(freeB) })));
           } else {
             let fitCnt = 0;
             list.forEach(function (it, idx) {
@@ -14952,14 +14960,14 @@ async function openEasySetupConfirm(items, installedGame) {
               if (sz > 0 && sz <= freeB) fitCnt++;
             });
             if (list.length > 1 && fitCnt > 0 && fitCnt < list.length) {
-              spBox.appendChild(el("span", "", t("es_space_partial", { fit: fitCnt, total: list.length, need: fmtBytes(effPeak - freeB) })));
+              spBox.appendChild(el("span", "", t("es_space_partial", { fit: fitCnt, total: list.length, need: fmtStorageBytes(effPeak - freeB) })));
             } else {
-              spBox.appendChild(el("span", "", t("es_space_low", { need: fmtBytes(effPeak - freeB) })));
+              spBox.appendChild(el("span", "", t("es_space_low", { need: fmtStorageBytes(effPeak - freeB) })));
             }
           }
         }
         if (unknownCnt > 0 && freeB >= 0) {
-          spBox.appendChild(el("span", "hint", t("es_space_unk", { free: fmtBytes(freeB) })));
+          spBox.appendChild(el("span", "hint", t("es_space_unk", { free: fmtStorageBytes(freeB) })));
         }
         if (hasArc) spBox.appendChild(el("span", "hint", t("es_space_arc_note")));
       }
@@ -17257,7 +17265,7 @@ async function openLocalSendModal(defaultDir) {
         dOpts.forEach(function (o) {
           const opt = document.createElement("option");
           opt.value = o.path;
-          opt.textContent = o.path + (o.free >= 0 ? (" (" + fmtBytes(o.free) + " free)") : "");
+          opt.textContent = o.path + (o.free >= 0 ? (" (" + fmtStorageBytes(o.free) + " free)") : "");
           if (o.path === destDir) { opt.selected = true; selFree = o.free >= 0 ? o.free : -1; }
           dSel.appendChild(opt);
         });
@@ -17271,7 +17279,7 @@ async function openLocalSendModal(defaultDir) {
         }
         if (selFree >= 0 && needBytes > 0 && needBytes + 64 * 1024 * 1024 > selFree) {
           opts.appendChild(el("div", "ls-note bad", "⚠️ " + t("ls_space_low", {
-            need: fmtBytes(needBytes), dir: destDir, free: fmtBytes(selFree)
+            need: fmtBytes(needBytes), dir: destDir, free: fmtStorageBytes(selFree)
           })));
         }
 

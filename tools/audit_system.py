@@ -138,7 +138,11 @@ def audit_static():
     expect("color-mix(in srgb, var(--ps-cyan) 11%" in html and "color-mix(in srgb, var(--ps-cyan) 22%" in html,
            "Prospero header/body/scene/badges derive tints from --ps-cyan")
     expect("http_get(url, -1, -1" in pkg_c and "info.status != 206" in pkg_c, "pkg.c cover_http_get omits Range & accepts HTTP 200/206")
-    expect("if (g_changed && from && from[0])" in (ROOT / "src/fs.c").read_text(encoding="utf-8"), "fs.c guards fs_tell_changed against NULL from")
+    fs_c = (ROOT / "src/fs.c").read_text(encoding="utf-8")
+    expect("if (g_changed && from && from[0])" in fs_c, "fs.c guards fs_tell_changed against NULL from")
+    expect("sceShellCoreUtilGetFreeSizeOfUserPartition" in fs_c and "ps5_user_partition_space" in fs_c,
+           "fs.c queries Sony sceShellCoreUtilGetFreeSizeOfUserPartition with statvfs fallback")
+    expect("function fmtStorageBytes(" in html, "web/index.html uses SI decimal fmtStorageBytes() for storage")
     expect("[data-theme][data-accent=" in html, "accent CSS overrides appear with [data-theme][data-accent] cascade priority")
     expect("#dl-grid > *" in html and "min-width: 0;" in html, "mobile #dl-grid > * min-width: 0 prevents horizontal blowout")
     expect("torTid = extractTitleId(" in html, "torrentBox attaches game cover backdrop")

@@ -16,6 +16,9 @@
 #include <unistd.h>
 
 #ifdef __PROSPERO__
+#include <dlfcn.h>
+#include <ps5/kernel.h>
+#include <stdint.h>
 #include <sys/mount.h>
 #include <sys/param.h>
 #endif
@@ -162,8 +165,81 @@ int fs_is_root(const char *resolved)
     return 0;
 }
 
+static int is_console_internal(const char *path)
+{
+    if (!path || !path[0]) return 0;
+    return !strcmp(path, "/data") || !strcmp(path, "/user") ||
+           !strncmp(path, "/data/", 6) || !strncmp(path, "/user/", 6);
+}
+
+static int ps5_user_partition_space(long long *free_out, long long *total_out)
+{
+#ifdef __PROSPERO__
+    static int (*fn)(uint64_t *, uint64_t *);
+    static int looked, logged;
+    static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
+
+    pthread_mutex_lock(&lock);
+    if (!looked) {
+        looked = 1;
+        fn = (int (*)(uint64_t *, uint64_t *))dlsym(RTLD_DEFAULT, "sceShellCoreUtilGetFreeSizeOfUserPartition");
+        if (!fn) {
+            uint32_t handle = 0;
+            if (kernel_dynlib_handle(-1, "libSceSystemService.sprx", &handle) == 0)
+                fn = (int (*)(uint64_t *, uint64_t *))kernel_dynlib_dlsym(-1, handle,
+                                                                           "sceShellCoreUtilGetFreeSizeOfUserPartition");
+        }
+    }
+    int (*call_fn)(uint64_t *, uint64_t *) = fn;
+    pthread_mutex_unlock(&lock);
+
+    if (!call_fn) {
+        pthread_mutex_lock(&lock);
+        if (!logged) {
+            logged = 1;
+            log_line("fs: sceShellCoreUtilGetFreeSizeOfUserPartition not found; using statvfs");
+        }
+        pthread_mutex_unlock(&lock);
+        return 0;
+    }
+
+    uint64_t free_u = 0, total_u = 0;
+    int rc = call_fn(&free_u, &total_u);
+    pthread_mutex_lock(&lock);
+    if (!logged) {
+        logged = 1;
+        struct statvfs sv;
+        long long raw_f = -1, raw_t = -1;
+        if (statvfs("/data", &sv) == 0) {
+            raw_f = (long long)sv.f_bavail * (long long)sv.f_frsize;
+            raw_t = (long long)sv.f_blocks * (long long)sv.f_frsize;
+        }
+        log_line("fs: sony user partition rc=0x%08x free=%llu (%.2f GB) total=%llu (%.2f GB) vs statvfs(/data) free=%lld (%.2f GB) total=%lld (%.2f GB)",
+                 (unsigned)rc,
+                 (unsigned long long)free_u, (double)free_u / 1e9,
+                 (unsigned long long)total_u, (double)total_u / 1e9,
+                 raw_f, raw_f >= 0 ? (double)raw_f / 1e9 : -1.0,
+                 raw_t, raw_t >= 0 ? (double)raw_t / 1e9 : -1.0);
+    }
+    pthread_mutex_unlock(&lock);
+
+    if (rc == 0 && total_u > 0 && free_u <= total_u) {
+        if (free_out) *free_out = (long long)free_u;
+        if (total_out) *total_out = (long long)total_u;
+        return 1;
+    }
+    return 0;
+#else
+    (void)free_out;
+    (void)total_out;
+    return 0;
+#endif
+}
+
 long long fs_free_bytes(const char *path)
 {
+    long long sony_free = -1;
+    if (is_console_internal(path) && ps5_user_partition_space(&sony_free, NULL)) return sony_free;
     struct statvfs sv;
     if (statvfs(path, &sv) != 0) return -1;
     return (long long)sv.f_bavail * (long long)sv.f_frsize;
@@ -177,10 +253,18 @@ void fs_roots_json(jb_t *b)
     for (int i = 0; i < g_nroots; i++) {
         struct statvfs sv;
         if (!root_mounted(g_roots[i]) || statvfs(g_roots[i], &sv) != 0) continue;
+        long long free_b = (long long)sv.f_bavail * (long long)sv.f_frsize;
+        long long total_b = (long long)sv.f_blocks * (long long)sv.f_frsize;
+        if (!strcmp(g_roots[i], "/data")) {
+            long long sony_free = -1, sony_total = -1;
+            if (ps5_user_partition_space(&sony_free, &sony_total)) {
+                free_b = sony_free;
+                total_b = sony_total;
+            }
+        }
         jb_printf(b, "%s{\"path\":", first ? "" : ",");
         jb_str(b, g_roots[i]);
-        jb_printf(b, ",\"free\":%lld,\"total\":%lld}", (long long)sv.f_bavail * (long long)sv.f_frsize,
-                  (long long)sv.f_blocks * (long long)sv.f_frsize);
+        jb_printf(b, ",\"free\":%lld,\"total\":%lld}", free_b, total_b);
         first = 0;
     }
     jb_printf(b, "]}");

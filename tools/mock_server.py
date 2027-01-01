@@ -233,7 +233,7 @@ def finish_job(job):
 
 
 def roots():
-    return [{"path": p, "free": 410 * GB if p == "/data" else 900 * GB, "total": 825 * GB if p == "/data" else 1000 * GB}
+    return [{"path": p, "free": 216000000000 if p == "/data" else 900 * GB, "total": 848400000000 if p == "/data" else 1000 * GB}
             for p in ("/data", "/mnt/usb0")]
 
 
