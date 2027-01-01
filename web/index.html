@@ -15485,6 +15485,14 @@ function renderUpload() {
   if (got > 0) v.sentSt.val.textContent = fmtBytes(got);
 }
 
+function detectLanDevice() {
+  const ua = (typeof navigator !== "undefined" && navigator.userAgent) ? navigator.userAgent : "";
+  const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(ua) || !!(state && state.phone);
+  const conn = (typeof navigator !== "undefined") ? (navigator.connection || navigator.mozConnection || navigator.webkitConnection || null) : null;
+  const isSlowLink = !!(conn && (conn.type === "cellular" || (typeof conn.downlink === "number" && conn.downlink > 0 && conn.downlink < 10)));
+  return { isMobile: isMobile, isSlowLink: isSlowLink };
+}
+
 async function runLocalStreamQueue(items, opts) {
   opts = opts || {};
   if (localStreamCtrl) { addMsg(t("ls_up_busy"), true); return false; }
@@ -15492,55 +15500,124 @@ async function runLocalStreamQueue(items, opts) {
   const ctrl = { cancelled: false, abort: ac };
   localStreamCtrl = ctrl;
   if (!opts.keepWakeLock) await grabWakeLock();
+  const dev = detectLanDevice();
+  // Keep 2 of Chrome's 6 per-origin sockets free for /api/state, cancel and metadata probes
+  const maxWorkers = 4;
+  let activeTarget = (dev.isMobile || dev.isSlowLink) ? 2 : 4;
+  let batchChunks = (dev.isMobile || dev.isSlowLink) ? 1 : 2;
+  let lanEmaBps = 0, okStreak = 0, lastAdaptMs = Date.now(), lastRetryMs = 0;
   try {
     for (let qi = 0; qi < items.length && !ctrl.cancelled; qi++) {
       const it = items[qi];
       const file = it.file;
       const tid = (it.probe && it.probe.title_id) || (it.meta && it.meta.title_id) || "";
-      const startRes = await api("POST", "/api/local-stream/start", { name: file.name, size: file.size, title_id: tid });
+      const startRes = await api("POST", "/api/local-stream/start", {
+        name: file.name, size: file.size, title_id: tid, workers: activeTarget
+      });
       if (!startRes || !startRes.id) throw new Error("failed to start local stream");
       const sid = startRes.id;
       addMsg(opts.hybridStep ? (t("ls_hybrid_step_1x", { step: opts.hybridStep }) + " · " + t("ls_stream_waiting")) : t("ls_stream_waiting"), false);
       poll();
       let stopWorkers = false;
-      const worker = async function () {
+      const noteChunkOk = function (bytes, dtMs) {
+        if (bytes <= 0 || dtMs <= 0) return;
+        const inst = bytes * 1000 / Math.max(10, dtMs);
+        lanEmaBps = lanEmaBps > 0 ? (lanEmaBps * 0.65 + inst * 0.35) : inst;
+        okStreak++;
+        const now = Date.now();
+        if (now - lastAdaptMs < 3500 || now - lastRetryMs < 10000) return;
+        const mbs = lanEmaBps / (1024 * 1024);
+        if (activeTarget < maxWorkers && mbs >= 25 && okStreak >= 4) {
+          activeTarget = Math.min(maxWorkers, activeTarget + 1);
+          lastAdaptMs = now;
+          okStreak = 0;
+        } else if (batchChunks < 4 && ((dev.isMobile && mbs >= 25) || (!dev.isMobile && mbs >= 20)) && okStreak >= 4) {
+          batchChunks = batchChunks === 1 ? 2 : 4;
+          lastAdaptMs = now;
+          okStreak = 0;
+        }
+      };
+      const noteChunkRetry = function () {
+        lastRetryMs = Date.now();
+        okStreak = 0;
+        batchChunks = 1;
+        if (activeTarget > 2) activeTarget = Math.max(2, activeTarget - 1);
+      };
+      const worker = async function (wIdx) {
+        let pending = null;
         while (!stopWorkers && !ctrl.cancelled) {
-          let nxt = null;
-          try {
-            const nr = await fetch("/api/local-stream/next?id=" + sid, {
-              cache: "no-store",
-              signal: ac ? ac.signal : undefined
-            });
-            if (!nr.ok) {
-              await new Promise(function (r) { setTimeout(r, 300); });
+          if (!pending && wIdx >= activeTarget) {
+            await new Promise(function (r) { setTimeout(r, 120); });
+            continue;
+          }
+          let nxt = pending;
+          pending = null;
+          if (!nxt) {
+            try {
+              const nr = await fetch("/api/local-stream/next?id=" + sid + "&max=" + batchChunks, {
+                cache: "no-store",
+                signal: ac ? ac.signal : undefined
+              });
+              if (!nr.ok) {
+                await new Promise(function (r) { setTimeout(r, 150); });
+                continue;
+              }
+              nxt = await nr.json();
+            } catch (e) {
+              if (ctrl.cancelled || stopWorkers) return;
+              await new Promise(function (r) { setTimeout(r, 250); });
               continue;
             }
-            nxt = await nr.json();
-          } catch (e) {
-            if (ctrl.cancelled || stopWorkers) return;
-            await new Promise(function (r) { setTimeout(r, 400); });
-            continue;
           }
           if (!nxt || nxt.done) { stopWorkers = true; return; }
           if (nxt.wait || !nxt.req) continue;
+          const reqLen = (nxt.end - nxt.start + 1);
           const blob = file.slice(nxt.start, nxt.end + 1);
-          const url = "/api/local-stream/chunk?id=" + sid + "&req=" + nxt.req + "&start=" + nxt.start + "&end=" + nxt.end;
-          try {
-            const resp = await fetch(url, {
-              method: "POST",
-              headers: { "Content-Type": "application/octet-stream" },
-              body: blob,
-              signal: ac ? ac.signal : undefined
-            });
-            if (!resp.ok && resp.status !== 409) await new Promise(function (r) { setTimeout(r, 300); });
-          } catch (e) {
-            if (ctrl.cancelled || stopWorkers) return;
-            await new Promise(function (r) { setTimeout(r, 400); });
+          const url = "/api/local-stream/chunk?id=" + sid + "&req=" + nxt.req + "&start=" + nxt.start + "&end=" + nxt.end + "&next_max=" + batchChunks;
+          let sent = false, releasedByServer = false;
+          const retryDelays = [150, 350];
+          for (let attempt = 0; attempt <= retryDelays.length && !stopWorkers && !ctrl.cancelled; attempt++) {
+            const t0 = Date.now();
+            try {
+              const resp = await fetch(url, {
+                method: "POST",
+                headers: { "Content-Type": "application/octet-stream" },
+                body: blob,
+                signal: ac ? ac.signal : undefined
+              });
+              let rj = null;
+              try { rj = await resp.json(); } catch (je) {}
+              if (resp.ok && rj && rj.ok) {
+                sent = true;
+                noteChunkOk(reqLen, Date.now() - t0);
+                if (rj.done) { stopWorkers = true; return; }
+                if (rj.next && rj.next.req) pending = rj.next;
+                break;
+              }
+              if (rj && rj.released) {
+                releasedByServer = true;
+                noteChunkRetry();
+                break;
+              }
+              noteChunkRetry();
+            } catch (e) {
+              if (ctrl.cancelled || stopWorkers) return;
+              noteChunkRetry();
+            }
+            if (attempt < retryDelays.length) {
+              await new Promise(function (r) { setTimeout(r, retryDelays[attempt]); });
+            }
+          }
+          if (!sent && !releasedByServer && !ctrl.cancelled && !stopWorkers) {
+            fetch("/api/local-stream/release?id=" + sid + "&req=" + nxt.req, {
+              method: "POST", cache: "no-store"
+            }).catch(function () {});
           }
         }
       };
-      // 6 parallel workers saturate wired Gigabit LAN on PS5
-      await Promise.all([worker(), worker(), worker(), worker(), worker(), worker()]);
+      const wList = [];
+      for (let wi = 0; wi < maxWorkers; wi++) wList.push(worker(wi));
+      await Promise.all(wList);
       await poll();
       const stAfter = state && state.stream;
       if (ctrl.cancelled || !stAfter || stAfter.id !== sid || stAfter.state === "cancelled") {
@@ -15641,11 +15718,17 @@ function sendChunkXhr(url, blob, ctrl, chunkKey, inFlight) {
         resolve({ ok: true });
       } else {
         let em = "HTTP " + xhr.status;
+        let isFatal = false, isRetryable = xhr.status >= 500 || xhr.status === 408;
         try {
           const j = JSON.parse(xhr.responseText || "{}");
           if (j && j.error) em = j.error;
+          if (j && j.fatal === true) { isFatal = true; isRetryable = false; }
+          else if (j && j.retryable === true) isRetryable = true;
         } catch (e) {}
-        reject(new Error(em));
+        const err = new Error(em);
+        err.fatal = isFatal;
+        err.retryable = isRetryable;
+        reject(err);
       }
     };
     xhr.onerror = function () {
@@ -15653,7 +15736,10 @@ function sendChunkXhr(url, blob, ctrl, chunkKey, inFlight) {
       ctrl.activeConns = ctrl.xhrs.size;
       inFlight.delete(chunkKey);
       if (ctrl.cancelled) { resolve({ aborted: true }); return; }
-      reject(new Error("connection closed during upload"));
+      const err = new Error("connection closed during upload");
+      err.fatal = false;
+      err.retryable = true;
+      reject(err);
     };
     xhr.onabort = function () {
       ctrl.xhrs.delete(xhr);
@@ -15682,15 +15768,18 @@ async function runFolderUploadQueue(items, dir, action, delAfter, password, opts
         return 0;
       })
     : items;
-  // USB exFAT stalls on concurrent sparse writes; /data and /mnt/ext* thrive on 4 parallel 16 MiB streams
+  // USB exFAT stalls on concurrent sparse writes; /data and /mnt/ext* adapt between Desktop LAN and Mobile/Wi-Fi
   const isUsb = /^\/mnt\/usb/i.test(dir || "");
-  const CONNS = isUsb ? 1 : 4;
-  const CHUNK = isUsb ? (32 * 1024 * 1024) : (16 * 1024 * 1024);
+  const dev = detectLanDevice();
+  const maxWorkers = isUsb ? 1 : 4;
+  let activeTarget = isUsb ? 1 : ((dev.isMobile || dev.isSlowLink) ? 2 : 4);
+  let chunkSize = isUsb ? ((dev.isMobile ? 16 : 32) * 1024 * 1024) : (((dev.isMobile || dev.isSlowLink) ? 8 : 16) * 1024 * 1024);
+  let upOkStreak = 0, upLastAdaptMs = Date.now(), upLastRetryMs = 0;
   const ctrl = {
     sessionKey: String(Date.now()),
     id: 0, idx: 0, totalFiles: queue.length, curName: "", dir: dir || "",
     got: 0, total: 0, speed: 0, avg: 0, peak: 0, elapsed: 0,
-    activeConns: 0, maxConns: CONNS,
+    activeConns: 0, maxConns: activeTarget,
     hybridStep: opts.hybridStep || "",
     paused: false, cancelled: false, finishing: false, waiting: false, waitMsg: "", waitPct: 0,
     done: false, failed: false, error: "",
@@ -15742,40 +15831,76 @@ async function runFolderUploadQueue(items, dir, action, delAfter, password, opts
       let nextOff = resumeOff;
       let workerErr = null;
       let chunkSeq = 0;
-      const worker = async function () {
+      const retryDelays = [250, 600, 1200];
+      const worker = async function (wIdx) {
         while (!ctrl.cancelled && !workerErr) {
-          if (ctrl.paused) {
-            await new Promise(function (r) { setTimeout(r, 250); });
+          if (ctrl.paused || wIdx >= activeTarget) {
+            if (nextOff >= file.size) break;
+            await new Promise(function (r) { setTimeout(r, ctrl.paused ? 250 : 150); });
             continue;
           }
           if (nextOff >= file.size) break;
           const off = nextOff;
-          const end = Math.min(file.size, off + CHUNK);
+          const end = Math.min(file.size, off + chunkSize);
           nextOff = end;
-          const cKey = ++chunkSeq;
           const url = "/api/upload/chunk?id=" + ctrl.id + "&off=" + off;
-          try {
-            const res = await sendChunkXhr(url, file.slice(off, end), ctrl, cKey, inFlight);
-            if (res && res.aborted) break;
-            completedBytes += (end - off);
-            ctrl.got = Math.min(file.size, completedBytes);
-          } catch (fe) {
-            if (ctrl.cancelled) break;
-            if (!workerErr) {
-              workerErr = fe;
-              Array.from(ctrl.xhrs).forEach(function (x) {
-                try { x.abort(); } catch (e) {}
-              });
-              ctrl.xhrs.clear();
+          let chunkDone = false, lastErr = null;
+          for (let attempt = 0; attempt <= retryDelays.length && !ctrl.cancelled && !workerErr; attempt++) {
+            const cKey = ++chunkSeq;
+            try {
+              const res = await sendChunkXhr(url, file.slice(off, end), ctrl, cKey, inFlight);
+              if (res && res.aborted) return;
+              chunkDone = true;
+              completedBytes += (end - off);
+              ctrl.got = Math.min(file.size, completedBytes);
+              upOkStreak++;
+              const now = Date.now();
+              if (!isUsb && now - upLastAdaptMs >= 4000 && now - upLastRetryMs >= 10000) {
+                const mbs = ctrl.speed / (1024 * 1024);
+                if (activeTarget < maxWorkers && mbs >= 25 && upOkStreak >= 3) {
+                  activeTarget = Math.min(maxWorkers, activeTarget + 1);
+                  ctrl.maxConns = activeTarget;
+                  upLastAdaptMs = now;
+                  upOkStreak = 0;
+                } else if (chunkSize < (16 * 1024 * 1024) && mbs >= 25 && upOkStreak >= 3) {
+                  chunkSize = chunkSize < (8 * 1024 * 1024) ? (8 * 1024 * 1024) : (16 * 1024 * 1024);
+                  upLastAdaptMs = now;
+                  upOkStreak = 0;
+                }
+              }
+              break;
+            } catch (fe) {
+              if (ctrl.cancelled) return;
+              lastErr = fe;
+              if (fe && fe.fatal) break;
+              if (attempt < retryDelays.length) {
+                upLastRetryMs = Date.now();
+                upOkStreak = 0;
+                if (!isUsb) {
+                  if (activeTarget > 1) {
+                    activeTarget = Math.max(1, activeTarget - 1);
+                    ctrl.maxConns = activeTarget;
+                  }
+                  if (chunkSize > (4 * 1024 * 1024)) chunkSize = Math.max(4 * 1024 * 1024, Math.floor(chunkSize / 2));
+                }
+                await new Promise(function (r) { setTimeout(r, retryDelays[attempt]); });
+              }
             }
+          }
+          if (!chunkDone && !ctrl.cancelled && !workerErr) {
+            workerErr = lastErr || new Error("upload failed");
+            Array.from(ctrl.xhrs).forEach(function (x) {
+              try { x.abort(); } catch (e) {}
+            });
+            ctrl.xhrs.clear();
             break;
           }
         }
       };
 
       const workers = [];
-      const nW = file.size > resumeOff ? Math.min(CONNS, Math.ceil((file.size - resumeOff) / CHUNK)) : 0;
-      for (let w = 0; w < nW; w++) workers.push(worker());
+      const nW = file.size > resumeOff ? Math.min(maxWorkers, Math.ceil((file.size - resumeOff) / Math.min(chunkSize, 4 * 1024 * 1024))) : 0;
+      for (let w = 0; w < nW; w++) workers.push(worker(w));
       await Promise.all(workers);
       if (ctrl.timer) { clearInterval(ctrl.timer); ctrl.timer = null; }
       if (ctrl.cancelled) break;

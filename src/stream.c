@@ -3475,7 +3475,23 @@ fail:
     return 0;
 }
 
-int stream_start_local(const char *name, long long size, const char *title_id, char *err, size_t errn)
+static void recount_local_inflight_locked(void)
+{
+    int seen[RING_SLOTS], n = 0;
+    for (int i = 0; i < g_st.ring_n; i++) {
+        slot_t *s = &g_st.slots[i];
+        if (s->state != SL_FETCHING || s->local_req <= 0) continue;
+        int dup = 0;
+        for (int k = 0; k < n; k++) {
+            if (seen[k] == s->local_req) { dup = 1; break; }
+        }
+        if (!dup && n < RING_SLOTS) seen[n++] = s->local_req;
+    }
+    g_st.local_inflight = n;
+    g_st.active_workers = n;
+}
+
+int stream_start_local(const char *name, long long size, const char *title_id, int workers, char *err, size_t errn)
 {
     if (!g_running) {
         snprintf(err, errn, "streaming proxy is not running");
@@ -3519,10 +3535,12 @@ int stream_start_local(const char *name, long long size, const char *title_id, c
     g_st.local_last_poll_ms = now_ms();
     g_st.local_inflight = 0;
     snprintf(g_st.local_tid, sizeof(g_st.local_tid), "%s", clean_tid);
+    if (workers <= 0) workers = 4;
+    if (workers > 6) workers = 6;
     g_st.auto_conns = 0;
-    g_st.target_workers = 4;
+    g_st.target_workers = workers;
     g_st.workers_n = 0;
-    g_st.auto_cap = 4;
+    g_st.auto_cap = workers;
     g_st.refused_429 = 0;
     g_st.orig_url[0] = 0;
     g_st.active_url[0] = 0;
@@ -3577,17 +3595,21 @@ int stream_start_local(const char *name, long long size, const char *title_id, c
         snprintf(err, errn, "could not start local streaming thread");
         return 0;
     }
-    log_line("stream %d: started LAN 1x streaming for %s (%lld bytes)", id, clean_name[0] ? clean_name : "package.pkg", size);
+    log_line("stream %d: started LAN 1x streaming for %s (%lld bytes, workers=%d)", id, clean_name[0] ? clean_name : "package.pkg", size, workers);
     return id;
 }
 
-int stream_local_next(int stream_id, int *req_out, long long *start_out, long long *end_out, int *done_out)
+int stream_local_next(int stream_id, int max_chunks, int wait_ms, int *req_out, long long *start_out, long long *end_out, int *done_out)
 {
     *req_out = 0;
     *start_out = 0;
     *end_out = 0;
     *done_out = 0;
-    long long deadline = now_ms() + 2000;
+    if (max_chunks < 1) max_chunks = 1;
+    if (max_chunks > 4) max_chunks = 4;
+    if (wait_ms < 0) wait_ms = 0;
+    if (wait_ms > 2000) wait_ms = 2000;
+    long long deadline = now_ms() + wait_ms;
     pthread_mutex_lock(&g_lock);
     for (;;) {
         if (!g_running || g_st.id != stream_id || !g_st.local_mode || g_st.cancel ||
@@ -3602,7 +3624,7 @@ int stream_local_next(int stream_id, int *req_out, long long *start_out, long lo
         for (int i = 0; i < LOCAL_META_MAX; i++) {
             local_meta_t *m = &g_st.local_meta[i];
             if (m->used && m->stream_id == stream_id && !m->ready && !m->failed &&
-                (!m->assigned || now - m->assigned_ms > 15000)) {
+                (!m->assigned || now - m->assigned_ms > 6000)) {
                 m->assigned = 1;
                 m->assigned_ms = now;
                 *req_out = m->req_id;
@@ -3612,20 +3634,24 @@ int stream_local_next(int stream_id, int *req_out, long long *start_out, long lo
                 return 1;
             }
         }
-        /* Priority 2: ring buffer slots */
+        /* Priority 2: ring buffer slots (fast stale recovery: 5s when blocking PS5 installer, 10s otherwise) */
         if (g_st.state == ST_STREAMING && g_st.has_ring) {
+            int expired = 0;
             for (int i = 0; i < g_st.ring_n; i++) {
                 slot_t *s = &g_st.slots[i];
-                if (s->state == SL_FETCHING && s->local_req > 0 && now - s->local_ms > 25000) {
-                    s->local_req = 0;
-                    s->local_ms = 0;
-                    __atomic_store_n(&s->state, SL_FREE, __ATOMIC_RELEASE);
-                    s->base = -1;
-                    s->len = 0;
-                    if (g_st.local_inflight > 0) g_st.local_inflight--;
-                    g_st.active_workers = g_st.local_inflight;
+                if (s->state == SL_FETCHING && s->local_req > 0) {
+                    long long stale_ms = is_wanted_locked(s->base) ? 5000 : 10000;
+                    if (now - s->local_ms > stale_ms) {
+                        s->local_req = 0;
+                        s->local_ms = 0;
+                        __atomic_store_n(&s->state, SL_FREE, __ATOMIC_RELEASE);
+                        s->base = -1;
+                        s->len = 0;
+                        expired = 1;
+                    }
                 }
             }
+            if (expired) recount_local_inflight_locked();
             long long base = next_chunk_base_locked();
             if (base >= 0 && base < g_st.size) {
                 int urgent = is_wanted_locked(base);
@@ -3644,25 +3670,84 @@ int stream_local_next(int stream_id, int *req_out, long long *start_out, long lo
                     s->local_ms = now;
                     s->fetch_ms = now;
                     __atomic_store_n(&s->state, SL_FETCHING, __ATOMIC_RELEASE);
-                    g_st.local_inflight++;
-                    g_st.active_workers = g_st.local_inflight;
+                    long long end_pos = base + clen - 1;
+                    if (!urgent && max_chunks > 1 && base >= safe_floor_locked() + 4LL * RING_CHUNK) {
+                        for (int k = 1; k < max_chunks; k++) {
+                            long long next_b = base + (long long)k * RING_CHUNK;
+                            if (next_b >= g_st.size || has_chunk_locked(next_b)) break;
+                            if (has_urgent_outside_locked(base, base + (long long)max_chunks * RING_CHUNK)) break;
+                            int nsi = pick_slot_locked(next_b, 0);
+                            if (nsi < 0) break;
+                            long long nlen = g_st.size - next_b;
+                            if (nlen > RING_CHUNK) nlen = RING_CHUNK;
+                            slot_t *ns = &g_st.slots[nsi];
+                            ns->base = next_b;
+                            ns->len = nlen;
+                            ns->hedges = 0;
+                            ns->hedge_ms = 0;
+                            ns->local_req = tok;
+                            ns->local_ms = now;
+                            ns->fetch_ms = now;
+                            __atomic_store_n(&ns->state, SL_FETCHING, __ATOMIC_RELEASE);
+                            end_pos = next_b + nlen - 1;
+                        }
+                    }
+                    recount_local_inflight_locked();
                     *req_out = tok;
                     *start_out = base;
-                    *end_out = base + clen - 1;
+                    *end_out = end_pos;
                     pthread_mutex_unlock(&g_lock);
                     return 1;
                 }
             }
         }
-        if (now >= deadline) break;
+        if (wait_ms == 0 || now >= deadline) break;
         struct timespec ts;
         clock_gettime(CLOCK_REALTIME, &ts);
-        ts.tv_nsec += 150000000L;
+        long long rem_ms = deadline - now;
+        long long nap_ms = rem_ms < 150 ? rem_ms : 150;
+        ts.tv_nsec += nap_ms * 1000000L;
         if (ts.tv_nsec >= 1000000000L) { ts.tv_sec++; ts.tv_nsec -= 1000000000L; }
         pthread_cond_timedwait(&g_cond, &g_lock, &ts);
     }
     pthread_mutex_unlock(&g_lock);
     return 0;
+}
+
+void stream_local_release(int stream_id, int req_id)
+{
+    if (req_id == 0) return;
+    pthread_mutex_lock(&g_lock);
+    if (g_st.id != stream_id || !g_st.local_mode) {
+        pthread_mutex_unlock(&g_lock);
+        return;
+    }
+    int changed = 0;
+    if (req_id < 0) {
+        for (int i = 0; i < LOCAL_META_MAX; i++) {
+            local_meta_t *m = &g_st.local_meta[i];
+            if (m->used && m->stream_id == stream_id && m->req_id == req_id && !m->ready) {
+                m->assigned = 0;
+                m->assigned_ms = 0;
+                changed = 1;
+            }
+        }
+    } else if (g_st.has_ring) {
+        for (int i = 0; i < g_st.ring_n; i++) {
+            slot_t *s = &g_st.slots[i];
+            if (s->state == SL_FETCHING && s->local_req == req_id) {
+                s->local_req = 0;
+                s->local_ms = 0;
+                s->base = -1;
+                s->len = 0;
+                __atomic_store_n(&s->state, SL_FREE, __ATOMIC_RELEASE);
+                changed = 1;
+            }
+        }
+        if (changed) recount_local_inflight_locked();
+    }
+    if (changed) pthread_cond_broadcast(&g_cond);
+    pthread_mutex_unlock(&g_lock);
 }
 
 int stream_local_feed(int stream_id, int req_id, long long start, long long end,
@@ -3696,6 +3781,7 @@ int stream_local_feed(int stream_id, int req_id, long long start, long long end,
         return 1;
     }
     if (req_id > 0 && g_st.has_ring && len <= RING_CHUNK && data) {
+        long long now = now_ms();
         for (int i = 0; i < g_st.ring_n; i++) {
             slot_t *s = &g_st.slots[i];
             if (s->state == SL_FETCHING && s->local_req == req_id && s->base == start) {
@@ -3705,8 +3791,7 @@ int stream_local_feed(int stream_id, int req_id, long long start, long long end,
                     s->base = -1;
                     s->len = 0;
                     __atomic_store_n(&s->state, SL_FREE, __ATOMIC_RELEASE);
-                    if (g_st.local_inflight > 0) g_st.local_inflight--;
-                    g_st.active_workers = g_st.local_inflight;
+                    recount_local_inflight_locked();
                     pthread_cond_broadcast(&g_cond);
                     pthread_mutex_unlock(&g_lock);
                     snprintf(err, errn, "chunk length mismatch");
@@ -3717,10 +3802,14 @@ int stream_local_feed(int stream_id, int req_id, long long start, long long end,
                 s->local_req = 0;
                 s->local_ms = 0;
                 __atomic_store_n(&s->state, SL_READY, __ATOMIC_RELEASE);
-                if (g_st.local_inflight > 0) g_st.local_inflight--;
-                g_st.active_workers = g_st.local_inflight;
+                /* Refresh remaining batched slices sharing req_id so slow Wi-Fi never expires mid-batch */
+                for (int j = 0; j < g_st.ring_n; j++) {
+                    if (g_st.slots[j].state == SL_FETCHING && g_st.slots[j].local_req == req_id)
+                        g_st.slots[j].local_ms = now;
+                }
+                recount_local_inflight_locked();
                 g_st.net_bytes += (long long)len;
-                g_st.last_cli_req_ms = g_st.last_cli_req_ms > 0 ? g_st.last_cli_req_ms : now_ms();
+                g_st.last_cli_req_ms = g_st.last_cli_req_ms > 0 ? g_st.last_cli_req_ms : now;
                 pthread_cond_broadcast(&g_cond);
                 pthread_mutex_unlock(&g_lock);
                 return 1;

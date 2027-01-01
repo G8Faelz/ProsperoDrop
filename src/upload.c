@@ -22,9 +22,10 @@
 #include <sys/time.h>
 #include <unistd.h>
 
-#define UP_MAX_WORKERS   12
+#define UP_MAX_WORKERS   24
 #define UP_IO_BUF        (1024 * 1024)
-#define UP_STREAM_MAX    (4 * 1024 * 1024 + 4096)
+#define UP_STREAM_SLICE  (4 * 1024 * 1024)
+#define UP_STREAM_MAX    (16 * 1024 * 1024 + 4096)
 #define UP_ROOM_MARGIN   (64LL * 1024 * 1024)
 #define UP_MAX_RANGES    64
 
@@ -135,15 +136,21 @@ static void send_json(int fd, int code, const char *json)
     if (len > 0) send_all(fd, json, len);
 }
 
-static void send_err(int fd, int code, const char *msg)
+static void send_err_flags(int fd, int code, const char *msg, int fatal, int retryable, int released)
 {
     jb_t b;
     jb_init(&b);
-    jb_printf(&b, "{\"ok\":false,\"error\":");
+    jb_printf(&b, "{\"ok\":false,\"fatal\":%s,\"retryable\":%s,\"released\":%s,\"error\":",
+              fatal ? "true" : "false", retryable ? "true" : "false", released ? "true" : "false");
     jb_str(&b, msg && msg[0] ? msg : "upload error");
     jb_printf(&b, "}");
     send_json(fd, code, b.failed ? "{\"ok\":false,\"error\":\"oom\"}" : b.buf);
     jb_free(&b);
+}
+
+static void send_err(int fd, int code, const char *msg)
+{
+    send_err_flags(fd, code, msg, 0, 0, 0);
 }
 
 static int has_ext_ci(const char *s, const char *ext)
@@ -494,16 +501,19 @@ int upload_init(const char *body, jb_t *b, char *err, size_t errn)
 }
 
 static int upload_write_stream(int id, long long off, int fd, const unsigned char *pre, size_t pre_len,
-                               size_t content_len, long long *got_out, char *err, size_t errn)
+                               size_t content_len, long long *got_out, int *fatal_out, char *err, size_t errn)
 {
+    if (fatal_out) *fatal_out = 0;
     pthread_mutex_lock(&g_lock);
     if (!g_up.active || g_up.id != id || g_up.fd < 0) {
         pthread_mutex_unlock(&g_lock);
+        if (fatal_out) *fatal_out = 1;
         snprintf(err, errn, "upload session not found");
         return 0;
     }
     if (off < 0 || off + (long long)content_len > g_up.total) {
         pthread_mutex_unlock(&g_lock);
+        if (fatal_out) *fatal_out = 1;
         snprintf(err, errn, "chunk offset out of bounds");
         return 0;
     }
@@ -520,7 +530,7 @@ static int upload_write_stream(int id, long long off, int fd, const unsigned cha
     }
     size_t rem = content_len, pre_pos = 0;
     long long cur_off = off;
-    int ok = 1;
+    int ok = 1, fatal = 0;
     struct pollfd pfd = { fd, POLLIN, 0 };
 
     while (rem > 0 && ok) {
@@ -529,6 +539,7 @@ static int upload_write_stream(int id, long long off, int fd, const unsigned cha
         while (filled < want && ok) {
             if (__atomic_load_n(&g_write_id_atom, __ATOMIC_ACQUIRE) != id) {
                 ok = 0;
+                fatal = 1;
                 snprintf(err, errn, "upload cancelled");
                 break;
             }
@@ -545,6 +556,7 @@ static int upload_write_stream(int id, long long off, int fd, const unsigned cha
             while (waited < 30000) {
                 if (__atomic_load_n(&g_write_id_atom, __ATOMIC_ACQUIRE) != id) {
                     ok = 0;
+                    fatal = 1;
                     snprintf(err, errn, "upload cancelled");
                     break;
                 }
@@ -575,6 +587,7 @@ static int upload_write_stream(int id, long long off, int fd, const unsigned cha
         pthread_mutex_lock(&g_write_lock);
         if (g_write_id != id || g_write_fd < 0) {
             ok = 0;
+            fatal = 1;
             snprintf(err, errn, "upload cancelled");
         }
         while (w < filled && ok) {
@@ -582,6 +595,7 @@ static int upload_write_stream(int id, long long off, int fd, const unsigned cha
             if (k > 0) { w += (size_t)k; continue; }
             if (errno == EINTR) continue;
             ok = 0;
+            fatal = 1;
             snprintf(err, errn, "write failed: %s", errno == ENOSPC ? "drive full" : strerror(errno));
         }
         pthread_mutex_unlock(&g_write_lock);
@@ -617,6 +631,7 @@ static int upload_write_stream(int id, long long off, int fd, const unsigned cha
         int rr = record_range_locked(off, off + (long long)content_len);
         if (rr < 0) {
             ok = 0;
+            fatal = 1;
             snprintf(err, errn, "too many out-of-order chunks");
         } else {
             g_up.last_act_ms = now_ms();
@@ -629,16 +644,18 @@ static int upload_write_stream(int id, long long off, int fd, const unsigned cha
             if (got_out) *got_out = g_up.got;
         }
     }
-    if (!ok && g_up.active && g_up.id == id) {
+    if (!ok && fatal && g_up.active && g_up.id == id) {
         snprintf(err_part, sizeof(err_part), "%s", g_up.part_path);
         snprintf(err_meta, sizeof(err_meta), "%s", g_up.meta_path);
         snprintf(err_dir, sizeof(err_dir), "%s", g_up.dir);
         close_locked();
         if (got_out) *got_out = 0;
-    } else if (got_out && !ok) {
-        *got_out = 0;
+    } else if (!ok) {
+        if (g_up.active && g_up.id == id) g_up.last_act_ms = now_ms();
+        if (got_out) *got_out = 0;
     }
     pthread_mutex_unlock(&g_lock);
+    if (fatal_out) *fatal_out = fatal;
 
     if (save_meta) {
         pthread_mutex_lock(&g_write_lock);
@@ -650,7 +667,9 @@ static int upload_write_stream(int id, long long off, int fd, const unsigned cha
     }
     if (err_part[0]) {
         cleanup_part_and_empty_dirs(err_part, err_meta, err_dir);
-        log_line("upload %d: error (%s) — cleaned up partial file", id, err[0] ? err : "write failed");
+        log_line("upload %d: fatal error (%s) — cleaned up partial file", id, err[0] ? err : "write failed");
+    } else if (!ok) {
+        log_line("upload %d: transient error (%s) — keeping session for retry", id, err[0] ? err : "read failed");
     }
     return ok;
 }
@@ -773,21 +792,22 @@ static void *async_worker(void *arg)
         char s_id[24] = "", s_off[32] = "", err[192] = "";
         query_param(w->query, "id", s_id, sizeof(s_id));
         query_param(w->query, "off", s_off, sizeof(s_off));
-        int id = atoi(s_id);
+        int id = atoi(s_id), fatal = 0;
         long long off = strtoll(s_off, NULL, 10), got = 0;
-        if (upload_write_stream(id, off, w->fd, w->pre, w->pre_len, w->content_len, &got, err, sizeof(err))) {
+        if (upload_write_stream(id, off, w->fd, w->pre, w->pre_len, w->content_len, &got, &fatal, err, sizeof(err))) {
             char ok[96];
             snprintf(ok, sizeof(ok), "{\"ok\":true,\"got\":%lld}", got);
             send_json(w->fd, 200, ok);
         } else {
-            send_err(w->fd, 409, err);
+            send_err_flags(w->fd, 409, err, fatal, !fatal, 0);
         }
     } else if (!strcmp(w->target, "/api/local-stream/next") && !strcmp(w->method, "GET")) {
-        char s_id[24] = "";
+        char s_id[24] = "", s_max[16] = "";
         query_param(w->query, "id", s_id, sizeof(s_id));
-        int id = atoi(s_id), req = 0, done = 0;
+        query_param(w->query, "max", s_max, sizeof(s_max));
+        int id = atoi(s_id), max_c = s_max[0] ? atoi(s_max) : 1, req = 0, done = 0;
         long long start = 0, end = 0;
-        if (stream_local_next(id, &req, &start, &end, &done)) {
+        if (stream_local_next(id, max_c, 600, &req, &start, &end, &done)) {
             char ok[160];
             snprintf(ok, sizeof(ok), "{\"ok\":true,\"req\":%d,\"start\":%lld,\"end\":%lld}", req, start, end);
             send_json(w->fd, 200, ok);
@@ -797,16 +817,18 @@ static void *async_worker(void *arg)
             send_json(w->fd, 200, "{\"ok\":true,\"wait\":true}");
         }
     } else if (!strcmp(w->target, "/api/local-stream/chunk") && !strcmp(w->method, "POST")) {
-        char s_id[24] = "", s_req[24] = "", s_st[32] = "", s_en[32] = "", err[192] = "";
+        char s_id[24] = "", s_req[24] = "", s_st[32] = "", s_en[32] = "", s_nmax[16] = "", err[192] = "";
         query_param(w->query, "id", s_id, sizeof(s_id));
         query_param(w->query, "req", s_req, sizeof(s_req));
         query_param(w->query, "start", s_st, sizeof(s_st));
         query_param(w->query, "end", s_en, sizeof(s_en));
-        int id = atoi(s_id), req = atoi(s_req);
+        query_param(w->query, "next_max", s_nmax, sizeof(s_nmax));
+        int id = atoi(s_id), req = atoi(s_req), next_max = s_nmax[0] ? atoi(s_nmax) : 0;
         long long st = strtoll(s_st, NULL, 10), en = strtoll(s_en, NULL, 10);
         if (w->content_len > UP_STREAM_MAX) {
-            send_err(w->fd, 400, "chunk too large");
-        } else {
+            stream_local_release(id, req);
+            send_err_flags(w->fd, 400, "chunk too large", 0, 0, 1);
+        } else if (req < 0) {
             unsigned char *buf = w->content_len > 0 ? malloc(w->content_len) : NULL;
             int ok = w->content_len == 0 || buf != NULL;
             size_t have = 0;
@@ -817,20 +839,79 @@ static void *async_worker(void *arg)
             }
             struct pollfd pfd = { w->fd, POLLIN, 0 };
             while (ok && have < w->content_len) {
-                if (poll(&pfd, 1, 30000) <= 0) { ok = 0; break; }
+                if (poll(&pfd, 1, 15000) <= 0) { ok = 0; break; }
                 ssize_t r = read(w->fd, buf + have, w->content_len - have);
                 if (r < 0 && errno == EINTR) continue;
                 if (r <= 0) { ok = 0; break; }
                 have += (size_t)r;
             }
             if (!ok) {
-                send_err(w->fd, 409, "incomplete chunk received");
+                stream_local_release(id, req);
+                send_err_flags(w->fd, 409, "incomplete chunk received", 0, 1, 1);
             } else if (stream_local_feed(id, req, st, en, buf, have, err, sizeof(err))) {
                 send_json(w->fd, 200, "{\"ok\":true}");
             } else {
-                send_err(w->fd, 409, err);
+                stream_local_release(id, req);
+                send_err_flags(w->fd, 409, err, 0, 1, 1);
             }
             free(buf);
+        } else {
+            size_t buf_cap = w->content_len < UP_STREAM_SLICE ? w->content_len : UP_STREAM_SLICE;
+            unsigned char *buf = buf_cap > 0 ? malloc(buf_cap) : NULL;
+            int ok = (buf_cap == 0 || buf != NULL), fed_ok = 1;
+            size_t pre_pos = 0, rem = w->content_len;
+            long long cur_st = st;
+            struct pollfd pfd = { w->fd, POLLIN, 0 };
+            while (ok && fed_ok && rem > 0) {
+                size_t slice_want = rem < UP_STREAM_SLICE ? rem : UP_STREAM_SLICE;
+                size_t have = 0;
+                while (ok && have < slice_want) {
+                    if (pre_pos < w->pre_len) {
+                        size_t avail = w->pre_len - pre_pos;
+                        size_t need = slice_want - have;
+                        size_t cp = avail < need ? avail : need;
+                        memcpy(buf + have, w->pre + pre_pos, cp);
+                        pre_pos += cp;
+                        have += cp;
+                        continue;
+                    }
+                    if (poll(&pfd, 1, 15000) <= 0) { ok = 0; break; }
+                    ssize_t r = read(w->fd, buf + have, slice_want - have);
+                    if (r < 0 && errno == EINTR) continue;
+                    if (r <= 0) { ok = 0; break; }
+                    have += (size_t)r;
+                }
+                if (!ok) break;
+                long long slice_en = cur_st + (long long)have - 1;
+                if (!stream_local_feed(id, req, cur_st, slice_en, buf, have, err, sizeof(err))) {
+                    fed_ok = 0;
+                    break;
+                }
+                cur_st += (long long)have;
+                rem -= have;
+            }
+            free(buf);
+            if (!ok) {
+                stream_local_release(id, req);
+                send_err_flags(w->fd, 409, "incomplete chunk received", 0, 1, 1);
+            } else if (!fed_ok) {
+                stream_local_release(id, req);
+                send_err_flags(w->fd, 409, err, 0, 1, 1);
+            } else if (next_max > 0) {
+                int nreq = 0, ndone = 0;
+                long long nstart = 0, nend = 0;
+                if (stream_local_next(id, next_max, 0, &nreq, &nstart, &nend, &ndone)) {
+                    char resp[192];
+                    snprintf(resp, sizeof(resp), "{\"ok\":true,\"next\":{\"req\":%d,\"start\":%lld,\"end\":%lld}}", nreq, nstart, nend);
+                    send_json(w->fd, 200, resp);
+                } else if (ndone) {
+                    send_json(w->fd, 200, "{\"ok\":true,\"done\":true}");
+                } else {
+                    send_json(w->fd, 200, "{\"ok\":true}");
+                }
+            } else {
+                send_json(w->fd, 200, "{\"ok\":true}");
+            }
         }
     } else {
         send_err(w->fd, 404, "not found");

@@ -1419,7 +1419,8 @@ static int handle(int fd)
         json_str(body, "name", sname, sizeof(sname));
         json_str(body, "title_id", stid, sizeof(stid));
         long long ssize = json_num(body, "size", 0);
-        int sid = stream_start_local(sname, ssize, stid, serr, sizeof(serr));
+        int sworkers = (int)json_num(body, "workers", 4);
+        int sid = stream_start_local(sname, ssize, stid, sworkers, serr, sizeof(serr));
         if (sid > 0) {
             jb_t b;
             jb_init(&b);
@@ -1429,6 +1430,12 @@ static int handle(int fd)
         } else {
             respond_result(fd, 0, serr);
         }
+    } else if (!strcmp(target, "/api/local-stream/release") && !strcmp(method, "POST")) {
+        char s_id[24] = "", s_req[24] = "";
+        query_get(query, "id", s_id, sizeof(s_id));
+        query_get(query, "req", s_req, sizeof(s_req));
+        stream_local_release(atoi(s_id), atoi(s_req));
+        respond_result(fd, 1, NULL);
     } else if (!strcmp(target, "/api/upload/init") && !strcmp(method, "POST")) {
         jb_t b;
         char uerr[192] = "";
@@ -1569,7 +1576,7 @@ static int open_listener(int quiet)
         bound = bind(fd, (struct sockaddr *)&sin, sizeof(sin)) == 0;
         if (!bound) usleep(250000);  /* a copy being replaced still holds the port */
     }
-    if (!bound || listen(fd, 32) != 0) {
+    if (!bound || listen(fd, 64) != 0) {
         if (!quiet) log_line("web: cannot listen on port %d (%s)", g_web.port, strerror(errno));
         close(fd);
         return -1;
