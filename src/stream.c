@@ -38,6 +38,7 @@
 #define AUTO_MAX_W      16
 #define AUTO_START_W    8
 #define RD_AUTO_START_W 8
+#define DIRECT_AUTO_START_W 4
 #define RD_AUTO_MAX_W   16
 #define AUTO_MIN_W      2
 #define AUTO_STEP_MS    6000
@@ -1253,12 +1254,23 @@ static long long next_chunk_base_locked(void)
 /* Finds a Head-of-Line slot stuck in SL_FETCHING on a slow socket so idle workers can hedge it (up to 3x every 3.5s). */
 static int find_stalled_head_locked(long long now, long long *out_base)
 {
+    /* Never multiply requests with duplicate hedges after the upstream server rate-limited us (HTTP 429/503). */
+    if (g_st.refused_429 > 0) return -1;
+    long long urg_ms = HOL_URGENT_MS, near_ms = HOL_NEAR_MS, rehedge_ms = HOL_REHEDGE_MS;
+    int near_cap = 2;
+    int is_direct = (!g_st.source_kind[0] || !strcmp(g_st.source_kind, "direct"));
+    if (is_direct && g_st.net_speed > 0 && g_st.net_speed < 6.0 * 1024.0 * 1024.0) {
+        urg_ms = 12000;
+        near_ms = 20000;
+        rehedge_ms = 15000;
+        near_cap = 1;
+    }
     for (int i = 0; i < g_st.ring_n; i++) {
         slot_t *s = &g_st.slots[i];
         if (s->state == SL_FETCHING && s->hedges < HOL_MAX_HEDGES && s->base >= 0 && is_wanted_locked(s->base) &&
             s->fetch_ms > 0) {
-            int due = (s->hedges == 0) ? (now - s->fetch_ms >= HOL_URGENT_MS)
-                                       : (now - s->hedge_ms >= HOL_REHEDGE_MS);
+            int due = (s->hedges == 0) ? (now - s->fetch_ms >= urg_ms)
+                                       : (now - s->hedge_ms >= rehedge_ms);
             if (due) {
                 s->hedges++;
                 s->hedge_ms = now;
@@ -1270,10 +1282,10 @@ static int find_stalled_head_locked(long long now, long long *out_base)
     long long floor = safe_floor_locked();
     for (int i = 0; i < g_st.ring_n; i++) {
         slot_t *s = &g_st.slots[i];
-        if (s->state == SL_FETCHING && s->hedges < 2 && s->base >= floor && s->base < floor + 4LL * RING_CHUNK &&
+        if (s->state == SL_FETCHING && s->hedges < near_cap && s->base >= floor && s->base < floor + 4LL * RING_CHUNK &&
             s->fetch_ms > 0) {
-            int due = (s->hedges == 0) ? (now - s->fetch_ms >= HOL_NEAR_MS)
-                                       : (now - s->hedge_ms >= HOL_REHEDGE_MS * 2);
+            int due = (s->hedges == 0) ? (now - s->fetch_ms >= near_ms)
+                                       : (now - s->hedge_ms >= rehedge_ms * 2);
             if (due) {
                 s->hedges++;
                 s->hedge_ms = now;
@@ -1397,8 +1409,10 @@ static void *worker_fn(void *arg)
         file_size = g_st.size;
         if (!is_hedge) {
             long long floor = safe_floor_locked();
-            /* Keep single 4 MiB chunks in the 48 MiB immediate read window so 1 slow socket never blocks 40 MiB */
-            if (is_wanted_locked(base) || base < floor + 12LL * RING_CHUNK) {
+            /* On rate-limited hosters, batch 4 x 4 MiB (16 MiB) per Range request to cut requests/min by 4x. */
+            if (g_st.refused_429 > 0) {
+                max_b = 4;
+            } else if (is_wanted_locked(base) || base < floor + 12LL * RING_CHUNK) {
                 max_b = 1;
             } else {
                 max_b = 2;
@@ -2680,7 +2694,8 @@ int stream_start(const char *url, const char *fallback_dir, const char *name, lo
 
     int is_auto = (conns == DL_CONNS_AUTO || conns <= 0);
     int is_tb = is_torbox_source(url);
-    int auto_start = is_tb ? AUTO_START_W : RD_AUTO_START_W;
+    int is_debrid = is_tb || is_rd_source(url) || is_ad_source(url) || is_pm_source(url);
+    int auto_start = is_tb ? AUTO_START_W : (is_debrid ? RD_AUTO_START_W : DIRECT_AUTO_START_W);
     int auto_cap = is_tb ? AUTO_MAX_W : RD_AUTO_MAX_W;
     int pool_n = is_auto ? auto_cap : (conns > MAX_WORKERS ? MAX_WORKERS : conns);
     pthread_mutex_lock(&g_lock);

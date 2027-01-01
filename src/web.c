@@ -623,6 +623,15 @@ static void api_torbox(int fd, const char *method, const char *rest, const char 
                  json_str(body, "dir", dir, sizeof(dir));
         json_str(body, "password", pw, sizeof(pw));
         if (ok) stream_remember_last_link(magnet, pw);
+        if (ok) {
+            char tk[SETTINGS_KEY_MAX];
+            if (settings_torbox_key(tk, sizeof(tk)) && !settings_torbox_licensed()) {
+                respond_result(fd, 0, "TorBox: free plan (no active paid subscription)");
+                memset(magnet, 0, sizeof(magnet));
+                memset(pw, 0, sizeof(pw));
+                return;
+            }
+        }
         int sm = json_get(body, "stream") != NULL ? (json_bool(body, "stream", 1) ? 1 : 0) : -1;
         respond_result(fd, ok && tb_add_mode(magnet, dir, (int)json_num(body, "connections", 0), pw, sm, err, sizeof(err)), err[0] ? err : "link and dir are required");
         memset(magnet, 0, sizeof(magnet));
@@ -634,6 +643,14 @@ static void api_torbox(int fd, const char *method, const char *rest, const char 
         int ok = json_str(body, "dir", dir, sizeof(dir)) && b64_decode_json_str(body, "data", &raw, &raw_len);
         json_str(body, "name", name, sizeof(name));
         int sm = json_get(body, "stream") != NULL ? (json_bool(body, "stream", 1) ? 1 : 0) : -1;
+        if (ok) {
+            char tk[SETTINGS_KEY_MAX];
+            if (settings_torbox_key(tk, sizeof(tk)) && !settings_torbox_licensed()) {
+                free(raw);
+                respond_result(fd, 0, "TorBox: free plan (no active paid subscription)");
+                return;
+            }
+        }
         int id = ok ? tb_add_torrent_file(name, raw, raw_len, dir, (int)json_num(body, "connections", 0), sm, err, sizeof(err)) : 0;
         free(raw);
         respond_result(fd, id > 0, err[0] ? err : "name, data and dir are required");
@@ -739,6 +756,15 @@ static void api_realdebrid(int fd, const char *method, const char *rest, const c
                  json_str(body, "dir", dir, sizeof(dir));
         json_str(body, "password", pw, sizeof(pw));
         if (ok) stream_remember_last_link(link, pw);
+        if (ok) {
+            char tk[SETTINGS_RD_TOKEN_MAX];
+            if (settings_rd_token(tk, sizeof(tk)) && !settings_rd_licensed()) {
+                respond_result(fd, 0, "Real-Debrid: free plan (no active paid subscription)");
+                memset(link, 0, sizeof(link));
+                memset(pw, 0, sizeof(pw));
+                return;
+            }
+        }
         int sm = json_get(body, "stream") != NULL ? (json_bool(body, "stream", 1) ? 1 : 0) : -1;
         respond_result(fd, ok && rd_add_mode(link, dir, (int)json_num(body, "connections", 0), pw, sm, err, sizeof(err)),
                        err[0] ? err : "link and dir are required");
@@ -751,6 +777,14 @@ static void api_realdebrid(int fd, const char *method, const char *rest, const c
         int ok = json_str(body, "dir", dir, sizeof(dir)) && b64_decode_json_str(body, "data", &raw, &raw_len);
         json_str(body, "name", name, sizeof(name));
         int sm = json_get(body, "stream") != NULL ? (json_bool(body, "stream", 1) ? 1 : 0) : -1;
+        if (ok) {
+            char tk[SETTINGS_RD_TOKEN_MAX];
+            if (settings_rd_token(tk, sizeof(tk)) && !settings_rd_licensed()) {
+                free(raw);
+                respond_result(fd, 0, "Real-Debrid: free plan (no active paid subscription)");
+                return;
+            }
+        }
         int id = ok ? rd_add_torrent_file(name, raw, raw_len, dir, (int)json_num(body, "connections", 0), sm, err, sizeof(err)) : 0;
         free(raw);
         respond_result(fd, id > 0, err[0] ? err : "name, data and dir are required");
@@ -840,6 +874,15 @@ static void api_alldebrid(int fd, const char *method, const char *rest, const ch
                  json_str(body, "dir", dir, sizeof(dir));
         json_str(body, "password", pw, sizeof(pw));
         if (ok) stream_remember_last_link(link, pw);
+        if (ok) {
+            char tk[SETTINGS_KEY_MAX];
+            if (settings_ad_key(tk, sizeof(tk)) && !settings_ad_licensed()) {
+                respond_result(fd, 0, "AllDebrid: free plan (no active paid subscription)");
+                memset(link, 0, sizeof(link));
+                memset(pw, 0, sizeof(pw));
+                return;
+            }
+        }
         int sm = json_get(body, "stream") != NULL ? (json_bool(body, "stream", 1) ? 1 : 0) : -1;
         respond_result(fd, ok && ad_add_mode(link, dir, (int)json_num(body, "connections", 0), pw, sm, err, sizeof(err)),
                        err[0] ? err : "link and dir are required");
@@ -852,6 +895,14 @@ static void api_alldebrid(int fd, const char *method, const char *rest, const ch
         int ok = json_str(body, "dir", dir, sizeof(dir)) && b64_decode_json_str(body, "data", &raw, &raw_len);
         json_str(body, "name", name, sizeof(name));
         int sm = json_get(body, "stream") != NULL ? (json_bool(body, "stream", 1) ? 1 : 0) : -1;
+        if (ok) {
+            char tk[SETTINGS_KEY_MAX];
+            if (settings_ad_key(tk, sizeof(tk)) && !settings_ad_licensed()) {
+                free(raw);
+                respond_result(fd, 0, "AllDebrid: free plan (no active paid subscription)");
+                return;
+            }
+        }
         int id = ok ? ad_add_torrent_file(name, raw, raw_len, dir, (int)json_num(body, "connections", 0), sm, err, sizeof(err)) : 0;
         free(raw);
         respond_result(fd, id > 0, err[0] ? err : "name, data and dir are required");
@@ -939,6 +990,15 @@ static void api_premiumize(int fd, const char *method, const char *rest, const c
                  json_str(body, "dir", dir, sizeof(dir));
         json_str(body, "password", pw, sizeof(pw));
         if (ok) stream_remember_last_link(link, pw);
+        if (ok) {
+            char tk[SETTINGS_KEY_MAX];
+            if (settings_pm_key(tk, sizeof(tk)) && !settings_pm_licensed()) {
+                respond_result(fd, 0, "Premiumize: free plan (no active paid subscription)");
+                memset(link, 0, sizeof(link));
+                memset(pw, 0, sizeof(pw));
+                return;
+            }
+        }
         int sm = json_get(body, "stream") != NULL ? (json_bool(body, "stream", 1) ? 1 : 0) : -1;
         respond_result(fd, ok && pm_add_mode(link, dir, (int)json_num(body, "connections", 0), pw, sm, err, sizeof(err)),
                        err[0] ? err : "link and dir are required");
@@ -951,6 +1011,14 @@ static void api_premiumize(int fd, const char *method, const char *rest, const c
         int ok = json_str(body, "dir", dir, sizeof(dir)) && b64_decode_json_str(body, "data", &raw, &raw_len);
         json_str(body, "name", name, sizeof(name));
         int sm = json_get(body, "stream") != NULL ? (json_bool(body, "stream", 1) ? 1 : 0) : -1;
+        if (ok) {
+            char tk[SETTINGS_KEY_MAX];
+            if (settings_pm_key(tk, sizeof(tk)) && !settings_pm_licensed()) {
+                free(raw);
+                respond_result(fd, 0, "Premiumize: free plan (no active paid subscription)");
+                return;
+            }
+        }
         int id = ok ? pm_add_torrent_file(name, raw, raw_len, dir, (int)json_num(body, "connections", 0), sm, err, sizeof(err)) : 0;
         free(raw);
         respond_result(fd, id > 0, err[0] ? err : "name, data and dir are required");
