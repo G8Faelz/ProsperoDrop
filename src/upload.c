@@ -58,6 +58,7 @@ typedef struct {
 
 static pthread_mutex_t g_lock = PTHREAD_MUTEX_INITIALIZER;
 static pthread_mutex_t g_write_lock = PTHREAD_MUTEX_INITIALIZER;
+static pthread_mutex_t g_workers_lock = PTHREAD_MUTEX_INITIALIZER;
 static up_sess_t g_up;
 static up_worker_t g_workers[UP_MAX_WORKERS];
 static int g_running;
@@ -452,8 +453,14 @@ int upload_finish(const char *body, jb_t *b, char *err, size_t errn)
     pthread_mutex_unlock(&g_lock);
 
     if (rename(part_path, final_path) != 0) {
-        snprintf(err, errn, "cannot finalize file: %s", strerror(errno));
-        return 0;
+        struct stat est;
+        if (stat(final_path, &est) == 0 && S_ISREG(est.st_mode)) {
+            unlink(final_path);
+        }
+        if (rename(part_path, final_path) != 0) {
+            snprintf(err, errn, "cannot finalize file: %s", strerror(errno));
+            return 0;
+        }
     }
     unlink(meta_path);
     fs_tell_changed(NULL, final_path);
@@ -584,28 +591,64 @@ static void *async_worker(void *arg)
 
 static void reap_workers(int wait_all)
 {
-    for (int i = 0; i < UP_MAX_WORKERS; i++) {
-        if (!g_workers[i].used) continue;
-        if (wait_all || __atomic_load_n(&g_workers[i].done, __ATOMIC_ACQUIRE)) {
-            if (g_workers[i].started) pthread_join(g_workers[i].th, NULL);
+    pthread_t to_join[UP_MAX_WORKERS];
+    int nj = 0;
+    if (!wait_all) {
+        pthread_mutex_lock(&g_workers_lock);
+        for (int i = 0; i < UP_MAX_WORKERS; i++) {
+            if (!g_workers[i].used || !__atomic_load_n(&g_workers[i].done, __ATOMIC_ACQUIRE)) continue;
+            if (g_workers[i].started) to_join[nj++] = g_workers[i].th;
             free(g_workers[i].pre);
             if (g_workers[i].fd >= 0) close(g_workers[i].fd);
             memset(&g_workers[i], 0, sizeof(g_workers[i]));
             g_workers[i].fd = -1;
         }
+        pthread_mutex_unlock(&g_workers_lock);
+        for (int i = 0; i < nj; i++) pthread_join(to_join[i], NULL);
+        return;
     }
+    pthread_mutex_lock(&g_workers_lock);
+    for (int i = 0; i < UP_MAX_WORKERS; i++) {
+        if (g_workers[i].used && g_workers[i].started) to_join[nj++] = g_workers[i].th;
+    }
+    pthread_mutex_unlock(&g_workers_lock);
+    for (int i = 0; i < nj; i++) pthread_join(to_join[i], NULL);
+    pthread_mutex_lock(&g_workers_lock);
+    for (int i = 0; i < UP_MAX_WORKERS; i++) {
+        if (!g_workers[i].used) continue;
+        free(g_workers[i].pre);
+        if (g_workers[i].fd >= 0) close(g_workers[i].fd);
+        memset(&g_workers[i], 0, sizeof(g_workers[i]));
+        g_workers[i].fd = -1;
+    }
+    pthread_mutex_unlock(&g_workers_lock);
 }
 
 int upload_handle_async(int fd, const char *method, const char *target, const char *query,
                         const unsigned char *pre, size_t pre_len, size_t content_len)
 {
-    if (!g_running) return 0;
-    reap_workers(0);
+    pthread_t to_join[UP_MAX_WORKERS];
+    int nj = 0;
+    pthread_mutex_lock(&g_workers_lock);
+    if (!g_running) {
+        pthread_mutex_unlock(&g_workers_lock);
+        return 0;
+    }
+    for (int i = 0; i < UP_MAX_WORKERS; i++) {
+        if (!g_workers[i].used || !__atomic_load_n(&g_workers[i].done, __ATOMIC_ACQUIRE)) continue;
+        if (g_workers[i].started) to_join[nj++] = g_workers[i].th;
+        free(g_workers[i].pre);
+        if (g_workers[i].fd >= 0) close(g_workers[i].fd);
+        memset(&g_workers[i], 0, sizeof(g_workers[i]));
+        g_workers[i].fd = -1;
+    }
     int slot = -1;
     for (int i = 0; i < UP_MAX_WORKERS; i++) {
         if (!g_workers[i].used) { slot = i; break; }
     }
     if (slot < 0) {
+        pthread_mutex_unlock(&g_workers_lock);
+        for (int i = 0; i < nj; i++) pthread_join(to_join[i], NULL);
         send_err(fd, 409, "upload workers busy, retry");
         close(fd);
         return 1;
@@ -623,6 +666,8 @@ int upload_handle_async(int fd, const char *method, const char *target, const ch
         if (!w->pre) {
             w->used = 0;
             w->fd = -1;
+            pthread_mutex_unlock(&g_workers_lock);
+            for (int i = 0; i < nj; i++) pthread_join(to_join[i], NULL);
             return 0;
         }
         memcpy(w->pre, pre, pre_len);
@@ -633,9 +678,13 @@ int upload_handle_async(int fd, const char *method, const char *target, const ch
         w->pre = NULL;
         w->used = 0;
         w->fd = -1;
+        pthread_mutex_unlock(&g_workers_lock);
+        for (int i = 0; i < nj; i++) pthread_join(to_join[i], NULL);
         return 0;
     }
     w->started = 1;
+    pthread_mutex_unlock(&g_workers_lock);
+    for (int i = 0; i < nj; i++) pthread_join(to_join[i], NULL);
     return 1;
 }
 
@@ -645,13 +694,17 @@ void upload_init_module(void)
     memset(&g_up, 0, sizeof(g_up));
     g_up.fd = -1;
     pthread_mutex_unlock(&g_lock);
+    pthread_mutex_lock(&g_workers_lock);
     for (int i = 0; i < UP_MAX_WORKERS; i++) g_workers[i].fd = -1;
     g_running = 1;
+    pthread_mutex_unlock(&g_workers_lock);
 }
 
 void upload_stop_module(void)
 {
+    pthread_mutex_lock(&g_workers_lock);
     g_running = 0;
+    pthread_mutex_unlock(&g_workers_lock);
     reap_workers(1);
     pthread_mutex_lock(&g_lock);
     close_locked();

@@ -650,10 +650,11 @@ static void emit_batch_json(const char *body, precheck_info_t *res, char (*roles
                     snprintf(base_reg, sizeof(base_reg), "%s", inst_reg);
                     snprintf(base_ver, sizeof(base_ver), "%s", inst_ver);
                     snprintf(base_digest, sizeof(base_digest), "%s", inst_dig);
-                } else {
+                    break;
+                } else if (strcmp(res[i].pkg_type, "update") != 0 && strcmp(res[i].pkg_type, "dlc") != 0) {
                     base_idx = i;
+                    break;
                 }
-                break;
             }
         }
         if (base_idx >= 0) {
@@ -701,7 +702,9 @@ static void emit_batch_json(const char *body, precheck_info_t *res, char (*roles
     jb_printf(b, ",\"items\":[");
     for (int i = 0; i < n; i++) {
         const precheck_info_t *r = &res[i];
-        int is_addon = external_base || (base_idx >= 0 ? (i != base_idx) : strcmp(roles[i], "base") != 0);
+        int is_other_base = (!external_base && r->pkg_valid && !strcmp(r->pkg_type, "base") &&
+                             strcmp(roles[i], "update") != 0 && strcmp(roles[i], "dlc") != 0);
+        int is_addon = !is_other_base && (external_base || (base_idx >= 0 ? (i != base_idx) : strcmp(roles[i], "base") != 0));
         int check_tid = base_tid[0] && r->title_id[0] && is_addon;
         int tid_mismatch = check_tid && strcasecmp(base_tid, r->title_id) != 0;
         int tid_match = check_tid && !strcasecmp(base_tid, r->title_id);

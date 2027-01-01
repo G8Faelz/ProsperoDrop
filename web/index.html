@@ -9537,7 +9537,10 @@ function renderStream() {
     if (s.state === "probing" || s.state === "streaming") {
       if (!s.local_mode) acts.appendChild(actionBtn(t("pause"), function () { act(function () { return api("POST", "/api/stream/pause"); }); }));
       acts.appendChild(actionBtn(t("cancel"), function () {
-        if (s.local_mode && localStreamCtrl) localStreamCtrl.cancelled = true;
+        if (s.local_mode && localStreamCtrl) {
+          localStreamCtrl.cancelled = true;
+          try { if (localStreamCtrl.abort) localStreamCtrl.abort.abort(); } catch (e) {}
+        }
         act(function () { return api("POST", "/api/stream/cancel"); });
       }, "danger"));
     }
@@ -14648,7 +14651,8 @@ function renderUpload() {
 
 async function runLocalStreamQueue(items) {
   if (localStreamCtrl) { addMsg(t("ls_up_busy"), true); return; }
-  const ctrl = { cancelled: false };
+  const ac = (typeof AbortController !== "undefined") ? new AbortController() : null;
+  const ctrl = { cancelled: false, abort: ac };
   localStreamCtrl = ctrl;
   await grabWakeLock();
   try {
@@ -14664,16 +14668,31 @@ async function runLocalStreamQueue(items) {
       const worker = async function () {
         while (!stopWorkers && !ctrl.cancelled) {
           let nxt = null;
-          try { nxt = await api("GET", "/api/local-stream/next?id=" + sid); }
-          catch (e) { await new Promise(function (r) { setTimeout(r, 400); }); continue; }
+          try {
+            const nr = await fetch("/api/local-stream/next?id=" + sid, {
+              cache: "no-store",
+              signal: ac ? ac.signal : undefined
+            });
+            nxt = await nr.json();
+          } catch (e) {
+            if (ctrl.cancelled || stopWorkers) return;
+            await new Promise(function (r) { setTimeout(r, 400); });
+            continue;
+          }
           if (!nxt || nxt.done) { stopWorkers = true; return; }
           if (nxt.wait || !nxt.req) continue;
           const blob = file.slice(nxt.start, nxt.end + 1);
           const url = "/api/local-stream/chunk?id=" + sid + "&req=" + nxt.req + "&start=" + nxt.start + "&end=" + nxt.end;
           try {
-            const resp = await fetch(url, { method: "POST", headers: { "Content-Type": "application/octet-stream" }, body: blob });
+            const resp = await fetch(url, {
+              method: "POST",
+              headers: { "Content-Type": "application/octet-stream" },
+              body: blob,
+              signal: ac ? ac.signal : undefined
+            });
             if (!resp.ok && resp.status !== 409) await new Promise(function (r) { setTimeout(r, 300); });
           } catch (e) {
+            if (ctrl.cancelled || stopWorkers) return;
             await new Promise(function (r) { setTimeout(r, 400); });
           }
         }
@@ -14681,7 +14700,7 @@ async function runLocalStreamQueue(items) {
       await Promise.all([worker(), worker(), worker(), worker()]);
       await poll();
       const stAfter = state && state.stream;
-      if (ctrl.cancelled || !stAfter || stAfter.state === "cancelled") {
+      if (ctrl.cancelled || !stAfter || stAfter.id !== sid || stAfter.state === "cancelled") {
         ctrl.cancelled = true;
         break;
       }
@@ -14691,7 +14710,7 @@ async function runLocalStreamQueue(items) {
     }
     if (!ctrl.cancelled) { addMsg(t("ls_stream_done"), false); setTimeout(function () { addMsg(""); }, 4500); }
   } catch (e) {
-    addMsg(t("ls_stream_err", { error: e.message || String(e) }), true);
+    if (!ctrl.cancelled) addMsg(t("ls_stream_err", { error: e.message || String(e) }), true);
   } finally {
     localStreamCtrl = null;
     dropWakeLock();
@@ -14699,18 +14718,34 @@ async function runLocalStreamQueue(items) {
   }
 }
 
+function isSecondaryArcPart(name) {
+  const mp = /\.part0*(\d+)\.rar$/i.exec(name);
+  if (mp && parseInt(mp[1], 10) > 1) return true;
+  if (/\.[rz]\d{2}$/i.test(name)) return true;
+  const mn = /\.(\d{3})$/i.exec(name);
+  if (mn && parseInt(mn[1], 10) > 1) return true;
+  return false;
+}
+
 async function runFolderUploadQueue(items, dir, action, delAfter, password) {
   if (localUploadCtrl && !localUploadCtrl.done && !localUploadCtrl.failed) {
     addMsg(t("ls_up_busy"), true); return;
   }
+  const queue = (action === "extract" && items.length > 1)
+    ? items.slice().sort(function (a, b) {
+        const aPrim = (ARC_RX.test(a.file.name) && !isSecondaryArcPart(a.file.name)) ? 1 : 0;
+        const bPrim = (ARC_RX.test(b.file.name) && !isSecondaryArcPart(b.file.name)) ? 1 : 0;
+        return aPrim - bPrim;
+      })
+    : items;
   const CHUNK = 4 * 1024 * 1024;
-  const ctrl = { id: 0, idx: 0, totalFiles: items.length, curName: "", got: 0, total: 0, speed: 0,
+  const ctrl = { id: 0, idx: 0, totalFiles: queue.length, curName: "", got: 0, total: 0, speed: 0,
                  paused: false, cancelled: false, finishing: false, done: false, failed: false, error: "", abort: null };
   localUploadCtrl = ctrl;
   await grabWakeLock();
   try {
-    for (let i = 0; i < items.length && !ctrl.cancelled; i++) {
-      const it = items[i], file = it.file;
+    for (let i = 0; i < queue.length && !ctrl.cancelled; i++) {
+      const it = queue[i], file = it.file;
       ctrl.idx = i; ctrl.curName = it.rel || file.name; ctrl.got = 0; ctrl.total = file.size;
       ctrl.speed = 0; ctrl.finishing = false; renderUpload();
       const initRes = await api("POST", "/api/upload/init", {
@@ -14761,7 +14796,7 @@ async function runFolderUploadQueue(items, dir, action, delAfter, password) {
       if (ctrl.cancelled) break;
       ctrl.finishing = true; renderUpload();
       const finAct = (action === "install" && PKG_RX.test(file.name)) ? "install"
-                   : (action === "extract" && ARC_RX.test(file.name)) ? "extract" : "none";
+                   : (action === "extract" && ARC_RX.test(file.name) && !isSecondaryArcPart(file.name)) ? "extract" : "none";
       const finRes = await api("POST", "/api/upload/finish", {
         id: ctrl.id, action: finAct, delete_after: !!delAfter, auto_install: true, password: password || ""
       });

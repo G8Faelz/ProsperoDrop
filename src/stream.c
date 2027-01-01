@@ -276,9 +276,9 @@ static void free_ring_locked(void)
     g_st.local_inflight = 0;
     g_st.local_last_poll_ms = 0;
     for (int i = 0; i < LOCAL_META_MAX; i++) {
-        free(g_st.local_meta[i].buf);
-        memset(&g_st.local_meta[i], 0, sizeof(g_st.local_meta[i]));
+        if (g_st.local_meta[i].used) g_st.local_meta[i].failed = 1;
     }
+    pthread_cond_broadcast(&g_cond);
     for (int i = 0; i < META_CACHE_N; i++) {
         free(g_st.meta[i].buf);
         g_st.meta[i].buf = NULL;
@@ -863,8 +863,11 @@ static int fetch_range_local(int stream_id, long long start, long long end, unsi
         if (ts.tv_nsec >= 1000000000L) { ts.tv_sec++; ts.tv_nsec -= 1000000000L; }
         pthread_cond_timedwait(&g_cond, &g_lock, &ts);
     }
-    free(m->buf);
-    memset(m, 0, sizeof(*m));
+    if (m->used && m->stream_id == stream_id && m->req_id == req) {
+        free(m->buf);
+        memset(m, 0, sizeof(*m));
+        pthread_cond_broadcast(&g_cond);
+    }
     pthread_mutex_unlock(&g_lock);
     if (!ok) snprintf(err, errn, "local browser did not deliver metadata range");
     return ok;
@@ -3274,7 +3277,6 @@ int stream_start_local(const char *name, long long size, char *err, size_t errn)
     fs_clean_name(name, clean_name, sizeof(clean_name));
 
     pthread_mutex_lock(&g_lock);
-    free_ring_locked();
     int id = g_st.next_id++;
     g_st.id = id;
     g_st.state = ST_PROBING;
