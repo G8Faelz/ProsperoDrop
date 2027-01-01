@@ -1,6 +1,7 @@
 #include "upload.h"
 #include "extract.h"
 #include "fs.h"
+#include "history.h"
 #include "log.h"
 #include "pkg.h"
 #include "stream.h"
@@ -8,6 +9,8 @@
 
 #include <errno.h>
 #include <fcntl.h>
+#include <netinet/in.h>
+#include <netinet/tcp.h>
 #include <poll.h>
 #include <pthread.h>
 #include <stdio.h>
@@ -19,10 +22,16 @@
 #include <sys/time.h>
 #include <unistd.h>
 
-#define UP_MAX_WORKERS   8
-#define UP_IO_BUF        (64 * 1024)
+#define UP_MAX_WORKERS   12
+#define UP_IO_BUF        (1024 * 1024)
 #define UP_STREAM_MAX    (4 * 1024 * 1024 + 4096)
 #define UP_ROOM_MARGIN   (64LL * 1024 * 1024)
+#define UP_MAX_RANGES    64
+
+typedef struct {
+    long long start;
+    long long end;
+} up_range_t;
 
 typedef struct {
     int id;
@@ -35,10 +44,16 @@ typedef struct {
     char meta_path[FS_PATH_MAX + 24];
     long long total;
     long long got;
+    long long contig_off;
+    up_range_t ranges[UP_MAX_RANGES];
+    int n_ranges;
+    long long live_written;
     long long spd_bytes;
     long long spd_t;
+    long long started_ms;
     long long last_act_ms;
     double speed;
+    int active_workers;
     int next_id;
 } up_sess_t;
 
@@ -64,6 +79,9 @@ static up_worker_t g_workers[UP_MAX_WORKERS];
 static int g_running;
 static int g_write_fd = -1;
 static int g_write_id = 0;
+static int g_write_id_atom = 0;
+static long long g_meta_saved_contig = -1;
+static int g_meta_saved_id = 0;
 
 static int query_param(const char *query, const char *key, char *out, size_t cap)
 {
@@ -149,6 +167,9 @@ static void close_locked(void)
     }
     g_write_fd = -1;
     g_write_id = 0;
+    __atomic_store_n(&g_write_id_atom, 0, __ATOMIC_RELEASE);
+    g_meta_saved_id = 0;
+    g_meta_saved_contig = -1;
     pthread_mutex_unlock(&g_write_lock);
     g_up.active = 0;
     g_up.speed = 0;
@@ -246,23 +267,87 @@ static int build_safe_dest(const char *base_dir, const char *rel_path, const cha
     return 1;
 }
 
-static long long read_meta_size(const char *meta_path)
+static int read_meta_info(const char *meta_path, long long *size_out, long long *contig_out)
 {
     FILE *f = fopen(meta_path, "rb");
-    if (!f) return -1;
-    char buf[64] = "";
+    if (!f) return 0;
+    char buf[128] = "";
     size_t n = fread(buf, 1, sizeof(buf) - 1, f);
     fclose(f);
-    if (n == 0) return -1;
-    return strtoll(buf, NULL, 10);
+    if (n == 0) return 0;
+    long long sz = -1, cg = -1;
+    int got = sscanf(buf, "%lld %lld", &sz, &cg);
+    if (got < 1 || sz < 0) return 0;
+    if (size_out) *size_out = sz;
+    if (contig_out) *contig_out = got >= 2 && cg >= 0 ? cg : -1;
+    return 1;
 }
 
-static void write_meta_size(const char *meta_path, long long sz)
+static void write_meta_info(const char *meta_path, long long sz, long long contig_off)
 {
     FILE *f = fopen(meta_path, "wb");
     if (!f) return;
-    fprintf(f, "%lld\n", sz);
+    fprintf(f, "%lld %lld\n", sz, contig_off);
     fclose(f);
+}
+
+/* Tracks completed chunk byte ranges for safe parallel out-of-order uploads.
+ * Advances g_up.contig_off only across contiguous coverage starting at 0.
+ * Caller must hold g_lock. Returns 1 if contig_off advanced, 0 otherwise, -1 if range table full. */
+static int record_range_locked(long long s, long long e)
+{
+    if (e <= s || e <= g_up.contig_off) return 0;
+    if (s < g_up.contig_off) s = g_up.contig_off;
+
+    int pos = 0;
+    while (pos < g_up.n_ranges && g_up.ranges[pos].end < s) pos++;
+
+    int merged_start = pos;
+    long long ns = s, ne = e;
+    while (pos < g_up.n_ranges && g_up.ranges[pos].start <= ne) {
+        if (g_up.ranges[pos].start < ns) ns = g_up.ranges[pos].start;
+        if (g_up.ranges[pos].end > ne) ne = g_up.ranges[pos].end;
+        pos++;
+    }
+    int merged_cnt = pos - merged_start;
+    if (merged_cnt > 0) {
+        g_up.ranges[merged_start].start = ns;
+        g_up.ranges[merged_start].end = ne;
+        int tail = g_up.n_ranges - pos;
+        if (merged_cnt > 1 && tail > 0) {
+            memmove(&g_up.ranges[merged_start + 1], &g_up.ranges[pos],
+                    (size_t)tail * sizeof(g_up.ranges[0]));
+        }
+        g_up.n_ranges -= (merged_cnt - 1);
+    } else {
+        if (g_up.n_ranges >= UP_MAX_RANGES) return -1;
+        int tail = g_up.n_ranges - merged_start;
+        if (tail > 0) {
+            memmove(&g_up.ranges[merged_start + 1], &g_up.ranges[merged_start],
+                    (size_t)tail * sizeof(g_up.ranges[0]));
+        }
+        g_up.ranges[merged_start].start = ns;
+        g_up.ranges[merged_start].end = ne;
+        g_up.n_ranges++;
+    }
+
+    long long old_contig = g_up.contig_off;
+    while (g_up.n_ranges > 0 && g_up.ranges[0].start <= g_up.contig_off) {
+        if (g_up.ranges[0].end > g_up.contig_off) g_up.contig_off = g_up.ranges[0].end;
+        g_up.n_ranges--;
+        if (g_up.n_ranges > 0) {
+            memmove(&g_up.ranges[0], &g_up.ranges[1],
+                    (size_t)g_up.n_ranges * sizeof(g_up.ranges[0]));
+        }
+    }
+
+    long long extra = 0;
+    for (int i = 0; i < g_up.n_ranges; i++) {
+        extra += g_up.ranges[i].end - g_up.ranges[i].start;
+    }
+    g_up.got = g_up.contig_off + extra;
+    if (g_up.got > g_up.total) g_up.got = g_up.total;
+    return g_up.contig_off > old_contig ? 1 : 0;
 }
 
 int upload_init(const char *body, jb_t *b, char *err, size_t errn)
@@ -341,9 +426,11 @@ int upload_init(const char *body, jb_t *b, char *err, size_t errn)
     long long resume_off = 0;
     struct stat pst;
     if (stat(part_path, &pst) == 0 && S_ISREG(pst.st_mode)) {
-        long long prev_sz = read_meta_size(meta_path);
-        if (prev_sz == size && (long long)pst.st_size >= 0 && (long long)pst.st_size <= size) {
-            resume_off = (long long)pst.st_size;
+        long long prev_sz = -1, prev_contig = -1;
+        if (read_meta_info(meta_path, &prev_sz, &prev_contig) && prev_sz == size) {
+            long long cand = prev_contig >= 0 ? prev_contig : (long long)pst.st_size;
+            if (cand > (long long)pst.st_size) cand = (long long)pst.st_size;
+            if (cand >= 0 && cand <= size) resume_off = cand;
         }
     }
     long long need = size > resume_off ? size - resume_off : 0;
@@ -364,7 +451,7 @@ int upload_init(const char *body, jb_t *b, char *err, size_t errn)
         snprintf(err, errn, "cannot create file: %s", strerror(errno));
         return 0;
     }
-    write_meta_size(meta_path, size);
+    write_meta_info(meta_path, size, resume_off);
 
     pthread_mutex_lock(&g_lock);
     close_locked();
@@ -376,6 +463,9 @@ int upload_init(const char *body, jb_t *b, char *err, size_t errn)
     pthread_mutex_lock(&g_write_lock);
     g_write_fd = fd;
     g_write_id = id;
+    __atomic_store_n(&g_write_id_atom, id, __ATOMIC_RELEASE);
+    g_meta_saved_id = id;
+    g_meta_saved_contig = resume_off;
     pthread_mutex_unlock(&g_write_lock);
     snprintf(g_up.dir, sizeof(g_up.dir), "%s", resolved);
     snprintf(g_up.name, sizeof(g_up.name), "%s", clean_name);
@@ -384,10 +474,15 @@ int upload_init(const char *body, jb_t *b, char *err, size_t errn)
     snprintf(g_up.meta_path, sizeof(g_up.meta_path), "%s", meta_path);
     g_up.total = size;
     g_up.got = resume_off;
-    g_up.spd_bytes = resume_off;
-    g_up.spd_t = now_ms();
-    g_up.last_act_ms = g_up.spd_t;
+    g_up.contig_off = resume_off;
+    g_up.n_ranges = 0;
+    g_up.live_written = 0;
+    g_up.spd_bytes = 0;
+    g_up.started_ms = now_ms();
+    g_up.spd_t = g_up.started_ms;
+    g_up.last_act_ms = g_up.started_ms;
     g_up.speed = 0;
+    g_up.active_workers = 0;
     pthread_mutex_unlock(&g_lock);
 
     log_line("upload %d: %s %s (%lld B, resume=%lld)", id, resume_off > 0 ? "resumed" : "started", clean_name, size, resume_off);
@@ -412,10 +507,14 @@ static int upload_write_stream(int id, long long off, int fd, const unsigned cha
         snprintf(err, errn, "chunk offset out of bounds");
         return 0;
     }
+    g_up.active_workers++;
     pthread_mutex_unlock(&g_lock);
 
     unsigned char *buf = malloc(UP_IO_BUF);
     if (!buf) {
+        pthread_mutex_lock(&g_lock);
+        if (g_up.active_workers > 0) g_up.active_workers--;
+        pthread_mutex_unlock(&g_lock);
         snprintf(err, errn, "out of memory");
         return 0;
     }
@@ -426,60 +525,129 @@ static int upload_write_stream(int id, long long off, int fd, const unsigned cha
 
     while (rem > 0 && ok) {
         size_t want = rem < UP_IO_BUF ? rem : UP_IO_BUF;
-        size_t got = 0;
-        if (pre_pos < pre_len) {
-            size_t avail = pre_len - pre_pos;
-            got = avail < want ? avail : want;
-            memcpy(buf, pre + pre_pos, got);
-            pre_pos += got;
-        } else {
-            if (poll(&pfd, 1, 30000) <= 0) { ok = 0; snprintf(err, errn, "timed out receiving chunk"); break; }
-            ssize_t r = read(fd, buf, want);
-            if (r <= 0) { ok = 0; snprintf(err, errn, "connection closed during upload"); break; }
-            got = (size_t)r;
+        size_t filled = 0;
+        while (filled < want && ok) {
+            if (__atomic_load_n(&g_write_id_atom, __ATOMIC_ACQUIRE) != id) {
+                ok = 0;
+                snprintf(err, errn, "upload cancelled");
+                break;
+            }
+            if (pre_pos < pre_len) {
+                size_t avail = pre_len - pre_pos;
+                size_t need = want - filled;
+                size_t cp = avail < need ? avail : need;
+                memcpy(buf + filled, pre + pre_pos, cp);
+                pre_pos += cp;
+                filled += cp;
+                continue;
+            }
+            int pr = 0, waited = 0;
+            while (waited < 30000) {
+                if (__atomic_load_n(&g_write_id_atom, __ATOMIC_ACQUIRE) != id) {
+                    ok = 0;
+                    snprintf(err, errn, "upload cancelled");
+                    break;
+                }
+                pr = poll(&pfd, 1, 2000);
+                if (pr > 0) break;
+                if (pr < 0 && errno == EINTR) continue;
+                if (pr < 0) break;
+                waited += 2000;
+            }
+            if (!ok) break;
+            if (pr <= 0) {
+                ok = 0;
+                snprintf(err, errn, "timed out receiving chunk");
+                break;
+            }
+            ssize_t r = read(fd, buf + filled, want - filled);
+            if (r < 0 && errno == EINTR) continue;
+            if (r <= 0) {
+                ok = 0;
+                snprintf(err, errn, "connection closed during upload");
+                break;
+            }
+            filled += (size_t)r;
         }
+        if (!ok || filled == 0) break;
+
         size_t w = 0;
         pthread_mutex_lock(&g_write_lock);
         if (g_write_id != id || g_write_fd < 0) {
             ok = 0;
             snprintf(err, errn, "upload cancelled");
         }
-        while (w < got && ok) {
-            ssize_t k = pwrite(g_write_fd, buf + w, got - w, (off_t)(cur_off + (long long)w));
+        while (w < filled && ok) {
+            ssize_t k = pwrite(g_write_fd, buf + w, filled - w, (off_t)(cur_off + (long long)w));
             if (k > 0) { w += (size_t)k; continue; }
             if (errno == EINTR) continue;
             ok = 0;
             snprintf(err, errn, "write failed: %s", errno == ENOSPC ? "drive full" : strerror(errno));
         }
         pthread_mutex_unlock(&g_write_lock);
-        cur_off += (long long)got;
-        rem -= got;
+
+        if (ok) {
+            pthread_mutex_lock(&g_lock);
+            if (g_up.active && g_up.id == id) {
+                g_up.live_written += (long long)filled;
+                long long now = now_ms(), dt = now - g_up.spd_t;
+                g_up.last_act_ms = now;
+                if (dt >= 350) {
+                    double inst = (double)(g_up.live_written - g_up.spd_bytes) * 1000.0 / (double)dt;
+                    g_up.speed = g_up.speed > 0 ? g_up.speed * 0.5 + inst * 0.5 : inst;
+                    g_up.spd_bytes = g_up.live_written;
+                    g_up.spd_t = now;
+                }
+            }
+            pthread_mutex_unlock(&g_lock);
+        }
+        cur_off += (long long)filled;
+        rem -= filled;
     }
     free(buf);
 
     char err_part[FS_PATH_MAX + 16] = "", err_meta[FS_PATH_MAX + 24] = "", err_dir[FS_PATH_MAX] = "";
+    char meta_snap[FS_PATH_MAX + 24] = "";
+    long long meta_total = 0, meta_contig = 0;
+    int save_meta = 0;
+
     pthread_mutex_lock(&g_lock);
+    if (g_up.active_workers > 0) g_up.active_workers--;
     if (g_up.active && g_up.id == id && ok) {
-        if (cur_off > g_up.got) g_up.got = cur_off;
-        long long now = now_ms(), dt = now - g_up.spd_t;
-        g_up.last_act_ms = now;
-        if (dt >= 500) {
-            double inst = (double)(g_up.got - g_up.spd_bytes) * 1000.0 / (double)dt;
-            g_up.speed = g_up.speed > 0 ? g_up.speed * 0.5 + inst * 0.5 : inst;
-            g_up.spd_bytes = g_up.got;
-            g_up.spd_t = now;
+        int rr = record_range_locked(off, off + (long long)content_len);
+        if (rr < 0) {
+            ok = 0;
+            snprintf(err, errn, "too many out-of-order chunks");
+        } else {
+            g_up.last_act_ms = now_ms();
+            if (rr > 0) {
+                snprintf(meta_snap, sizeof(meta_snap), "%s", g_up.meta_path);
+                meta_total = g_up.total;
+                meta_contig = g_up.contig_off;
+                save_meta = 1;
+            }
+            if (got_out) *got_out = g_up.got;
         }
-        if (got_out) *got_out = g_up.got;
-    } else if (!ok && g_up.active && g_up.id == id) {
+    }
+    if (!ok && g_up.active && g_up.id == id) {
         snprintf(err_part, sizeof(err_part), "%s", g_up.part_path);
         snprintf(err_meta, sizeof(err_meta), "%s", g_up.meta_path);
         snprintf(err_dir, sizeof(err_dir), "%s", g_up.dir);
         close_locked();
         if (got_out) *got_out = 0;
-    } else if (got_out) {
-        *got_out = g_up.got;
+    } else if (got_out && !ok) {
+        *got_out = 0;
     }
     pthread_mutex_unlock(&g_lock);
+
+    if (save_meta) {
+        pthread_mutex_lock(&g_write_lock);
+        if (g_meta_saved_id == id && meta_contig > g_meta_saved_contig) {
+            write_meta_info(meta_snap, meta_total, meta_contig);
+            g_meta_saved_contig = meta_contig;
+        }
+        pthread_mutex_unlock(&g_write_lock);
+    }
     if (err_part[0]) {
         cleanup_part_and_empty_dirs(err_part, err_meta, err_dir);
         log_line("upload %d: error (%s) — cleaned up partial file", id, err[0] ? err : "write failed");
@@ -497,24 +665,32 @@ int upload_finish(const char *body, jb_t *b, char *err, size_t errn)
     int auto_inst = json_bool(body, "auto_install", 1);
 
     char final_path[FS_PATH_MAX] = "", part_path[FS_PATH_MAX + 16] = "", meta_path[FS_PATH_MAX + 24] = "", dir[FS_PATH_MAX] = "";
-    long long got = 0, total = 0;
+    char name[256] = "";
+    long long contig = 0, total = 0, started_ms = 0;
     pthread_mutex_lock(&g_lock);
     if (!g_up.active || g_up.id != id) {
         pthread_mutex_unlock(&g_lock);
         snprintf(err, errn, "upload session not found");
         return 0;
     }
-    got = g_up.got;
-    total = g_up.total;
-    if (total > 0 && got < total) {
+    if (g_up.active_workers > 0) {
         pthread_mutex_unlock(&g_lock);
-        snprintf(err, errn, "upload incomplete (%lld / %lld bytes)", got, total);
+        snprintf(err, errn, "upload still receiving chunks");
+        return 0;
+    }
+    contig = g_up.contig_off;
+    total = g_up.total;
+    if (total > 0 && contig < total) {
+        pthread_mutex_unlock(&g_lock);
+        snprintf(err, errn, "upload incomplete (%lld / %lld bytes)", contig, total);
         return 0;
     }
     snprintf(final_path, sizeof(final_path), "%s", g_up.final_path);
     snprintf(part_path, sizeof(part_path), "%s", g_up.part_path);
     snprintf(meta_path, sizeof(meta_path), "%s", g_up.meta_path);
     snprintf(dir, sizeof(dir), "%s", g_up.dir);
+    snprintf(name, sizeof(name), "%s", g_up.name);
+    started_ms = g_up.started_ms;
     close_locked();
     pthread_mutex_unlock(&g_lock);
 
@@ -531,7 +707,10 @@ int upload_finish(const char *body, jb_t *b, char *err, size_t errn)
     }
     unlink(meta_path);
     fs_tell_changed(NULL, final_path);
-    log_line("upload %d: finished %s (%lld B, action=%s)", id, final_path, total, action);
+    long long el_s = started_ms > 0 ? (now_ms() - started_ms) / 1000 : 0;
+    if (el_s < 0) el_s = 0;
+    history_add_timed(0, name, final_path, total, 1, el_s, 0);
+    log_line("upload %d: finished %s (%lld B, %lld s, action=%s)", id, final_path, total, el_s, action);
 
     char act_err[192] = "";
     const char *done_act = "none";
@@ -581,6 +760,14 @@ static void *async_worker(void *arg)
     setsockopt(w->fd, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
     tv.tv_sec = 15;
     setsockopt(w->fd, SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof(tv));
+    int rcv_sizes[] = { 2 * 1024 * 1024, 1024 * 1024 };
+    for (int i = 0; i < 2; i++) {
+        if (setsockopt(w->fd, SOL_SOCKET, SO_RCVBUF, &rcv_sizes[i], sizeof(rcv_sizes[i])) == 0) break;
+    }
+#ifdef TCP_NODELAY
+    int nodelay = 1;
+    setsockopt(w->fd, IPPROTO_TCP, TCP_NODELAY, &nodelay, sizeof(nodelay));
+#endif
 
     if (!strcmp(w->target, "/api/upload/chunk") && !strcmp(w->method, "POST")) {
         char s_id[24] = "", s_off[32] = "", err[192] = "";
@@ -632,6 +819,7 @@ static void *async_worker(void *arg)
             while (ok && have < w->content_len) {
                 if (poll(&pfd, 1, 30000) <= 0) { ok = 0; break; }
                 ssize_t r = read(w->fd, buf + have, w->content_len - have);
+                if (r < 0 && errno == EINTR) continue;
                 if (r <= 0) { ok = 0; break; }
                 have += (size_t)r;
             }
@@ -788,10 +976,12 @@ void upload_json(jb_t *b)
     }
     jb_printf(b, "\"upload\":{\"id\":%d,\"name\":", g_up.id);
     jb_str(b, g_up.name);
+    jb_printf(b, ",\"dir\":");
+    jb_str(b, g_up.dir);
     jb_printf(b, ",\"path\":");
     jb_str(b, g_up.final_path);
-    jb_printf(b, ",\"got\":%lld,\"total\":%lld,\"speed\":%.0f,\"state\":\"uploading\"}",
-              g_up.got, g_up.total, g_up.speed);
+    jb_printf(b, ",\"got\":%lld,\"live_got\":%lld,\"total\":%lld,\"speed\":%.0f,\"active\":%d,\"state\":\"uploading\"}",
+              g_up.contig_off, g_up.got, g_up.total, g_up.speed, g_up.active_workers);
     pthread_mutex_unlock(&g_lock);
 }
 

@@ -3076,6 +3076,28 @@ const I18N = {
     ls_err_net: "Connection between PC/Mobile and PS5 dropped (Wi-Fi instability, locked screen, or closed tab). Partial data was cleaned up — wired Gigabit LAN is recommended.",
     ls_err_ps5: "The PS5 installer rejected this package ({detail}). Check compatibility and free space — any partial new install was cleaned up automatically.",
     ls_err_disk: "Could not write to the selected drive ({detail}). Check if the USB drive is connected and writable.",
+    ls_spd_up: "Upload",
+    ls_step_send: "Sending",
+    ls_step_fin: "Finalizing",
+    ls_step_wait_ext: "Extracting + Installing",
+    ls_step_done: "Done",
+    ls_up_peak: "Peak",
+    ls_up_sent: "Sent",
+    ls_up_file_lbl: "File",
+    ls_det_mixed_pkg_first: "Mixed bundle detected: {pkgs} ({pkgSize}) + {arcN} archive(s) ({arcSize}). Order: 1º PKG(s) → 2º Archives.",
+    ls_det_mixed_arc_first: "Mixed bundle detected: {arcN} archive(s) ({arcSize}) + {pkgs} ({pkgSize}). Order: 1º Archives (extract & install) → 2º Update/DLC PKG(s).",
+    ls_mode_hybrid_t: "Hybrid Smart (1× PKG + Archives to folder)",
+    ls_mode_hybrid_sub_pkg: "Streams PKG(s) directly in 1× (0 extra SSD space), then uploads & extracts archive(s).",
+    ls_mode_hybrid_sub_arc: "Uploads & extracts archive(s) first (waits for install), then streams Update/DLC PKG(s) in 1×.",
+    ls_mode_2x_mixed_sub: "Uploads everything to the chosen PS5 folder at high speed, then auto-installs PKGs and extracts archives in order.",
+    ls_start_hybrid: "Start Hybrid Transfer",
+    ls_act_auto_mixed: "Auto: install PKGs & extract/install archives in smart order",
+    ls_hybrid_space_note: "Space check uses only the archives ({arcSize}) — PKGs install via 1× LAN streaming.",
+    ls_hybrid_step_1x: "Hybrid · Step {step} (1× PKG)",
+    ls_hybrid_step_up: "Hybrid · Step {step} (Archives)",
+    ls_wait_extract: "Extracting archive on PS5 ({pct}%)…",
+    ls_wait_pkg_inst: "Installing extracted PKG on PS5…",
+    ls_wait_ext_fail: "PS5 extraction failed: {error}",
     pc_region: "Region {reg}",
     pc_ver: "v{ver}",
     sw_to_rd: "Resume on Real-Debrid (same byte)",
@@ -3559,6 +3581,28 @@ const I18N = {
     ls_err_net: "A conexão entre o PC/Celular e o PS5 caiu (Wi-Fi instável, tela bloqueada ou aba fechada). Os dados parciais foram limpos — recomendamos rede cabeada Gigabit.",
     ls_err_ps5: "O instalador do PS5 recusou este pacote ({detail}). Verifique compatibilidade e espaço — qualquer instalação parcial nova foi limpa automaticamente.",
     ls_err_disk: "Não foi possível gravar no drive escolhido ({detail}). Verifique se o USB está conectado e gravável.",
+    ls_spd_up: "Envio",
+    ls_step_send: "Enviando",
+    ls_step_fin: "Finalizando",
+    ls_step_wait_ext: "Extraindo + Instalando",
+    ls_step_done: "Concluído",
+    ls_up_peak: "Pico",
+    ls_up_sent: "Enviado",
+    ls_up_file_lbl: "Arquivo",
+    ls_det_mixed_pkg_first: "Pacote misto detectado: {pkgs} ({pkgSize}) + {arcN} compactado(s) ({arcSize}). Ordem: 1º PKG(s) → 2º Compactados.",
+    ls_det_mixed_arc_first: "Pacote misto detectado: {arcN} compactado(s) ({arcSize}) + {pkgs} ({pkgSize}). Ordem: 1º Compactados (extrair e instalar) → 2º PKG(s) Update/DLC.",
+    ls_mode_hybrid_t: "Híbrido Inteligente (PKG em 1× + Compactados na pasta)",
+    ls_mode_hybrid_sub_pkg: "Instala PKG(s) direto em 1× (0 espaço extra no SSD) e depois envia e extrai os compactados.",
+    ls_mode_hybrid_sub_arc: "Envia e extrai os compactados primeiro (aguarda instalar) e depois instala Update/DLC em 1×.",
+    ls_mode_2x_mixed_sub: "Envia tudo em alta velocidade para a pasta do PS5 e depois instala PKGs e extrai compactados na ordem certa.",
+    ls_start_hybrid: "Iniciar envio híbrido",
+    ls_act_auto_mixed: "Automático: instalar PKGs e extrair/instalar compactados na ordem certa",
+    ls_hybrid_space_note: "A verificação de espaço considera só os compactados ({arcSize}) — os PKGs vão direto via 1× na rede.",
+    ls_hybrid_step_1x: "Híbrido · Etapa {step} (PKG 1×)",
+    ls_hybrid_step_up: "Híbrido · Etapa {step} (Compactados)",
+    ls_wait_extract: "Extraindo compactado no PS5 ({pct}%)…",
+    ls_wait_pkg_inst: "Instalando PKG extraído no PS5…",
+    ls_wait_ext_fail: "Falha ao extrair no PS5: {error}",
     pc_region: "Região {reg}",
     pc_ver: "v{ver}",
     sw_to_rd: "Continuar no Real-Debrid (mesmo byte)",
@@ -4042,6 +4086,28 @@ const I18N = {
     ls_err_net: "Se interrumpió la conexión entre PC/Móvil y PS5 (Wi-Fi, pantalla bloqueada o pestaña cerrada). Se limpiaron los datos parciales — se recomienda cable Gigabit.",
     ls_err_ps5: "El instalador de PS5 rechazó este paquete ({detail}). Revisa compatibilidad y espacio — la instalación parcial nueva se limpió automáticamente.",
     ls_err_disk: "No se pudo escribir en la unidad elegida ({detail}). Comprueba si el USB está conectado y permite escritura.",
+    ls_spd_up: "Subida",
+    ls_step_send: "Enviando",
+    ls_step_fin: "Finalizando",
+    ls_step_wait_ext: "Extrayendo + Instalando",
+    ls_step_done: "Completado",
+    ls_up_peak: "Pico",
+    ls_up_sent: "Enviado",
+    ls_up_file_lbl: "Archivo",
+    ls_det_mixed_pkg_first: "Paquete mixto detectado: {pkgs} ({pkgSize}) + {arcN} comprimido(s) ({arcSize}). Orden: 1º PKG(s) → 2º Comprimidos.",
+    ls_det_mixed_arc_first: "Paquete mixto detectado: {arcN} comprimido(s) ({arcSize}) + {pkgs} ({pkgSize}). Orden: 1º Comprimidos (extraer e instalar) → 2º PKG(s) Update/DLC.",
+    ls_mode_hybrid_t: "Híbrido Inteligente (PKG en 1× + Comprimidos a carpeta)",
+    ls_mode_hybrid_sub_pkg: "Instala PKG(s) directo en 1× (0 espacio extra en SSD) y luego sube y extrae los comprimidos.",
+    ls_mode_hybrid_sub_arc: "Sube y extrae los comprimidos primero (espera instalación) y luego instala Update/DLC en 1×.",
+    ls_mode_2x_mixed_sub: "Sube todo a alta velocidad a la carpeta de PS5 y luego instala PKGs y extrae comprimidos en orden.",
+    ls_start_hybrid: "Iniciar envío híbrido",
+    ls_act_auto_mixed: "Automático: instalar PKGs y extraer/instalar comprimidos en orden",
+    ls_hybrid_space_note: "El espacio requerido cuenta solo los comprimidos ({arcSize}) — los PKGs van por streaming 1× LAN.",
+    ls_hybrid_step_1x: "Híbrido · Paso {step} (PKG 1×)",
+    ls_hybrid_step_up: "Híbrido · Paso {step} (Comprimidos)",
+    ls_wait_extract: "Extrayendo archivo en PS5 ({pct}%)…",
+    ls_wait_pkg_inst: "Instalando PKG extraído en PS5…",
+    ls_wait_ext_fail: "Error al extraer en PS5: {error}",
     pc_region: "Región {reg}",
     pc_ver: "v{ver}",
     sw_to_rd: "Reanudar en Real-Debrid (mismo byte)",
@@ -4525,6 +4591,28 @@ const I18N = {
     ls_err_net: "La connexion entre PC/Mobile et PS5 a été interrompue. Les données partielles ont été nettoyées — l'Ethernet Gigabit est recommandé.",
     ls_err_ps5: "L'installateur PS5 a refusé ce package ({detail}). Vérifiez la compatibilité — l'installation partielle a été nettoyée.",
     ls_err_disk: "Impossible d'écrire sur le disque choisi ({detail}). Vérifiez la connexion USB.",
+    ls_spd_up: "Envoi",
+    ls_step_send: "Envoi",
+    ls_step_fin: "Finalisation",
+    ls_step_wait_ext: "Extraction + Installation",
+    ls_step_done: "Terminé",
+    ls_up_peak: "Pic",
+    ls_up_sent: "Envoyé",
+    ls_up_file_lbl: "Fichier",
+    ls_det_mixed_pkg_first: "Lot mixte détecté : {pkgs} ({pkgSize}) + {arcN} archive(s) ({arcSize}). Ordre : 1º PKG → 2º Archives.",
+    ls_det_mixed_arc_first: "Lot mixte détecté : {arcN} archive(s) ({arcSize}) + {pkgs} ({pkgSize}). Ordre : 1º Archives (extraire et installer) → 2º PKG Update/DLC.",
+    ls_mode_hybrid_t: "Hybride Intelligent (PKG en 1× + Archives vers dossier)",
+    ls_mode_hybrid_sub_pkg: "Installe les PKG en direct 1× (0 espace SSD extra), puis envoie et extrait les archives.",
+    ls_mode_hybrid_sub_arc: "Envoie et extrait d'abord les archives (attend l'installation), puis installe Update/DLC en 1×.",
+    ls_mode_2x_mixed_sub: "Envoie tout à haute vitesse vers le dossier PS5 puis installe les PKG et extrait les archives dans l'ordre.",
+    ls_start_hybrid: "Démarrer l'envoi hybride",
+    ls_act_auto_mixed: "Auto : installer les PKG et extraire/installer les archives dans l'ordre",
+    ls_hybrid_space_note: "L'espace requis ne compte que les archives ({arcSize}) — les PKG passent en flux 1× LAN.",
+    ls_hybrid_step_1x: "Hybride · Étape {step} (PKG 1×)",
+    ls_hybrid_step_up: "Hybride · Étape {step} (Archives)",
+    ls_wait_extract: "Extraction sur PS5 ({pct}%)…",
+    ls_wait_pkg_inst: "Installation du PKG extrait sur PS5…",
+    ls_wait_ext_fail: "Échec de l'extraction sur PS5 : {error}",
     pc_region: "Région {reg}",
     pc_ver: "v{ver}",
     sw_to_rd: "Reprendre via Real-Debrid (même octet)",
@@ -5008,6 +5096,28 @@ const I18N = {
     ls_err_net: "Verbindung zwischen PC/Handy und PS5 unterbrochen. Teildaten wurden bereinigt — Gigabit-LAN wird empfohlen.",
     ls_err_ps5: "Der PS5-Installer hat dieses Paket abgelehnt ({detail}). Kompatibilität prüfen — Teilinstallation wurde bereinigt.",
     ls_err_disk: "Schreiben auf das gewählte Laufwerk fehlgeschlagen ({detail}). USB-Verbindung prüfen.",
+    ls_spd_up: "Upload",
+    ls_step_send: "Senden",
+    ls_step_fin: "Abschluss",
+    ls_step_wait_ext: "Entpacken + Installieren",
+    ls_step_done: "Fertig",
+    ls_up_peak: "Spitze",
+    ls_up_sent: "Gesendet",
+    ls_up_file_lbl: "Datei",
+    ls_det_mixed_pkg_first: "Gemischtes Paket erkannt: {pkgs} ({pkgSize}) + {arcN} Archiv(e) ({arcSize}). Reihenfolge: 1. PKG → 2. Archive.",
+    ls_det_mixed_arc_first: "Gemischtes Paket erkannt: {arcN} Archiv(e) ({arcSize}) + {pkgs} ({pkgSize}). Reihenfolge: 1. Archive (entpacken & installieren) → 2. Update/DLC-PKG.",
+    ls_mode_hybrid_t: "Hybrid-Modus (1× PKG + Archive in Ordner)",
+    ls_mode_hybrid_sub_pkg: "Installiert PKG(s) direkt in 1× (0 extra SSD-Platz), dann Upload & Entpacken der Archive.",
+    ls_mode_hybrid_sub_arc: "Sendet & entpackt zuerst die Archive (wartet auf Installation), dann Update/DLC-PKG in 1×.",
+    ls_mode_2x_mixed_sub: "Lädt alles mit vollem Speed in den PS5-Ordner hoch, installiert PKGs und entpackt Archive in Reihenfolge.",
+    ls_start_hybrid: "Hybrid-Transfer starten",
+    ls_act_auto_mixed: "Auto: PKGs installieren & Archive in Reihenfolge entpacken/installieren",
+    ls_hybrid_space_note: "Speicherprüfung gilt nur für Archive ({arcSize}) — PKGs laufen direkt per 1× LAN-Stream.",
+    ls_hybrid_step_1x: "Hybrid · Schritt {step} (PKG 1×)",
+    ls_hybrid_step_up: "Hybrid · Schritt {step} (Archive)",
+    ls_wait_extract: "Archiv wird auf PS5 entpackt ({pct}%)…",
+    ls_wait_pkg_inst: "Entpacktes PKG wird auf PS5 installiert…",
+    ls_wait_ext_fail: "Entpacken auf PS5 fehlgeschlagen: {error}",
     pc_region: "Region {reg}",
     pc_ver: "v{ver}",
     sw_to_rd: "Über Real-Debrid fortsetzen (gleiches Byte)",
@@ -5491,6 +5601,28 @@ const I18N = {
     ls_err_net: "Соединение между ПК/телефоном и PS5 прервано. Частичные данные очищены — рекомендуется кабель Gigabit.",
     ls_err_ps5: "Установщик PS5 отклонил этот пакет ({detail}). Проверьте совместимость — частичная установка очищена.",
     ls_err_disk: "Ошибка записи на выбранный диск ({detail}). Проверьте подключение USB.",
+    ls_spd_up: "Отправка",
+    ls_step_send: "Отправка",
+    ls_step_fin: "Завершение",
+    ls_step_wait_ext: "Распаковка + Установка",
+    ls_step_done: "Готово",
+    ls_up_peak: "Пик",
+    ls_up_sent: "Отправлено",
+    ls_up_file_lbl: "Файл",
+    ls_det_mixed_pkg_first: "Смешанный набор: {pkgs} ({pkgSize}) + {arcN} архив(ов) ({arcSize}). Порядок: 1. PKG → 2. Архивы.",
+    ls_det_mixed_arc_first: "Смешанный набор: {arcN} архив(ов) ({arcSize}) + {pkgs} ({pkgSize}). Порядок: 1. Архивы (распаковать и установить) → 2. Update/DLC PKG.",
+    ls_mode_hybrid_t: "Гибридный режим (PKG 1× + Архивы в папку)",
+    ls_mode_hybrid_sub_pkg: "Устанавливает PKG напрямую 1× (без доп. места на SSD), затем загружает и распаковывает архивы.",
+    ls_mode_hybrid_sub_arc: "Сначала загружает и распаковывает архивы (ждёт установку), затем ставит Update/DLC PKG в 1×.",
+    ls_mode_2x_mixed_sub: "Загружает всё на высокой скорости в папку PS5, затем ставит PKG и распаковывает архивы по порядку.",
+    ls_start_hybrid: "Начать гибридную передачу",
+    ls_act_auto_mixed: "Авто: установить PKG и распаковать/установить архивы по порядку",
+    ls_hybrid_space_note: "Проверка места учитывает только архивы ({arcSize}) — PKG идут потоком 1× по LAN.",
+    ls_hybrid_step_1x: "Гибрид · Шаг {step} (PKG 1×)",
+    ls_hybrid_step_up: "Гибрид · Шаг {step} (Архивы)",
+    ls_wait_extract: "Распаковка архива на PS5 ({pct}%)…",
+    ls_wait_pkg_inst: "Установка распакованного PKG на PS5…",
+    ls_wait_ext_fail: "Ошибка распаковки на PS5: {error}",
     pc_region: "Регион {reg}",
     pc_ver: "v{ver}",
     sw_to_rd: "Продолжить в Real-Debrid (с того же байта)",
@@ -5974,6 +6106,28 @@ const I18N = {
     ls_err_net: "PC/スマホと PS5 の接続が切断されました。一時データは削除されました（有線ギガビット LAN 推奨）。",
     ls_err_ps5: "PS5 インストーラーがこのパッケージを拒否しました ({detail})。互換性を確認してください（途中データは自動削除）。",
     ls_err_disk: "選択したドライブに書き込めません ({detail})。USB 接続を確認してください。",
+    ls_spd_up: "送信",
+    ls_step_send: "送信中",
+    ls_step_fin: "完了処理",
+    ls_step_wait_ext: "展開 + インストール",
+    ls_step_done: "完了",
+    ls_up_peak: "ピーク",
+    ls_up_sent: "送信済",
+    ls_up_file_lbl: "ファイル",
+    ls_det_mixed_pkg_first: "混在セット検出: {pkgs} ({pkgSize}) + 書庫 {arcN} 個 ({arcSize})。順序: 1. PKG → 2. 書庫。",
+    ls_det_mixed_arc_first: "混在セット検出: 書庫 {arcN} 個 ({arcSize}) + {pkgs} ({pkgSize})。順序: 1. 書庫（展開＆インストール）→ 2. Update/DLC PKG。",
+    ls_mode_hybrid_t: "ハイブリッド（1× PKG + 書庫をフォルダ送信）",
+    ls_mode_hybrid_sub_pkg: "PKG を 1× 直接インストール（SSD 追加容量 0）し、その後書庫を送信して展開します。",
+    ls_mode_hybrid_sub_arc: "先に書庫を送信・展開（インストール完了待機）し、その後 Update/DLC PKG を 1× で適用します。",
+    ls_mode_2x_mixed_sub: "すべてを高速で PS5 フォルダへ送信し、順序通りに PKG インストールと書庫展開を行います。",
+    ls_start_hybrid: "ハイブリッド送信開始",
+    ls_act_auto_mixed: "自動: 最適な順序で PKG インストールと書庫展開を実行",
+    ls_hybrid_space_note: "空き容量チェックは書庫のみ ({arcSize}) — PKG は 1× LAN ストリームで直接導入されます。",
+    ls_hybrid_step_1x: "ハイブリッド · ステップ {step} (PKG 1×)",
+    ls_hybrid_step_up: "ハイブリッド · ステップ {step} (書庫)",
+    ls_wait_extract: "PS5 で書庫を展開中 ({pct}%)…",
+    ls_wait_pkg_inst: "展開された PKG を PS5 にインストール中…",
+    ls_wait_ext_fail: "PS5 での展開に失敗: {error}",
     pc_region: "リージョン {reg}",
     pc_ver: "v{ver}",
     sw_to_rd: "Real-Debrid で再開（同じ位置から）",
@@ -8176,9 +8330,9 @@ function renderDlStepper(d) {
   if (d.host) bar.appendChild(stepInfoPill("🌐 " + d.host));
   return bar;
 }
-function makeHeroChips(hero) {
+function makeHeroChips(hero, primaryLbl) {
   const dlChip = el("span", "spd-chip");
-  dlChip.appendChild(el("span", "spd-lbl", t("spd_dl")));
+  dlChip.appendChild(el("span", "spd-lbl", primaryLbl || t("spd_dl")));
   const dlEl = el("span", "speed", "");
   dlChip.appendChild(dlEl);
   const wrChip = el("span", "spd-chip");
@@ -9360,7 +9514,7 @@ function pushSpeedSample(key, dlBps, wrBps) {
   if (rec.dl.length > 60) { rec.dl.shift(); rec.wr.shift(); }
   return rec;
 }
-function makeSpeedChart(showWrite) {
+function makeSpeedChart(showWrite, primaryLbl) {
   const wrap = el("div", "spd-chart");
   const head = el("div", "spd-chart-head");
   const left = el("div", "spd-chart-leg");
@@ -9369,7 +9523,7 @@ function makeSpeedChart(showWrite) {
   left.appendChild(lbl60);
   const lDl = el("span", "spd-leg-item");
   lDl.appendChild(el("i", "spd-leg-dot leg-dl"));
-  lDl.appendChild(document.createTextNode(t("spd_dl")));
+  lDl.appendChild(document.createTextNode(primaryLbl || t("spd_dl")));
   left.appendChild(lDl);
   if (showWrite) {
     const lWr = el("span", "spd-leg-item");
@@ -9680,7 +9834,10 @@ function renderStream() {
           localStreamCtrl.cancelled = true;
           try { if (localStreamCtrl.abort) localStreamCtrl.abort.abort(); } catch (e) {}
         }
-        act(function () { return api("POST", "/api/stream/cancel"); });
+        act(async function () {
+          await api("POST", "/api/stream/cancel");
+          if (s.local_mode) await api("POST", "/api/stream/clear").catch(function () {});
+        });
       }, "danger"));
     }
     if (s.state === "paused") {
@@ -9796,6 +9953,8 @@ function renderDownloads() {
       && !(state && state.alldebrid && state.alldebrid.length)
       && !(state && state.premiumize && state.premiumize.length)
       && !(state && state.stream)
+      && !localUploadCtrl
+      && !(state && state.upload)
       && !(state && state.pkg_active)
       && !(state && state.job && state.job.state === "running")
       && !(state && state.easysetup && state.easysetup.items && state.easysetup.items.length && state.easysetup.state !== "idle");
@@ -14774,7 +14933,7 @@ function analyzeLocalSelection(entries) {
   const pkgEntries = entries.filter(function (x) { return x.meta && x.meta.file_kind === "pkg"; });
   const allPkg = entries.length > 0 && pkgEntries.length === entries.length;
 
-  // Detect multi-part archive sets & missing parts
+  // Detect multi-part archive sets & missing parts (even inside mixed selections!)
   const partGroups = {};
   arcEntries.forEach(function (x) {
     const nm = x.file.name;
@@ -14803,7 +14962,7 @@ function analyzeLocalSelection(entries) {
     if (m && arcEntries.some(function (y) { return y.file.name.toLowerCase().startsWith(m[1].toLowerCase() + ".z") && !y.file.name.toLowerCase().endsWith(".zip"); })) {
       const k = "oldzip:" + m[1].toLowerCase();
       if (!partGroups[k]) partGroups[k] = { nums: [], kind: "oldzip" };
-      partGroups[k].nums.push(m[2].toLowerCase() === "zip" ? 0 : parseInt(m[2].slice(1), 10));
+      partGroups[k].nums.push(m[2].toLowerCase() === "zip" ? 0 : (parseInt(m[2].slice(1), 10) + 1));
     }
   });
   const missingParts = [];
@@ -14821,11 +14980,43 @@ function analyzeLocalSelection(entries) {
       missingParts.push(g.kind === "oldrar" ? ".rar" : ".zip");
     }
   });
-  if (Object.keys(partGroups).length > 0 && (maxGroupCount > 1 || missingParts.length > 0)) {
-    return { kind: "multipart", count: arcEntries.length, missingParts: missingParts, totalBytes: totalBytes };
-  }
+  const isMultipart = Object.keys(partGroups).length > 0 && (maxGroupCount > 1 || missingParts.length > 0);
+
   if (hasFolder) {
-    return { kind: "folder", count: entries.length, missingParts: [], totalBytes: totalBytes };
+    return { kind: "folder", count: entries.length, missingParts: missingParts, totalBytes: totalBytes };
+  }
+  // Mixed PKG + Compressed Archive detection (both directions!)
+  if (pkgEntries.length > 0 && arcEntries.length > 0) {
+    let nBase = 0, nUpd = 0, nDlc = 0;
+    const pkgBytes = pkgEntries.reduce(function (a, x) { return a + (x.file ? x.file.size : 0); }, 0);
+    const arcBytes = arcEntries.reduce(function (a, x) { return a + (x.file ? x.file.size : 0); }, 0);
+    pkgEntries.forEach(function (x) {
+      const pr = x.probe || x.meta;
+      if (pr.pkg_type === "update") nUpd++;
+      else if (pr.pkg_type === "dlc") nDlc++;
+      else nBase++;
+    });
+    const parts = [];
+    if (nBase) parts.push(nBase + " Base PKG");
+    if (nUpd) parts.push(nUpd + " Update PKG");
+    if (nDlc) parts.push(nDlc + " DLC PKG");
+    const direction = nBase > 0 ? "pkg_first" : "arc_first";
+    return {
+      kind: "mixed_pkg_arc",
+      direction: direction,
+      hasBasePkg: nBase > 0,
+      pkgCount: pkgEntries.length,
+      pkgBytes: pkgBytes,
+      pkgSummary: parts.join(" + "),
+      arcCount: arcEntries.length,
+      arcBytes: arcBytes,
+      isMultipart: isMultipart,
+      missingParts: missingParts,
+      totalBytes: totalBytes
+    };
+  }
+  if (isMultipart) {
+    return { kind: "multipart", count: arcEntries.length, missingParts: missingParts, totalBytes: totalBytes };
   }
   if (allPkg && pkgEntries.length > 0) {
     let nBase = 0, nUpd = 0, nDlc = 0;
@@ -14879,59 +15070,218 @@ async function readDroppedEntries(dataTransfer) {
   return files.map(function (f) { return { file: f, rel: f.webkitRelativePath || "" }; });
 }
 
+let uploadView = null, uploadTechOpen = null;
+function abortUploadCtrl(st) {
+  if (!st) return;
+  st.cancelled = true;
+  if (st.timer) { clearInterval(st.timer); st.timer = null; }
+  if (st.xhrs && st.xhrs.size) {
+    Array.from(st.xhrs).forEach(function (x) {
+      try { x.abort(); } catch (e) {}
+    });
+    st.xhrs.clear();
+  }
+  if (st.id > 0) api("DELETE", "/api/upload?id=" + st.id).catch(function () {});
+}
+
 function renderUpload() {
   const box = $("upload-box"); if (!box) return;
   const st = localUploadCtrl;
   const srv = state && state.upload;
-  if (!st && !srv) { box.innerHTML = ""; return; }
-  box.innerHTML = "";
-  const card = el("div", "dl up-card");
-  const title = el("div", "name", st ? t("ls_up_file_of", { a: st.idx + 1, b: st.totalFiles, name: st.curName }) : (srv.name || "upload"));
-  const badgeCls = st ? (st.paused ? "paused" : st.failed ? "failed" : st.done ? "done" : "running") : "running";
-  title.appendChild(el("span", "badge " + badgeCls, t("ls_up_card_t")));
-  card.appendChild(title);
-  const got = st ? st.got : srv.got;
-  const total = st ? st.total : srv.total;
-  const pct = total > 0 ? Math.min(100, got * 100 / total) : 0;
-  card.appendChild(progressBar(badgeCls, pct));
-  const spd = st ? st.speed : (srv.speed || 0);
-  const eta = spd > 1024 && total > got ? fmtDur(Math.round((total - got) / spd)) : "—";
-  const info = el("div", "hint", fmtBytes(got) + " / " + fmtBytes(total) + " · " + pct.toFixed(1) + "%" +
-    (spd > 0 ? (" · " + fmtBytes(spd) + "/s · ETA " + eta) : ""));
-  card.appendChild(info);
-  if (st && st.paused) card.appendChild(el("p", "hint", t("ls_up_paused")));
-  if (st && st.finishing) card.appendChild(el("p", "hint", t("ls_up_finishing")));
-  if (st && st.done) card.appendChild(el("p", "msg ok", t("ls_up_done")));
-  if (st && st.failed) card.appendChild(el("div", "ls-err-box", "❌ " + (st.error || "")));
-  const acts = el("div", "actions");
-  if (st && !st.done && !st.failed) {
-    acts.appendChild(actionBtn(t(st.paused ? "resume" : "pause"), function () {
-      st.paused = !st.paused;
-      renderUpload();
-    }, st.paused ? "primary" : ""));
-    acts.appendChild(actionBtn(t("cancel"), function () {
-      st.cancelled = true;
-      try { if (st.abort) st.abort.abort(); } catch (e) {}
-      if (st.id > 0) api("DELETE", "/api/upload?id=" + st.id).catch(function () {});
-      localUploadCtrl = null;
-      dropWakeLock();
-      renderUpload();
-    }, "danger"));
-  } else if (st && (st.done || st.failed)) {
-    acts.appendChild(actionBtn(t("es_close"), function () { localUploadCtrl = null; renderUpload(); }, "primary"));
-  } else if (srv) {
-    acts.appendChild(actionBtn(t("cancel"), function () { act(function () { return api("DELETE", "/api/upload?id=" + srv.id); }); }, "danger"));
+  if (!st && !srv) {
+    if (uploadView) { box.innerHTML = ""; uploadView = null; }
+    return;
   }
-  card.appendChild(acts);
-  box.appendChild(card);
+  const modeState = st ? (st.waiting ? "waiting" : st.finishing ? "finishing" : st.paused ? "paused" : st.failed ? "failed" : st.done ? "done" : "uploading") : "uploading";
+  const badgeCls = modeState === "uploading" || modeState === "finishing" || modeState === "waiting" ? "running" : modeState === "paused" ? "paused" : modeState === "done" ? "done" : "failed";
+  const fileName = st ? (st.curName || "upload") : (srv.name || "upload");
+  const dirPath = (st && st.dir) || (srv && srv.dir) || "";
+  const hybridStep = st && st.hybridStep ? st.hybridStep : "";
+  const totalFiles = st ? (st.totalFiles || 1) : 1;
+  const fileIdx = st ? (st.idx || 0) : 0;
+  const uk = lang + "|" + simpleMode + "|" + (st ? st.sessionKey : ("srv" + srv.id)) + "|" + fileIdx + "|" + totalFiles + "|" + fileName + "|" + modeState + "|" + dirPath + "|" + hybridStep + "|" + ((st && st.error) || "");
+
+  if (!uploadView || uploadView.uk !== uk) {
+    box.innerHTML = "";
+    const card = el("div", "dl up-card");
+    const title = el("div", "name", fileName);
+    title.appendChild(el("span", "badge " + badgeCls, t("ls_up_card_t")));
+    const srcBadge = el("span", "badge");
+    srcBadge.style.display = "inline-flex"; srcBadge.style.alignItems = "center"; srcBadge.style.gap = "5px";
+    srcBadge.appendChild(document.createTextNode("📤 " + t("ls_src_lan")));
+    title.appendChild(srcBadge);
+    if (hybridStep) {
+      title.appendChild(el("span", "badge running", "⚡ " + t("ls_hybrid_step_up", { step: hybridStep })));
+    }
+    card.appendChild(title);
+
+    const step2Lbl = modeState === "waiting" ? t("ls_step_wait_ext") : t("ls_step_fin");
+    const steps = [t("ls_step_send"), step2Lbl, t("ls_step_done")];
+    const activeStep = (modeState === "uploading" || modeState === "paused") ? 0 : (modeState === "finishing" || modeState === "waiting") ? 1 : modeState === "done" ? 3 : -1;
+    const sbar = el("div", "stepper");
+    steps.forEach(function (lbl, idx) {
+      const cls = idx < activeStep ? "step-pill done" : idx === activeStep ? "step-pill active" : "step-pill";
+      sbar.appendChild(el("span", cls, (idx + 1) + ". " + lbl));
+    });
+    const grp = el("span", "step-info-grp");
+    if (totalFiles > 1) grp.appendChild(stepInfoPill("📄 " + (fileIdx + 1) + " / " + totalFiles));
+    if (dirPath) grp.appendChild(stepInfoPill("📁 " + placeText(dirPath)));
+    if (grp.childNodes.length) sbar.appendChild(grp);
+    card.appendChild(sbar);
+
+    const bar = progressBar(badgeCls, modeState === "done" ? 100 : 0);
+    const barFill = bar.firstChild;
+    card.appendChild(bar);
+
+    const hero = el("div", "dl-hero-stats");
+    let hc = null, doneMetaEl = null;
+    if (modeState === "uploading") {
+      hc = makeHeroChips(hero, t("ls_spd_up"));
+    } else {
+      const chip = el("span", "spd-chip");
+      doneMetaEl = el("span", "spd-sub", "");
+      chip.appendChild(doneMetaEl);
+      hero.appendChild(chip);
+    }
+    card.appendChild(hero);
+
+    let spdChart = null;
+    if (modeState === "uploading") {
+      spdChart = makeSpeedChart(true, t("ls_spd_up"));
+      card.appendChild(spdChart.root);
+    }
+
+    const tech = el("details", "dl-tech");
+    tech.open = uploadTechOpen !== null ? uploadTechOpen : !simpleMode;
+    tech.ontoggle = function () { uploadTechOpen = tech.open; };
+    tech.appendChild(el("summary", "", t("tech_details")));
+    const stats = el("div", "stats");
+    const upSpdSt = makeStat(t("ls_spd_up"), "—");
+    const wrSpdSt = makeStat(t("spd_write"), "—");
+    const avgSt = makeStat(t("average"), "—");
+    const peakSt = makeStat(t("ls_up_peak"), "—");
+    const connSt = makeStat(t("conns"), "—");
+    const dirSt = makeStat(t("saved_in"), dirPath ? placeText(dirPath) : "—");
+    const fileSt = makeStat(t("ls_up_file_lbl"), (fileIdx + 1) + " / " + totalFiles);
+    const sentSt = makeStat(t("ls_up_sent"), "—");
+    stats.appendChild(upSpdSt.row); stats.appendChild(wrSpdSt.row);
+    stats.appendChild(avgSt.row); stats.appendChild(peakSt.row);
+    stats.appendChild(connSt.row); stats.appendChild(dirSt.row);
+    stats.appendChild(fileSt.row); stats.appendChild(sentSt.row);
+    tech.appendChild(stats);
+    card.appendChild(tech);
+
+    let waitHintEl = null;
+    if (modeState === "paused") card.appendChild(el("p", "hint", t("ls_up_paused")));
+    if (modeState === "finishing") card.appendChild(el("p", "hint", t("ls_up_finishing")));
+    if (modeState === "waiting") {
+      waitHintEl = el("p", "hint", (st && st.waitMsg) || t("ls_wait_pkg_inst"));
+      card.appendChild(waitHintEl);
+    }
+    if (modeState === "done") card.appendChild(el("p", "msg ok", t("ls_up_done")));
+    if (modeState === "failed" && st && st.error) card.appendChild(el("div", "ls-err-box", "❌ " + st.error));
+
+    const acts = el("div", "actions");
+    if (st && !st.done && !st.failed) {
+      if (modeState === "uploading" || modeState === "paused") {
+        acts.appendChild(actionBtn(t(st.paused ? "resume" : "pause"), function () {
+          st.paused = !st.paused;
+          if (st.paused) st.speed = 0;
+          renderUpload();
+        }, st.paused ? "primary" : ""));
+      }
+      acts.appendChild(actionBtn(t("cancel"), function () {
+        abortUploadCtrl(st);
+        localUploadCtrl = null;
+        uploadView = null;
+        dropWakeLock();
+        renderUpload();
+        poll();
+      }, "danger"));
+    } else if (st && (st.done || st.failed)) {
+      acts.appendChild(actionBtn(t("es_close"), function () {
+        localUploadCtrl = null;
+        uploadView = null;
+        renderUpload();
+      }, "primary"));
+    } else if (srv) {
+      acts.appendChild(actionBtn(t("cancel"), function () {
+        act(function () { return api("DELETE", "/api/upload?id=" + srv.id); });
+      }, "danger"));
+    }
+    card.appendChild(acts);
+    box.appendChild(card);
+    uploadView = {
+      uk: uk, barFill: barFill, hc: hc, spdChart: spdChart, doneMetaEl: doneMetaEl, waitHintEl: waitHintEl,
+      upSpdSt: upSpdSt, wrSpdSt: wrSpdSt, avgSt: avgSt, peakSt: peakSt, connSt: connSt, dirSt: dirSt, fileSt: fileSt, sentSt: sentSt
+    };
+  }
+
+  const v = uploadView;
+  const got = st ? st.got : ((srv && (srv.live_got || srv.got)) || 0);
+  const total = st ? st.total : ((srv && srv.total) || 0);
+  const pct = total > 0 ? Math.min(100, got * 100 / total) : 0;
+  if (v.barFill) v.barFill.style.width = (modeState === "done" ? 100 : (modeState === "waiting" && st && typeof st.waitPct === "number" ? st.waitPct : pct)).toFixed(2) + "%";
+  const sendSpd = st ? (st.speed || 0) : ((srv && srv.speed) || 0);
+  const writeSpd = (srv && typeof srv.speed === "number" && srv.speed > 0 && (!st || !st.id || srv.id === st.id)) ? srv.speed : sendSpd;
+  const etaSec = sendSpd > 1024 && total > got ? Math.round((total - got) / sendSpd) : 0;
+  const sampleKey = "up:" + (st ? (st.sessionKey + ":" + st.idx) : ("srv" + srv.id));
+
+  if (modeState === "uploading") {
+    if (v.spdChart) updateSpeedChart(v.spdChart, pushSpeedSample(sampleKey, sendSpd, writeSpd));
+    v.hc.dlEl.textContent = fmtSpeed(sendSpd);
+    v.hc.wrEl.textContent = fmtSpeed(writeSpd);
+    v.hc.progChip.hidden = !(total > 0);
+    if (total > 0) {
+      v.hc.pctValEl.textContent = pct.toFixed(1) + "%";
+      v.hc.sizeValEl.textContent = t("of", { done: fmtBytes(got), size: fmtBytes(total) });
+    }
+    v.hc.etaChip.hidden = !(etaSec > 0);
+    if (etaSec > 0) v.hc.etaValEl.textContent = fmtTime(etaSec);
+  } else if (v.doneMetaEl) {
+    const parts = [];
+    if (modeState === "paused") parts.push(t("st_paused"));
+    else if (modeState === "finishing") parts.push(t("ls_step_fin"));
+    else if (modeState === "waiting") parts.push(t("ls_step_wait_ext"));
+    else if (modeState === "done") parts.push(t("ls_step_done"));
+    else parts.push(t("st_failed"));
+    if (total > 0 && modeState !== "done" && modeState !== "waiting") parts.push(pct.toFixed(1) + "% · " + t("of", { done: fmtBytes(got), size: fmtBytes(total) }));
+    else if (total > 0 && modeState === "done") parts.push(fmtBytes(total));
+    if (modeState === "done" && st && st.elapsed > 0) parts.push(t("h_took", { time: fmtDur(st.elapsed) }));
+    v.doneMetaEl.textContent = parts.join(" · ");
+  }
+  if (v.waitHintEl && st && st.waitMsg) v.waitHintEl.textContent = st.waitMsg;
+
+  v.upSpdSt.row.hidden = modeState !== "uploading";
+  v.wrSpdSt.row.hidden = modeState !== "uploading";
+  if (modeState === "uploading") {
+    v.upSpdSt.val.textContent = fmtSpeed(sendSpd);
+    v.wrSpdSt.val.textContent = fmtSpeed(writeSpd);
+  }
+  const avgVal = st ? (st.avg || 0) : 0;
+  v.avgSt.row.hidden = !(avgVal > 0);
+  if (avgVal > 0) v.avgSt.val.textContent = fmtSpeed(avgVal);
+  const peakVal = st ? (st.peak || 0) : 0;
+  v.peakSt.row.hidden = !(peakVal > 0);
+  if (peakVal > 0) v.peakSt.val.textContent = fmtSpeed(peakVal);
+  const activeC = st ? (st.activeConns || 0) : ((srv && srv.active) || 0);
+  const maxC = st ? (st.maxConns || 1) : Math.max(1, activeC);
+  v.connSt.val.textContent = t("conns_val", { active: activeC, asked: maxC });
+  v.dirSt.row.hidden = !dirPath;
+  if (dirPath) v.dirSt.val.textContent = placeText(dirPath);
+  v.fileSt.row.hidden = totalFiles <= 1;
+  v.fileSt.val.textContent = (fileIdx + 1) + " / " + totalFiles;
+  v.sentSt.row.hidden = !(got > 0);
+  if (got > 0) v.sentSt.val.textContent = fmtBytes(got);
 }
 
-async function runLocalStreamQueue(items) {
-  if (localStreamCtrl) { addMsg(t("ls_up_busy"), true); return; }
+async function runLocalStreamQueue(items, opts) {
+  opts = opts || {};
+  if (localStreamCtrl) { addMsg(t("ls_up_busy"), true); return false; }
   const ac = (typeof AbortController !== "undefined") ? new AbortController() : null;
   const ctrl = { cancelled: false, abort: ac };
   localStreamCtrl = ctrl;
-  await grabWakeLock();
+  if (!opts.keepWakeLock) await grabWakeLock();
   try {
     for (let qi = 0; qi < items.length && !ctrl.cancelled; qi++) {
       const it = items[qi];
@@ -14940,7 +15290,7 @@ async function runLocalStreamQueue(items) {
       const startRes = await api("POST", "/api/local-stream/start", { name: file.name, size: file.size, title_id: tid });
       if (!startRes || !startRes.id) throw new Error("failed to start local stream");
       const sid = startRes.id;
-      addMsg(t("ls_stream_waiting"), false);
+      addMsg(opts.hybridStep ? (t("ls_hybrid_step_1x", { step: opts.hybridStep }) + " · " + t("ls_stream_waiting")) : t("ls_stream_waiting"), false);
       poll();
       let stopWorkers = false;
       const worker = async function () {
@@ -14979,7 +15329,8 @@ async function runLocalStreamQueue(items) {
           }
         }
       };
-      await Promise.all([worker(), worker(), worker(), worker()]);
+      // 6 parallel workers saturate wired Gigabit LAN on PS5
+      await Promise.all([worker(), worker(), worker(), worker(), worker(), worker()]);
       await poll();
       const stAfter = state && state.stream;
       if (ctrl.cancelled || !stAfter || stAfter.id !== sid || stAfter.state === "cancelled") {
@@ -14990,102 +15341,319 @@ async function runLocalStreamQueue(items) {
         throw new Error(stAfter.error || "failed");
       }
     }
-    if (!ctrl.cancelled) { addMsg(t("ls_stream_done"), false); setTimeout(function () { addMsg(""); }, 4500); }
+    if (!ctrl.cancelled) {
+      if (!opts.suppressDoneMsg) { addMsg(t("ls_stream_done"), false); setTimeout(function () { addMsg(""); }, 4500); }
+      return true;
+    }
+    return false;
   } catch (e) {
     if (!ctrl.cancelled) addMsg(explainLocalTransferError(e.message || String(e), "stream"), true);
+    return false;
   } finally {
     localStreamCtrl = null;
-    dropWakeLock();
+    if (!opts.keepWakeLock) dropWakeLock();
     poll();
   }
 }
 
-async function runFolderUploadQueue(items, dir, action, delAfter, password) {
-  if (localUploadCtrl && !localUploadCtrl.done && !localUploadCtrl.failed) {
-    addMsg(t("ls_up_busy"), true); return;
+async function waitForPs5ExtractAndInstall(ctrl) {
+  ctrl.waiting = true;
+  ctrl.finishing = false;
+  ctrl.speed = 0;
+  ctrl.waitPct = 0;
+  ctrl.waitMsg = t("ls_wait_extract", { pct: "0" });
+  renderUpload();
+  let sawExtract = false, sawPkg = false, idleTicks = 0;
+  const maxWaitMs = 45 * 60 * 1000;
+  const tStart = Date.now();
+  while (!ctrl.cancelled && (Date.now() - tStart < maxWaitMs)) {
+    await new Promise(function (r) { setTimeout(r, 1500); });
+    if (ctrl.cancelled) return false;
+    try { await poll(); } catch (e) {}
+    try { await loadPkg(); } catch (e) {}
+    const j = state && state.job;
+    if (j && j.op === "extract") {
+      if (j.state === "running") {
+        sawExtract = true;
+        idleTicks = 0;
+        const pct = j.total > 0 ? Math.min(100, Math.round(j.done * 100 / j.total)) : 0;
+        ctrl.waitPct = pct;
+        ctrl.waitMsg = t("ls_wait_extract", { pct: String(pct) });
+        renderUpload();
+        continue;
+      }
+      if (sawExtract && j.state === "failed") {
+        throw new Error(t("ls_wait_ext_fail", { error: errText(j.error || "failed", "extract") }));
+      }
+      if (sawExtract && j.state === "cancelled") {
+        return false;
+      }
+    }
+    const installs = (pkgData && pkgData.installs) || [];
+    const activeInst = installs.find(function (p) { return p && (p.state === "installing" || p.state === "waiting"); });
+    if (activeInst) {
+      sawPkg = true;
+      idleTicks = 0;
+      const pct = activeInst.total > 0 ? Math.min(100, Math.round(activeInst.got * 100 / activeInst.total)) : 0;
+      ctrl.waitPct = pct;
+      ctrl.waitMsg = t("ls_wait_pkg_inst") + (pct > 0 ? (" (" + pct + "%)") : "");
+      renderUpload();
+      continue;
+    }
+    idleTicks++;
+    // Wait a few ticks after upload_finish so the extract job and auto-queued PKG install start cleanly
+    if ((sawExtract || sawPkg) && idleTicks >= 3) break;
+    if (!sawExtract && !sawPkg && idleTicks >= 6) break;
   }
-  const queue = (action === "extract" && items.length > 1)
+  ctrl.waiting = false;
+  return !ctrl.cancelled;
+}
+
+function sendChunkXhr(url, blob, ctrl, chunkKey, inFlight) {
+  return new Promise(function (resolve, reject) {
+    if (ctrl.cancelled) { resolve({ aborted: true }); return; }
+    const xhr = new XMLHttpRequest();
+    ctrl.xhrs.add(xhr);
+    ctrl.activeConns = ctrl.xhrs.size;
+    xhr.open("POST", url, true);
+    xhr.setRequestHeader("Content-Type", "application/octet-stream");
+    xhr.upload.onprogress = function (ev) {
+      if (ev.lengthComputable && !ctrl.cancelled) {
+        inFlight.set(chunkKey, ev.loaded);
+      }
+    };
+    xhr.onload = function () {
+      ctrl.xhrs.delete(xhr);
+      ctrl.activeConns = ctrl.xhrs.size;
+      inFlight.delete(chunkKey);
+      if (ctrl.cancelled) { resolve({ aborted: true }); return; }
+      if (xhr.status >= 200 && xhr.status < 300) {
+        resolve({ ok: true });
+      } else {
+        let em = "HTTP " + xhr.status;
+        try {
+          const j = JSON.parse(xhr.responseText || "{}");
+          if (j && j.error) em = j.error;
+        } catch (e) {}
+        reject(new Error(em));
+      }
+    };
+    xhr.onerror = function () {
+      ctrl.xhrs.delete(xhr);
+      ctrl.activeConns = ctrl.xhrs.size;
+      inFlight.delete(chunkKey);
+      if (ctrl.cancelled) { resolve({ aborted: true }); return; }
+      reject(new Error("connection closed during upload"));
+    };
+    xhr.onabort = function () {
+      ctrl.xhrs.delete(xhr);
+      ctrl.activeConns = ctrl.xhrs.size;
+      inFlight.delete(chunkKey);
+      resolve({ aborted: true });
+    };
+    xhr.send(blob);
+  });
+}
+
+async function runFolderUploadQueue(items, dir, action, delAfter, password, opts) {
+  opts = opts || {};
+  if (localUploadCtrl && !localUploadCtrl.done && !localUploadCtrl.failed) {
+    addMsg(t("ls_up_busy"), true); return false;
+  }
+  const queue = ((action === "extract" || action === "auto") && items.length > 1 && !opts.preserveOrder)
     ? items.slice().sort(function (a, b) {
-        const aPrim = (ARC_RX.test(a.file.name) && !isSecondaryArcPart(a.file.name)) ? 1 : 0;
-        const bPrim = (ARC_RX.test(b.file.name) && !isSecondaryArcPart(b.file.name)) ? 1 : 0;
-        return aPrim - bPrim;
+        const aIsArc = ARC_RX.test(a.file.name) ? 1 : 0;
+        const bIsArc = ARC_RX.test(b.file.name) ? 1 : 0;
+        if (aIsArc && bIsArc) {
+          const aPrim = !isSecondaryArcPart(a.file.name) ? 1 : 0;
+          const bPrim = !isSecondaryArcPart(b.file.name) ? 1 : 0;
+          return aPrim - bPrim;
+        }
+        return 0;
       })
     : items;
-  const CHUNK = 4 * 1024 * 1024;
-  const ctrl = { id: 0, idx: 0, totalFiles: queue.length, curName: "", got: 0, total: 0, speed: 0,
-                 paused: false, cancelled: false, finishing: false, done: false, failed: false, error: "", abort: null };
+  // USB exFAT stalls on concurrent sparse writes; /data and /mnt/ext* thrive on 4 parallel 16 MiB streams
+  const isUsb = /^\/mnt\/usb/i.test(dir || "");
+  const CONNS = isUsb ? 1 : 4;
+  const CHUNK = isUsb ? (32 * 1024 * 1024) : (16 * 1024 * 1024);
+  const ctrl = {
+    sessionKey: String(Date.now()),
+    id: 0, idx: 0, totalFiles: queue.length, curName: "", dir: dir || "",
+    got: 0, total: 0, speed: 0, avg: 0, peak: 0, elapsed: 0,
+    activeConns: 0, maxConns: CONNS,
+    hybridStep: opts.hybridStep || "",
+    paused: false, cancelled: false, finishing: false, waiting: false, waitMsg: "", waitPct: 0,
+    done: false, failed: false, error: "",
+    xhrs: new Set(), timer: null
+  };
   localUploadCtrl = ctrl;
-  await grabWakeLock();
+  uploadView = null;
+  if (!opts.keepWakeLock) await grabWakeLock();
+  const qStart = Date.now();
   try {
     for (let i = 0; i < queue.length && !ctrl.cancelled; i++) {
       const it = queue[i], file = it.file;
       ctrl.idx = i; ctrl.curName = it.rel || file.name; ctrl.got = 0; ctrl.total = file.size;
-      ctrl.speed = 0; ctrl.finishing = false; renderUpload();
+      ctrl.speed = 0; ctrl.avg = 0; ctrl.peak = 0; ctrl.finishing = false; ctrl.waiting = false;
+      renderUpload();
       const initRes = await api("POST", "/api/upload/init", {
         dir: dir, name: file.name, rel_path: it.rel || "", size: file.size
       });
+      if (ctrl.cancelled) break;
       ctrl.id = initRes.id;
-      let off = initRes.offset || 0;
-      ctrl.got = off;
-      let t0 = Date.now(), b0 = off;
-      while (off < file.size && !ctrl.cancelled) {
-        if (ctrl.paused) {
-          ctrl.speed = 0; renderUpload();
-          await new Promise(function (r) { setTimeout(r, 250); });
-          t0 = Date.now(); b0 = off;
-          continue;
-        }
-        const end = Math.min(file.size, off + CHUNK);
-        const ac = (typeof AbortController !== "undefined") ? new AbortController() : null;
-        ctrl.abort = ac;
-        let resp;
-        try {
-          resp = await fetch("/api/upload/chunk?id=" + ctrl.id + "&off=" + off, {
-            method: "POST",
-            headers: { "Content-Type": "application/octet-stream" },
-            body: file.slice(off, end),
-            signal: ac ? ac.signal : undefined
-          });
-        } catch (fe) {
-          ctrl.abort = null;
-          if (ctrl.cancelled) break;
-          throw fe;
-        }
-        ctrl.abort = null;
-        if (!resp.ok) {
-          let em = "HTTP " + resp.status;
-          try { const j = await resp.json(); if (j && j.error) em = j.error; } catch (e) {}
-          throw new Error(em);
-        }
-        off = end; ctrl.got = off;
-        const dt = Date.now() - t0;
-        if (dt >= 400) {
-          const inst = (off - b0) * 1000 / dt;
+      const resumeOff = initRes.offset || 0;
+      let completedBytes = resumeOff;
+      ctrl.got = resumeOff;
+      const inFlight = new Map();
+      const fileStart = Date.now();
+      let lastT = fileStart, lastB = resumeOff;
+      if (ctrl.timer) clearInterval(ctrl.timer);
+      ctrl.timer = setInterval(function () {
+        if (ctrl.cancelled || ctrl.finishing || ctrl.waiting) return;
+        let inflightSum = 0;
+        inFlight.forEach(function (v) { inflightSum += v; });
+        const curGot = Math.min(file.size, completedBytes + inflightSum);
+        ctrl.got = curGot;
+        const now = Date.now(), dt = now - lastT;
+        if (ctrl.paused && ctrl.xhrs.size === 0) {
+          ctrl.speed = 0;
+          lastT = now; lastB = curGot;
+        } else if (dt >= 400) {
+          const inst = Math.max(0, (curGot - lastB) * 1000 / dt);
           ctrl.speed = ctrl.speed > 0 ? ctrl.speed * 0.5 + inst * 0.5 : inst;
-          t0 = Date.now(); b0 = off;
+          if (ctrl.speed > ctrl.peak) ctrl.peak = ctrl.speed;
+          const totalDt = Math.max(1, now - fileStart);
+          ctrl.avg = Math.max(0, (curGot - resumeOff) * 1000 / totalDt);
+          lastT = now; lastB = curGot;
         }
         renderUpload();
-      }
+      }, 500);
+
+      let nextOff = resumeOff;
+      let workerErr = null;
+      let chunkSeq = 0;
+      const worker = async function () {
+        while (!ctrl.cancelled && !workerErr) {
+          if (ctrl.paused) {
+            await new Promise(function (r) { setTimeout(r, 250); });
+            continue;
+          }
+          if (nextOff >= file.size) break;
+          const off = nextOff;
+          const end = Math.min(file.size, off + CHUNK);
+          nextOff = end;
+          const cKey = ++chunkSeq;
+          const url = "/api/upload/chunk?id=" + ctrl.id + "&off=" + off;
+          try {
+            const res = await sendChunkXhr(url, file.slice(off, end), ctrl, cKey, inFlight);
+            if (res && res.aborted) break;
+            completedBytes += (end - off);
+            ctrl.got = Math.min(file.size, completedBytes);
+          } catch (fe) {
+            if (ctrl.cancelled) break;
+            if (!workerErr) {
+              workerErr = fe;
+              Array.from(ctrl.xhrs).forEach(function (x) {
+                try { x.abort(); } catch (e) {}
+              });
+              ctrl.xhrs.clear();
+            }
+            break;
+          }
+        }
+      };
+
+      const workers = [];
+      const nW = file.size > resumeOff ? Math.min(CONNS, Math.ceil((file.size - resumeOff) / CHUNK)) : 0;
+      for (let w = 0; w < nW; w++) workers.push(worker());
+      await Promise.all(workers);
+      if (ctrl.timer) { clearInterval(ctrl.timer); ctrl.timer = null; }
       if (ctrl.cancelled) break;
-      ctrl.finishing = true; renderUpload();
-      const finAct = (action === "install" && PKG_RX.test(file.name)) ? "install"
-                   : (action === "extract" && ARC_RX.test(file.name) && !isSecondaryArcPart(file.name)) ? "extract" : "none";
+      if (workerErr) throw workerErr;
+
+      ctrl.got = file.size;
+      ctrl.finishing = true;
+      ctrl.speed = 0;
+      renderUpload();
+      let finAct = "none";
+      if (action === "install" && PKG_RX.test(file.name)) finAct = "install";
+      else if (action === "extract" && ARC_RX.test(file.name) && !isSecondaryArcPart(file.name)) finAct = "extract";
+      else if (action === "auto") {
+        if (PKG_RX.test(file.name)) finAct = "install";
+        else if (ARC_RX.test(file.name) && !isSecondaryArcPart(file.name)) finAct = "extract";
+      }
       const finRes = await api("POST", "/api/upload/finish", {
         id: ctrl.id, action: finAct, delete_after: !!delAfter, auto_install: true, password: password || ""
       });
       if (finRes && finRes.action_error) addMsg(explainLocalTransferError(finRes.action_error, "upload"), true);
       ctrl.id = 0;
     }
-    if (!ctrl.cancelled) { ctrl.done = true; ctrl.finishing = false; ctrl.speed = 0; renderUpload(); poll(); }
+    if (ctrl.cancelled) return false;
+    if (opts.waitForExtractInstall) {
+      const okWait = await waitForPs5ExtractAndInstall(ctrl);
+      if (!okWait) return false;
+    }
+    ctrl.done = true; ctrl.finishing = false; ctrl.waiting = false; ctrl.speed = 0;
+    ctrl.elapsed = Math.max(1, Math.round((Date.now() - qStart) / 1000));
+    renderUpload();
+    poll();
+    if (typeof loadHistory === "function") loadHistory();
+    return true;
   } catch (e) {
-    if (ctrl.cancelled) return;
-    ctrl.failed = true; ctrl.finishing = false; ctrl.speed = 0;
+    if (ctrl.timer) { clearInterval(ctrl.timer); ctrl.timer = null; }
+    if (ctrl.cancelled) return false;
+    ctrl.failed = true; ctrl.finishing = false; ctrl.waiting = false; ctrl.speed = 0;
     ctrl.error = explainLocalTransferError(e.message || String(e), "upload");
     if (ctrl.id > 0) api("DELETE", "/api/upload?id=" + ctrl.id).catch(function () {});
     renderUpload();
+    return false;
   } finally {
-    ctrl.abort = null;
+    if (ctrl.timer) { clearInterval(ctrl.timer); ctrl.timer = null; }
+    ctrl.xhrs.clear();
+    if (!opts.keepWakeLock) dropWakeLock();
+  }
+}
+
+function sortPkgItems(pkgItems) {
+  const ord = { base: 0, update: 1, dlc: 2 };
+  return pkgItems.slice().sort(function (a, b) {
+    const ka = (a.probe && a.probe.pkg_type) || (a.meta && a.meta.pkg_type) || "z";
+    const kb = (b.probe && b.probe.pkg_type) || (b.meta && b.meta.pkg_type) || "z";
+    return (ord[ka] ?? 9) - (ord[kb] ?? 9);
+  });
+}
+
+function sortArcItems(arcItems) {
+  return arcItems.slice().sort(function (a, b) {
+    const aPrim = (ARC_RX.test(a.file.name) && !isSecondaryArcPart(a.file.name)) ? 1 : 0;
+    const bPrim = (ARC_RX.test(b.file.name) && !isSecondaryArcPart(b.file.name)) ? 1 : 0;
+    return aPrim - bPrim;
+  });
+}
+
+async function runHybridQueue(entries, dir, delAfter, password) {
+  const pkgItems = sortPkgItems(entries.filter(function (x) { return x.meta && x.meta.file_kind === "pkg"; }));
+  const arcItems = sortArcItems(entries.filter(function (x) { return x.meta && x.meta.file_kind === "archive"; }));
+  const hasBasePkg = pkgItems.some(function (x) {
+    const pt = (x.probe && x.probe.pkg_type) || (x.meta && x.meta.pkg_type) || "base";
+    return pt === "base";
+  });
+  await grabWakeLock();
+  try {
+    if (hasBasePkg) {
+      // Direction 1: Base PKG via 1x Direct LAN → Archives upload & extract
+      const ok1 = await runLocalStreamQueue(pkgItems, { keepWakeLock: true, hybridStep: "1/2", suppressDoneMsg: true });
+      if (!ok1) return;
+      await runFolderUploadQueue(arcItems, dir, "extract", delAfter, password, { keepWakeLock: true, hybridStep: "2/2", preserveOrder: true });
+    } else {
+      // Direction 2 (vice-versa): Archives (Base) upload, extract & install → Update/DLC PKG via 1x Direct LAN
+      const ok1 = await runFolderUploadQueue(arcItems, dir, "extract", delAfter, password, { keepWakeLock: true, hybridStep: "1/2", waitForExtractInstall: true, preserveOrder: true });
+      if (!ok1) return;
+      await runLocalStreamQueue(pkgItems, { keepWakeLock: true, hybridStep: "2/2" });
+    }
+  } finally {
     dropWakeLock();
+    poll();
   }
 }
 
@@ -15093,7 +15661,7 @@ async function openLocalSendModal(defaultDir) {
   let destDir = defaultDir || dlFolder || (roots && roots[0] ? roots[0].path : "/data");
   let entries = []; // { file, rel, meta, probe }
   let baseCtx = { source: "bundle", name: "", title_id: "", region: "", version: "", marriage_digest: "" };
-  let mode = ""; // explicit choice required for PKGs (1x is NOT default)
+  let mode = ""; // explicit choice required (1x is NOT default)
   let postAction = "install";
   let delAfter = !!(state && state.settings && state.settings.pkg_auto_delete);
   let arcPw = "";
@@ -15131,13 +15699,21 @@ async function openLocalSendModal(defaultDir) {
     const hasPkg = entries.some(function (x) { return x.meta.file_kind === "pkg"; });
     const hasArc = entries.some(function (x) { return x.meta.file_kind === "archive"; });
     const allPkg = entries.every(function (x) { return x.meta.file_kind === "pkg"; });
-    if (!allPkg) {
+    const hasFolder = entries.some(function (x) { return !!(x.rel && x.rel.indexOf("/") >= 0); });
+    const isMixedPkgArc = !hasFolder && hasPkg && hasArc;
+
+    if (isMixedPkgArc) {
+      if (mode !== "hybrid" && mode !== "upload") mode = "";
+      if (postAction !== "auto" && postAction !== "none") postAction = "auto";
+    } else if (!allPkg) {
       mode = "upload";
       if (hasArc && postAction !== "extract" && postAction !== "none") postAction = "extract";
       else if (!hasArc && !hasPkg) postAction = "none";
       else if (postAction === "install" && !hasPkg) postAction = hasArc ? "extract" : "none";
       else if (postAction === "extract" && !hasArc) postAction = hasPkg ? "install" : "none";
+      else if (postAction === "auto") postAction = hasArc ? "extract" : (hasPkg ? "install" : "none");
     } else {
+      if (mode === "hybrid") mode = "";
       if (postAction !== "install" && postAction !== "none") postAction = "install";
     }
 
@@ -15243,10 +15819,29 @@ async function openLocalSendModal(defaultDir) {
   window.addEventListener("drop", winPreventDrag);
 
   function startChosenTransfer() {
-    const chosen = entries.slice(), m = mode, actV = postAction, dA = delAfter, pwV = arcPw;
+    const chosen = entries.slice(), m = mode, actV = postAction, dA = delAfter, pwV = arcPw, dDir = destDir;
+    const analysisNow = analyzeLocalSelection(chosen);
     if (doneFn) doneFn(true);
-    if (m === "stream") runLocalStreamQueue(chosen);
-    else runFolderUploadQueue(chosen, destDir, actV, dA, pwV);
+    if (m === "stream") {
+      runLocalStreamQueue(chosen);
+    } else if (m === "hybrid") {
+      runHybridQueue(chosen, dDir, dA, pwV);
+    } else if (analysisNow.kind === "mixed_pkg_arc" && actV === "auto") {
+      const pkgItems = sortPkgItems(chosen.filter(function (x) { return x.meta && x.meta.file_kind === "pkg"; }));
+      const arcItems = sortArcItems(chosen.filter(function (x) { return x.meta && x.meta.file_kind === "archive"; }));
+      const otherItems = chosen.filter(function (x) { return !x.meta || (x.meta.file_kind !== "pkg" && x.meta.file_kind !== "archive"); });
+      if (analysisNow.hasBasePkg) {
+        runFolderUploadQueue(pkgItems.concat(arcItems, otherItems), dDir, "auto", dA, pwV, { preserveOrder: true });
+      } else {
+        (async function () {
+          const ok1 = await runFolderUploadQueue(arcItems, dDir, "extract", dA, pwV, { waitForExtractInstall: true, preserveOrder: true });
+          if (!ok1) return;
+          await runFolderUploadQueue(pkgItems.concat(otherItems), dDir, "install", dA, "", { preserveOrder: true });
+        })();
+      }
+    } else {
+      runFolderUploadQueue(chosen, dDir, actV, dA, pwV);
+    }
   }
 
   function draw() {
@@ -15302,6 +15897,7 @@ async function openLocalSendModal(defaultDir) {
     const hasArc = entries.some(function (x) { return x.meta.file_kind === "archive"; });
     const hasPkg = entries.some(function (x) { return x.meta.file_kind === "pkg"; });
     const analysis = analyzeLocalSelection(entries);
+    const isMixedPkgArc = analysis.kind === "mixed_pkg_arc";
 
     if (entries.length) {
       const hRow = el("div", "ls-head-row");
@@ -15314,12 +15910,17 @@ async function openLocalSendModal(defaultDir) {
       wrap.appendChild(hRow);
 
       // Smart detection banner
-      if (analysis.kind === "multipart") {
-        if (analysis.missingParts.length) {
-          wrap.appendChild(el("div", "ls-detect bad", "⚠️ " + t("ls_det_multipart_miss", { missing: analysis.missingParts.join(", ") })));
-        } else {
-          wrap.appendChild(el("div", "ls-detect ok", "🧩 " + t("ls_det_multipart", { n: analysis.count })));
-        }
+      if (analysis.missingParts && analysis.missingParts.length) {
+        wrap.appendChild(el("div", "ls-detect bad", "⚠️ " + t("ls_det_multipart_miss", { missing: analysis.missingParts.join(", ") })));
+      }
+      if (isMixedPkgArc) {
+        const key = analysis.direction === "pkg_first" ? "ls_det_mixed_pkg_first" : "ls_det_mixed_arc_first";
+        wrap.appendChild(el("div", "ls-detect ok", "⚡ " + t(key, {
+          pkgs: analysis.pkgSummary, pkgSize: fmtBytes(analysis.pkgBytes),
+          arcN: analysis.arcCount, arcSize: fmtBytes(analysis.arcBytes)
+        })));
+      } else if (analysis.kind === "multipart" && !(analysis.missingParts && analysis.missingParts.length)) {
+        wrap.appendChild(el("div", "ls-detect ok", "🧩 " + t("ls_det_multipart", { n: analysis.count })));
       } else if (analysis.kind === "bundle") {
         wrap.appendChild(el("div", "ls-detect ok", "📦 " + t("ls_det_bundle", { summary: analysis.summary })));
       } else if (analysis.kind === "multi_base") {
@@ -15360,20 +15961,32 @@ async function openLocalSendModal(defaultDir) {
       const mLbl = el("div", "ls-mode-lbl" + (!mode ? " need" : ""), !mode ? ("👉 " + t("ls_pick_mode")) : t("ls_mode_lbl"));
       wrap.appendChild(mLbl);
       const mGrid = el("div", "es-mode-grid");
-      const m1 = el("button", "es-mode-card" + (mode === "stream" ? " sel" : "") + (!allPkg ? " ls-mode-disabled" : "")); m1.type = "button";
-      m1.disabled = !allPkg;
-      m1.appendChild(el("b", "", "⚡ " + t("ls_mode_1x_t")));
-      m1.appendChild(el("small", "", allPkg ? t("ls_mode_1x_sub") : t("ls_1x_only_pkg")));
-      m1.onclick = function () { if (allPkg) { mode = "stream"; draw(); } };
-      const m2 = el("button", "es-mode-card" + (mode === "upload" ? " sel" : "")); m2.type = "button";
-      m2.appendChild(el("b", "", "💾 " + t("ls_mode_2x_t")));
-      m2.appendChild(el("small", "", t("ls_mode_2x_sub")));
-      m2.onclick = function () { mode = "upload"; draw(); };
-      mGrid.appendChild(m1); mGrid.appendChild(m2);
+      if (isMixedPkgArc) {
+        const mh = el("button", "es-mode-card" + (mode === "hybrid" ? " sel" : "")); mh.type = "button";
+        mh.appendChild(el("b", "", "⚡ " + t("ls_mode_hybrid_t")));
+        mh.appendChild(el("small", "", t(analysis.direction === "pkg_first" ? "ls_mode_hybrid_sub_pkg" : "ls_mode_hybrid_sub_arc")));
+        mh.onclick = function () { mode = "hybrid"; draw(); };
+        const m2 = el("button", "es-mode-card" + (mode === "upload" ? " sel" : "")); m2.type = "button";
+        m2.appendChild(el("b", "", "💾 " + t("ls_mode_2x_t")));
+        m2.appendChild(el("small", "", t("ls_mode_2x_mixed_sub")));
+        m2.onclick = function () { mode = "upload"; if (postAction !== "auto" && postAction !== "none") postAction = "auto"; draw(); };
+        mGrid.appendChild(mh); mGrid.appendChild(m2);
+      } else {
+        const m1 = el("button", "es-mode-card" + (mode === "stream" ? " sel" : "") + (!allPkg ? " ls-mode-disabled" : "")); m1.type = "button";
+        m1.disabled = !allPkg;
+        m1.appendChild(el("b", "", "⚡ " + t("ls_mode_1x_t")));
+        m1.appendChild(el("small", "", allPkg ? t("ls_mode_1x_sub") : t("ls_1x_only_pkg")));
+        m1.onclick = function () { if (allPkg) { mode = "stream"; draw(); } };
+        const m2 = el("button", "es-mode-card" + (mode === "upload" ? " sel" : "")); m2.type = "button";
+        m2.appendChild(el("b", "", "💾 " + t("ls_mode_2x_t")));
+        m2.appendChild(el("small", "", t("ls_mode_2x_sub")));
+        m2.onclick = function () { mode = "upload"; draw(); };
+        mGrid.appendChild(m1); mGrid.appendChild(m2);
+      }
       wrap.appendChild(mGrid);
 
-      if (!allPkg) wrap.appendChild(el("div", "ls-note", t("ls_arc_note")));
-      if (mode === "upload") {
+      if (!allPkg && !isMixedPkgArc) wrap.appendChild(el("div", "ls-note", t("ls_arc_note")));
+      if (mode === "upload" || mode === "hybrid") {
         const opts = el("div", "ls-opts");
         const destRow = el("div", "ls-dest-row");
         destRow.appendChild(el("b", "", t("ls_dest")));
@@ -15391,33 +16004,55 @@ async function openLocalSendModal(defaultDir) {
         destRow.appendChild(dSel);
         opts.appendChild(destRow);
 
-        if (selFree >= 0 && analysis.totalBytes > 0 && analysis.totalBytes + 64 * 1024 * 1024 > selFree) {
+        const needBytes = mode === "hybrid" ? analysis.arcBytes : analysis.totalBytes;
+        if (mode === "hybrid") {
+          opts.appendChild(el("div", "hint", t("ls_hybrid_space_note", { arcSize: fmtBytes(analysis.arcBytes) })));
+        }
+        if (selFree >= 0 && needBytes > 0 && needBytes + 64 * 1024 * 1024 > selFree) {
           opts.appendChild(el("div", "ls-note bad", "⚠️ " + t("ls_space_low", {
-            need: fmtBytes(analysis.totalBytes), dir: destDir, free: fmtBytes(selFree)
+            need: fmtBytes(needBytes), dir: destDir, free: fmtBytes(selFree)
           })));
         }
 
-        const rNone = el("label", "check"), cNone = el("input"); cNone.type = "radio"; cNone.name = "ls-act"; cNone.checked = postAction === "none";
-        cNone.onchange = function () { postAction = "none"; draw(); };
-        rNone.appendChild(cNone); rNone.appendChild(el("span", "", t("ls_act_none"))); opts.appendChild(rNone);
-        if (allPkg || hasPkg) {
-          const rI = el("label", "check"), cI = el("input"); cI.type = "radio"; cI.name = "ls-act"; cI.checked = postAction === "install";
-          cI.onchange = function () { postAction = "install"; draw(); };
-          rI.appendChild(cI); rI.appendChild(el("span", "", t("ls_act_inst"))); opts.appendChild(rI);
-        }
-        if (hasArc) {
-          const rE = el("label", "check"), cE = el("input"); cE.type = "radio"; cE.name = "ls-act"; cE.checked = postAction === "extract";
-          cE.onchange = function () { postAction = "extract"; draw(); };
-          rE.appendChild(cE); rE.appendChild(el("span", "", t("ls_act_ext"))); opts.appendChild(rE);
-          if (postAction === "extract") {
-            const pw = el("input"); pw.type = "text"; pw.placeholder = t("ls_pw_ph"); pw.value = arcPw;
-            pw.oninput = function () { arcPw = pw.value; }; opts.appendChild(pw);
-          }
-        }
-        if (postAction !== "none") {
+        if (mode === "hybrid") {
+          const pw = el("input"); pw.type = "text"; pw.placeholder = t("ls_pw_ph"); pw.value = arcPw;
+          pw.oninput = function () { arcPw = pw.value; }; opts.appendChild(pw);
           const rD = el("label", "check"), cD = el("input"); cD.type = "checkbox"; cD.checked = delAfter;
           cD.onchange = function () { delAfter = cD.checked; };
           rD.appendChild(cD); rD.appendChild(el("span", "", t("ls_act_del"))); opts.appendChild(rD);
+        } else {
+          const rNone = el("label", "check"), cNone = el("input"); cNone.type = "radio"; cNone.name = "ls-act"; cNone.checked = postAction === "none";
+          cNone.onchange = function () { postAction = "none"; draw(); };
+          rNone.appendChild(cNone); rNone.appendChild(el("span", "", t("ls_act_none"))); opts.appendChild(rNone);
+          if (isMixedPkgArc) {
+            const rA = el("label", "check"), cA = el("input"); cA.type = "radio"; cA.name = "ls-act"; cA.checked = postAction === "auto";
+            cA.onchange = function () { postAction = "auto"; draw(); };
+            rA.appendChild(cA); rA.appendChild(el("span", "", t("ls_act_auto_mixed"))); opts.appendChild(rA);
+            if (postAction === "auto") {
+              const pw = el("input"); pw.type = "text"; pw.placeholder = t("ls_pw_ph"); pw.value = arcPw;
+              pw.oninput = function () { arcPw = pw.value; }; opts.appendChild(pw);
+            }
+          } else {
+            if (allPkg || hasPkg) {
+              const rI = el("label", "check"), cI = el("input"); cI.type = "radio"; cI.name = "ls-act"; cI.checked = postAction === "install";
+              cI.onchange = function () { postAction = "install"; draw(); };
+              rI.appendChild(cI); rI.appendChild(el("span", "", t("ls_act_inst"))); opts.appendChild(rI);
+            }
+            if (hasArc) {
+              const rE = el("label", "check"), cE = el("input"); cE.type = "radio"; cE.name = "ls-act"; cE.checked = postAction === "extract";
+              cE.onchange = function () { postAction = "extract"; draw(); };
+              rE.appendChild(cE); rE.appendChild(el("span", "", t("ls_act_ext"))); opts.appendChild(rE);
+              if (postAction === "extract") {
+                const pw = el("input"); pw.type = "text"; pw.placeholder = t("ls_pw_ph"); pw.value = arcPw;
+                pw.oninput = function () { arcPw = pw.value; }; opts.appendChild(pw);
+              }
+            }
+          }
+          if (postAction !== "none") {
+            const rD = el("label", "check"), cD = el("input"); cD.type = "checkbox"; cD.checked = delAfter;
+            cD.onchange = function () { delAfter = cD.checked; };
+            rD.appendChild(cD); rD.appendChild(el("span", "", t("ls_act_del"))); opts.appendChild(rD);
+          }
         }
         wrap.appendChild(opts);
       }
@@ -15426,11 +16061,11 @@ async function openLocalSendModal(defaultDir) {
 
     const foot = el("div", "actions"); foot.style.marginTop = "14px";
     foot.appendChild(actionBtn(t("cancel"), function () { if (doneFn) doneFn(false); }));
-    const goLabel = (!mode && entries.length) ? t("ls_pick_mode") : (mode === "stream" ? t("ls_start_1x") : t("ls_start_up"));
+    const goLabel = (!mode && entries.length) ? t("ls_pick_mode") : (mode === "stream" ? t("ls_start_1x") : (mode === "hybrid" ? t("ls_start_hybrid") : t("ls_start_up")));
     const goBtn = actionBtn(goLabel, function () {
       if (!entries.length) { addMsg(t("ls_empty"), true); return; }
       if (!mode) return;
-      if (hasBad || analysis.missingParts.length) { confirmBad = true; draw(); return; }
+      if (hasBad || (analysis.missingParts && analysis.missingParts.length)) { confirmBad = true; draw(); return; }
       startChosenTransfer();
     }, "primary");
     goBtn.disabled = !entries.length || checking || !mode;

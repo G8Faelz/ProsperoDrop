@@ -1487,6 +1487,10 @@ static int open_listener(int quiet)
     if (fd < 0) return -1;
     int one = 1;
     setsockopt(fd, SOL_SOCKET, SO_REUSEADDR, &one, sizeof(one));
+    int rcv_sizes[] = { 2 * 1024 * 1024, 1024 * 1024, 512 * 1024 };
+    for (int i = 0; i < 3; i++) {
+        if (setsockopt(fd, SOL_SOCKET, SO_RCVBUF, &rcv_sizes[i], sizeof(rcv_sizes[i])) == 0) break;
+    }
     struct sockaddr_in sin;
     memset(&sin, 0, sizeof(sin));
     sin.sin_family = AF_INET;
