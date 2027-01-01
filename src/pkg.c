@@ -193,7 +193,10 @@ static int read_pkg(const char *path, pkg_info_t *info, long long *icon_at, long
     }
     field(h + 0x40, 36, info->content_id, sizeof(info->content_id));
     uint32_t count = be32(h + 0x10), table = be32(h + 0x18);
-    int delta = h[7] == 0x1e || (be32(h + 0x78) & 0x40100000u) != 0, base_meta = 0;
+    uint32_t content_type = be32(h + 0x74), content_flags = be32(h + 0x78);
+    uint32_t digests_off = 0, digests_sz = 0;
+    int idx_1001 = -1, idx_1008 = -1;
+    int delta = h[7] == 0x1e || (content_flags & 0x40100000u) != 0, base_meta = 0;
     char *names = NULL;
     size_t names_len = 0;
     /* First the names of the entries, when they have any, then the entries */
@@ -208,6 +211,9 @@ static int read_pkg(const char *path, pkg_info_t *info, long long *icon_at, long
                 if (names && read_at(f, cnt + off, names, size)) names_len = size;
                 continue;
             }
+            if (id == 0x0001 && size > 0) { digests_off = off; digests_sz = size; }
+            if (i > 0 && id == 0x1001 && idx_1001 < 0) idx_1001 = (int)i;
+            if (i > 0 && id == 0x1008 && idx_1008 < 0) idx_1008 = (int)i;
             const char *nm = at < names_len ? names + at : "";
             if (id == 0x407 || id == 0x408 || !strcmp(nm, "target-deltainfo.dat") || !strcmp(nm, "origin-deltainfo.dat")) delta = 1;
             if ((id == 0x1200 || !strcmp(nm, "icon0.png")) && size > 8 && size <= ICON_MAX && !*icon_len) {
@@ -229,13 +235,33 @@ static int read_pkg(const char *path, pkg_info_t *info, long long *icon_at, long
         }
     }
     free(names);
-    fclose(f);
     if (!info->title_id[0] && strlen(info->content_id) >= 16)
         snprintf(info->title_id, sizeof(info->title_id), "%.9s", info->content_id + 7);
     /* A PS4 package says what it is; a PS5 one is told by what is in it */
     if (!strncmp(category, "gp", 2) || (!category[0] && delta)) snprintf(info->kind, sizeof(info->kind), "update");
     else if (!strncmp(category, "ac", 2) || !strncmp(category, "al", 2) || (!category[0] && cnt > 0 && !base_meta && h[7] == 1))
         snprintf(info->kind, sizeof(info->kind), "dlc");
+    /* PS4 PKG marriage digest (Base: 0x1001 playgo-chunk.dat, Patch: 0x1008 app/playgo-chunk.dat) */
+    if (cnt == 0 && strcmp(info->kind, "dlc") != 0 && content_type != 27u && content_type != 28u) {
+        int target_idx = -1;
+        uint32_t mflags = content_flags & 0x0F000000u;
+        if (mflags == 0x0A000000u) target_idx = idx_1001;
+        else if (mflags == 0x02000000u) target_idx = idx_1008;
+        else if (!strcmp(info->kind, "update")) target_idx = idx_1008;
+        else if (!strcmp(info->kind, "game") && idx_1008 < 0) target_idx = idx_1001;
+        if (digests_off > 0 && target_idx > 0 && (size_t)(target_idx + 1) * 32u <= (size_t)digests_sz) {
+            unsigned char dig[32];
+            if (read_at(f, cnt + (long long)digests_off + (long long)target_idx * 32LL, dig, 32)) {
+                int nonzero = 0;
+                for (int k = 0; k < 32; k++) nonzero |= dig[k];
+                if (nonzero) {
+                    for (int k = 0; k < 32; k++)
+                        snprintf(info->marriage_digest + (size_t)k * 2, 3, "%02X", dig[k]);
+                }
+            }
+        }
+    }
+    fclose(f);
     return 1;
 }
 
@@ -248,6 +274,17 @@ int pkg_read(const char *path, pkg_info_t *info, char *err, size_t errn)
 /* ---------- pictures and games on the drives ---------- */
 
 static void info_json(jb_t *b, const char *path, const pkg_info_t *i);
+
+static void pkg_region_of(const char *content_id, char *region, size_t rn)
+{
+    if (!region || !rn) return;
+    region[0] = 0;
+    if (!content_id || strlen(content_id) < 2) return;
+    if (!strncmp(content_id, "UP", 2) || !strncmp(content_id, "US", 2)) snprintf(region, rn, "USA");
+    else if (!strncmp(content_id, "EP", 2) || !strncmp(content_id, "EU", 2)) snprintf(region, rn, "EUR");
+    else if (!strncmp(content_id, "JP", 2)) snprintf(region, rn, "JPN");
+    else if (!strncmp(content_id, "HP", 2) || !strncmp(content_id, "KP", 2)) snprintf(region, rn, "ASIA");
+}
 
 /* PPSA01234, CUSA01234: four capitals and five digits */
 static int title_id_ok(const char *id)
@@ -432,12 +469,7 @@ typedef struct {
 
 static void inst_region_of(const char *content_id, char *region, size_t rn)
 {
-    region[0] = 0;
-    if (!content_id || strlen(content_id) < 2) return;
-    if (!strncmp(content_id, "UP", 2) || !strncmp(content_id, "US", 2)) snprintf(region, rn, "USA");
-    else if (!strncmp(content_id, "EP", 2) || !strncmp(content_id, "EU", 2)) snprintf(region, rn, "EUR");
-    else if (!strncmp(content_id, "JP", 2)) snprintf(region, rn, "JPN");
-    else if (!strncmp(content_id, "HP", 2) || !strncmp(content_id, "KP", 2)) snprintf(region, rn, "ASIA");
+    pkg_region_of(content_id, region, rn);
 }
 
 static void inst_format_bcd_fw(uint32_t v, char *out, size_t n)
@@ -612,6 +644,97 @@ static int has_inst_game(const inst_game_t *list, int n, const char *tid)
     return 0;
 }
 #endif
+
+int pkg_installed_base_info(const char *title_id, char *region_out, size_t rn,
+                            char *ver_out, size_t vn, char *digest_out, size_t dn)
+{
+    if (region_out && rn) region_out[0] = 0;
+    if (ver_out && vn) ver_out[0] = 0;
+    if (digest_out && dn) digest_out[0] = 0;
+    if (!title_id || !title_id_ok(title_id)) return 0;
+#ifndef __PROSPERO__
+    char ver_tmp[16] = "";
+    if (!installed_title(title_id, ver_tmp, sizeof(ver_tmp))) return 0;
+    if (ver_out && vn) snprintf(ver_out, vn, "%s", ver_tmp);
+    return 1;
+#else
+    static const char *const app_pkgs[] = {
+        "/user/app/%s/app.pkg",
+        "/mnt/ext0/user/app/%s/app.pkg",
+        "/mnt/ext1/user/app/%s/app.pkg"
+    };
+    static const char *const patch_pkgs[] = {
+        "/user/patch/%s/patch.pkg",
+        "/mnt/ext0/user/patch/%s/patch.pkg",
+        "/mnt/ext1/user/patch/%s/patch.pkg"
+    };
+    static const char *const meta_dirs[] = {
+        "/system_data/priv/appmeta/%s",
+        "/system_data/priv/appmeta/external/%s",
+        "/user/appmeta/%s",
+        "/user/appmeta/external/%s",
+        "/user/app/%s/sce_sys",
+        "/mnt/ext0/user/app/%s/sce_sys",
+        "/mnt/ext1/user/app/%s/sce_sys"
+    };
+    char ver_tmp[16] = "";
+    int found = installed_title(title_id, ver_tmp, sizeof(ver_tmp));
+    char path[256], err[128];
+    struct stat st;
+    if (!found) {
+        for (size_t i = 0; i < sizeof(app_pkgs) / sizeof(app_pkgs[0]); i++) {
+            snprintf(path, sizeof(path), app_pkgs[i], title_id);
+            if (stat(path, &st) == 0 && S_ISREG(st.st_mode)) { found = 1; break; }
+        }
+    }
+    if (!found) return 0;
+
+    pkg_info_t *info = calloc(1, sizeof(*info));
+    if (!info) {
+        if (ver_out && vn && ver_tmp[0]) snprintf(ver_out, vn, "%s", ver_tmp);
+        return 1;
+    }
+    char reg[16] = "", ver[16] = "", dig[65] = "", fw[16] = "";
+    if (ver_tmp[0]) snprintf(ver, sizeof(ver), "%s", ver_tmp);
+
+    for (size_t i = 0; i < sizeof(app_pkgs) / sizeof(app_pkgs[0]); i++) {
+        snprintf(path, sizeof(path), app_pkgs[i], title_id);
+        if (stat(path, &st) == 0 && S_ISREG(st.st_mode) && pkg_read(path, info, err, sizeof(err))) {
+            if (!dig[0] && info->marriage_digest[0]) snprintf(dig, sizeof(dig), "%s", info->marriage_digest);
+            if (!reg[0] && info->content_id[0]) pkg_region_of(info->content_id, reg, sizeof(reg));
+            if (info->version[0] && (!ver[0] || inst_cmp_ver(info->version, ver) > 0))
+                snprintf(ver, sizeof(ver), "%s", info->version);
+            break;
+        }
+    }
+    for (size_t i = 0; i < sizeof(patch_pkgs) / sizeof(patch_pkgs[0]); i++) {
+        snprintf(path, sizeof(path), patch_pkgs[i], title_id);
+        if (stat(path, &st) == 0 && S_ISREG(st.st_mode) && pkg_read(path, info, err, sizeof(err))) {
+            if (!dig[0] && info->marriage_digest[0]) snprintf(dig, sizeof(dig), "%s", info->marriage_digest);
+            if (!reg[0] && info->content_id[0]) pkg_region_of(info->content_id, reg, sizeof(reg));
+            if (info->version[0] && (!ver[0] || inst_cmp_ver(info->version, ver) > 0))
+                snprintf(ver, sizeof(ver), "%s", info->version);
+            break;
+        }
+    }
+    if (!reg[0] || !ver[0]) {
+        for (size_t i = 0; i < sizeof(meta_dirs) / sizeof(meta_dirs[0]); i++) {
+            snprintf(path, sizeof(path), meta_dirs[i], title_id);
+            if (read_meta_dir(path, info, fw, sizeof(fw))) {
+                if (!reg[0] && info->content_id[0]) pkg_region_of(info->content_id, reg, sizeof(reg));
+                if (info->version[0] && (!ver[0] || inst_cmp_ver(info->version, ver) > 0))
+                    snprintf(ver, sizeof(ver), "%s", info->version);
+                if (reg[0] && ver[0]) break;
+            }
+        }
+    }
+    free(info);
+    if (region_out && rn) snprintf(region_out, rn, "%s", reg);
+    if (ver_out && vn) snprintf(ver_out, vn, "%s", ver);
+    if (digest_out && dn) snprintf(digest_out, dn, "%s", dig);
+    return 1;
+#endif
+}
 
 void pkg_installed_json(jb_t *b)
 {
@@ -1152,11 +1275,12 @@ static void follow(const job_t *copy)
         /* A package can be "playable" before its installation ended, or report the
          * already-installed base game's "playable" status for an update PKG */
         int played = !strcmp(p.status, "playable") && p.total > 0 && p.got >= p.total;
-        if ((is_update || size_mismatch) && !j->saw_active) {
+        int completed_match = !size_mismatch && !strcmp(p.status, "completed") && p.total > 0 && p.got >= p.total;
+        if ((is_update || size_mismatch) && !j->saw_active && !completed_match) {
             j->playable = 0;
             if (p.error || !strcmp(p.status, "error")) {
                 finish_locked(j, P_FAILED, why(p.error), p.error);
-            } else if (size_mismatch && j->started_ms > 0 && now_ms() - j->started_ms >= 45000) {
+            } else if (j->started_ms > 0 && now_ms() - j->started_ms >= 45000) {
                 log_line("pkg: %s: status stayed '%s' (%lld/%lld vs expected %lld) — keeping file",
                          file_name(j), p.status, p.got, p.total, j->info.size);
                 finish_locked(j, P_UNKNOWN, "unknown", 0);
@@ -1445,7 +1569,18 @@ int pkg_check(const char *path, jb_t *b, char *err, size_t errn)
     }
     if (!pkg_read(real, &info, err, errn)) return 0;
     char version[16], icon[96];
+    char inst_reg[16] = "", inst_ver[16] = "", inst_dig[65] = "", pkg_reg[16] = "";
     int there = installed_title(info.title_id, version, sizeof(version));
+    int reg_mismatch = 0;
+    const char *marriage = "";
+    if (there && strcmp(info.kind, "game") != 0) {
+        pkg_installed_base_info(info.title_id, inst_reg, sizeof(inst_reg), inst_ver, sizeof(inst_ver), inst_dig, sizeof(inst_dig));
+        if (!version[0] && inst_ver[0]) snprintf(version, sizeof(version), "%s", inst_ver);
+        pkg_region_of(info.content_id, pkg_reg, sizeof(pkg_reg));
+        if (inst_reg[0] && pkg_reg[0] && strcasecmp(inst_reg, pkg_reg) != 0) reg_mismatch = 1;
+        if (!strcmp(info.kind, "update") && inst_dig[0] && info.marriage_digest[0])
+            marriage = !strcasecmp(inst_dig, info.marriage_digest) ? "ok" : "mismatch";
+    }
     int dlc_there = (!strcmp(info.kind, "dlc") && info.title_id[0] && info.content_id[0])
                         ? pkg_is_content_installed(info.title_id, info.content_id) : 0;
     if (!info.icon) info.icon = title_icon_path(info.title_id, icon, sizeof(icon));
@@ -1454,6 +1589,14 @@ int pkg_check(const char *path, jb_t *b, char *err, size_t errn)
     jb_printf(b, ",\"installed\":%s,\"dlc_installed\":%s,\"installed_version\":",
               there ? "true" : "false", dlc_there ? "true" : "false");
     jb_str(b, version);
+    jb_printf(b, ",\"marriage_digest\":");
+    jb_str(b, info.marriage_digest);
+    jb_printf(b, ",\"marriage\":");
+    jb_str(b, marriage);
+    jb_printf(b, ",\"region_mismatch\":%s,\"installed_region\":", reg_mismatch ? "true" : "false");
+    jb_str(b, inst_reg);
+    jb_printf(b, ",\"region\":");
+    jb_str(b, pkg_reg);
     jb_printf(b, ",\"free\":%lld,\"margin\":%lld}", install_free(), ROOM_MARGIN);
     return 1;
 }

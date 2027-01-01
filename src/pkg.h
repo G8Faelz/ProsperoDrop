@@ -13,6 +13,7 @@ typedef struct {
     char kind[8];        /* "game", "update" or "dlc" */
     long long size;
     int icon;            /* 1 when the package holds its icon0.png */
+    char marriage_digest[65]; /* PS4 Base (0x1001) or Update (0x1008) digest in uppercase hex, "" if N/A */
 } pkg_info_t;
 
 /* Reads what a package says about itself. Returns 0 with err set when it is not a package. */
@@ -30,6 +31,10 @@ unsigned char *pkg_icon(const char *path, size_t *len);
 
 /* 1 if the given Title ID (game) is currently installed on the PS5 (with optional version). */
 int pkg_is_title_installed(const char *title_id, char *ver_out, size_t vn);
+
+/* Reads installed game region, version and PS4 Base marriage digest (from app.pkg). Returns 1 if installed. */
+int pkg_installed_base_info(const char *title_id, char *region_out, size_t rn,
+                            char *ver_out, size_t vn, char *digest_out, size_t dn);
 
 /* 1 if the given DLC/content (by title_id + content_id) is already installed on the PS5. */
 int pkg_is_content_installed(const char *title_id, const char *content_id);

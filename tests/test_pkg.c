@@ -296,6 +296,94 @@ static void test_pkg_icon_from_package_and_game_folder_shown(void)
     unlink(ps4);
 }
 
+static void make_ps4_marriage(const char *path, const char *category, unsigned content_type, unsigned content_flags,
+                              const unsigned char *dig_1001, const unsigned char *dig_1008, int with_1008)
+{
+    static unsigned char f[0x800];
+    memset(f, 0, sizeof(f));
+    memcpy(f, "\x7f" "CNT", 4);
+    be32(f + 0x10, with_1008 ? 4 : 3);
+    be32(f + 0x18, 0x100);
+    memcpy(f + 0x40, "UP0000-CUSA18676_00-TESTTESTTESTTEST", 36);
+    be32(f + 0x74, content_type);
+    be32(f + 0x78, content_flags);
+    /* entry 0: DIGESTS (0x0001) at 0x300 */
+    be32(f + 0x100, 0x0001);
+    be32(f + 0x110, 0x300);
+    be32(f + 0x114, 0x100);
+    /* entry 1: param.sfo (0x1000) at 0x200 */
+    be32(f + 0x120, 0x1000);
+    be32(f + 0x130, 0x200);
+    be32(f + 0x134, 0x100);
+    /* entry 2: playgo-chunk.dat (0x1001) */
+    be32(f + 0x140, 0x1001);
+    be32(f + 0x150, 0x400);
+    be32(f + 0x154, 0x10);
+    /* entry 3: app/playgo-chunk.dat (0x1008) */
+    if (with_1008) {
+        be32(f + 0x160, 0x1008);
+        be32(f + 0x170, 0x420);
+        be32(f + 0x174, 0x10);
+    }
+    if (dig_1001) memcpy(f + 0x300 + 2 * 32, dig_1001, 32);
+    if (with_1008 && dig_1008) memcpy(f + 0x300 + 3 * 32, dig_1008, 32);
+    unsigned char *s = f + 0x200;
+    memcpy(s, "\0PSF", 4);
+    le(s + 8, 0x40, 4);
+    le(s + 12, 0x60, 4);
+    le(s + 16, 2, 4);
+    memcpy(s + 0x40, "TITLE\0CATEGORY", 15);
+    le(s + 20, 0, 2);
+    le(s + 24, 5, 4);
+    le(s + 32, 0, 4);
+    le(s + 36, 6, 2);
+    le(s + 40, 3, 4);
+    le(s + 48, 0x40, 4);
+    memcpy(s + 0x60, "Test", 4);
+    memcpy(s + 0xa0, category, 2);
+    FILE *o = fopen(path, "wb");
+    if (o) {
+        fwrite(f, 1, sizeof(f), o);
+        fclose(o);
+    }
+}
+
+static void test_pkg_read_extracts_ps4_marriage_digest(void)
+{
+    /* arrange */
+    char p_base[400], p_upd_ok[400], p_upd_bad[400], p_dlc[400], p_zero[400], p_ps5[400], err[200] = "";
+    unsigned char d_base[32], d_other[32], d_zero[32];
+    memset(d_base, 0xAB, 32);
+    memset(d_other, 0xCD, 32);
+    memset(d_zero, 0x00, 32);
+    pkg_info_t ib, io, ix, id, iz, i5;
+    snprintf(p_base, sizeof(p_base), "%s/m_base.pkg", g_root);
+    snprintf(p_upd_ok, sizeof(p_upd_ok), "%s/m_upd_ok.pkg", g_root);
+    snprintf(p_upd_bad, sizeof(p_upd_bad), "%s/m_upd_bad.pkg", g_root);
+    snprintf(p_dlc, sizeof(p_dlc), "%s/m_dlc.pkg", g_root);
+    snprintf(p_zero, sizeof(p_zero), "%s/m_zero.pkg", g_root);
+    snprintf(p_ps5, sizeof(p_ps5), "%s/m_ps5.pkg", g_root);
+    make_ps4_marriage(p_base, "gd", 26, 0x0A000000u, d_base, NULL, 0);
+    make_ps4_marriage(p_upd_ok, "gp", 26, 0x02000000u, d_other, d_base, 1);
+    make_ps4_marriage(p_upd_bad, "gp", 26, 0x02000000u, d_base, d_other, 1);
+    make_ps4_marriage(p_dlc, "ac", 27, 0x0A000000u, d_base, NULL, 0);
+    make_ps4_marriage(p_zero, "gd", 26, 0x0A000000u, d_zero, NULL, 0);
+    make_ps5(p_ps5);
+    /* act */
+    int ok = pkg_read(p_base, &ib, err, sizeof(err)) && pkg_read(p_upd_ok, &io, err, sizeof(err)) &&
+             pkg_read(p_upd_bad, &ix, err, sizeof(err)) && pkg_read(p_dlc, &id, err, sizeof(err)) &&
+             pkg_read(p_zero, &iz, err, sizeof(err)) && pkg_read(p_ps5, &i5, err, sizeof(err));
+    /* assert */
+    check(ok, "marriage: all test PKGs readable");
+    check(strlen(ib.marriage_digest) == 64, "marriage: base 0x1001 digest extracted");
+    check(!strcmp(ib.marriage_digest, io.marriage_digest), "marriage: married update matches base via 0x1008");
+    check(ix.marriage_digest[0] && strcmp(ib.marriage_digest, ix.marriage_digest) != 0, "marriage: divorced update differs from base");
+    check(!id.marriage_digest[0], "marriage: DLC skips marriage digest");
+    check(!iz.marriage_digest[0], "marriage: all-zero digest ignored");
+    check(!i5.marriage_digest[0], "marriage: PS5 FIH wrapper skips marriage digest");
+    unlink(p_base); unlink(p_upd_ok); unlink(p_upd_bad); unlink(p_dlc); unlink(p_zero); unlink(p_ps5);
+}
+
 int main(void)
 {
     char tmpl[] = "/tmp/ps5dm-pkg-XXXXXX", cmd[300];
@@ -304,6 +392,7 @@ int main(void)
     const char *roots[] = { g_root };
     fs_set_roots(roots, 1);
     test_pkg_read_tells_games_updates_and_dlc();
+    test_pkg_read_extracts_ps4_marriage_digest();
     test_pkg_install_game_goes_before_its_update();
     test_pkg_install_bigger_than_free_space_refused();
     test_pkg_check_tells_size_and_free_space();

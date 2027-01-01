@@ -129,6 +129,7 @@ static struct {
     long long last_cli_req_ms;  /* last time PS5 installer requested or received bytes */
     long long inst_bytes;       /* bytes reported by sceAppInstUtil */
     int req_logged;             /* count of Range requests logged for this stream */
+    int active_clients;         /* number of loopback client sends currently in flight */
     long long retries;
     long long started_ms;
     long long playable_ms;
@@ -790,7 +791,7 @@ static int fetch_range_exact(int stream_id, long long start, long long end, unsi
     pthread_mutex_lock(&g_lock);
     snprintf(url, HTTP_URL_MAX, "%s", g_st.active_url);
     int is_tb = is_torbox_source(g_st.orig_url);
-    int is_debrid = is_tb || is_rd_source(g_st.orig_url) || is_ad_source(g_st.orig_url);
+    int is_debrid = is_tb || is_rd_source(g_st.orig_url) || is_ad_source(g_st.orig_url) || is_pm_source(g_st.orig_url);
     pthread_mutex_unlock(&g_lock);
 
     int ok = 0;
@@ -909,7 +910,7 @@ static int fetch_batch_into_slots(http_sess_t *sess, int stream_id, int w_idx, l
     }
     pthread_mutex_lock(&g_lock);
     int is_tb = is_torbox_source(g_st.orig_url);
-    int is_debrid = is_tb || is_rd_source(g_st.orig_url) || is_ad_source(g_st.orig_url);
+    int is_debrid = is_tb || is_rd_source(g_st.orig_url) || is_ad_source(g_st.orig_url) || is_pm_source(g_st.orig_url);
     snprintf(url, HTTP_URL_MAX, "%s", g_st.active_url);
     pthread_mutex_unlock(&g_lock);
 
@@ -929,7 +930,7 @@ static int fetch_batch_into_slots(http_sess_t *sess, int stream_id, int w_idx, l
         if (!stop) {
             snprintf(url, HTTP_URL_MAX, "%s", g_st.active_url);
             is_tb = is_torbox_source(g_st.orig_url);
-            is_debrid = is_tb || is_rd_source(g_st.orig_url) || is_ad_source(g_st.orig_url);
+            is_debrid = is_tb || is_rd_source(g_st.orig_url) || is_ad_source(g_st.orig_url) || is_pm_source(g_st.orig_url);
         }
         pthread_mutex_unlock(&g_lock);
         if (stop) break;
@@ -1524,7 +1525,12 @@ static void serve_client(client_t *cl)
     int out_of_win = (clen <= META_MAX_BYTES && (end < aligned || start >= aligned + win_bytes));
     int log_req = (g_st.id == req_id && (g_st.req_logged < 16 || start < aligned));
     int rn = log_req ? ++g_st.req_logged : 0;
-    if (g_st.id == req_id) g_st.last_cli_req_ms = now_ms();
+    int tracked_cli = 0;
+    if (g_st.id == req_id) {
+        g_st.last_cli_req_ms = now_ms();
+        g_st.active_clients++;
+        tracked_cli = 1;
+    }
     pthread_mutex_unlock(&g_lock);
     if (log_req) {
         log_line("stream %d: req #%d %s %lld-%lld (%lld B)", req_id, rn, is_head ? "HEAD" : "GET", start, end, clen);
@@ -1546,7 +1552,7 @@ static void serve_client(client_t *cl)
             if (hit) {
                 send_all(fd, hit, (size_t)clen);
                 free(hit);
-                return;
+                goto out_cli;
             }
         }
         unsigned char *tmp = malloc((size_t)clen);
@@ -1567,7 +1573,7 @@ static void serve_client(client_t *cl)
             }
         }
         free(tmp);
-        return;
+        goto out_cli;
     }
 
     long long cur = start;
@@ -1662,6 +1668,16 @@ static void serve_client(client_t *cl)
 
         if (!sent_ok) break;
         cur += send_n;
+    }
+
+out_cli:
+    if (tracked_cli) {
+        pthread_mutex_lock(&g_lock);
+        if (g_st.id == req_id && g_st.active_clients > 0) {
+            g_st.active_clients--;
+            g_st.last_cli_req_ms = now_ms();
+        }
+        pthread_mutex_unlock(&g_lock);
     }
 }
 
@@ -2316,7 +2332,8 @@ static void *coord_thread(void *arg)
             long long poll_now = now_ms();
             if (!delivered) {
                 g_st.playable_ms = 0;
-                if ((done || playable) && g_st.sent_bytes > 0 && g_st.last_cli_req_ms > 0 &&
+                if ((done || playable) && g_st.active_clients == 0 && !g_st.failover_in_progress &&
+                    g_st.sent_bytes > 0 && g_st.last_cli_req_ms > 0 &&
                     poll_now - g_st.last_cli_req_ms >= 45000) {
                     long long sent = g_st.sent_bytes, sz = g_st.size;
                     snprintf(g_st.error, sizeof(g_st.error),
@@ -2529,7 +2546,7 @@ int stream_start(const char *url, const char *fallback_dir, const char *name, lo
         if (g_last_raw_link[0]) {
             snprintf(g_st.raw_link, sizeof(g_st.raw_link), "%s", g_last_raw_link);
             snprintf(g_st.raw_pw, sizeof(g_st.raw_pw), "%s", g_last_raw_pw);
-        } else if (!is_torbox_source(url) && !is_rd_source(url) && !is_ad_source(url)) {
+        } else if (!is_torbox_source(url) && !is_rd_source(url) && !is_ad_source(url) && !is_pm_source(url)) {
             snprintf(g_st.raw_link, sizeof(g_st.raw_link), "%s", url);
             g_st.raw_pw[0] = 0;
         } else {
@@ -2555,6 +2572,7 @@ int stream_start(const char *url, const char *fallback_dir, const char *name, lo
     g_st.last_cli_req_ms = 0;
     g_st.inst_bytes = 0;
     g_st.req_logged = 0;
+    g_st.active_clients = 0;
     g_st.retries = 0;
     g_st.playable_ms = 0;
     g_st.rate_limit_until = 0;
@@ -2674,6 +2692,9 @@ int stream_resume(char *err, size_t errn)
     g_st.speed = g_st.net_speed = g_st.write_speed = g_st.eta_speed = g_st.avg = 0;
     g_st.eta_s = -1;
     g_st.active_workers = 0;
+    g_st.active_clients = 0;
+    g_st.last_cli_req_ms = 0;
+    g_st.playable_ms = 0;
     g_st.rate_limit_until = 0;
     g_st.failover_in_progress = 0;
     g_st.net_fail_streak = 0;
@@ -2946,7 +2967,8 @@ int stream_switch_provider(const char *target_provider, const char *raw_link, co
         if (raw_link && raw_link[0]) snprintf(link, HTTP_URL_MAX, "%s", raw_link);
         else if (g_st.raw_link[0]) snprintf(link, HTTP_URL_MAX, "%s", g_st.raw_link);
         else if (!extract_sentinel_raw_link(g_st.orig_url, link, HTTP_URL_MAX) &&
-                 !is_torbox_source(g_st.orig_url) && !is_rd_source(g_st.orig_url) && !is_ad_source(g_st.orig_url)) {
+                 !is_torbox_source(g_st.orig_url) && !is_rd_source(g_st.orig_url) && !is_ad_source(g_st.orig_url) &&
+                 !is_pm_source(g_st.orig_url)) {
             snprintf(link, HTTP_URL_MAX, "%s", g_st.orig_url);
         }
         if (password && password[0]) snprintf(pw, sizeof(pw), "%s", password);

@@ -15,6 +15,7 @@ typedef struct {
     char pkg_type[16];       /* "base", "update", "dlc", "" */
     char content_id[49];
     char title_id[16];
+    char marriage_digest[65]; /* PS4 Base (0x1001) or Update (0x1008) digest in uppercase hex, "" if N/A */
     char region[16];         /* "USA", "EUR", "JPN", "ASIA", "" */
     char version[24];
     char name[128];

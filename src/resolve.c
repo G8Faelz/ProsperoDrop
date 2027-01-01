@@ -368,8 +368,7 @@ static int qiwi(const char *url, int insecure, const http_opts_t *opts, char *ou
 
 static int buzzheavier(const char *url, const char *host, const char *path, int insecure, char *out, size_t n)
 {
-    char id[128], dl_url[512], err_unused[128];
-    (void)err_unused;
+    char id[128], dl_url[512];
     if (path[0] != '/' || !take_id(path + 1, id, sizeof(id))) return 0;
     if (!fits(snprintf(dl_url, sizeof(dl_url), "https://%s/%s/download", host, id), sizeof(dl_url))) return 0;
     http_opts_t *ho = calloc(1, sizeof(*ho));

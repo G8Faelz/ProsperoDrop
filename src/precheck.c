@@ -6,6 +6,7 @@
 #include "pkg.h"
 #include "platform.h"
 #include "realdebrid.h"
+#include "resolve.h"
 #include "settings.h"
 #include "util.h"
 
@@ -100,11 +101,12 @@ static int parse_fw_num(const char *s)
 }
 
 static int range_read(http_sess_t *sess, const char *url, long long start, size_t want,
-                      unsigned char *buf, http_info_t *info, char *final_url, size_t final_n)
+                      unsigned char *buf, http_info_t *info, char *final_url, size_t final_n,
+                      const http_opts_t *opts)
 {
     if (want == 0) return 0;
     long long end = start + (long long)want - 1;
-    http_conn_t *c = http_get_reuse(sess, url, start, end, 1, NULL, url, info, final_url, final_n);
+    http_conn_t *c = http_get_reuse(sess, url, start, end, 1, opts, url, info, final_url, final_n);
     if (!c) return -1;
     if (info->status == 200 && start > 0) {
         http_close_reuse(c, 0);
@@ -343,6 +345,7 @@ void precheck_url(const char *url, const char *password, precheck_info_t *out)
     char *probe_url = malloc(HTTP_URL_MAX);
     char *final_url = malloc(HTTP_URL_MAX);
     unsigned char *hdr = malloc(256);
+    http_opts_t *res_opts = NULL;
     if (!probe_url || !final_url || !hdr) {
         free(probe_url); free(final_url); free(hdr);
         snprintf(out->note, sizeof(out->note), "out of memory");
@@ -389,11 +392,26 @@ void precheck_url(const char *url, const char *password, precheck_info_t *out)
             free(resolved);
         }
     }
+    if (!db_ok) {
+        char *resolved = malloc(HTTP_URL_MAX);
+        char res_cookie[256] = "";
+        if (resolved) {
+            if (resolve_link_ex(probe_url, 1, NULL, resolved, HTTP_URL_MAX, res_cookie, sizeof(res_cookie))) {
+                snprintf(probe_url, HTTP_URL_MAX, "%s", resolved);
+                if (res_cookie[0]) {
+                    res_opts = calloc(1, sizeof(*res_opts));
+                    if (res_opts) snprintf(res_opts->cookie, sizeof(res_opts->cookie), "%s", res_cookie);
+                }
+            }
+            memset(res_cookie, 0, sizeof(res_cookie));
+            free(resolved);
+        }
+    }
 
     http_sess_t *sess = http_sess_new();
     http_info_t info;
     memset(&info, 0, sizeof(info));
-    int got = range_read(sess, probe_url, 0, 256, hdr, &info, final_url, HTTP_URL_MAX);
+    int got = range_read(sess, probe_url, 0, 256, hdr, &info, final_url, HTTP_URL_MAX, res_opts);
     if (got <= 0) {
         if (info.status == 404 || info.status == 410) {
             snprintf(out->note, sizeof(out->note), "link unavailable or expired (HTTP %d)", info.status);
@@ -402,9 +420,7 @@ void precheck_url(const char *url, const char *password, precheck_info_t *out)
         } else {
             snprintf(out->note, sizeof(out->note), "%s", info.error[0] ? info.error : "could not reach server");
         }
-        http_sess_free(sess);
-        free(probe_url); free(final_url); free(hdr);
-        return;
+        goto cleanup;
     }
 
     if (info.range_total > 0) out->size = info.range_total;
@@ -416,9 +432,7 @@ void precheck_url(const char *url, const char *password, precheck_info_t *out)
 
     if (info.page || http_looks_like_page((const char *)hdr, (size_t)got)) {
         snprintf(out->note, sizeof(out->note), "hoster or web page — cannot verify before debrid resolves");
-        http_sess_free(sess);
-        free(probe_url); free(final_url); free(hdr);
-        return;
+        goto cleanup;
     }
 
     /* Check archive magic bytes first (archives are valid for extract->install flow) */
@@ -438,9 +452,7 @@ void precheck_url(const char *url, const char *password, precheck_info_t *out)
         snprintf(out->note, sizeof(out->note), "archive file — will download, extract, and install");
         log_line("precheck: archive tid=%s reg=%s ver=%s type=%s installed=%d size=%lld",
                  out->title_id, out->region, out->version, out->pkg_type, out->already_installed, out->size);
-        http_sess_free(sess);
-        free(probe_url); free(final_url); free(hdr);
-        return;
+        goto cleanup;
     }
 
     /* Check PS4/PS5 PKG header magics */
@@ -462,9 +474,7 @@ void precheck_url(const char *url, const char *password, precheck_info_t *out)
         } else {
             snprintf(out->note, sizeof(out->note), "could not verify file type from header");
         }
-        http_sess_free(sess);
-        free(probe_url); free(final_url); free(hdr);
-        return;
+        goto cleanup;
     }
 
     /* Valid PKG magic confirmed */
@@ -480,21 +490,23 @@ void precheck_url(const char *url, const char *password, precheck_info_t *out)
         memcpy(cnt_hdr, hdr, 0x100);
         cgot = 0x100;
     } else {
-        cgot = range_read(sess, use_url, cnt, sizeof(cnt_hdr), cnt_hdr, &info, NULL, 0);
+        cgot = range_read(sess, use_url, cnt, sizeof(cnt_hdr), cnt_hdr, &info, NULL, 0, res_opts);
     }
 
     if (cgot < 0x80 || memcmp(cnt_hdr, "\x7f" "CNT", 4) != 0) {
         snprintf(out->note, sizeof(out->note), "PKG header found, metadata table unreadable");
-        http_sess_free(sess);
-        free(probe_url); free(final_url); free(hdr);
-        return;
+        goto cleanup;
     }
 
     pc_field(cnt_hdr + 0x40, 36, out->content_id, sizeof(out->content_id));
     derive_region(out->content_id, out->region, sizeof(out->region));
     uint32_t count = pc_be32(cnt_hdr + 0x10);
     uint32_t table = pc_be32(cnt_hdr + 0x18);
-    int delta = cnt_hdr[7] == 0x1e || (pc_be32(cnt_hdr + 0x78) & 0x40100000u) != 0;
+    uint32_t content_type = pc_be32(cnt_hdr + 0x74);
+    uint32_t content_flags = pc_be32(cnt_hdr + 0x78);
+    uint32_t digests_off = 0, digests_sz = 0;
+    int idx_1001 = -1, idx_1008 = -1;
+    int delta = cnt_hdr[7] == 0x1e || (content_flags & 0x40100000u) != 0;
     int base_meta = 0, is_dlc_meta = 0, is_upd_meta = 0;
     char category[16] = "";
 
@@ -503,12 +515,15 @@ void precheck_url(const char *url, const char *password, precheck_info_t *out)
         if (tbytes > PC_TABLE_MAX) tbytes = PC_TABLE_MAX;
         unsigned char *tbl = malloc(tbytes);
         if (tbl) {
-            int tgot = range_read(sess, use_url, cnt + table, tbytes, tbl, &info, NULL, 0);
+            int tgot = range_read(sess, use_url, cnt + table, tbytes, tbl, &info, NULL, 0, res_opts);
             uint32_t sfo_off = 0, sfo_sz = 0, js_off = 0, js_sz = 0;
             uint32_t entries = tgot > 0 ? (uint32_t)(tgot / 32) : 0;
             for (uint32_t i = 0; i < entries; i++) {
                 const unsigned char *e = tbl + (size_t)i * 32;
                 uint32_t id = pc_be32(e), off = pc_be32(e + 16), sz = pc_be32(e + 20);
+                if (id == 0x0001 && sz > 0) { digests_off = off; digests_sz = sz; }
+                if (i > 0 && id == 0x1001 && idx_1001 < 0) idx_1001 = (int)i;
+                if (i > 0 && id == 0x1008 && idx_1008 < 0) idx_1008 = (int)i;
                 if (id == 0x407 || id == 0x408) delta = 1;
                 if (id == 0x1000 && sz > 0 && sz <= PC_PARAM_MAX) { sfo_off = off; sfo_sz = sz; }
                 if (id == 0x2000 && sz > 0 && sz <= PC_PARAM_MAX) { js_off = off; js_sz = sz; }
@@ -517,14 +532,14 @@ void precheck_url(const char *url, const char *password, precheck_info_t *out)
 
             if (sfo_sz > 0) {
                 unsigned char *b = calloc(1, (size_t)sfo_sz + 1);
-                if (b && range_read(sess, use_url, cnt + sfo_off, sfo_sz, b, &info, NULL, 0) == (int)sfo_sz) {
+                if (b && range_read(sess, use_url, cnt + sfo_off, sfo_sz, b, &info, NULL, 0, res_opts) == (int)sfo_sz) {
                     parse_sfo(b, sfo_sz, out, category, sizeof(category));
                 }
                 free(b);
             }
             if (js_sz > 0) {
                 unsigned char *b = calloc(1, (size_t)js_sz + 1);
-                if (b && range_read(sess, use_url, cnt + js_off, js_sz, b, &info, NULL, 0) == (int)js_sz) {
+                if (b && range_read(sess, use_url, cnt + js_off, js_sz, b, &info, NULL, 0, res_opts) == (int)js_sz) {
                     parse_param_json((const char *)b, out, &base_meta, &is_dlc_meta, &is_upd_meta);
                 }
                 free(b);
@@ -543,6 +558,29 @@ void precheck_url(const char *url, const char *password, precheck_info_t *out)
     }
     parse_filename_hints(out->filename, out);
 
+    /* PS4 PKG marriage digest (Base: 0x1001 playgo-chunk.dat, Patch: 0x1008 app/playgo-chunk.dat) */
+    if (cnt == 0 && strcmp(out->pkg_type, "dlc") != 0 && content_type != 27u && content_type != 28u) {
+        int target_idx = -1;
+        uint32_t mflags = content_flags & 0x0F000000u;
+        if (mflags == 0x0A000000u) target_idx = idx_1001;
+        else if (mflags == 0x02000000u) target_idx = idx_1008;
+        else if (!strcmp(out->pkg_type, "update")) target_idx = idx_1008;
+        else if (!strcmp(out->pkg_type, "base") && idx_1008 < 0) target_idx = idx_1001;
+        if (digests_off > 0 && target_idx > 0 && (size_t)(target_idx + 1) * 32u <= (size_t)digests_sz) {
+            unsigned char dig[32];
+            int dgot = range_read(sess, use_url, cnt + (long long)digests_off + (long long)target_idx * 32LL,
+                                  32, dig, &info, NULL, 0, res_opts);
+            if (dgot == 32) {
+                int nonzero = 0;
+                for (int k = 0; k < 32; k++) nonzero |= dig[k];
+                if (nonzero) {
+                    for (int k = 0; k < 32; k++)
+                        snprintf(out->marriage_digest + (size_t)k * 2, 3, "%02X", dig[k]);
+                }
+            }
+        }
+    }
+
     if (out->pkg_valid && !strcmp(out->pkg_type, "dlc") && out->title_id[0] && out->content_id[0]) {
         out->already_installed = pkg_is_content_installed(out->title_id, out->content_id);
     } else if (out->pkg_valid && !strcmp(out->pkg_type, "base") && out->title_id[0]) {
@@ -556,11 +594,14 @@ void precheck_url(const char *url, const char *password, precheck_info_t *out)
 
     check_fw(out);
 
-    log_line("precheck: %s valid=%d type=%s tid=%s reg=%s ver=%s min_fw=%s size=%lld",
+    log_line("precheck: %s valid=%d type=%s tid=%s reg=%s ver=%s min_fw=%s size=%lld m=%.8s",
              out->file_kind, out->pkg_valid, out->pkg_type, out->title_id, out->region,
-             out->version, out->min_fw, out->size);
+             out->version, out->min_fw, out->size,
+             out->marriage_digest[0] ? out->marriage_digest : "none");
 
+cleanup:
     http_sess_free(sess);
+    if (res_opts) { memset(res_opts, 0, sizeof(*res_opts)); free(res_opts); }
     free(probe_url); free(final_url); free(hdr);
 }
 
@@ -599,21 +640,67 @@ void precheck_batch_json(const char *body, jb_t *b)
     }
     free(url);
 
-    /* Use supplied base_title_id/region/version (installed PS5 game) when provided, otherwise derive from Base item */
-    char base_tid[16] = "", base_reg[16] = "", base_ver[24] = "";
-    int external_base = 0;
+    /* Smart Base Resolution across all 3 flows:
+     * 1) Explicit base_title_id (Update/DLC for installed game)
+     * 2) Multi-item bundle (prefer detected base PKG, else role=="base", else first item / installed base)
+     * 3) Single update/dlc link (check if its Title ID is already installed on PS5) */
+    char base_tid[16] = "", base_reg[16] = "", base_ver[24] = "", base_digest[65] = "";
+    char inst_reg[16] = "", inst_ver[16] = "", inst_dig[65] = "";
+    int external_base = 0, base_idx = -1, base_installed = -1;
     if (json_str(body, "base_title_id", base_tid, sizeof(base_tid)) && base_tid[0]) {
         external_base = 1;
+        base_installed = 1;
         json_str(body, "base_region", base_reg, sizeof(base_reg));
         json_str(body, "base_version", base_ver, sizeof(base_ver));
-    } else {
-        for (int i = 0; i < n; i++) {
-            if ((!strcmp(roles[i], "base") || i == 0) && res[i].title_id[0]) {
-                snprintf(base_tid, sizeof(base_tid), "%s", res[i].title_id);
-                snprintf(base_reg, sizeof(base_reg), "%s", res[i].region);
-                snprintf(base_ver, sizeof(base_ver), "%s", res[i].version);
+        if (pkg_installed_base_info(base_tid, inst_reg, sizeof(inst_reg), inst_ver, sizeof(inst_ver),
+                                    base_digest, sizeof(base_digest))) {
+            if (!base_reg[0] && inst_reg[0]) snprintf(base_reg, sizeof(base_reg), "%s", inst_reg);
+            if (!base_ver[0] && inst_ver[0]) snprintf(base_ver, sizeof(base_ver), "%s", inst_ver);
+        }
+    } else if (n > 1) {
+        for (int i = 0; i < n && base_idx < 0; i++) {
+            if (res[i].pkg_valid && !strcmp(res[i].pkg_type, "base") && res[i].title_id[0]) base_idx = i;
+        }
+        for (int i = 0; i < n && base_idx < 0; i++) {
+            if (!strcmp(roles[i], "base") && res[i].title_id[0]) base_idx = i;
+        }
+        if (base_idx < 0) {
+            for (int i = 0; i < n; i++) {
+                if (!res[i].title_id[0]) continue;
+                if ((!strcmp(res[i].pkg_type, "update") || !strcmp(res[i].pkg_type, "dlc")) &&
+                    pkg_installed_base_info(res[i].title_id, inst_reg, sizeof(inst_reg), inst_ver, sizeof(inst_ver),
+                                            inst_dig, sizeof(inst_dig))) {
+                    external_base = 1;
+                    base_installed = 1;
+                    snprintf(base_tid, sizeof(base_tid), "%s", res[i].title_id);
+                    snprintf(base_reg, sizeof(base_reg), "%s", inst_reg);
+                    snprintf(base_ver, sizeof(base_ver), "%s", inst_ver);
+                    snprintf(base_digest, sizeof(base_digest), "%s", inst_dig);
+                } else {
+                    base_idx = i;
+                }
                 break;
             }
+        }
+        if (base_idx >= 0) {
+            snprintf(base_tid, sizeof(base_tid), "%s", res[base_idx].title_id);
+            snprintf(base_reg, sizeof(base_reg), "%s", res[base_idx].region);
+            snprintf(base_ver, sizeof(base_ver), "%s", res[base_idx].version);
+            snprintf(base_digest, sizeof(base_digest), "%s", res[base_idx].marriage_digest);
+        }
+    } else if (n == 1 && res[0].pkg_valid &&
+               (!strcmp(res[0].pkg_type, "update") || !strcmp(res[0].pkg_type, "dlc")) &&
+               res[0].title_id[0]) {
+        if (pkg_installed_base_info(res[0].title_id, inst_reg, sizeof(inst_reg), inst_ver, sizeof(inst_ver),
+                                    inst_dig, sizeof(inst_dig))) {
+            external_base = 1;
+            base_installed = 1;
+            snprintf(base_tid, sizeof(base_tid), "%s", res[0].title_id);
+            snprintf(base_reg, sizeof(base_reg), "%s", inst_reg);
+            snprintf(base_ver, sizeof(base_ver), "%s", inst_ver);
+            snprintf(base_digest, sizeof(base_digest), "%s", inst_dig);
+        } else {
+            base_installed = 0;
         }
     }
 
@@ -625,10 +712,13 @@ void precheck_batch_json(const char *body, jb_t *b)
     jb_str(b, base_reg);
     jb_printf(b, ",\"base_version\":");
     jb_str(b, base_ver);
+    jb_printf(b, ",\"base_marriage_digest\":");
+    jb_str(b, base_digest);
+    if (base_installed >= 0) jb_printf(b, ",\"base_installed\":%s", base_installed ? "true" : "false");
     jb_printf(b, ",\"items\":[");
     for (int i = 0; i < n; i++) {
         const precheck_info_t *r = &res[i];
-        int is_addon = external_base || strcmp(roles[i], "base") != 0;
+        int is_addon = external_base || (base_idx >= 0 ? (i != base_idx) : strcmp(roles[i], "base") != 0);
         int check_tid = base_tid[0] && r->title_id[0] && is_addon;
         int tid_mismatch = check_tid && strcasecmp(base_tid, r->title_id) != 0;
         int tid_match = check_tid && !strcasecmp(base_tid, r->title_id);
@@ -636,16 +726,21 @@ void precheck_batch_json(const char *body, jb_t *b)
         int reg_mismatch = check_reg && strcasecmp(base_reg, r->region) != 0;
         int reg_match = check_reg && !strcasecmp(base_reg, r->region);
         const char *ver_cmp = "";
-        int is_upd = !strcmp(roles[i], "update") || !strcmp(r->pkg_type, "update");
+        int is_upd = !strcmp(r->pkg_type, "update") || (!r->pkg_type[0] && !strcmp(roles[i], "update"));
         if (is_addon && is_upd && base_ver[0] && r->version[0]) {
             int vc = cmp_ver_str(r->version, base_ver);
             if (vc > 0) ver_cmp = "newer";
             else if (vc == 0) ver_cmp = "same";
             else if (vc == -1) ver_cmp = "older";
         }
+        const char *marriage = "";
+        if (is_addon && is_upd && base_digest[0] && r->marriage_digest[0]) {
+            marriage = !strcasecmp(base_digest, r->marriage_digest) ? "ok" : "mismatch";
+        }
+        int marriage_mismatch = !strcmp(marriage, "mismatch");
         const char *compat = "";
         if (is_addon && base_tid[0]) {
-            if (tid_mismatch || reg_mismatch || !strcmp(r->file_kind, "invalid") || (r->fw_checked && !r->fw_ok))
+            if (tid_mismatch || reg_mismatch || marriage_mismatch || !strcmp(r->file_kind, "invalid") || (r->fw_checked && !r->fw_ok))
                 compat = "bad";
             else if (r->already_installed || !strcmp(ver_cmp, "same") || !strcmp(ver_cmp, "older") || !r->title_id[0])
                 compat = "warn";
@@ -654,15 +749,18 @@ void precheck_batch_json(const char *body, jb_t *b)
         }
         jb_printf(b, "%s{\"index\":%d,\"role\":", i ? "," : "", i);
         jb_str(b, roles[i][0] ? roles[i] : "base");
-        jb_printf(b, ",\"probed\":%s,\"pkg_valid\":%s,\"from_filename\":%s,\"already_installed\":%s,\"fw_checked\":%s,\"fw_ok\":%s,\"title_mismatch\":%s,\"title_match\":%s,\"region_mismatch\":%s,\"region_match\":%s,\"size\":%lld,\"file_kind\":",
+        jb_printf(b, ",\"probed\":%s,\"pkg_valid\":%s,\"from_filename\":%s,\"already_installed\":%s,\"fw_checked\":%s,\"fw_ok\":%s,\"title_mismatch\":%s,\"title_match\":%s,\"region_mismatch\":%s,\"region_match\":%s,\"marriage_mismatch\":%s,\"size\":%lld,\"file_kind\":",
                   r->probed ? "true" : "false", r->pkg_valid ? "true" : "false",
                   r->from_filename ? "true" : "false",
                   r->already_installed ? "true" : "false",
                   r->fw_checked ? "true" : "false", r->fw_ok ? "true" : "false",
                   tid_mismatch ? "true" : "false", tid_match ? "true" : "false",
-                  reg_mismatch ? "true" : "false", reg_match ? "true" : "false", r->size);
+                  reg_mismatch ? "true" : "false", reg_match ? "true" : "false",
+                  marriage_mismatch ? "true" : "false", r->size);
         jb_str(b, r->file_kind);
         jb_printf(b, ",\"pkg_type\":"); jb_str(b, r->pkg_type);
+        jb_printf(b, ",\"marriage\":"); jb_str(b, marriage);
+        jb_printf(b, ",\"marriage_digest\":"); jb_str(b, r->marriage_digest);
         jb_printf(b, ",\"version_cmp\":"); jb_str(b, ver_cmp);
         jb_printf(b, ",\"compat\":"); jb_str(b, compat);
         jb_printf(b, ",\"content_id\":"); jb_str(b, r->content_id);
