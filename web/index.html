@@ -14673,6 +14673,10 @@ async function runLocalStreamQueue(items) {
               cache: "no-store",
               signal: ac ? ac.signal : undefined
             });
+            if (!nr.ok) {
+              await new Promise(function (r) { setTimeout(r, 300); });
+              continue;
+            }
             nxt = await nr.json();
           } catch (e) {
             if (ctrl.cancelled || stopWorkers) return;
@@ -14827,6 +14831,12 @@ async function openLocalSendModal(defaultDir) {
   let confirmBad = false;
 
   async function refreshLocalPrecheck() {
+    if (!entries.length) {
+      mode = "stream";
+      postAction = "install";
+      baseCtx = { source: "bundle", name: "", title_id: "", region: "", version: "", marriage_digest: "" };
+      return;
+    }
     const hasPkg = entries.some(function (x) { return x.meta.file_kind === "pkg"; });
     const hasArc = entries.some(function (x) { return x.meta.file_kind === "archive"; });
     const allPkg = entries.length > 0 && entries.every(function (x) { return x.meta.file_kind === "pkg"; });

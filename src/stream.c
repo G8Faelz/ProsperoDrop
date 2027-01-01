@@ -3467,6 +3467,19 @@ int stream_local_feed(int stream_id, int req_id, long long start, long long end,
         for (int i = 0; i < g_st.ring_n; i++) {
             slot_t *s = &g_st.slots[i];
             if (s->state == SL_FETCHING && s->local_req == req_id && s->base == start) {
+                if ((long long)len != s->len) {
+                    s->local_req = 0;
+                    s->local_ms = 0;
+                    s->base = -1;
+                    s->len = 0;
+                    __atomic_store_n(&s->state, SL_FREE, __ATOMIC_RELEASE);
+                    if (g_st.local_inflight > 0) g_st.local_inflight--;
+                    g_st.active_workers = g_st.local_inflight;
+                    pthread_cond_broadcast(&g_cond);
+                    pthread_mutex_unlock(&g_lock);
+                    snprintf(err, errn, "chunk length mismatch");
+                    return 0;
+                }
                 memcpy(s->buf, data, len);
                 s->len = (long long)len;
                 s->local_req = 0;
