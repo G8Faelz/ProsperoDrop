@@ -157,12 +157,19 @@ a.sup-qr-card:hover {
   .sup-qr-card .qr-mini { width: 92px; height: 92px; }
 }
 .upd-toast.upd-banner {
+  top: auto; bottom: 22px;
   width: calc(100vw - 24px); max-width: 720px; padding: 13px 16px 13px 18px;
   border-radius: 18px; gap: 14px;
   background: linear-gradient(135deg, #064e3b 0%, #0b3b5c 100%);
   border: 2px solid rgba(52, 211, 153, .85);
   box-shadow: 0 14px 40px rgba(0, 0, 0, .55), 0 0 28px rgba(52, 211, 153, .32);
   color: #ecfdf5; font-size: 1.02em;
+}
+body.tv .upd-toast.upd-banner { bottom: 82px; }
+body.has-job .upd-toast.upd-banner { transform: translateX(-50%); }
+@media (max-width: 600px) {
+  .upd-toast.upd-banner { bottom: 12px; flex-wrap: wrap; gap: 8px; padding: 10px 12px; font-size: .92em; }
+  .upd-toast.upd-banner p { flex: 1 1 100%; }
 }
 .upd-toast.upd-banner p { white-space: normal; font-weight: 700; flex: 1; line-height: 1.35; }
 .upd-toast.upd-banner.bad { background: #2a1215; color: #fecaca; border-color: rgba(248, 113, 113, .65); box-shadow: 0 12px 32px rgba(0, 0, 0, .5); }
@@ -255,8 +262,9 @@ h2 {
   gap: 20px;
   align-items: start;
 }
+#dl-grid > *, .dl-side, .dl-main, .dl-main .card, #dl-list, #history, #stream-box, #upload-box, #tor-lists { min-width: 0; }
 .dl-side { position: sticky; top: 102px; }
-.tv .dl-grid { grid-template-columns: 1fr; }
+.tv .dl-grid { grid-template-columns: minmax(0, 1fr); }
 .tv .dl-side { position: static; }
 
 label { display: block; font-weight: 600; font-size: .84em; color: var(--ink-dim); margin: 14px 0 6px; letter-spacing: .01em; }
@@ -596,13 +604,14 @@ details[open] > summary .chev { transform: rotate(90deg); opacity: 1; }
 [data-theme="light"] .spd-sub .sz-done { color: #0284c7; }
 [data-theme="light"] .spd-sub .sz-tot  { color: #059669; }
 /* Game cover art backdrop + thumbnail */
-.dl.has-cover, .es-gal-item.has-gal-bg, .paste-cover { position: relative; overflow: hidden; }
-.dl.has-cover { border-radius: 12px; padding: 14px 16px; border: 1px solid var(--line); }
+.dl.has-cover, .es-gal-item.has-gal-bg, .paste-cover { position: relative; overflow: hidden; isolation: isolate; }
+.dl.has-cover { border-radius: var(--radius); padding: 14px 16px; border: 1px solid var(--line); }
 .dl.has-cover + .dl { margin-top: 10px; border-top: 1px solid var(--line); }
 .dl.has-cover + .dl.has-cover { border-top: 1px solid var(--line); }
 .dl.has-cover > *:not(.cover-bg), .es-gal-item.has-gal-bg > *:not(.cover-bg), .paste-cover > *:not(.cover-bg) { position: relative; z-index: 1; }
-.cover-bg { position: absolute; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; border-radius: inherit; }
-.cover-bg img { width: 100%; height: 100%; object-fit: cover; object-position: center 22%; opacity: .88; filter: saturate(1.18); transform: scale(1.03); }
+/* Let the parent card (including squircle corners) clip the backdrop seamlessly with zero corner mismatch */
+.cover-bg { position: absolute; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; border-radius: 0; }
+.cover-bg img { width: 100%; height: 100%; object-fit: cover; object-position: center 22%; opacity: .88; filter: saturate(1.18); display: block; }
 .cover-bg::after {
   content: ""; position: absolute; inset: 0;
   background: linear-gradient(90deg, rgba(8, 13, 25, .82) 0%, rgba(8, 13, 25, .54) 52%, rgba(8, 13, 25, .26) 100%);
@@ -610,6 +619,30 @@ details[open] > summary .chev { transform: rotate(90deg); opacity: 1; }
     color-mix(in srgb, var(--surface, #0f172a) 84%, transparent) 0%,
     color-mix(in srgb, var(--surface, #0f172a) 56%, color-mix(in srgb, var(--ps-cyan, #38bdf8) 10%, transparent)) 54%,
     color-mix(in srgb, var(--surface, #0f172a) 26%, color-mix(in srgb, var(--ps-cyan, #38bdf8) 8%, transparent)) 100%);
+}
+/* Stronger, darker theme-tinted scrim on active transfer cards so graphs & metrics stay super crisp */
+#stream-box .dl.has-cover .cover-bg img,
+#upload-box .dl.has-cover .cover-bg img,
+#dl-list .dl.has-cover .cover-bg img,
+#tor-lists .dl.has-cover .cover-bg img {
+  opacity: .62;
+  filter: saturate(1.12);
+}
+#stream-box .dl.has-cover .cover-bg::after,
+#upload-box .dl.has-cover .cover-bg::after,
+#dl-list .dl.has-cover .cover-bg::after,
+#tor-lists .dl.has-cover .cover-bg::after {
+  background: linear-gradient(90deg, rgba(6, 11, 24, .94) 0%, rgba(6, 11, 24, .78) 54%, rgba(6, 11, 24, .58) 100%);
+  background: linear-gradient(90deg,
+    color-mix(in srgb, var(--surface, #0f172a) 93%, color-mix(in srgb, var(--ps-cyan, #38bdf8) 7%, #020617)) 0%,
+    color-mix(in srgb, var(--surface, #0f172a) 76%, color-mix(in srgb, var(--ps-cyan, #38bdf8) 10%, #020617)) 54%,
+    color-mix(in srgb, var(--surface, #0f172a) 56%, color-mix(in srgb, var(--ps-cyan, #38bdf8) 12%, transparent)) 100%);
+}
+[data-theme="light"] #stream-box .dl.has-cover .cover-bg::after,
+[data-theme="light"] #upload-box .dl.has-cover .cover-bg::after,
+[data-theme="light"] #dl-list .dl.has-cover .cover-bg::after,
+[data-theme="light"] #tor-lists .dl.has-cover .cover-bg::after {
+  background: linear-gradient(90deg, rgba(255, 255, 255, .94) 0%, rgba(255, 255, 255, .82) 56%, rgba(255, 255, 255, .66) 100%);
 }
 [data-theme="light"] .cover-bg img { opacity: .72; }
 [data-theme="light"] .cover-bg::after {
@@ -654,7 +687,7 @@ details[open] > summary .chev { transform: rotate(90deg); opacity: 1; }
 .scene-game-bg.on { opacity: 1; }
 .scene-game-bg img {
   width: 100%; height: 100%; object-fit: cover; object-position: center 22%;
-  opacity: .84; filter: saturate(1.14); transform: scale(1.02);
+  opacity: .84; filter: saturate(1.14); display: block;
 }
 .scene-game-bg::after {
   content: ""; position: absolute; inset: 0;
@@ -670,62 +703,109 @@ details[open] > summary .chev { transform: rotate(90deg); opacity: 1; }
 }
 .scene > .scene-art { transition: opacity .35s ease; }
 .scene.has-game-bg > .scene-art { opacity: .14; }
-.home-games {
-  position: relative; z-index: 2; width: calc(100% - 4vw); margin-top: 14px;
-  padding: 12px 14px; border-radius: 16px;
-  background: rgba(10, 16, 30, .72);
-  background: color-mix(in srgb, var(--surface, #0f172a) 68%, transparent);
-  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
-  border: 1px solid var(--line-bright);
-  box-shadow: 0 12px 30px rgba(0, 0, 0, .38);
+.scene-body {
+  position: relative; z-index: 2; display: flex; align-items: flex-end; justify-content: space-between;
+  gap: 2.2vw; width: 100%; margin-top: max(112px, 8.2vw);
 }
-.home-games[hidden] { display: none; }
+body.tv .scene-body { margin-top: max(138px, 10.5vw); }
+.scene-left {
+  flex: 0 1 auto; min-width: 0; max-width: 47%;
+  display: flex; flex-direction: column; align-items: flex-start;
+}
+.scene-left .pair { width: auto; max-width: 100%; margin: 0 0 1.1vw; }
+.scene-left .pair .qr { width: clamp(136px, 14.5vw, 210px); }
+.scene-left .or { max-width: 100%; }
+.home-games {
+  position: relative; z-index: 2; flex: 1 1 51%; min-width: 340px; max-width: 820px; width: auto; margin: 0;
+  padding: 13px 15px; border-radius: var(--radius); overflow: hidden; isolation: isolate;
+  background: rgba(10, 16, 30, .74);
+  background: color-mix(in srgb, var(--surface, #0f172a) 72%, transparent);
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--line-bright);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, .42);
+}
+.home-games[hidden] { display: none !important; }
 [data-theme="light"] .home-games {
-  background: rgba(255, 255, 255, .78);
-  border-color: rgba(15, 23, 42, .16);
+  background: rgba(255, 255, 255, .84);
+  border-color: rgba(15, 23, 42, .18);
   color: #0f172a;
 }
-@media (min-width: 960px) {
-  .home-games {
-    position: absolute; right: 2.6vw; bottom: 2.2vw; width: min(44vw, 620px); margin-top: 0;
-  }
-  body.tv .home-games { bottom: max(4.2vw, 72px); }
+@media (max-width: 1020px) {
+  .scene-body { flex-direction: column; align-items: stretch; margin-top: 24px; }
+  .scene-left { max-width: 100%; }
+  .home-games { min-width: 0; max-width: none; width: 100%; }
 }
-.hg-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.hg-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; flex-wrap: wrap; }
 .hg-title { display: inline-flex; align-items: center; gap: 7px; font-weight: 800; font-size: .88em; letter-spacing: .01em; color: var(--ink); }
 .hg-count {
   display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 20px; padding: 0 6px;
-  border-radius: 999px; font-size: .82em; font-weight: 800;
+  border-radius: 7px; font-size: .82em; font-weight: 800;
   background: rgba(56, 189, 248, .18); color: var(--ps-cyan); border: 1px solid rgba(56, 189, 248, .35);
 }
-.hg-nav { display: inline-flex; align-items: center; gap: 6px; }
+.hg-nav { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .hg-btn {
-  padding: 4px 10px; border-radius: 999px; font: inherit; font-size: .75em; font-weight: 700; cursor: pointer;
-  color: var(--ink); background: rgba(255, 255, 255, .08); border: 1px solid var(--line);
+  padding: 4px 10px; border-radius: 7px; font: inherit; font-size: .75em; font-weight: 700; cursor: pointer;
+  color: var(--ink); background: rgba(255, 255, 255, .08); border: 1px solid var(--line); white-space: nowrap;
 }
 .hg-btn:hover, .hg-btn:focus-visible { border-color: var(--ps-cyan); background: rgba(56, 189, 248, .16); outline: none; }
+.hg-btn.is-on {
+  color: var(--ps-cyan); border-color: var(--ps-cyan);
+  background: color-mix(in srgb, var(--ps-cyan) 16%, transparent);
+}
+[data-theme="light"] .hg-btn { background: rgba(15, 23, 42, .06); color: #0f172a; }
 .hg-arr {
-  width: 28px; height: 28px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center;
+  width: 28px; height: 28px; border-radius: 7px; display: inline-flex; align-items: center; justify-content: center;
   font-size: 1.2em; line-height: 1; font-weight: 700; cursor: pointer;
   color: var(--ink); background: rgba(255, 255, 255, .08); border: 1px solid var(--line);
 }
 .hg-arr:hover, .hg-arr:focus-visible { border-color: var(--ps-cyan); background: rgba(56, 189, 248, .18); outline: none; }
-.hg-strip {
-  display: flex; gap: 10px; overflow-x: auto; scrollbar-width: none; padding: 6px 3px 8px; scroll-behavior: smooth;
+.hg-style-bar {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px;
+  margin: 4px 0 8px; padding: 8px 10px; border-radius: 10px;
+  background: rgba(5, 9, 20, .42); border: 1px solid var(--line);
 }
-.hg-strip::-webkit-scrollbar { display: none; }
+.hg-style-bar[hidden] { display: none; }
+[data-theme="light"] .hg-style-bar { background: rgba(15, 23, 42, .05); }
+.hg-style-grp { display: inline-flex; align-items: center; gap: 6px; font-size: .78em; font-weight: 700; color: var(--ink-dim); }
+.hg-style-grp select {
+  padding: 4px 26px 4px 8px; font-size: 1em; border-radius: 7px;
+  background: var(--bg-deep); color: var(--ink); border: 1px solid var(--line);
+}
+[data-theme="light"] .hg-style-grp select { background: #fff; color: #0f172a; }
+.hg-swatches { display: inline-flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+.hg-sw {
+  width: 20px; height: 20px; border-radius: 6px; border: 2px solid rgba(255, 255, 255, .28);
+  padding: 0; cursor: pointer; transition: transform .12s, box-shadow .12s;
+}
+.hg-sw:hover, .hg-sw:focus-visible { transform: scale(1.12); outline: none; }
+.hg-sw.active { border-color: #fff; box-shadow: 0 0 0 2px var(--ps-cyan); transform: scale(1.08); }
+.hg-sw-def {
+  padding: 2px 8px; border-radius: 6px; font: inherit; font-size: .92em; font-weight: 700; cursor: pointer;
+  color: var(--ink); background: rgba(255, 255, 255, .08); border: 1px solid var(--line);
+}
+.hg-sw-def.active { border-color: var(--ps-cyan); color: var(--ps-cyan); }
+[data-theme="light"] .hg-sw-def { background: rgba(15, 23, 42, .06); color: #0f172a; }
+.hg-strip {
+  display: flex; gap: 10px; overflow-x: auto; overflow-y: hidden;
+  scrollbar-width: thin; scrollbar-color: rgba(56, 189, 248, .45) rgba(255, 255, 255, .06);
+  padding: 6px 3px 8px; scroll-behavior: smooth;
+}
+.hg-strip::-webkit-scrollbar { height: 4px; }
+.hg-strip::-webkit-scrollbar-track { background: rgba(255, 255, 255, .06); border-radius: 6px; }
+.hg-strip::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--ps-cyan) 46%, transparent); border-radius: 6px; }
+.hg-strip:hover::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--ps-cyan) 80%, transparent); }
 .hg-tile {
-  width: 66px; height: 66px; border-radius: 12px; overflow: hidden; flex: none; padding: 0;
+  width: 68px; height: 68px; border-radius: 12px; overflow: hidden; flex: none; padding: 0;
   background: rgba(15, 23, 42, .65); border: 2px solid rgba(255, 255, 255, .18); cursor: pointer;
   transition: transform .16s ease, border-color .16s ease, box-shadow .16s ease;
 }
 .hg-tile img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .hg-tile .hg-fb { width: 100%; height: 100%; display: grid; place-items: center; font-weight: 800; font-size: .72em; color: var(--ink-dim); }
 .hg-tile.active, .hg-tile:hover, .hg-tile:focus-visible {
-  transform: translateY(-3px) scale(1.07); border-color: var(--ps-cyan);
+  transform: translateY(-2px) scale(1.06); border-color: var(--ps-cyan);
   box-shadow: 0 0 0 3px rgba(56, 189, 248, .28), 0 8px 20px rgba(0, 0, 0, .55); outline: none;
 }
-body.tv .hg-tile { width: 78px; height: 78px; }
+body.tv .hg-tile { width: 72px; height: 72px; }
 @media (max-width: 600px) { .hg-tile { width: 56px; height: 56px; } }
 .hg-detail {
   display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
@@ -736,7 +816,7 @@ body.tv .hg-tile { width: 78px; height: 78px; }
 .hg-dname { font-weight: 800; font-size: .95em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--ink); }
 .hg-dtags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 4px; }
 .hg-tag {
-  font-size: .72em; font-weight: 700; padding: 2px 7px; border-radius: 999px;
+  font-size: .72em; font-weight: 700; padding: 2px 7px; border-radius: 7px;
   background: rgba(255, 255, 255, .08); border: 1px solid var(--line); color: var(--ink-dim);
 }
 .hg-tag.tid { color: var(--ps-cyan); border-color: rgba(56, 189, 248, .35); background: rgba(56, 189, 248, .12); font-family: ui-monospace, Consolas, monospace; }
@@ -891,7 +971,7 @@ body.has-job .upd-toast { transform: translate(-50%, 60px); }
 .tb-or a.btn { text-decoration: none; }
 #tb-list:not(:empty) + #dl-list .dl:first-child { border-top: 1px solid var(--line); padding-top: 18px; }
 .dl .name { display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; min-width: 0; font-weight: 600; font-size: 1.02em; color: #fff; }
-.name-txt { flex: 1 1 auto; min-width: 0; display: flex; align-items: baseline; overflow: hidden; }
+.name-txt { flex: 1 1 auto; min-width: 0; display: flex; align-items: baseline; gap: 0; overflow: hidden; }
 .name-stem { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .name-ext { flex: none; white-space: nowrap; }
 .name-badges { margin-left: auto; flex: none; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
@@ -1185,7 +1265,7 @@ footer .tg-foot:hover {
 .tv .support-way .qr { width: 210px; height: 210px; }
 
 @media (max-width: 900px) {
-  .dl-grid { grid-template-columns: 1fr; }
+  .dl-grid { grid-template-columns: minmax(0, 1fr); }
   .dl-side { position: static; }
   .head-inner { grid-template-columns: 1fr auto; padding: 10px 14px; gap: 10px; }
   nav { grid-column: 1 / -1; order: 3; width: 100%; justify-content: space-between; }
@@ -1368,10 +1448,11 @@ main { max-width: none; padding: 0; }
 main > .card, main > section:not(#page-dl), .dl-grid, footer { max-width: 1440px; margin: 24px auto; padding-inline: 3vw; }
 .scene {
   position: relative; isolation: isolate; overflow: hidden; color: var(--print); background: var(--poster);
-  min-height: min(53vw, calc(100vh - 96px)); display: flex; flex-direction: column; justify-content: center;
-  padding: 2vw 0 2vw 4vw;
+  min-height: min(46vw, calc(100vh - 96px)); display: flex; flex-direction: column; justify-content: flex-end;
+  padding: 2vw 2.6vw 2.2vw 4vw;
 }
-.scene > * { position: relative; z-index: 1; }
+.scene > *:not(.scene-art):not(.scene-game-bg):not(.scene-tg):not(.scroll-more) { position: relative; z-index: 1; }
+.scene > .scene-game-bg { position: absolute; inset: 0; z-index: 0; }
 .scene > .scene-art {
   position: absolute; z-index: 0; width: 56vw; height: 56vw;
   top: 50%; -webkit-transform: translateY(-50%); transform: translateY(-50%); right: 0;
@@ -1431,7 +1512,7 @@ main > .card, main > section:not(#page-dl), .dl-grid, footer { max-width: 1440px
 @media (prefers-reduced-motion: reduce) { .scroll-more { animation: none; } }
 /* Only the PS5's browser hides that the page scrolls; phones and computers show it */
 body:not(.tv) .scroll-more { display: none; }
-body.tv .scene { padding-bottom: max(3vw, 64px); }
+body.tv .scene { padding-bottom: max(4.4vw, 82px); }
 @media (max-width: 520px) { #tab-help { flex: 0 0 auto; } #tab-help span { display: inline; } }
 .scene .or {
   display: flex; flex-direction: column; align-items: flex-start; gap: 7px;
@@ -1609,7 +1690,7 @@ body.tv .scene .live-strip.dl:not([hidden]) { margin-bottom: 56px; }
 .live-strip .bar { margin-bottom: 0; }
 .dl-main .card, #new-card, #page-fs > .card { background: none; border: 0; padding: 0; backdrop-filter: none; -webkit-backdrop-filter: none; }
 .dl-main .card > h2, #new-card h2 { font-size: 1.5em; border-bottom: 2px solid var(--ps-cyan); padding: .4em 0; }
-.dl-main .dl { padding: 1em; background: var(--surface); margin-bottom: 12px; }
+.dl-main .dl { padding: 1em; background: var(--surface); margin-bottom: 12px; border-radius: var(--radius); overflow: hidden; isolation: isolate; }
 main #page-fs { max-width: none; min-height: 70vh; padding-bottom: 24px; }
 #fs-list { background: var(--bg-deep); border: 0; }
 #fs-list .item { margin-bottom: 5px; border-top: none; }
@@ -2531,6 +2612,31 @@ header .ver,
 [data-theme="light"] .diag-sol-sub { color: #475569; }
 [data-theme="light"] .diag-sol-err { background: #e2e8f0; border-color: #cbd5e1; color: #334155; }
 [data-theme="light"] .lib-fbtn.active { background: #e0f2fe; border-color: #0284c7; color: #0c4a6e; }
+/* User-customizable accent color overrides (placed after all [data-theme] blocks so cascade always wins) */
+[data-theme][data-accent="cyan"]    { --ps-cyan: #22d3ee; --line-bright: rgba(34, 211, 238, .55); --trail: linear-gradient(90deg, #0891b2 0%, #22d3ee 75%, #cffafe 100%); }
+[data-theme][data-accent="blue"]    { --ps-cyan: #38bdf8; --line-bright: rgba(56, 189, 248, .55); --trail: linear-gradient(90deg, #1d4ed8 0%, #3b82f6 45%, #38bdf8 85%, #e0f2fe 100%); }
+[data-theme][data-accent="indigo"]  { --ps-cyan: #818cf8; --line-bright: rgba(129, 140, 248, .58); --trail: linear-gradient(90deg, #4338ca 0%, #6366f1 50%, #a5b4fc 100%); }
+[data-theme][data-accent="purple"]  { --ps-cyan: #c084fc; --line-bright: rgba(192, 132, 252, .58); --trail: linear-gradient(90deg, #7e22ce 0%, #a855f7 50%, #e9d5ff 100%); }
+[data-theme][data-accent="emerald"] { --ps-cyan: #34d399; --line-bright: rgba(52, 211, 153, .55); --trail: linear-gradient(90deg, #059669 0%, #10b981 50%, #6ee7b7 100%); }
+[data-theme][data-accent="gold"]    { --ps-cyan: #fbbf24; --line-bright: rgba(251, 191, 36, .58); --trail: linear-gradient(90deg, #b45309 0%, #f59e0b 50%, #fde68a 100%); }
+[data-theme][data-accent="crimson"] { --ps-cyan: #f87171; --line-bright: rgba(248, 113, 113, .58); --trail: linear-gradient(90deg, #b91c1c 0%, #ef4444 50%, #fecaca 100%); }
+[data-theme][data-accent="pink"]    { --ps-cyan: #f472b6; --line-bright: rgba(244, 114, 182, .58); --trail: linear-gradient(90deg, #be185d 0%, #ec4899 50%, #fbcfe8 100%); }
+[data-theme="prospero"][data-accent] nav button.sel,
+[data-theme="prospero"][data-accent] .btn.primary,
+[data-theme="prospero"][data-accent] .btn.primary:hover:not(:disabled) {
+  background: var(--trail);
+  box-shadow: 0 4px 16px color-mix(in srgb, var(--ps-cyan) 36%, transparent);
+}
+[data-theme="prospero"][data-accent="gold"] nav button.sel,
+[data-theme="prospero"][data-accent="gold"] .btn.primary,
+[data-theme="prospero"][data-accent="emerald"] nav button.sel,
+[data-theme="prospero"][data-accent="emerald"] .btn.primary,
+[data-theme="prospero"][data-accent="cyan"] nav button.sel,
+[data-theme="prospero"][data-accent="cyan"] .btn.primary {
+  color: #070b14;
+}
+[data-theme][data-accent] .card h2::before { background: var(--trail); }
+[data-theme="prospero"][data-accent] .scene .addr { border-color: var(--line-bright); box-shadow: 0 14px 34px rgba(2, 6, 23, .75), 0 0 22px color-mix(in srgb, var(--ps-cyan) 24%, transparent); }
 </style>
 </head>
 <body>
@@ -2613,30 +2719,36 @@ header .ver,
       <div class="scene-art" aria-hidden="true">
       </div>
       <div class="scene-game-bg" id="scene-game-bg" aria-hidden="true"></div>
-      <div class="pair">
-        <div class="qr" id="qr" aria-hidden="true"></div>
-        <div>
-          <h2 data-t="phone_title"></h2>
-          <ol><li data-t="phone_1"></li><li data-t="phone_2"></li><li data-t="phone_3"></li></ol>
-          <p class="ok" id="phone-on" data-t="phone_on" hidden></p>
-          <div class="tv-scene-acts" id="tv-scene-acts" hidden>
-            <button class="by-hand" id="by-hand" data-t="by_hand" hidden></button>
-            <button type="button" class="by-hand tv-lib-quick" id="tv-lib-quick" hidden></button>
+      <div class="scene-body">
+        <div class="scene-left">
+          <div class="pair">
+            <div class="qr" id="qr" aria-hidden="true"></div>
+            <div>
+              <h2 data-t="phone_title"></h2>
+              <ol><li data-t="phone_1"></li><li data-t="phone_2"></li><li data-t="phone_3"></li></ol>
+              <p class="ok" id="phone-on" data-t="phone_on" hidden></p>
+              <div class="tv-scene-acts" id="tv-scene-acts" hidden>
+                <button class="by-hand" id="by-hand" data-t="by_hand" hidden></button>
+                <button type="button" class="by-hand tv-lib-quick" id="tv-lib-quick" hidden></button>
+              </div>
+            </div>
           </div>
+          <p class="or"><span data-t="phone_or"></span> <span class="addr" id="phone-addr"></span></p>
         </div>
-      </div>
-      <p class="or"><span data-t="phone_or"></span> <span class="addr" id="phone-addr"></span></p>
-      <div class="home-games" id="home-games" hidden>
-        <div class="hg-head">
-          <span class="hg-title"><span data-t="hg_title"></span> <b class="hg-count" id="hg-count">0</b></span>
-          <div class="hg-nav">
-            <button type="button" class="hg-btn" id="hg-theme-btn" hidden></button>
-            <button type="button" class="hg-arr" id="hg-prev" aria-label="Previous">&#8249;</button>
-            <button type="button" class="hg-arr" id="hg-next" aria-label="Next">&#8250;</button>
+        <div class="home-games" id="home-games" hidden>
+          <div class="hg-head">
+            <span class="hg-title"><span data-t="hg_title"></span> <b class="hg-count" id="hg-count">0</b></span>
+            <div class="hg-nav">
+              <button type="button" class="hg-btn" id="hg-bg-toggle"></button>
+              <button type="button" class="hg-btn" id="hg-style-btn"></button>
+              <button type="button" class="hg-arr" id="hg-prev" aria-label="Previous">&#8249;</button>
+              <button type="button" class="hg-arr" id="hg-next" aria-label="Next">&#8250;</button>
+            </div>
           </div>
+          <div class="hg-style-bar" id="hg-style-bar" hidden></div>
+          <div class="hg-strip" id="hg-strip" role="listbox"></div>
+          <div class="hg-detail" id="hg-detail" hidden></div>
         </div>
-        <div class="hg-strip" id="hg-strip" role="listbox"></div>
-        <div class="hg-detail" id="hg-detail" hidden></div>
       </div>
       <a class="scene-tg" id="scene-tg" href="https://t.me/ProsperoDrop" target="_blank" rel="noopener">
         <div class="stg-qr" id="scene-tg-qr" aria-hidden="true"></div>
@@ -3410,6 +3522,16 @@ const I18N = {
     hg_title: "Installed games",
     hg_upd_btn: "Update / DLC",
     hg_theme_bg: "Theme backdrop",
+    hg_bg_cover: "BG: Game cover",
+    hg_bg_theme: "BG: Theme art",
+    hg_style_btn: "Theme & Color",
+    accent_lbl: "Accent color",
+    accent_default: "Default",
+    speed_unit_lbl: "Speed unit",
+    speed_unit_mbps: "Mbps (bits/s)",
+    speed_unit_mbs: "MB/s (bytes/s)",
+    show_covers_lbl: "Show game covers",
+    show_covers_hint: "Displays game artwork and icons across Home, Downloads, 1× Streaming, Uploads, and History.",
     hg_prev: "Previous game",
     hg_next: "Next game",
     es_gal_loading: "Scanning installed games on your PS5...",
@@ -3932,6 +4054,16 @@ const I18N = {
     hg_title: "Jogos instalados",
     hg_upd_btn: "Atualizar / DLC",
     hg_theme_bg: "Fundo do tema",
+    hg_bg_cover: "Fundo: Capa do jogo",
+    hg_bg_theme: "Fundo: Tema",
+    hg_style_btn: "Tema e cor",
+    accent_lbl: "Cor de destaque",
+    accent_default: "Padrão",
+    speed_unit_lbl: "Unidade de velocidade",
+    speed_unit_mbps: "Mbps (bits/s)",
+    speed_unit_mbs: "MB/s (bytes/s)",
+    show_covers_lbl: "Exibir capas dos jogos (Covers)",
+    show_covers_hint: "Mostra as capas e ícones dos jogos no Início, Downloads, Streaming 1×, Envio e Histórico.",
     hg_prev: "Jogo anterior",
     hg_next: "Próximo jogo",
     es_gal_loading: "Buscando jogos instalados no seu PS5...",
@@ -4454,6 +4586,16 @@ const I18N = {
     hg_title: "Juegos instalados",
     hg_upd_btn: "Actualizar / DLC",
     hg_theme_bg: "Fondo del tema",
+    hg_bg_cover: "Fondo: Portada",
+    hg_bg_theme: "Fondo: Tema",
+    hg_style_btn: "Tema y color",
+    accent_lbl: "Color de acento",
+    accent_default: "Predeterminado",
+    speed_unit_lbl: "Unidad de velocidad",
+    speed_unit_mbps: "Mbps (bits/s)",
+    speed_unit_mbs: "MB/s (bytes/s)",
+    show_covers_lbl: "Mostrar portadas de juegos",
+    show_covers_hint: "Muestra portadas e íconos en Inicio, Descargas, Streaming 1×, Envíos e Historial.",
     hg_prev: "Juego anterior",
     hg_next: "Siguiente juego",
     es_gal_loading: "Buscando juegos instalados en tu PS5...",
@@ -4976,6 +5118,16 @@ const I18N = {
     hg_title: "Jeux installés",
     hg_upd_btn: "Mise à jour / DLC",
     hg_theme_bg: "Fond du thème",
+    hg_bg_cover: "Fond : Jaquette",
+    hg_bg_theme: "Fond : Thème",
+    hg_style_btn: "Thème et couleur",
+    accent_lbl: "Couleur d'accent",
+    accent_default: "Défaut",
+    speed_unit_lbl: "Unité de vitesse",
+    speed_unit_mbps: "Mbps (bits/s)",
+    speed_unit_mbs: "MB/s (octets/s)",
+    show_covers_lbl: "Afficher les jaquettes",
+    show_covers_hint: "Affiche les jaquettes et icônes sur l'Accueil, Téléchargements, Streaming 1×, Envois et Historique.",
     hg_prev: "Jeu précédent",
     hg_next: "Jeu suivant",
     es_gal_loading: "Recherche des jeux installés sur la PS5...",
@@ -5498,6 +5650,16 @@ const I18N = {
     hg_title: "Installierte Spiele",
     hg_upd_btn: "Update / DLC",
     hg_theme_bg: "Theme-Hintergrund",
+    hg_bg_cover: "Hintergrund: Cover",
+    hg_bg_theme: "Hintergrund: Theme",
+    hg_style_btn: "Theme & Farbe",
+    accent_lbl: "Akzentfarbe",
+    accent_default: "Standard",
+    speed_unit_lbl: "Geschwindigkeitseinheit",
+    speed_unit_mbps: "Mbps (Bit/s)",
+    speed_unit_mbs: "MB/s (Byte/s)",
+    show_covers_lbl: "Spielcover anzeigen",
+    show_covers_hint: "Zeigt Cover und Symbole auf Start, Downloads, 1× Streaming, Uploads und Verlauf an.",
     hg_prev: "Vorheriges Spiel",
     hg_next: "Nächstes Spiel",
     es_gal_loading: "Installierte Spiele auf der PS5 werden gesucht...",
@@ -6020,6 +6182,16 @@ const I18N = {
     hg_title: "Установленные игры",
     hg_upd_btn: "Обновить / DLC",
     hg_theme_bg: "Фон темы",
+    hg_bg_cover: "Фон: Обложка",
+    hg_bg_theme: "Фон: Тема",
+    hg_style_btn: "Тема и цвет",
+    accent_lbl: "Цвет акцента",
+    accent_default: "По умолчанию",
+    speed_unit_lbl: "Единица скорости",
+    speed_unit_mbps: "Mbps (бит/с)",
+    speed_unit_mbs: "MB/s (байт/с)",
+    show_covers_lbl: "Показывать обложки игр",
+    show_covers_hint: "Отображает обложки и иконки на Главной, в Загрузках, 1× Стриминге, Загрузке и Истории.",
     hg_prev: "Предыдущая игра",
     hg_next: "Следующая игра",
     es_gal_loading: "Поиск установленных игр на PS5...",
@@ -6542,6 +6714,16 @@ const I18N = {
     hg_title: "インストール済みゲーム",
     hg_upd_btn: "更新 / DLC",
     hg_theme_bg: "テーマ背景",
+    hg_bg_cover: "背景: カバー",
+    hg_bg_theme: "背景: テーマ",
+    hg_style_btn: "テーマと色",
+    accent_lbl: "アクセントカラー",
+    accent_default: "デフォルト",
+    speed_unit_lbl: "速度の単位",
+    speed_unit_mbps: "Mbps (ビット/秒)",
+    speed_unit_mbs: "MB/s (バイト/秒)",
+    show_covers_lbl: "ゲームカバーを表示",
+    show_covers_hint: "ホーム・ダウンロード・1×ストリーミング・送信・履歴にゲームのカバーとアイコンを表示します。",
     hg_prev: "前のゲーム",
     hg_next: "次のゲーム",
     es_gal_loading: "PS5 のインストール済みゲームを検索中...",
@@ -6667,8 +6849,82 @@ function applyTheme(v, persist) {
     if (state && state.settings) state.settings.theme = v;
     api("POST", "/api/settings", { theme: v }).catch(function () {});
   }
+  if (typeof syncHomeStyleBar === "function") syncHomeStyleBar();
+}
+const ACCENT_LIST = [
+  ["cyan", "#22d3ee"], ["blue", "#38bdf8"], ["indigo", "#818cf8"], ["purple", "#c084fc"],
+  ["emerald", "#34d399"], ["gold", "#fbbf24"], ["crimson", "#f87171"], ["pink", "#f472b6"]
+];
+function getAccent() {
+  const v = store("pdrop.accent") || "default";
+  return ACCENT_LIST.some(function (p) { return p[0] === v; }) ? v : "default";
+}
+function applyAccent(v, persist) {
+  const ok = ACCENT_LIST.some(function (p) { return p[0] === v; }) ? v : "default";
+  if (ok === "default") delete document.documentElement.dataset.accent;
+  else document.documentElement.dataset.accent = ok;
+  store("pdrop.accent", ok);
+  if (persist === true) {
+    if (state && state.settings) state.settings.accent = ok;
+    api("POST", "/api/settings", { accent: ok }).catch(function () {});
+  }
+  if (typeof syncHomeStyleBar === "function") syncHomeStyleBar();
+}
+function getSpeedUnit() {
+  return store("pdrop.speed_unit") === "mbs" ? "mbs" : "mbps";
+}
+function applySpeedUnit(u, persist) {
+  const ok = u === "mbs" ? "mbs" : "mbps";
+  store("pdrop.speed_unit", ok);
+  if (persist === true) {
+    if (state && state.settings) state.settings.speed_unit = ok;
+    api("POST", "/api/settings", { speed_unit: ok }).catch(function () {});
+  }
+  settingsShown = ""; limitBannerKey = ""; streamView = null; uploadView = null; dlOrderKey = ""; torSetShown = "";
+  if (typeof renderSettings === "function") renderSettings();
+  if (typeof renderLimitBanner === "function") renderLimitBanner();
+  if (typeof renderStream === "function") renderStream();
+  if (typeof renderUpload === "function") renderUpload();
+  if (typeof renderDownloads === "function") renderDownloads();
+  if (typeof renderTorrents === "function") renderTorrents();
+}
+function coversEnabled() {
+  return store("pdrop.show_covers") !== "0";
+}
+function applyShowCovers(on, persist) {
+  const flag = !!on;
+  store("pdrop.show_covers", flag ? "1" : "0");
+  if (persist === true) {
+    if (state && state.settings) state.settings.show_covers = flag;
+    api("POST", "/api/settings", { show_covers: flag }).catch(function () {});
+  }
+  if (!flag) {
+    if ($("paste-cover")) { $("paste-cover").hidden = true; $("paste-cover").innerHTML = ""; pasteCoverTid = ""; }
+    if (typeof setHomeSceneCover === "function") setHomeSceneCover("");
+  } else {
+    if (typeof updatePasteCover === "function" && $("url")) updatePasteCover($("url").value || "");
+    if (typeof setHomeSceneCover === "function" && typeof homeSelectedTid !== "undefined" && homeSelectedTid) setHomeSceneCover(homeSelectedTid);
+  }
+  streamView = null; uploadView = null; dlOrderKey = "";
+  if (typeof renderHomeBgToggle === "function") renderHomeBgToggle();
+  if (typeof renderStream === "function") renderStream();
+  if (typeof renderUpload === "function") renderUpload();
+  if (typeof renderDownloads === "function") renderDownloads();
+  if (typeof renderHistory === "function") renderHistory();
+}
+function getHomeBgMode() {
+  return store("pdrop.home_bg") === "theme" ? "theme" : "cover";
+}
+function setHomeBgMode(m) {
+  const ok = m === "theme" ? "theme" : "cover";
+  store("pdrop.home_bg", ok);
+  if (typeof renderHomeBgToggle === "function") renderHomeBgToggle();
+  if (typeof setHomeSceneCover === "function") {
+    setHomeSceneCover(ok === "cover" && coversEnabled() && typeof homeSelectedTid !== "undefined" ? homeSelectedTid : "");
+  }
 }
 applyTheme(getTheme(), false);
+applyAccent(getAccent(), false);
 let lang = store("ps5dm.lang");
 if (!I18N[lang]) lang = browserLang();
 let langFromUser = !!I18N[store("ps5dm.lang")];
@@ -6698,6 +6954,8 @@ function applyLang() {
   showFolder(); renderDownloads(); renderHistory(); renderExtractions(); renderFaq(); renderFs(); renderPkg(); renderCatch(); renderSaved(); settingsShown = ""; renderSettings();
   renderDlSpace(); renderPassBox(); renderDlSummary(); updateConnsWarn(); renderLinkPreview(); renderHelpDiag();
   tbKeyShown = tbListShown = torShown = torSetShown = ""; rdKeyShown = rdListShown = ""; adKeyShown = adListShown = ""; pmKeyShown = pmListShown = ""; renderTorbox(); renderRealDebrid(); renderAllDebrid(); renderPremiumize(); renderTorrents(); renderTorboxStatus(); renderTvLibQuick();
+  if (typeof renderHomeBgToggle === "function") renderHomeBgToggle();
+  if ($("hg-style-bar") && !$("hg-style-bar").hidden && typeof buildHomeStyleBar === "function") buildHomeStyleBar();
 }
 
 function fmtBytes(n) {
@@ -6708,11 +6966,28 @@ function fmtBytes(n) {
 }
 function fmtSpeed(n) {
   if (!(n > 0)) return "–";
+  if (getSpeedUnit() === "mbs") {
+    if (n >= 1073741824) return (n / 1073741824).toFixed(2) + " GB/s";
+    if (n >= 1048576) return (n / 1048576).toFixed(1) + " MB/s";
+    if (n >= 1024) return (n / 1024).toFixed(0) + " KB/s";
+    return n.toFixed(0) + " B/s";
+  }
   const bps = n * 8;
   if (bps >= 1e9) return (bps / 1e9).toFixed(2) + " Gbps";
   if (bps >= 1e6) return (bps / 1e6).toFixed(1) + " Mbps";
   if (bps >= 1e3) return (bps / 1e3).toFixed(0) + " Kbps";
   return bps.toFixed(0) + " bps";
+}
+function fmtSpeedZero() {
+  return getSpeedUnit() === "mbs" ? "0 MB/s" : "0 Mbps";
+}
+function fmtLimitOpt(mbps) {
+  if (!mbps) return t("no_limit");
+  if (getSpeedUnit() === "mbs") {
+    const mbs = mbps / 8;
+    return (Math.abs(mbs - Math.round(mbs)) < 0.05 ? String(Math.round(mbs)) : mbs.toFixed(1)) + " MB/s";
+  }
+  return mbps + " Mbps";
 }
 function fmtTime(s) {
   if (s === undefined || s < 0) return "–";
@@ -8067,13 +8342,47 @@ $("quick-settings").onclick = function () {
   thSel.onchange = function () { applyTheme(thSel.value, true); };
   thRow.appendChild(thSel);
   wrap.appendChild(thRow);
+  const acRow = el("div", "settings-row");
+  acRow.appendChild(el("span", "", t("accent_lbl")));
+  const acWrap = el("div", "hg-swatches");
+  const acDef = el("button", "hg-sw-def" + (getAccent() === "default" ? " active" : ""), t("accent_default"));
+  acDef.type = "button";
+  acDef.onclick = function () { applyAccent("default", true); acWrap.querySelectorAll("button").forEach(function (b) { b.classList.remove("active"); }); acDef.classList.add("active"); };
+  acWrap.appendChild(acDef);
+  ACCENT_LIST.forEach(function (pair) {
+    const sb = el("button", "hg-sw" + (getAccent() === pair[0] ? " active" : ""));
+    sb.type = "button"; sb.style.background = pair[1]; sb.title = pair[0]; sb.setAttribute("aria-label", pair[0]);
+    sb.onclick = function () { applyAccent(pair[0], true); acWrap.querySelectorAll("button").forEach(function (b) { b.classList.remove("active"); }); sb.classList.add("active"); };
+    acWrap.appendChild(sb);
+  });
+  acRow.appendChild(acWrap);
+  wrap.appendChild(acRow);
+  const suRow = el("div", "settings-row");
+  suRow.appendChild(el("span", "", t("speed_unit_lbl")));
+  const suSel = el("select");
+  [["mbps", t("speed_unit_mbps")], ["mbs", t("speed_unit_mbs")]].forEach(function (p) {
+    const o = el("option", "", p[1]); o.value = p[0]; suSel.appendChild(o);
+  });
+  suSel.value = getSpeedUnit();
+  suSel.onchange = function () {
+    applySpeedUnit(suSel.value, true);
+    Array.prototype.forEach.call(limSel.options, function (opt) { opt.textContent = fmtLimitOpt(Number(opt.value)); });
+  };
+  suRow.appendChild(suSel);
+  wrap.appendChild(suRow);
+  const cvRow = el("label", "check"), cvChk = el("input");
+  cvChk.type = "checkbox"; cvChk.checked = coversEnabled();
+  cvChk.onchange = function () { applyShowCovers(cvChk.checked, true); };
+  cvRow.appendChild(cvChk); cvRow.appendChild(el("span", "", t("show_covers_lbl")));
+  wrap.appendChild(cvRow);
+  wrap.appendChild(el("p", "hint", t("show_covers_hint")));
   const limRow = el("div", "settings-row");
   limRow.appendChild(el("span", "", t("limit")));
   const limSel = el("select");
   const curLim = Math.round((s.limit || 0) * 8 / 1e6);
   const limOpts = LIMITS.indexOf(curLim) < 0 ? LIMITS.concat([curLim]).sort(function (a, b) { return a - b; }) : LIMITS;
   limOpts.forEach(function (m) {
-    const o = el("option", "", m ? m + " Mbps" : t("no_limit"));
+    const o = el("option", "", fmtLimitOpt(m));
     o.value = String(m);
     limSel.appendChild(o);
   });
@@ -8352,13 +8661,24 @@ function renderSettings() {
   if (sTheme && THEME_LIST.some(function (p) { return p[0] === sTheme; }) && document.documentElement.dataset.theme !== sTheme) {
     applyTheme(sTheme, false);
   }
+  const sAcc = state.settings.accent;
+  if (sAcc && (sAcc === "default" || ACCENT_LIST.some(function (p) { return p[0] === sAcc; })) && getAccent() !== sAcc) {
+    applyAccent(sAcc, false);
+  }
+  const sUnit = state.settings.speed_unit;
+  if ((sUnit === "mbps" || sUnit === "mbs") && getSpeedUnit() !== sUnit) {
+    applySpeedUnit(sUnit, false);
+  }
+  if (typeof state.settings.show_covers === "boolean" && coversEnabled() !== state.settings.show_covers) {
+    applyShowCovers(state.settings.show_covers, false);
+  }
   renderFavs($("dl-favs"), function (p) { dlFolder = p; store("ps5dm.folder", p); showFolder(); });
   renderFavs($("fs-favs"), openFolder);
   const sel = $("limit"), cur = Math.round(state.settings.limit * 8 / 1e6);
   sel.innerHTML = "";
   const opts = LIMITS.indexOf(cur) < 0 ? LIMITS.concat([cur]).sort(function (a, b) { return a - b; }) : LIMITS;
   opts.forEach(function (m) {
-    const o = el("option", "", m ? m + " Mbps" : t("no_limit")); o.value = m; sel.appendChild(o);
+    const o = el("option", "", fmtLimitOpt(m)); o.value = m; sel.appendChild(o);
   });
   sel.value = cur;
 }
@@ -8715,7 +9035,7 @@ function extractTitleId(str) {
   return m ? m[1].toUpperCase() : "";
 }
 function attachCoverBg(cardEl, tid) {
-  if (!cardEl || !tid) return;
+  if (!cardEl || !tid || !coversEnabled()) return;
   const bg = el("div", "cover-bg");
   const im = el("img");
   im.alt = "";
@@ -8757,7 +9077,7 @@ function makeTitleRow(fullName, statusBadgeEl) {
   return row;
 }
 function attachCoverArt(cardEl, titleEl, tid) {
-  if (!cardEl || !tid) return;
+  if (!cardEl || !tid || !coversEnabled()) return;
   attachCoverBg(cardEl, tid);
   if (titleEl) {
     const ic = el("img", "cover-thumb");
@@ -8771,6 +9091,12 @@ function attachCoverArt(cardEl, titleEl, tid) {
 let pasteCoverTid = "";
 function updatePasteCover(raw) {
   const box = $("paste-cover"); if (!box) return;
+  if (!coversEnabled()) {
+    pasteCoverTid = "";
+    box.hidden = true;
+    box.innerHTML = "";
+    return;
+  }
   const tid = extractTitleId(raw || "");
   if (!tid) {
     pasteCoverTid = "";
@@ -9964,7 +10290,7 @@ function makeSpeedLimitSelect() {
   const curLim = Math.round(((state && state.settings && state.settings.limit) || 0) * 8 / 1e6);
   const limOpts = LIMITS.indexOf(curLim) < 0 ? LIMITS.concat([curLim]).sort(function (a, b) { return a - b; }) : LIMITS;
   limOpts.forEach(function (m) {
-    const o = el("option", "", m ? m + " Mbps" : t("no_limit"));
+    const o = el("option", "", fmtLimitOpt(m));
     o.value = String(m);
     limSel.appendChild(o);
   });
@@ -10122,7 +10448,7 @@ function updateSpeedChart(ch, rec) {
     if (rec.dl[i] > peak) peak = rec.dl[i];
     if (ch.showWrite && rec.wr[i] > peak) peak = rec.wr[i];
   }
-  ch.peakEl.textContent = t("spd_g_peak", { speed: peak > 0 ? fmtSpeed(peak) : "0 Mbps" });
+  ch.peakEl.textContent = t("spd_g_peak", { speed: peak > 0 ? fmtSpeed(peak) : fmtSpeedZero() });
   const cvs = ch.cvs;
   const cssW = Math.max(240, Math.floor(cvs.clientWidth || 480));
   const cssH = 78;
@@ -11260,7 +11586,7 @@ async function openTorboxSpeedtest() {
       row.appendChild(left);
       const right = el("div", "tb-st-metrics");
       if (r.ok) {
-        right.appendChild(el("span", "badge running", r.mbps.toFixed(1) + " Mbps"));
+        right.appendChild(el("span", "badge running", fmtSpeed(r.mbps * 125000)));
         right.appendChild(el("span", "hint", r.ping_ms + " ms"));
         if (!isAct && !running) {
           const ub = actionBtn(t("tb_st_use"), function () { setRegion(r.region, ub); });
@@ -12426,13 +12752,17 @@ async function removeTorrent(x) {
 }
 
 function torrentBox(x) {
-  const box = el("div", "dl"), title = el("div", "name", x.name || t("tb_magnet")), a = el("div", "actions");
+  const box = el("div", "dl"), a = el("div", "actions");
   const sub = x.sub, say = function (what, body) { return function () { act(function () { return api("POST", "/api/torrents/" + x.id + "/" + what, body); }); }; };
   const down = x.state === "downloading", seed = x.state === "seeding", done = x.state === "finished", failed = x.state === "failed";
   const look = failed ? "failed" : sub === "paused" || sub === "no_drive" || x.state === "choosing" ? "paused" : sub === "queued" ? "queued" : seed ? "seeding" : done ? "done" : "running";
-  title.appendChild(el("span", "badge " + look, t("tor_st_" + (sub || x.state)) + (sub === "checking" && x.check >= 0 ? " " + x.check + "%" : "")));
-  title.appendChild(el("span", "badge tor-mode", t("tor_mode_disk")));
+  const title = makeTitleRow(x.name || t("tb_magnet"), el("span", "badge " + look, t("tor_st_" + (sub || x.state)) + (sub === "checking" && x.check >= 0 ? " " + x.check + "%" : "")));
   box.appendChild(title);
+  const subBadges = el("div", "card-sub-badges");
+  subBadges.appendChild(el("span", "badge tor-mode", t("tor_mode_disk")));
+  box.appendChild(subBadges);
+  const torTid = extractTitleId(x.name || "") || extractTitleId(x.path || "") || extractTitleId(x.pkg || "");
+  if (torTid) attachCoverArt(box, title, torTid);
 
   /* Modern stepper matching Downloads & Direct Streaming cards (uses backend x.kind while downloading) */
   const kind = x.pkg ? "pkg" : x.arc ? "arc" : x.kind || dlStageKind(x.name || "");
@@ -12555,7 +12885,7 @@ function renderTorSettings(g) {
   const up = $("tor-up"), goal = $("tor-goal"), cur = g.up_limit / 1048576;
   up.innerHTML = goal.innerHTML = "";
   (TOR_UPS.indexOf(cur) < 0 ? TOR_UPS.concat([cur]) : TOR_UPS).forEach(function (m) {
-    const o = el("option", "", m ? (Math.round(m * 8 * 10) / 10) + " Mbps" : t("no_limit"));
+    const o = el("option", "", m ? fmtSpeed(m * 1048576) : t("no_limit"));
     o.value = m; up.appendChild(o);
   });
   (TOR_GOALS.indexOf(g.ratio) < 0 ? TOR_GOALS.concat([g.ratio]) : TOR_GOALS).forEach(function (r) { const o = el("option", "", goalText(r)); o.value = r; goal.appendChild(o); });
@@ -12949,7 +13279,7 @@ let limitBannerKey = "";
 function renderLimitBanner() {
   const lim = (state && state.settings && state.settings.limit) || 0;
   const mbps = lim > 0 ? Math.round(lim * 8 / 1e6) : 0;
-  const key = lang + "|" + mbps;
+  const key = lang + "|" + mbps + "|" + getSpeedUnit();
   if (key === limitBannerKey) return;
   limitBannerKey = key;
   ["limit-alert-dl", "limit-alert-tor"].forEach(function (id) {
@@ -12960,7 +13290,7 @@ function renderLimitBanner() {
     box.innerHTML = "";
     const txt = el("span", "la-txt");
     txt.appendChild(document.createTextNode("⚡ "));
-    appendRichInline(txt, t("limit_active_banner", { mbps: mbps }));
+    appendRichInline(txt, t("limit_active_banner", { mbps: fmtLimitOpt(mbps) }).replace(/\s+Mbps/i, ""));
     box.appendChild(txt);
     box.appendChild(actionBtn(t("limit_remove_btn"), function () {
       act(function () { return api("POST", "/api/settings", { limit: 0 }); });
@@ -16805,15 +17135,70 @@ if ($("fs-upload-btn")) {
 let homeGames = [], homeGamesKey = "", homeSelectedTid = "", homeCoverActive = false;
 let homeLastRefreshMs = 0, homeLoading = false, homeLastStreamState = "";
 
+function renderHomeBgToggle() {
+  const b = $("hg-bg-toggle"), sb = $("hg-style-btn");
+  if (b) {
+    const on = coversEnabled() && getHomeBgMode() === "cover";
+    b.hidden = !coversEnabled();
+    b.textContent = t(on ? "hg_bg_cover" : "hg_bg_theme");
+    b.classList.toggle("is-on", on);
+  }
+  if (sb) sb.textContent = t("hg_style_btn");
+}
+
+function buildHomeStyleBar() {
+  const bar = $("hg-style-bar"); if (!bar) return;
+  bar.innerHTML = "";
+  const g1 = el("div", "hg-style-grp");
+  g1.appendChild(el("span", "", t("theme")));
+  const sel = el("select"); sel.id = "hg-theme-sel";
+  THEME_LIST.forEach(function (pair) {
+    const o = el("option", "", pair[1]); o.value = pair[0]; sel.appendChild(o);
+  });
+  sel.value = getTheme();
+  sel.onchange = function () { applyTheme(sel.value, true); };
+  g1.appendChild(sel);
+  bar.appendChild(g1);
+  const g2 = el("div", "hg-style-grp");
+  g2.appendChild(el("span", "", t("accent_lbl")));
+  const sws = el("div", "hg-swatches");
+  const curA = getAccent();
+  const defBtn = el("button", "hg-sw-def" + (curA === "default" ? " active" : ""), t("accent_default"));
+  defBtn.type = "button"; defBtn.setAttribute("data-acc", "default");
+  defBtn.onclick = function () { applyAccent("default", true); };
+  sws.appendChild(defBtn);
+  ACCENT_LIST.forEach(function (pair) {
+    const sw = el("button", "hg-sw" + (curA === pair[0] ? " active" : ""));
+    sw.type = "button"; sw.setAttribute("data-acc", pair[0]);
+    sw.style.background = pair[1]; sw.title = pair[0]; sw.setAttribute("aria-label", pair[0]);
+    sw.onclick = function () { applyAccent(pair[0], true); };
+    sws.appendChild(sw);
+  });
+  g2.appendChild(sws);
+  bar.appendChild(g2);
+}
+
+function syncHomeStyleBar() {
+  const sel = document.getElementById("hg-theme-sel");
+  if (sel) sel.value = getTheme();
+  const bar = document.getElementById("hg-style-bar");
+  if (!bar) return;
+  const curA = getAccent();
+  const btns = bar.querySelectorAll("[data-acc]");
+  for (let i = 0; i < btns.length; i++) {
+    btns[i].classList.toggle("active", btns[i].getAttribute("data-acc") === curA);
+  }
+}
+
 function setHomeSceneCover(tid) {
-  const scene = $("phone-card"), bg = $("scene-game-bg"), tbtn = $("hg-theme-btn");
+  const scene = $("phone-card"), bg = $("scene-game-bg");
+  renderHomeBgToggle();
   if (!scene || !bg) return;
-  if (!tid) {
+  if (!tid || !coversEnabled() || getHomeBgMode() !== "cover") {
     homeCoverActive = false;
     bg.classList.remove("on");
     bg.innerHTML = "";
     scene.classList.remove("has-game-bg");
-    if (tbtn) tbtn.hidden = true;
     return;
   }
   const src = "/api/pkg/cover?title_id=" + encodeURIComponent(tid) + "&kind=bg";
@@ -16823,17 +17208,19 @@ function setHomeSceneCover(tid) {
   im.alt = "";
   im.setAttribute("data-tid", tid);
   im.onload = function () {
-    if (homeSelectedTid !== tid) return;
+    if (homeSelectedTid !== tid || !coversEnabled() || getHomeBgMode() !== "cover") return;
     bg.innerHTML = "";
     bg.appendChild(im);
     bg.classList.add("on");
     scene.classList.add("has-game-bg");
     homeCoverActive = true;
-    if (tbtn) { tbtn.textContent = t("hg_theme_bg"); tbtn.hidden = false; }
   };
   im.onerror = function () {
     if (homeSelectedTid !== tid) return;
-    setHomeSceneCover("");
+    bg.classList.remove("on");
+    bg.innerHTML = "";
+    scene.classList.remove("has-game-bg");
+    homeCoverActive = false;
   };
   im.src = src;
 }
@@ -16961,7 +17348,15 @@ async function refreshHomeGames(force) {
 
 if ($("hg-prev")) $("hg-prev").onclick = function () { stepHomeGame(-1, false); };
 if ($("hg-next")) $("hg-next").onclick = function () { stepHomeGame(1, false); };
-if ($("hg-theme-btn")) $("hg-theme-btn").onclick = function () { setHomeSceneCover(""); };
+if ($("hg-bg-toggle")) $("hg-bg-toggle").onclick = function () {
+  setHomeBgMode(getHomeBgMode() === "cover" ? "theme" : "cover");
+};
+if ($("hg-style-btn")) $("hg-style-btn").onclick = function () {
+  const bar = $("hg-style-bar"); if (!bar) return;
+  if (bar.hidden) { buildHomeStyleBar(); bar.hidden = false; }
+  else { bar.hidden = true; }
+};
+renderHomeBgToggle();
 
 applyLang();
 showFolder();

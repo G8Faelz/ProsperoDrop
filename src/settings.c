@@ -59,6 +59,22 @@ static int g_cd_torrent = 3;          /* seconds before auto-starting torrent do
 static int g_cd_action = 3;           /* seconds before auto-install/extract/delete prompt (0 = disabled) */
 static long long g_support_after;     /* seconds: the support balloon waits until then */
 static char g_theme[24] = "prospero"; /* synced UI theme across PS5 TV and PC/phone browsers */
+static char g_speed_unit[8] = "mbps"; /* synced display speed unit: "mbps" or "mbs" */
+static int g_show_covers = 1;         /* 1 when game covers/icons are shown across UI */
+static char g_accent[16] = "default"; /* synced UI accent color override ("default" or key) */
+
+static int valid_speed_unit(const char *u)
+{
+    return u && (!strcmp(u, "mbps") || !strcmp(u, "mbs"));
+}
+
+static int valid_accent(const char *a)
+{
+    if (!a || !a[0]) return 0;
+    return !strcmp(a, "default") || !strcmp(a, "cyan") || !strcmp(a, "blue") ||
+           !strcmp(a, "indigo") || !strcmp(a, "purple") || !strcmp(a, "emerald") ||
+           !strcmp(a, "gold") || !strcmp(a, "crimson") || !strcmp(a, "pink");
+}
 
 static int valid_theme(const char *t)
 {
@@ -143,6 +159,11 @@ static void body_locked(jb_t *b, int secret)
         jb_str(b, g_tb_cdn_active);
         jb_printf(b, ",\"theme\":");
         jb_str(b, g_theme[0] ? g_theme : "prospero");
+        jb_printf(b, ",\"speed_unit\":");
+        jb_str(b, g_speed_unit[0] ? g_speed_unit : "mbps");
+        jb_printf(b, ",\"show_covers\":%s", g_show_covers ? "true" : "false");
+        jb_printf(b, ",\"accent\":");
+        jb_str(b, g_accent[0] ? g_accent : "default");
     } else {
         jb_printf(b, ",\"torbox\":%s,\"torbox_default\":%s,\"torbox_licensed\":%s,\"torbox_days\":%d,\"torbox_plan\":",
                   g_key[0] ? "true" : "false",
@@ -181,6 +202,11 @@ static void body_locked(jb_t *b, int secret)
         jb_str(b, g_tb_cdn_active);
         jb_printf(b, ",\"theme\":");
         jb_str(b, g_theme[0] ? g_theme : "prospero");
+        jb_printf(b, ",\"speed_unit\":");
+        jb_str(b, g_speed_unit[0] ? g_speed_unit : "mbps");
+        jb_printf(b, ",\"show_covers\":%s", g_show_covers ? "true" : "false");
+        jb_printf(b, ",\"accent\":");
+        jb_str(b, g_accent[0] ? g_accent : "default");
     }
     jb_printf(b, "}");
 }
@@ -251,6 +277,9 @@ void settings_init(const char *state_dir)
     g_cd_action = 3;
     g_support_after = 0;
     snprintf(g_theme, sizeof(g_theme), "prospero");
+    snprintf(g_speed_unit, sizeof(g_speed_unit), "mbps");
+    g_show_covers = 1;
+    snprintf(g_accent, sizeof(g_accent), "default");
     FILE *f = fopen(g_file, "rb");
     if (f) {
         size_t n = fread(buf, 1, sizeof(buf) - 1, f);
@@ -292,6 +321,17 @@ void settings_init(const char *state_dir)
                 const char *norm = normalize_theme(th);
                 if (valid_theme(norm)) snprintf(g_theme, sizeof(g_theme), "%s", norm);
             }
+        }
+        {
+            char su[16] = "";
+            if (json_str(buf, "speed_unit", su, sizeof(su)) && valid_speed_unit(su))
+                snprintf(g_speed_unit, sizeof(g_speed_unit), "%s", su);
+        }
+        g_show_covers = json_bool(buf, "show_covers", 1);
+        {
+            char ac[24] = "";
+            if (json_str(buf, "accent", ac, sizeof(ac)) && valid_accent(ac))
+                snprintf(g_accent, sizeof(g_accent), "%s", ac);
         }
         for (p = json_get(buf, "favorites"); p && g_nfav < FAV_MAX && (p = json_next(p, &item)) != NULL;)
             if (json_str_at(item, g_fav[g_nfav], FS_PATH_MAX)) g_nfav++;
@@ -856,6 +896,72 @@ void settings_set_theme(const char *theme)
         save_locked();
         pthread_mutex_unlock(&g_lock);
         log_line("settings: theme %s", norm);
+        return;
+    }
+    pthread_mutex_unlock(&g_lock);
+}
+
+void settings_speed_unit(char *out, size_t n)
+{
+    if (!out || n == 0) return;
+    pthread_mutex_lock(&g_lock);
+    snprintf(out, n, "%s", g_speed_unit[0] ? g_speed_unit : "mbps");
+    pthread_mutex_unlock(&g_lock);
+}
+
+void settings_set_speed_unit(const char *unit)
+{
+    if (!valid_speed_unit(unit)) return;
+    pthread_mutex_lock(&g_lock);
+    if (strcmp(g_speed_unit, unit) != 0) {
+        snprintf(g_speed_unit, sizeof(g_speed_unit), "%s", unit);
+        save_locked();
+        pthread_mutex_unlock(&g_lock);
+        log_line("settings: speed_unit %s", unit);
+        return;
+    }
+    pthread_mutex_unlock(&g_lock);
+}
+
+int settings_show_covers(void)
+{
+    pthread_mutex_lock(&g_lock);
+    int v = g_show_covers;
+    pthread_mutex_unlock(&g_lock);
+    return v;
+}
+
+void settings_set_show_covers(int on)
+{
+    int v = on ? 1 : 0;
+    pthread_mutex_lock(&g_lock);
+    if (g_show_covers != v) {
+        g_show_covers = v;
+        save_locked();
+        pthread_mutex_unlock(&g_lock);
+        log_line("settings: show_covers %s", v ? "on" : "off");
+        return;
+    }
+    pthread_mutex_unlock(&g_lock);
+}
+
+void settings_accent(char *out, size_t n)
+{
+    if (!out || n == 0) return;
+    pthread_mutex_lock(&g_lock);
+    snprintf(out, n, "%s", g_accent[0] ? g_accent : "default");
+    pthread_mutex_unlock(&g_lock);
+}
+
+void settings_set_accent(const char *accent)
+{
+    if (!valid_accent(accent)) return;
+    pthread_mutex_lock(&g_lock);
+    if (strcmp(g_accent, accent) != 0) {
+        snprintf(g_accent, sizeof(g_accent), "%s", accent);
+        save_locked();
+        pthread_mutex_unlock(&g_lock);
+        log_line("settings: accent %s", accent);
         return;
     }
     pthread_mutex_unlock(&g_lock);

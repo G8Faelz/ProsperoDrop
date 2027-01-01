@@ -847,7 +847,6 @@ int upload_finish(const char *body, jb_t *b, char *err, size_t errn)
         }
     }
     unlink(meta_path);
-    fs_tell_changed(NULL, final_path);
     long long el_s = started_ms > 0 ? (now_ms() - started_ms) / 1000 : 0;
     if (el_s < 0) el_s = 0;
     history_add_timed(0, name, final_path, total, 1, el_s, 0);

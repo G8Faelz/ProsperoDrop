@@ -125,6 +125,24 @@ void settings_theme(char *out, size_t n);
 /* Changes and saves the UI theme name (validated against allowed themes). */
 void settings_set_theme(const char *theme);
 
+/* Copies the saved speed unit ("mbps" or "mbs"). */
+void settings_speed_unit(char *out, size_t n);
+
+/* Changes and saves the speed unit ("mbps" or "mbs"). */
+void settings_set_speed_unit(const char *unit);
+
+/* 1 when game covers/icons are shown across the dashboard (default 1). */
+int settings_show_covers(void);
+
+/* Changes and saves whether game covers/icons are shown. */
+void settings_set_show_covers(int on);
+
+/* Copies the saved accent color key (default "default"). */
+void settings_accent(char *out, size_t n);
+
+/* Changes and saves the accent color key (validated). */
+void settings_set_accent(const char *accent);
+
 /* 1 when PKG files should default to auto-delete after installation completes. */
 int settings_pkg_auto_delete(void);
 

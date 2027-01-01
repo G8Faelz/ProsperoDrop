@@ -649,8 +649,8 @@ static http_conn_t *cover_http_get(const char *url, http_info_t *info)
         snprintf(opts->agent, sizeof(opts->agent),
                  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36");
     }
-    /* insecure=1 so PS5 FW 14.42 accepts Cloudflare-fronted cover CDN certs */
-    http_conn_t *c = http_get(url, 0, -1, 1, opts, opts ? url : NULL, info, NULL, 0);
+    /* start=-1 omits Range header; insecure=1 so PS5 FW 14.42 accepts Cloudflare-fronted cover CDN certs */
+    http_conn_t *c = http_get(url, -1, -1, 1, opts, opts ? url : NULL, info, NULL, 0);
     if (opts) free(opts);
     return c;
 }
@@ -668,7 +668,7 @@ static unsigned char *fetch_cover_online(const char *tid, int is_bg, size_t *len
     memset(&info, 0, sizeof(info));
     http_conn_t *c = cover_http_get(page_url, &info);
     int page_status = info.status;
-    if (!c || info.status != 200) {
+    if (!c || (info.status != 200 && info.status != 206)) {
         if (c) http_close(c);
         log_line("pkg: cover %s online miss (page HTTP %d, err=%s)", tid, page_status, info.error);
         return NULL;
@@ -703,7 +703,7 @@ static unsigned char *fetch_cover_online(const char *tid, int is_bg, size_t *len
 
     memset(&info, 0, sizeof(info));
     c = cover_http_get(img_url, &info);
-    if (!c || info.status != 200 || info.length > COVER_ONLINE_MAX_BYTES) {
+    if (!c || (info.status != 200 && info.status != 206) || info.length > COVER_ONLINE_MAX_BYTES) {
         if (c) http_close(c);
         log_line("pkg: cover %s online miss (img HTTP %d, len=%lld)", tid, info.status, info.length);
         return NULL;

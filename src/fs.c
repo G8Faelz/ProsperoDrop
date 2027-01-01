@@ -69,7 +69,7 @@ static void let_go_end(int token)
 
 void fs_tell_changed(const char *from, const char *to)
 {
-    if (g_changed) g_changed(from, to);
+    if (g_changed && from && from[0]) g_changed(from, to);
 }
 
 static void ensure_roots(void)

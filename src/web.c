@@ -1516,6 +1516,9 @@ static int handle(int fd)
         int has_cd_act = json_get(body, "cd_action") != NULL;
         int has_hdays = json_get(body, "history_days") != NULL;
         int has_theme = json_get(body, "theme") != NULL;
+        int has_sunit = json_get(body, "speed_unit") != NULL;
+        int has_covers = json_get(body, "show_covers") != NULL;
+        int has_accent = json_get(body, "accent") != NULL;
         if (has_limit) settings_set_limit(json_num(body, "limit", 0));
         if (has_del) settings_set_pkg_auto_delete(json_bool(body, "pkg_auto_delete", 0));
         if (has_inst) settings_set_pkg_auto_install(json_bool(body, "pkg_auto_install", 0));
@@ -1532,6 +1535,15 @@ static int handle(int fd)
             char th[24] = "";
             if (json_str(body, "theme", th, sizeof(th)) && th[0]) settings_set_theme(th);
         }
+        if (has_sunit) {
+            char su[16] = "";
+            if (json_str(body, "speed_unit", su, sizeof(su)) && su[0]) settings_set_speed_unit(su);
+        }
+        if (has_covers) settings_set_show_covers(json_bool(body, "show_covers", 1));
+        if (has_accent) {
+            char ac[24] = "";
+            if (json_str(body, "accent", ac, sizeof(ac)) && ac[0]) settings_set_accent(ac);
+        }
         if (has_hdays) {
             int hd = (int)json_num(body, "history_days", 3);
             settings_set_history_days(hd);
@@ -1541,7 +1553,7 @@ static int handle(int fd)
                 pkg_prune(hd);
             }
         }
-        respond_result(fd, has_limit || has_del || has_inst || has_aex || has_adel || has_strm || has_upd || has_beta || has_cd_deb || has_cd_mode || has_cd_tor || has_cd_act || has_hdays || has_theme, "setting is required");
+        respond_result(fd, has_limit || has_del || has_inst || has_aex || has_adel || has_strm || has_upd || has_beta || has_cd_deb || has_cd_mode || has_cd_tor || has_cd_act || has_hdays || has_theme || has_sunit || has_covers || has_accent, "setting is required");
     } else if (!strcmp(target, "/api/support") && !strcmp(method, "POST")) {
         char action[16] = "";
         json_str(body, "action", action, sizeof(action));

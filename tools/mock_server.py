@@ -42,7 +42,7 @@ TREE = {
     "/mnt/usb0/games/big-game.pkg": {"dir": False, "size": int(60.1 * GB)},
 }
 DOWNLOADS = [
-    {"id": 1, "name": "my-homebrew.zip", "host": "files.example.org", "dir": "/data/games", "state": "running",
+    {"id": 1, "name": "[SPSX]-Need.for.Speed.Unbound-PPSA01716-USA-v01.000.031-FPKG.pkg", "host": "files.example.org", "dir": "/data/games", "state": "running",
      "size": int(25.69 * GB), "done": int(3.1 * GB), "speed": 0, "avg": 0, "eta": -1, "conns": 8, "auto_switched": False, "auto_from": 0, "auto_reason": "", "active": 4,
      "accepted": 4, "refused": 4, "ranges": True, "insecure": False, "cert_error": False, "error": ""},
     {"id": 2, "name": "OBS-Studio-30.2.3-Windows.zip", "host": "github.com", "dir": "/data", "state": "done",
@@ -84,11 +84,48 @@ EXTRACTIONS = [
 SAVED = [{"id": 2, "url": "https://files.example.org/games/my-homebrew.zip?token=abc", "note": "Homebrew pack for the weekend", "added": int(START) - 86400, "downloaded": 0},
          {"id": 1, "url": "magnet:?xt=urn:btih:0123456789abcdef&dn=Some+Linux+ISO", "note": "", "added": int(START) - 172800, "downloaded": int(START) - 3600}]
 SAVED_NEXT = 3
-HISTORY = [{"id": 1, "state": "done", "name": "store.pkg", "path": "/data/homebrew/store.pkg", "size": 48 * 1024 ** 2, "time": int(START)}]
+HISTORY = [
+    {"id": 5, "state": "installed", "name": "[SPSX]-No.Son.Of.Mine-PPSA17791-EUR-v01.000.002-FPKG.pkg", "path": "", "size": int(1.90 * GB), "elapsed": 40, "time": int(START) - 600},
+    {"id": 4, "state": "installed", "name": "Donkey-Kong-Bananza-PPSA99200-MJL-V4 [PSPKG.com].pkg", "path": "", "size": int(9.18 * GB), "elapsed": 128, "time": int(START) - 3600},
+    {"id": 3, "state": "installed", "name": "The-Legend-of-Zelda-Ocarina-of-Time-PPSA93339-MJL-V4.5 [PSPKG.com].pkg", "path": "", "size": int(33.3 * GB), "elapsed": 447, "time": int(START) - 7200},
+    {"id": 2, "state": "installed", "name": "[SuperPSX]-UP9000-PPSA03671_00-MARVELSWOLVERINE.pkg", "path": "", "size": int(94.8 * GB), "elapsed": 1360, "time": int(START) - 10800},
+    {"id": 1, "state": "done", "name": "store.pkg", "path": "/data/homebrew/store.pkg", "size": 48 * 1024 ** 2, "elapsed": 12, "time": int(START) - 14400},
+]
+MOCK_INSTALLED = [
+    {"title_id": "PPSA11386", "name": "007 First Light", "version": "01.018.000", "region": "EUR", "platform": "PS5", "dlc_count": 19, "icon": True},
+    {"title_id": "PPSA28183", "name": "Assassin's Creed Black Flag", "version": "01.006.038", "region": "EUR", "platform": "PS5", "dlc_count": 13, "icon": True},
+    {"title_id": "PPSA21567", "name": "ASTRO BOT", "version": "01.019.000", "region": "EUR", "platform": "PS5", "dlc_count": 2, "icon": True},
+    {"title_id": "PPSA99200", "name": "Donkey Kong Bananza", "version": "04.000.000", "region": "USA", "platform": "PS5", "dlc_count": 0, "icon": True},
+    {"title_id": "PPSA01547", "name": "Grand Theft Auto VI", "version": "01.003.001", "region": "EUR", "platform": "PS5", "dlc_count": 4, "icon": True},
+    {"title_id": "PPSA03671", "name": "Marvel's Wolverine", "version": "01.001.005", "region": "USA", "platform": "PS5", "dlc_count": 0, "icon": True},
+    {"title_id": "PPSA17791", "name": "No Son Of Mine", "version": "01.000.002", "region": "EUR", "platform": "PS5", "dlc_count": 0, "icon": True},
+    {"title_id": "PPSA31246", "name": "RESIDENT EVIL requiem", "version": "01.310.000", "region": "EUR", "platform": "PS5", "dlc_count": 2, "icon": True},
+    {"title_id": "PPSA93339", "name": "The Legend of Zelda: Ocarina of Time", "version": "04.005.000", "region": "USA", "platform": "PS5", "dlc_count": 0, "icon": True},
+    {"title_id": "PPSA01716", "name": "Need for Speed Unbound", "version": "01.000.031", "region": "USA", "platform": "PS5", "dlc_count": 3, "icon": True},
+    {"title_id": "PPSA08338", "name": "Ghost of Yotei", "version": "01.002.000", "region": "USA", "platform": "PS5", "dlc_count": 1, "icon": True},
+    {"title_id": "CUSA18676", "name": "eFootball PES 2021", "version": "01.07.00", "region": "EUR", "platform": "PS4", "dlc_count": 0, "icon": True},
+]
+MOCK_COVERS = {
+    "PPSA17791": "akira.jpg",
+    "PPSA99200": "cartucho.jpg",
+    "PPSA93339": "sky.jpg",
+    "PPSA03671": "turbo.jpg",
+    "PPSA01547": "arcade.jpg",
+    "PPSA21567": "sky.jpg",
+    "PPSA11386": "prospero.jpg",
+    "PPSA28183": "horizonte.jpg",
+    "PPSA31246": "akira.jpg",
+    "PPSA01716": "neko.jpg",
+    "PPSA08338": "akira.jpg",
+    "CUSA18676": "turbo.jpg",
+}
 CATCH = None
 SETTINGS = {
     "limit": 0,
     "theme": "prospero",
+    "speed_unit": "mbps",
+    "show_covers": True,
+    "accent": "default",
     "favorites": ["/data/games"],
     "torbox": True, "torbox_default": True, "torbox_licensed": True, "torbox_plan": "Essential", "torbox_days": 24,
     "realdebrid": False, "realdebrid_default": False, "realdebrid_licensed": False, "realdebrid_days": 0, "realdebrid_user": "",
@@ -288,9 +325,22 @@ class H(BaseHTTPRequestHandler):
                 return self.send(200, {"saved": SAVED})
             if u.path == "/api/extractions":
                 return self.send(200, {"extractions": EXTRACTIONS})
+            if u.path == "/api/pkg/installed":
+                return self.send(200, {"games": MOCK_INSTALLED})
+            if u.path == "/api/pkg/cover":
+                tid = (q.get("title_id", [""])[0] or "").upper()
+                art = MOCK_COVERS.get(tid)
+                if art and (ROOT / "web" / "art" / art).is_file():
+                    return self.send(200, (ROOT / "web" / "art" / art).read_bytes(), "image/jpeg")
+                return self.send(404, b"", "image/jpeg")
             if u.path == "/api/pkg/games":
                 return self.send(200, {"games": GAMES.get(q.get("dir", [""])[0], [])})
             if u.path == "/api/pkg/icon":
+                tid = (q.get("title_id", [""])[0] or "").upper()
+                if tid and tid in MOCK_COVERS:
+                    art = MOCK_COVERS[tid]
+                    if (ROOT / "web" / "art" / art).is_file():
+                        return self.send(200, (ROOT / "web" / "art" / art).read_bytes(), "image/jpeg")
                 path = q.get("path", [""])[0]
                 if any(f["path"] == path and f["icon"] for f in FOUND) or any(g["path"] == path for gs in GAMES.values() for g in gs):
                     return self.send(200, ICON.read_bytes(), "image/png")
@@ -575,6 +625,12 @@ class H(BaseHTTPRequestHandler):
                     "horizonte", "psdm_cartucho", "psdm_sky", "psdm_akira", "psdm_arcade", "psdm_neko", "psdm_turbo",
                 ):
                     SETTINGS["theme"] = b["theme"]
+                if "speed_unit" in b and b["speed_unit"] in ("mbps", "mbs"):
+                    SETTINGS["speed_unit"] = b["speed_unit"]
+                if "show_covers" in b:
+                    SETTINGS["show_covers"] = bool(b["show_covers"])
+                if "accent" in b and b["accent"] in ("default", "cyan", "blue", "indigo", "purple", "emerald", "gold", "crimson", "pink"):
+                    SETTINGS["accent"] = b["accent"]
                 for k in ("pkg_auto_delete", "pkg_auto_install", "arc_auto_extract", "arc_auto_delete", "pkg_stream_install", "auto_update_check", "beta_updates", "cd_debrid", "cd_mode", "cd_torrent", "cd_action", "history_days"):
                     if k in b:
                         SETTINGS[k] = b[k]
