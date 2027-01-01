@@ -1321,6 +1321,8 @@ static int handle(int fd)
     } else if (!strcmp(target, "/api/pkg/icon") && !strcmp(method, "GET")) {
         send_icon(fd, query);
     } else if (!strcmp(target, "/api/pkg/installed") && !strcmp(method, "GET")) {
+        char fresh[8] = "";
+        if (query_get(query, "fresh", fresh, sizeof(fresh)) && !strcmp(fresh, "1")) pkg_installed_invalidate();
         jb_t b;
         jb_init(&b);
         pkg_installed_json(&b);

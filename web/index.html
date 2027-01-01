@@ -597,6 +597,9 @@ details[open] > summary .chev { transform: rotate(90deg); opacity: 1; }
 [data-theme="light"] .spd-sub .sz-tot  { color: #059669; }
 /* Game cover art backdrop + thumbnail */
 .dl.has-cover, .es-gal-item.has-gal-bg, .paste-cover { position: relative; overflow: hidden; }
+.dl.has-cover { border-radius: 12px; padding: 14px 16px; border: 1px solid var(--line); }
+.dl.has-cover + .dl { margin-top: 10px; border-top: 1px solid var(--line); }
+.dl.has-cover + .dl.has-cover { border-top: 1px solid var(--line); }
 .dl.has-cover > *:not(.cover-bg), .es-gal-item.has-gal-bg > *:not(.cover-bg), .paste-cover > *:not(.cover-bg) { position: relative; z-index: 1; }
 .cover-bg { position: absolute; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; border-radius: inherit; }
 .cover-bg img { width: 100%; height: 100%; object-fit: cover; object-position: center 22%; opacity: .88; filter: saturate(1.18); transform: scale(1.03); }
@@ -780,7 +783,7 @@ body.tv .hg-tile { width: 78px; height: 78px; }
 .hm-item { display: inline-flex; align-items: baseline; gap: 5px; }
 .hm-val { color: var(--ps-cyan); font-weight: 600; }
 .hm-mode {
-  display: inline-flex; align-items: center; padding: 2px 9px; border-radius: 999px;
+  display: inline-flex; align-items: center; padding: 2px 9px; border-radius: 7px;
   font-size: .88em; font-weight: 600; color: var(--ps-cyan);
   background: rgba(255, 255, 255, .05); border: 1px solid var(--line-bright, rgba(56, 189, 248, .28));
 }
@@ -887,7 +890,15 @@ body.has-job .upd-toast { transform: translate(-50%, 60px); }
 .tb-or { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 12px; }
 .tb-or a.btn { text-decoration: none; }
 #tb-list:not(:empty) + #dl-list .dl:first-child { border-top: 1px solid var(--line); padding-top: 18px; }
-.dl .name { font-weight: 600; font-size: 1.02em; word-break: break-all; color: #fff; }
+.dl .name { display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; min-width: 0; font-weight: 600; font-size: 1.02em; color: #fff; }
+.name-txt { flex: 1 1 auto; min-width: 0; display: flex; align-items: baseline; overflow: hidden; }
+.name-stem { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.name-ext { flex: none; white-space: nowrap; }
+.name-badges { margin-left: auto; flex: none; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.name-badges .badge { margin-left: 0; }
+.card-sub-badges { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 6px 0 2px; }
+.card-sub-badges .badge { margin-left: 0; }
+[data-theme="light"] .dl .name { color: var(--ink); }
 .badge {
   display: inline-flex; align-items: center; gap: 6px;
   font-size: .72em; font-weight: 700; padding: 3px 10px; border-radius: 999px;
@@ -2266,6 +2277,9 @@ header .ver,
 .sup-cd,
 .upd-pill,
 .badge,
+.hm-mode,
+.db-badge,
+.paste-cover-tid,
 .step-pill,
 .step-info-pill,
 .spd-chip,
@@ -8718,6 +8732,30 @@ function attachCoverBg(cardEl, tid) {
   bg.appendChild(im);
   cardEl.insertBefore(bg, cardEl.firstChild);
 }
+function splitFilenameExt(name) {
+  const s = String(name || "");
+  if (!s) return { stem: "", ext: "" };
+  const compound = /^(.+?)(\.part\d+\.rar|\.tar\.(?:gz|bz2|xz|zst)|\.7z\.\d{3}|\.zip\.\d{3}|\.rar\.\d{3})$/i.exec(s);
+  if (compound && compound[1]) return { stem: compound[1], ext: compound[2] };
+  const single = /^(.+?)(\.(?:pkg|fpkg|rar|zip|7z|zst|iso|bin|elf|r\d{2}|z\d{2}|\d{3}|[A-Za-z0-9]{2,5}))$/i.exec(s);
+  if (single && single[1]) return { stem: single[1], ext: single[2] };
+  return { stem: s, ext: "" };
+}
+function makeTitleRow(fullName, statusBadgeEl) {
+  const row = el("div", "name");
+  const txt = el("span", "name-txt");
+  txt.title = fullName || "";
+  const sp = splitFilenameExt(fullName || "");
+  txt.appendChild(el("span", "name-stem", sp.stem));
+  if (sp.ext) txt.appendChild(el("span", "name-ext", sp.ext));
+  row.appendChild(txt);
+  if (statusBadgeEl) {
+    const bw = el("span", "name-badges");
+    bw.appendChild(statusBadgeEl);
+    row.appendChild(bw);
+  }
+  return row;
+}
 function attachCoverArt(cardEl, titleEl, tid) {
   if (!cardEl || !tid) return;
   attachCoverBg(cardEl, tid);
@@ -10152,10 +10190,11 @@ function renderStream() {
   if (!streamView || streamView.sk !== sk) {
     box.innerHTML = "";
     const card = el("div", "dl");
-    const title = el("div", "name", s.name || "package.pkg");
     const bCls = s.state === "streaming" || s.state === "probing" ? "running" : s.state === "paused" ? "paused" : s.state === "done" ? "done" : "failed";
-    title.appendChild(el("span", "badge " + bCls, t("strm_badge")));
+    const title = makeTitleRow(s.name || "package.pkg", el("span", "badge " + bCls, t("strm_badge")));
+    card.appendChild(title);
     if (s.source_kind) {
+      const subBadges = el("div", "card-sub-badges");
       const sBadge = el("span", "badge");
       sBadge.style.display = "inline-flex"; sBadge.style.alignItems = "center"; sBadge.style.gap = "5px";
       if (s.source_kind === "rd_cloud" || s.source_kind === "rd_cf" || s.source_kind === "rd_hoster") {
@@ -10178,10 +10217,10 @@ function renderStream() {
       } else {
         sBadge.appendChild(document.createTextNode("🔗 " + t("src_direct")));
       }
-      title.appendChild(sBadge);
+      subBadges.appendChild(sBadge);
+      card.appendChild(subBadges);
     }
-    card.appendChild(title);
-    const sTid = extractTitleId(s.name || "") || extractTitleId(s.content_id || "");
+    const sTid = extractTitleId(s.title_id || "") || extractTitleId(s.name || "") || extractTitleId(s.content_id || "");
     if (sTid) attachCoverArt(card, title, sTid);
     const steps = [t("strm_probing"), t("strm_streaming"), t("strm_done")];
     const activeStep = s.state === "probing" ? 0 : (s.state === "streaming" || s.state === "paused") ? 1 : s.state === "done" ? 3 : -1;
@@ -10466,9 +10505,8 @@ function renderDownloads() {
     dlOrderKey = okKey; dlViews = {}; list.innerHTML = "";
     items.forEach(function (d) {
       const box = el("div", "dl");
-      const title = el("div", "name", d.name || d.host);
       const page = d.state === "failed" && pageOpen(d.id);
-      title.appendChild(el("span", "badge " + (page ? "running" : d.state), t(page ? "st_page" : "st_" + d.state)));
+      const title = makeTitleRow(d.name || d.host, el("span", "badge " + (page ? "running" : d.state), t(page ? "st_page" : "st_" + d.state)));
       box.appendChild(title);
       const dTid = extractTitleId(d.name || "") || extractTitleId(d.host || "");
       if (dTid) attachCoverArt(box, title, dTid);
@@ -12730,7 +12768,7 @@ function renderHistory() {
   if (card) card.hidden = !historyData.length;
   if (!historyData.length) { list.appendChild(el("p", "empty", t("no_history"))); return; }
   historyData.forEach(function (h) {
-    const box = el("div", "dl"), title = el("div", "name", h.name), dir = parentOf(h.path), a = el("div", "actions");
+    const box = el("div", "dl"), dir = parentOf(h.path), a = el("div", "actions");
     let badgeCls = h.state === "installed" ? "done" : h.state;
     let badgeTxt = t("h_" + h.state);
     if (h.state === "deleted") {
@@ -12757,7 +12795,7 @@ function renderHistory() {
         }
       }
     }
-    title.appendChild(el("span", "badge " + badgeCls, badgeTxt));
+    const title = makeTitleRow(h.name, el("span", "badge " + badgeCls, badgeTxt));
     box.appendChild(title);
     let hTid = extractTitleId(h.name || "") || extractTitleId(h.path || "");
     if (!hTid && exData && exData.length) {
@@ -15625,16 +15663,17 @@ function renderUpload() {
   if (!uploadView || uploadView.uk !== uk) {
     box.innerHTML = "";
     const card = el("div", "dl up-card");
-    const title = el("div", "name", fileName);
-    title.appendChild(el("span", "badge " + badgeCls, t("ls_up_card_t")));
+    const title = makeTitleRow(fileName, el("span", "badge " + badgeCls, t("ls_up_card_t")));
+    card.appendChild(title);
+    const subBadges = el("div", "card-sub-badges");
     const srcBadge = el("span", "badge");
     srcBadge.style.display = "inline-flex"; srcBadge.style.alignItems = "center"; srcBadge.style.gap = "5px";
     srcBadge.appendChild(document.createTextNode("📤 " + t("ls_src_lan")));
-    title.appendChild(srcBadge);
+    subBadges.appendChild(srcBadge);
     if (hybridStep) {
-      title.appendChild(el("span", "badge running", "⚡ " + t("ls_hybrid_step_up", { step: hybridStep })));
+      subBadges.appendChild(el("span", "badge running", "⚡ " + t("ls_hybrid_step_up", { step: hybridStep })));
     }
-    card.appendChild(title);
+    card.appendChild(subBadges);
     const upTid = extractTitleId(fileName);
     if (upTid) attachCoverArt(card, title, upTid);
 
@@ -15817,8 +15856,8 @@ async function runLocalStreamQueue(items, opts) {
   // Keep 2 of Chrome's 6 per-origin sockets free for /api/state, cancel and metadata probes
   const maxWorkers = 4;
   let activeTarget = (dev.isMobile || dev.isSlowLink) ? 2 : 4;
-  let batchChunks = (dev.isMobile || dev.isSlowLink) ? 1 : 4;
-  let lanEmaBps = 0, okStreak = 0, lastAdaptMs = Date.now(), lastRetryMs = 0;
+  let batchChunks = (dev.isMobile || dev.isSlowLink) ? 2 : 4;
+  let lanEmaBps = 0, okStreak = 0, lastAdaptMs = Date.now(), lastRetryMs = 0, retryTimes = [];
   try {
     for (let qi = 0; qi < items.length && !ctrl.cancelled; qi++) {
       const it = items[qi];
@@ -15838,23 +15877,29 @@ async function runLocalStreamQueue(items, opts) {
         lanEmaBps = lanEmaBps > 0 ? (lanEmaBps * 0.65 + inst * 0.35) : inst;
         okStreak++;
         const now = Date.now();
-        if (now - lastAdaptMs < 3500 || now - lastRetryMs < 10000) return;
+        if (now - lastAdaptMs < 3500 || now - lastRetryMs < 4000) return;
         const mbs = lanEmaBps / (1024 * 1024);
+        const maxBatch = (dev.isMobile || dev.isSlowLink) ? 4 : 6;
         if (activeTarget < maxWorkers && mbs >= 25 && okStreak >= 4) {
           activeTarget = Math.min(maxWorkers, activeTarget + 1);
           lastAdaptMs = now;
           okStreak = 0;
-        } else if (batchChunks < 4 && ((dev.isMobile && mbs >= 25) || (!dev.isMobile && mbs >= 20)) && okStreak >= 4) {
-          batchChunks = batchChunks === 1 ? 2 : 4;
+        } else if (batchChunks < maxBatch && (mbs >= 35 || (batchChunks < 4 && mbs >= 20)) && okStreak >= 4) {
+          batchChunks = batchChunks < 2 ? 2 : batchChunks < 4 ? 4 : 6;
           lastAdaptMs = now;
           okStreak = 0;
         }
       };
       const noteChunkRetry = function () {
-        lastRetryMs = Date.now();
+        const now = Date.now();
+        retryTimes.push(now);
+        retryTimes = retryTimes.filter(function (ts) { return now - ts < 5000; });
         okStreak = 0;
-        batchChunks = 1;
-        if (activeTarget > 2) activeTarget = Math.max(2, activeTarget - 1);
+        if (retryTimes.length >= 2) {
+          lastRetryMs = now;
+          batchChunks = batchChunks > 4 ? 4 : batchChunks > 2 ? 2 : 1;
+          if (activeTarget > 2) activeTarget = Math.max(2, activeTarget - 1);
+        }
       };
       const worker = async function (wIdx) {
         let pending = null;
@@ -15943,6 +15988,7 @@ async function runLocalStreamQueue(items, opts) {
     }
     if (!ctrl.cancelled) {
       if (!opts.suppressDoneMsg) { addMsg(t("ls_stream_done"), false); setTimeout(function () { addMsg(""); }, 4500); }
+      if (typeof refreshHomeGames === "function") refreshHomeGames(false);
       return true;
     }
     return false;
@@ -16087,7 +16133,7 @@ async function runFolderUploadQueue(items, dir, action, delAfter, password, opts
   const maxWorkers = isUsb ? 1 : 4;
   let activeTarget = isUsb ? 1 : ((dev.isMobile || dev.isSlowLink) ? 2 : 4);
   let chunkSize = isUsb ? ((dev.isMobile ? 16 : 32) * 1024 * 1024) : (((dev.isMobile || dev.isSlowLink) ? 8 : 16) * 1024 * 1024);
-  let upOkStreak = 0, upLastAdaptMs = Date.now(), upLastRetryMs = 0;
+  let upOkStreak = 0, upLastAdaptMs = Date.now(), upLastRetryMs = 0, upRetryTimes = [];
   const ctrl = {
     sessionKey: String(Date.now()),
     id: 0, idx: 0, totalFiles: queue.length, curName: "", dir: dir || "",
@@ -16168,15 +16214,16 @@ async function runFolderUploadQueue(items, dir, action, delAfter, password, opts
               ctrl.got = Math.min(file.size, completedBytes);
               upOkStreak++;
               const now = Date.now();
-              if (!isUsb && now - upLastAdaptMs >= 4000 && now - upLastRetryMs >= 10000) {
+              if (!isUsb && now - upLastAdaptMs >= 4000 && now - upLastRetryMs >= 4000) {
                 const mbs = ctrl.speed / (1024 * 1024);
+                const maxChunk = (dev.isMobile || dev.isSlowLink) ? (16 * 1024 * 1024) : (24 * 1024 * 1024);
                 if (activeTarget < maxWorkers && mbs >= 25 && upOkStreak >= 3) {
                   activeTarget = Math.min(maxWorkers, activeTarget + 1);
                   ctrl.maxConns = activeTarget;
                   upLastAdaptMs = now;
                   upOkStreak = 0;
-                } else if (chunkSize < (16 * 1024 * 1024) && mbs >= 25 && upOkStreak >= 3) {
-                  chunkSize = chunkSize < (8 * 1024 * 1024) ? (8 * 1024 * 1024) : (16 * 1024 * 1024);
+                } else if (chunkSize < maxChunk && ((chunkSize < (16 * 1024 * 1024) && mbs >= 25) || mbs >= 40) && upOkStreak >= 3) {
+                  chunkSize = chunkSize < (8 * 1024 * 1024) ? (8 * 1024 * 1024) : chunkSize < (16 * 1024 * 1024) ? (16 * 1024 * 1024) : (24 * 1024 * 1024);
                   upLastAdaptMs = now;
                   upOkStreak = 0;
                 }
@@ -16187,14 +16234,17 @@ async function runFolderUploadQueue(items, dir, action, delAfter, password, opts
               lastErr = fe;
               if (fe && fe.fatal) break;
               if (attempt < retryDelays.length) {
-                upLastRetryMs = Date.now();
+                const rnow = Date.now();
+                upRetryTimes.push(rnow);
+                upRetryTimes = upRetryTimes.filter(function (ts) { return rnow - ts < 5000; });
                 upOkStreak = 0;
-                if (!isUsb) {
-                  if (activeTarget > 1) {
-                    activeTarget = Math.max(1, activeTarget - 1);
+                if (!isUsb && upRetryTimes.length >= 2) {
+                  upLastRetryMs = rnow;
+                  if (activeTarget > 2) {
+                    activeTarget = Math.max(2, activeTarget - 1);
                     ctrl.maxConns = activeTarget;
                   }
-                  if (chunkSize > (4 * 1024 * 1024)) chunkSize = Math.max(4 * 1024 * 1024, Math.floor(chunkSize / 2));
+                  if (chunkSize > (4 * 1024 * 1024)) chunkSize = Math.max(4 * 1024 * 1024, chunkSize > (16 * 1024 * 1024) ? (16 * 1024 * 1024) : Math.floor(chunkSize / 2));
                 }
                 await new Promise(function (r) { setTimeout(r, retryDelays[attempt]); });
               }
@@ -16246,6 +16296,7 @@ async function runFolderUploadQueue(items, dir, action, delAfter, password, opts
     renderUpload();
     poll();
     if (typeof loadHistory === "function") loadHistory();
+    if (typeof refreshHomeGames === "function") refreshHomeGames(false);
     return true;
   } catch (e) {
     if (ctrl.timer) { clearInterval(ctrl.timer); ctrl.timer = null; }
@@ -16926,9 +16977,10 @@ refreshHomeGames(true);
 setInterval(function () {
   poll();
   const curSs = (state && state.stream && state.stream.state) ? state.stream.state : "";
+  const xferBusy = !!(localStreamCtrl || localUploadCtrl || curSs === "streaming" || curSs === "probing");
   if (curSs === "done" && homeLastStreamState !== "done") refreshHomeGames(false);
   homeLastStreamState = curSs;
-  if (!document.hidden && Date.now() - homeLastRefreshMs >= 12000) refreshHomeGames(false);
+  if (!document.hidden && !xferBusy && Date.now() - homeLastRefreshMs >= 12000) refreshHomeGames(false);
   if (tab === "log") loadLog(false);
   if (tab === "help" && helpLogOpen && $("help-log-auto").checked) loadHelpLog(false);
 }, 1000);

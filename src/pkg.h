@@ -64,6 +64,9 @@ void pkg_cover_purge(const char *title_id);
 /* {"games":[{title_id,name,version,region,platform,icon}]}: installed PS5/PS4 games on the console. */
 void pkg_installed_json(jb_t *b);
 
+/* Drops the cached installed-games list so the next call rescans disk. */
+void pkg_installed_invalidate(void);
+
 /* {"games":[{path,name,title_id,version,icon}]}: the folders in dir that hold a game or an app (sce_sys/param.*). */
 void pkg_games_json(const char *dir, jb_t *b);
 

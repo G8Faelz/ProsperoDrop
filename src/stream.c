@@ -2685,6 +2685,7 @@ static void *coord_thread(void *arg)
                     pthread_cond_broadcast(&g_cond);
                     pthread_mutex_unlock(&g_lock);
                     history_add_timed(0, name, "", fsize, 1, el_s, 1);
+                    pkg_installed_invalidate();
                     log_line("stream %d: done (%s, %lld s)", stream_id, name, el_s);
                     notify_ps5(ui_text(UI_PKG_DONE), name);
                     break;
@@ -3623,7 +3624,7 @@ int stream_local_next(int stream_id, int max_chunks, int wait_ms, int *req_out, 
     *end_out = 0;
     *done_out = 0;
     if (max_chunks < 1) max_chunks = 1;
-    if (max_chunks > 4) max_chunks = 4;
+    if (max_chunks > 6) max_chunks = 6;
     if (wait_ms < 0) wait_ms = 0;
     if (wait_ms > 2000) wait_ms = 2000;
     long long deadline = now_ms() + wait_ms;
@@ -3688,11 +3689,11 @@ int stream_local_next(int stream_id, int max_chunks, int wait_ms, int *req_out, 
                     s->fetch_ms = now;
                     __atomic_store_n(&s->state, SL_FETCHING, __ATOMIC_RELEASE);
                     long long end_pos = base + clen - 1;
-                    if (!urgent && max_chunks > 1 && base >= safe_floor_locked() + RING_CHUNK) {
+                    /* upload.c streams each 4 MiB slice into SL_READY as it arrives, so batching even when urgent avoids TCP slow-start churn */
+                    if (max_chunks > 1) {
                         for (int k = 1; k < max_chunks; k++) {
                             long long next_b = base + (long long)k * RING_CHUNK;
                             if (next_b >= g_st.size || has_chunk_locked(next_b)) break;
-                            if (has_urgent_outside_locked(base, base + (long long)max_chunks * RING_CHUNK)) break;
                             int nsi = pick_slot_locked(next_b, 0);
                             if (nsi < 0) break;
                             long long nlen = g_st.size - next_b;

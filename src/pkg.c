@@ -629,7 +629,8 @@ static int find_patch_cdn_img(const char *html, const char *prefix, const char *
     const char *p = html;
     while (p && (p = strstr(p, prefix)) != NULL) {
         const char *e = p + plen;
-        while (*e && *e != '"' && *e != '\'' && *e != '<' && *e != '>' && !isspace((unsigned char)*e)) e++;
+        while (*e && *e != '"' && *e != '\'' && *e != ')' && *e != ';' && *e != ',' &&
+               *e != '<' && *e != '>' && !isspace((unsigned char)*e)) e++;
         size_t ulen = (size_t)(e - p);
         if (ulen > plen + llen && ulen < outn && !memcmp(e - llen, leaf, llen)) {
             memcpy(out, p, ulen);
@@ -639,6 +640,19 @@ static int find_patch_cdn_img(const char *html, const char *prefix, const char *
         p = e;
     }
     return 0;
+}
+
+static http_conn_t *cover_http_get(const char *url, http_info_t *info)
+{
+    http_opts_t *opts = calloc(1, sizeof(*opts));
+    if (opts) {
+        snprintf(opts->agent, sizeof(opts->agent),
+                 "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36");
+    }
+    /* insecure=1 so PS5 FW 14.42 accepts Cloudflare-fronted cover CDN certs */
+    http_conn_t *c = http_get(url, 0, -1, 1, opts, opts ? url : NULL, info, NULL, 0);
+    if (opts) free(opts);
+    return c;
 }
 
 static unsigned char *fetch_cover_online(const char *tid, int is_bg, size_t *len, const char **mime_out)
@@ -652,9 +666,11 @@ static unsigned char *fetch_cover_online(const char *tid, int is_bg, size_t *len
 
     http_info_t info;
     memset(&info, 0, sizeof(info));
-    http_conn_t *c = http_get(page_url, 0, -1, 1, NULL, NULL, &info, NULL, 0);
+    http_conn_t *c = cover_http_get(page_url, &info);
+    int page_status = info.status;
     if (!c || info.status != 200) {
         if (c) http_close(c);
+        log_line("pkg: cover %s online miss (page HTTP %d, err=%s)", tid, page_status, info.error);
         return NULL;
     }
     char *html = malloc(COVER_HTML_MAX + 1);
@@ -672,15 +688,24 @@ static unsigned char *fetch_cover_online(const char *tid, int is_bg, size_t *len
     http_close(c);
 
     int found = 0;
-    if (is_bg) found = find_patch_cdn_img(html, cdn_prefix, "/pic0.webp", img_url, sizeof(img_url));
+    if (is_bg) {
+        found = find_patch_cdn_img(html, cdn_prefix, "/pic0.webp", img_url, sizeof(img_url));
+        if (!found) found = find_patch_cdn_img(html, cdn_prefix, "/pic1.webp", img_url, sizeof(img_url));
+        if (!found) found = find_patch_cdn_img(html, cdn_prefix, "/pic0.png", img_url, sizeof(img_url));
+    }
     if (!found) found = find_patch_cdn_img(html, cdn_prefix, "/icon0.webp", img_url, sizeof(img_url));
+    if (!found) found = find_patch_cdn_img(html, cdn_prefix, "/icon0.png", img_url, sizeof(img_url));
     free(html);
-    if (!found) return NULL;
+    if (!found) {
+        log_line("pkg: cover %s online miss (page HTTP %d, img=no)", tid, page_status);
+        return NULL;
+    }
 
     memset(&info, 0, sizeof(info));
-    c = http_get(img_url, 0, -1, 1, NULL, NULL, &info, NULL, 0);
+    c = cover_http_get(img_url, &info);
     if (!c || info.status != 200 || info.length > COVER_ONLINE_MAX_BYTES) {
         if (c) http_close(c);
+        log_line("pkg: cover %s online miss (img HTTP %d, len=%lld)", tid, info.status, info.length);
         return NULL;
     }
     size_t cap = info.length > 0 ? (size_t)info.length : (256 * 1024);
@@ -1089,11 +1114,34 @@ int pkg_installed_base_info(const char *title_id, char *name_out, size_t nn,
 #endif
 }
 
+#define INST_CACHE_TTL_MS 15000
+
+static pthread_mutex_t g_inst_cache_lock = PTHREAD_MUTEX_INITIALIZER;
+static char *g_inst_cache;
+static long long g_inst_cache_ms;
+static int g_inst_last_n = -1, g_inst_last_named = -1, g_inst_last_ver = -1, g_inst_last_reg = -1;
+
+void pkg_installed_invalidate(void)
+{
+    pthread_mutex_lock(&g_inst_cache_lock);
+    g_inst_cache_ms = 0;
+    pthread_mutex_unlock(&g_inst_cache_lock);
+}
+
 void pkg_installed_json(jb_t *b)
 {
 #ifndef __PROSPERO__
     jb_printf(b, "{\"games\":[]}");
 #else
+    long long now = now_ms();
+    pthread_mutex_lock(&g_inst_cache_lock);
+    if (g_inst_cache && g_inst_cache_ms > 0 && now - g_inst_cache_ms < INST_CACHE_TTL_MS) {
+        jb_printf(b, "%s", g_inst_cache);
+        pthread_mutex_unlock(&g_inst_cache_lock);
+        return;
+    }
+    pthread_mutex_unlock(&g_inst_cache_lock);
+
     static const char *const meta_bases[] = {
         "/system_data/priv/appmeta", "/system_data/priv/appmeta/external",
         "/user/appmeta", "/user/appmeta/external"
@@ -1145,24 +1193,44 @@ void pkg_installed_json(jb_t *b)
         if (list[i].version[0]) versioned++;
         if (list[i].region[0]) regioned++;
     }
-    log_line("pkg: installed games %d (named %d, version %d, region %d)", n, named, versioned, regioned);
+    if (n != g_inst_last_n || named != g_inst_last_named || versioned != g_inst_last_ver || regioned != g_inst_last_reg) {
+        g_inst_last_n = n;
+        g_inst_last_named = named;
+        g_inst_last_ver = versioned;
+        g_inst_last_reg = regioned;
+        log_line("pkg: installed games %d (named %d, version %d, region %d)", n, named, versioned, regioned);
+    }
 
     qsort(list, (size_t)n, sizeof(*list), cmp_inst_game);
-    jb_printf(b, "{\"games\":[");
+    jb_t lb;
+    jb_init(&lb);
+    jb_printf(&lb, "{\"games\":[");
     for (int i = 0; i < n; i++) {
         const inst_game_t *g = &list[i];
-        jb_printf(b, "%s{\"title_id\":", i ? "," : "");
-        jb_str(b, g->title_id);
-        jb_printf(b, ",\"name\":"); jb_str(b, g->name);
-        jb_printf(b, ",\"version\":"); jb_str(b, g->version);
-        jb_printf(b, ",\"region\":"); jb_str(b, g->region);
-        jb_printf(b, ",\"platform\":"); jb_str(b, g->platform);
-        jb_printf(b, ",\"content_id\":"); jb_str(b, g->content_id);
-        jb_printf(b, ",\"min_fw\":"); jb_str(b, g->min_fw);
-        jb_printf(b, ",\"has_patch\":%s,\"dlc_count\":%d,\"icon\":%s}",
+        jb_printf(&lb, "%s{\"title_id\":", i ? "," : "");
+        jb_str(&lb, g->title_id);
+        jb_printf(&lb, ",\"name\":"); jb_str(&lb, g->name);
+        jb_printf(&lb, ",\"version\":"); jb_str(&lb, g->version);
+        jb_printf(&lb, ",\"region\":"); jb_str(&lb, g->region);
+        jb_printf(&lb, ",\"platform\":"); jb_str(&lb, g->platform);
+        jb_printf(&lb, ",\"content_id\":"); jb_str(&lb, g->content_id);
+        jb_printf(&lb, ",\"min_fw\":"); jb_str(&lb, g->min_fw);
+        jb_printf(&lb, ",\"has_patch\":%s,\"dlc_count\":%d,\"icon\":%s}",
                   g->has_patch ? "true" : "false", g->dlc_count, g->icon ? "true" : "false");
     }
-    jb_printf(b, "]}");
+    jb_printf(&lb, "]}");
+    if (!lb.failed && lb.buf) {
+        jb_printf(b, "%s", lb.buf);
+        pthread_mutex_lock(&g_inst_cache_lock);
+        free(g_inst_cache);
+        g_inst_cache = lb.buf;
+        g_inst_cache_ms = now_ms();
+        pthread_mutex_unlock(&g_inst_cache_lock);
+        lb.buf = NULL;
+    } else {
+        jb_printf(b, "{\"games\":[]}");
+        jb_free(&lb);
+    }
     free(list);
 #endif
 }
@@ -1562,6 +1630,7 @@ static void finish_locked(job_t *j, int state, const char *error, unsigned code)
     log_line("pkg: %s: %s%s%s (0x%08x)", file_name(j), k_state[state], error[0] ? ": " : "", error, code);
     if (state == P_DONE || state == P_FAILED)
         notify_ps5(ui_text(state == P_DONE ? UI_PKG_DONE : UI_PKG_FAILED), j->info.name[0] ? j->info.name : file_name(j));
+    if (state == P_DONE) pkg_installed_invalidate();
     save_locked();
 }
 
@@ -1909,6 +1978,11 @@ void pkg_stop(void)
     pthread_join(g_thread, NULL);
     if (g_has_scan) pthread_join(g_scan_thread, NULL);
     g_has_scan = 0;
+    pthread_mutex_lock(&g_inst_cache_lock);
+    free(g_inst_cache);
+    g_inst_cache = NULL;
+    g_inst_cache_ms = 0;
+    pthread_mutex_unlock(&g_inst_cache_lock);
 }
 
 int pkg_check(const char *path, jb_t *b, char *err, size_t errn)
@@ -2163,6 +2237,7 @@ int pkg_uninstall_partial(const char *title_id)
     if (mine) kernel_set_ucred_authid(-1, mine);
     pthread_mutex_unlock(&g_inst_lock);
     log_line("pkg: cleaned up cancelled partial install %s (0x%08x)", title_id, (unsigned)err);
+    if (err == 0) pkg_installed_invalidate();
     return err == 0;
 #else
     return 0;
