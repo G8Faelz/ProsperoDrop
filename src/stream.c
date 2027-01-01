@@ -123,6 +123,8 @@ static struct {
     long long read_cursor;      /* furthest sequential offset requested by PS5 installer */
     long long net_bytes;        /* bytes fetched from upstream into RAM ring */
     long long sent_bytes;       /* bytes delivered to PS5 installer over loopback */
+    long long max_sent_end;     /* furthest byte offset sent to PS5 installer */
+    long long last_cli_req_ms;  /* last time PS5 installer requested or received bytes */
     long long inst_bytes;       /* bytes reported by sceAppInstUtil */
     int req_logged;             /* count of Range requests logged for this stream */
     long long retries;
@@ -1497,6 +1499,7 @@ static void serve_client(client_t *cl)
     int out_of_win = (clen <= META_MAX_BYTES && (end < aligned || start >= aligned + win_bytes));
     int log_req = (g_st.id == req_id && (g_st.req_logged < 16 || start < aligned));
     int rn = log_req ? ++g_st.req_logged : 0;
+    if (g_st.id == req_id) g_st.last_cli_req_ms = now_ms();
     pthread_mutex_unlock(&g_lock);
     if (log_req) {
         log_line("stream %d: req #%d %s %lld-%lld (%lld B)", req_id, rn, is_head ? "HEAD" : "GET", start, end, clen);
@@ -1620,6 +1623,8 @@ static void serve_client(client_t *cl)
             if (sent_ok) {
                 g_st.cli_send_ms += sdur;
                 g_st.sent_bytes += send_n;
+                g_st.last_cli_req_ms = now_ms();
+                if (cur + send_n > g_st.max_sent_end) g_st.max_sent_end = cur + send_n;
                 if (cur + send_n > g_st.read_cursor &&
                     cur + send_n - g_st.read_cursor <= (long long)g_st.ring_n * RING_CHUNK) {
                     g_st.read_cursor = cur + send_n;
@@ -2254,7 +2259,15 @@ static void *coord_thread(void *arg)
                 pthread_mutex_unlock(&g_lock);
                 break;
             }
-            if (got > g_st.inst_bytes) g_st.inst_bytes = got;
+            int size_mismatch = (g_st.size > 0 && total > 0 &&
+                                 llabs(total - g_st.size) > (g_st.size / 20));
+            int delivered = (g_st.size <= 64LL * 1024LL * 1024LL) ||
+                            (g_st.sent_bytes >= (g_st.size * 90LL) / 100LL) ||
+                            (g_st.max_sent_end >= g_st.size - (1024LL * 1024LL) &&
+                             g_st.sent_bytes >= (g_st.size * 80LL) / 100LL);
+            if (!size_mismatch && (!g_st.existed_before || got <= g_st.sent_bytes + (512LL * 1024LL * 1024LL))) {
+                if (got > g_st.inst_bytes) g_st.inst_bytes = got;
+            }
             if (total > 0 && g_st.size <= 0) g_st.size = total;
             if (ecode != 0) {
                 snprintf(g_st.error, sizeof(g_st.error), "installer error 0x%08x", ecode);
@@ -2267,22 +2280,47 @@ static void *coord_thread(void *arg)
             }
             int done = !strcasecmp(status, "completed");
             int playable = !strcasecmp(status, "playable") && total > 0 && got >= total;
-            if (playable && !g_st.playable_ms) g_st.playable_ms = now_ms();
-            if (done || (playable && now_ms() - g_st.playable_ms >= PLAYABLE_MS)) {
-                long long el_s = g_st.started_ms > 0 ? (now_ms() - g_st.started_ms) / 1000 : 0;
-                long long fsize = g_st.size > 0 ? g_st.size : got;
-                g_st.state = ST_DONE;
-                g_st.inst_bytes = fsize;
-                g_st.elapsed_s = el_s;
-                g_st.eta_s = -1;
-                g_st.speed = 0;
-                clear_stream_file();
-                pthread_cond_broadcast(&g_cond);
-                pthread_mutex_unlock(&g_lock);
-                history_add_timed(0, name, "", fsize, 1, el_s, 1);
-                log_line("stream %d: done (%s, %lld s)", stream_id, name, el_s);
-                notify_ps5(ui_text(UI_PKG_DONE), name);
-                break;
+            long long poll_now = now_ms();
+            if (!delivered) {
+                g_st.playable_ms = 0;
+                if ((done || playable) && g_st.sent_bytes > 0 && g_st.last_cli_req_ms > 0 &&
+                    poll_now - g_st.last_cli_req_ms >= 45000) {
+                    long long sent = g_st.sent_bytes, sz = g_st.size;
+                    snprintf(g_st.error, sizeof(g_st.error),
+                             "PS5 stopped installing early — check PS5 Notifications or base/update FPKG compatibility");
+                    g_st.state = ST_FAILED;
+                    g_st.can_fallback = 1;
+                    pthread_cond_broadcast(&g_cond);
+                    pthread_mutex_unlock(&g_lock);
+                    log_line("stream %d: PS5 stopped requesting at %lld / %lld bytes (status=%s) — update/base FPKG mismatch or rejected by PS5",
+                             stream_id, sent, sz, status);
+                    notify_ps5(ui_text(UI_PKG_FAILED), name);
+                    break;
+                }
+            } else {
+                int finish_ok = 0;
+                if (size_mismatch) {
+                    if (g_st.last_cli_req_ms > 0 && poll_now - g_st.last_cli_req_ms >= 15000) finish_ok = 1;
+                } else {
+                    if (playable && !g_st.playable_ms) g_st.playable_ms = poll_now;
+                    if (done || (playable && poll_now - g_st.playable_ms >= PLAYABLE_MS)) finish_ok = 1;
+                }
+                if (finish_ok) {
+                    long long el_s = g_st.started_ms > 0 ? (poll_now - g_st.started_ms) / 1000 : 0;
+                    long long fsize = g_st.size > 0 ? g_st.size : got;
+                    g_st.state = ST_DONE;
+                    g_st.inst_bytes = fsize;
+                    g_st.elapsed_s = el_s;
+                    g_st.eta_s = -1;
+                    g_st.speed = 0;
+                    clear_stream_file();
+                    pthread_cond_broadcast(&g_cond);
+                    pthread_mutex_unlock(&g_lock);
+                    history_add_timed(0, name, "", fsize, 1, el_s, 1);
+                    log_line("stream %d: done (%s, %lld s)", stream_id, name, el_s);
+                    notify_ps5(ui_text(UI_PKG_DONE), name);
+                    break;
+                }
             }
             pthread_mutex_unlock(&g_lock);
         }
@@ -2479,6 +2517,8 @@ int stream_start(const char *url, const char *fallback_dir, const char *name, lo
     g_st.read_cursor = 0;
     g_st.net_bytes = 0;
     g_st.sent_bytes = 0;
+    g_st.max_sent_end = 0;
+    g_st.last_cli_req_ms = 0;
     g_st.inst_bytes = 0;
     g_st.req_logged = 0;
     g_st.retries = 0;

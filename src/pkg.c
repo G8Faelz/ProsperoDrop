@@ -50,6 +50,8 @@ typedef struct {
     char error[192];
     int silent;                  /* polls in a row without an answer */
     long long playable;          /* since when, 0 for not yet */
+    int saw_active;              /* 1 once transferring/installing/promoting or got < total is seen */
+    long long started_ms;
     int delete_after, deleted;   /* remove the file after P_DONE */
 } job_t;
 
@@ -1109,6 +1111,8 @@ static void submit(const job_t *copy)
         if (cid[0]) snprintf(j->info.content_id, sizeof(j->info.content_id), "%s", cid);
         j->silent = 0;
         j->playable = 0;
+        j->saw_active = 0;
+        j->started_ms = now_ms();
         log_line("pkg: the PS5 took %s (%s)", file_name(j), j->info.content_id);
         save_locked();
     }
@@ -1138,17 +1142,36 @@ static void follow(const job_t *copy)
         j->silent = 0;
         j->got = p.got;
         j->total = p.total;
-        /* A package can be "playable" before its installation ended */
+        if (!strcmp(p.status, "transferring") || !strcmp(p.status, "installing") ||
+            !strcmp(p.status, "promoting") || (p.total > 0 && p.got < p.total)) {
+            j->saw_active = 1;
+        }
+        int is_update = !strcmp(j->info.kind, "update");
+        int size_mismatch = (j->info.size > 0 && p.total > 0 &&
+                             llabs(p.total - j->info.size) > (j->info.size / 10));
+        /* A package can be "playable" before its installation ended, or report the
+         * already-installed base game's "playable" status for an update PKG */
         int played = !strcmp(p.status, "playable") && p.total > 0 && p.got >= p.total;
-        if (!played) j->playable = 0;
-        else if (!j->playable) j->playable = now_ms();
-        if (p.error || !strcmp(p.status, "error")) {
-            finish_locked(j, P_FAILED, why(p.error), p.error);
-        } else if (!strcmp(p.status, "completed") || (j->playable && now_ms() - j->playable >= PLAYABLE_MS)) {
-            finish_locked(j, P_DONE, "", 0);
-            if (j->delete_after) {
-                snprintf(del_path, sizeof(del_path), "%s", j->path);
-                del_id = j->id;
+        if ((is_update || size_mismatch) && !j->saw_active) {
+            j->playable = 0;
+            if (p.error || !strcmp(p.status, "error")) {
+                finish_locked(j, P_FAILED, why(p.error), p.error);
+            } else if (size_mismatch && j->started_ms > 0 && now_ms() - j->started_ms >= 45000) {
+                log_line("pkg: %s: status stayed '%s' (%lld/%lld vs expected %lld) — keeping file",
+                         file_name(j), p.status, p.got, p.total, j->info.size);
+                finish_locked(j, P_UNKNOWN, "unknown", 0);
+            }
+        } else {
+            if (!played) j->playable = 0;
+            else if (!j->playable) j->playable = now_ms();
+            if (p.error || !strcmp(p.status, "error")) {
+                finish_locked(j, P_FAILED, why(p.error), p.error);
+            } else if (!strcmp(p.status, "completed") || (j->playable && now_ms() - j->playable >= PLAYABLE_MS)) {
+                finish_locked(j, P_DONE, "", 0);
+                if (j->delete_after) {
+                    snprintf(del_path, sizeof(del_path), "%s", j->path);
+                    del_id = j->id;
+                }
             }
         }
     }

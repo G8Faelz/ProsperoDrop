@@ -354,7 +354,9 @@ static void start_item(int idx)
     } else {
         char url_name[256] = "";
         http_url_name(url, url_name, sizeof(url_name));
-        const char *chk_name = name[0] ? name : url_name;
+        int name_has_ext = stream_is_pkg_name(name) || is_archive_path(name);
+        int url_has_ext = stream_is_pkg_name(url_name) || is_archive_path(url_name);
+        const char *chk_name = name_has_ext ? name : (url_has_ext ? url_name : (name[0] ? name : url_name));
         if (want_stream && stream_is_pkg_name(chk_name) && !stream_is_active()) {
             if (stream_start(url, dir, chk_name, known_size, es_conns, err, sizeof(err))) {
                 used_stream = 1;
@@ -363,7 +365,7 @@ static void start_item(int idx)
         }
         if (!started) {
             err[0] = 0;
-            dl_id = dl_add_sized(url, dir, name[0] ? name : "", known_size, dl_conns, 1, NULL, err, sizeof(err));
+            dl_id = dl_add_sized(url, dir, name_has_ext ? name : "", known_size, dl_conns, 1, NULL, err, sizeof(err));
             if (dl_id > 0) {
                 dl_set_origin(dl_id, url, "direct");
                 dl_set_managed(dl_id, 1);
@@ -715,7 +717,24 @@ static void tick(void)
                 if (g_es && idx < g_es->n) pause_err_locked(&g_es->items[idx], err[0] ? err : "download failed");
                 pthread_mutex_unlock(&g_lock);
             } else if (!strcmp(st, "done") && out_path[0]) {
-                if (is_pkg_path(out_path)) {
+                int is_pkg = is_pkg_path(out_path);
+                if (!is_pkg && !is_archive_path(out_path)) {
+                    pkg_info_t pi_probe;
+                    char pi_err[128] = "";
+                    if (pkg_read(out_path, &pi_probe, pi_err, sizeof(pi_err))) {
+                        char renamed[FS_PATH_MAX];
+                        size_t ol = strlen(out_path);
+                        if (ol + 4 < sizeof(renamed)) {
+                            snprintf(renamed, sizeof(renamed), "%s.pkg", out_path);
+                            if (rename(out_path, renamed) == 0) {
+                                log_line("easysetup: detected PKG without .pkg extension, renamed to %s", renamed);
+                                snprintf(out_path, sizeof(out_path), "%s", renamed);
+                                is_pkg = 1;
+                            }
+                        }
+                    }
+                }
+                if (is_pkg) {
                     pkg_info_t pi;
                     char pi_err[128] = "";
                     if (pkg_read(out_path, &pi, pi_err, sizeof(pi_err)) && pi.title_id[0]) {
@@ -775,9 +794,7 @@ static void tick(void)
                     pthread_mutex_lock(&g_lock);
                     if (g_es && idx < g_es->n) {
                         snprintf(g_es->items[idx].file_path, sizeof(g_es->items[idx].file_path), "%s", out_path);
-                        g_es->items[idx].state = EI_DONE;
-                        memset(g_es->items[idx].password, 0, sizeof(g_es->items[idx].password));
-                        save_locked();
+                        pause_err_locked(&g_es->items[idx], "downloaded file is neither a PKG nor a supported archive");
                     }
                     pthread_mutex_unlock(&g_lock);
                 }
