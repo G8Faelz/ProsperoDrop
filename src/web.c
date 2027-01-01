@@ -1347,10 +1347,11 @@ static int handle(int fd)
         respond_json(fd, 200, &b);
         jb_free(&b);
     } else if (!strcmp(target, "/api/local-stream/start") && !strcmp(method, "POST")) {
-        char sname[256] = "", serr[192] = "";
+        char sname[256] = "", stid[16] = "", serr[192] = "";
         json_str(body, "name", sname, sizeof(sname));
+        json_str(body, "title_id", stid, sizeof(stid));
         long long ssize = json_num(body, "size", 0);
-        int sid = stream_start_local(sname, ssize, serr, sizeof(serr));
+        int sid = stream_start_local(sname, ssize, stid, serr, sizeof(serr));
         if (sid > 0) {
             jb_t b;
             jb_init(&b);

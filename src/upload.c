@@ -154,6 +154,23 @@ static void close_locked(void)
     g_up.speed = 0;
 }
 
+static void cleanup_part_and_empty_dirs(const char *part_path, const char *meta_path, const char *base_dir)
+{
+    if (part_path && part_path[0]) unlink(part_path);
+    if (meta_path && meta_path[0]) unlink(meta_path);
+    if (!part_path || !part_path[0] || !base_dir || !base_dir[0]) return;
+    char cur[FS_PATH_MAX + 24];
+    size_t blen = strlen(base_dir);
+    snprintf(cur, sizeof(cur), "%s", part_path);
+    for (;;) {
+        char *sl = strrchr(cur, '/');
+        if (!sl || sl == cur) break;
+        *sl = 0;
+        if (strlen(cur) <= blen || strncmp(cur, base_dir, blen) != 0) break;
+        if (rmdir(cur) != 0) break;
+    }
+}
+
 /* Safely builds base_dir + optional rel_path (creating nested directories inside base_dir only).
  * Rejects any empty component, "." or ".." traversal. */
 static int build_safe_dest(const char *base_dir, const char *rel_path, const char *name,
@@ -250,43 +267,76 @@ static void write_meta_size(const char *meta_path, long long sz)
 
 int upload_init(const char *body, jb_t *b, char *err, size_t errn)
 {
-    char dir[FS_PATH_MAX] = "", resolved[FS_PATH_MAX] = "";
-    char name[256] = "", rel[FS_PATH_MAX] = "";
-    char final_path[FS_PATH_MAX] = "", clean_name[256] = "";
+    typedef struct {
+        char dir[FS_PATH_MAX];
+        char resolved[FS_PATH_MAX];
+        char name[256];
+        char rel[FS_PATH_MAX];
+        char final_path[FS_PATH_MAX];
+        char clean_name[256];
+        char stale_part[FS_PATH_MAX + 16];
+        char stale_meta[FS_PATH_MAX + 24];
+        char stale_dir[FS_PATH_MAX];
+        char part_path[FS_PATH_MAX + 16];
+        char meta_path[FS_PATH_MAX + 24];
+    } up_init_buf_t;
+    up_init_buf_t *pb = calloc(1, sizeof(*pb));
+    if (!pb) {
+        snprintf(err, errn, "out of memory");
+        return 0;
+    }
+    char *dir = pb->dir, *resolved = pb->resolved, *name = pb->name, *rel = pb->rel;
+    char *final_path = pb->final_path, *clean_name = pb->clean_name;
+    char *stale_part = pb->stale_part, *stale_meta = pb->stale_meta, *stale_dir = pb->stale_dir;
+    char *part_path = pb->part_path, *meta_path = pb->meta_path;
     struct stat st;
-    if (!json_str(body, "dir", dir, sizeof(dir)) || !fs_resolve(dir, resolved, sizeof(resolved)) ||
+    if (!json_str(body, "dir", dir, sizeof(pb->dir)) || !fs_resolve(dir, resolved, sizeof(pb->resolved)) ||
         stat(resolved, &st) != 0 || !S_ISDIR(st.st_mode)) {
+        free(pb);
         snprintf(err, errn, "the folder is outside the allowed drives");
         return 0;
     }
-    json_str(body, "name", name, sizeof(name));
-    json_str(body, "rel_path", rel, sizeof(rel));
+    json_str(body, "name", name, sizeof(pb->name));
+    json_str(body, "rel_path", rel, sizeof(pb->rel));
     long long size = json_num(body, "size", -1);
     if (size < 0) {
+        free(pb);
         snprintf(err, errn, "invalid file size");
         return 0;
     }
     long long pre_free = fs_free_bytes(resolved);
     if (pre_free >= 0 && size > 0 && pre_free < UP_ROOM_MARGIN) {
+        free(pb);
         snprintf(err, errn, "not enough free space (need %.2f GB, %.2f GB free)",
                  (double)(size + UP_ROOM_MARGIN) / 1073741824.0, (double)pre_free / 1073741824.0);
         return 0;
     }
-    if (!build_safe_dest(resolved, rel, name, final_path, sizeof(final_path), clean_name, sizeof(clean_name), err, errn))
-        return 0;
-
-    pthread_mutex_lock(&g_lock);
-    if (g_up.active && (strcmp(g_up.final_path, final_path) != 0 || g_up.total != size) &&
-        (now_ms() - g_up.last_act_ms < 60000)) {
-        pthread_mutex_unlock(&g_lock);
-        snprintf(err, errn, "another upload is already running");
+    if (!build_safe_dest(resolved, rel, name, final_path, sizeof(pb->final_path), clean_name, sizeof(pb->clean_name), err, errn)) {
+        free(pb);
         return 0;
     }
-    pthread_mutex_unlock(&g_lock);
 
-    char part_path[FS_PATH_MAX + 16], meta_path[FS_PATH_MAX + 24];
-    snprintf(part_path, sizeof(part_path), "%s.part", final_path);
-    snprintf(meta_path, sizeof(meta_path), "%s.part.meta", final_path);
+    pthread_mutex_lock(&g_lock);
+    if (g_up.active && (strcmp(g_up.final_path, final_path) != 0 || g_up.total != size)) {
+        if (now_ms() - g_up.last_act_ms < 60000) {
+            pthread_mutex_unlock(&g_lock);
+            free(pb);
+            snprintf(err, errn, "another upload is already running");
+            return 0;
+        }
+        snprintf(stale_part, sizeof(pb->stale_part), "%s", g_up.part_path);
+        snprintf(stale_meta, sizeof(pb->stale_meta), "%s", g_up.meta_path);
+        snprintf(stale_dir, sizeof(pb->stale_dir), "%s", g_up.dir);
+        close_locked();
+    }
+    pthread_mutex_unlock(&g_lock);
+    if (stale_part[0]) {
+        log_line("upload: cleaning up stale abandoned partial %s", stale_part);
+        cleanup_part_and_empty_dirs(stale_part, stale_meta, stale_dir);
+    }
+
+    snprintf(part_path, sizeof(pb->part_path), "%s.part", final_path);
+    snprintf(meta_path, sizeof(pb->meta_path), "%s.part.meta", final_path);
 
     long long resume_off = 0;
     struct stat pst;
@@ -299,6 +349,8 @@ int upload_init(const char *body, jb_t *b, char *err, size_t errn)
     long long need = size > resume_off ? size - resume_off : 0;
     long long free_b = fs_free_bytes(resolved);
     if (free_b >= 0 && need > 0 && free_b < need + UP_ROOM_MARGIN) {
+        if (resume_off == 0) cleanup_part_and_empty_dirs(part_path, meta_path, resolved);
+        free(pb);
         snprintf(err, errn, "not enough free space (need %.2f GB, %.2f GB free)",
                  (double)(need + UP_ROOM_MARGIN) / 1073741824.0, (double)free_b / 1073741824.0);
         return 0;
@@ -307,6 +359,8 @@ int upload_init(const char *body, jb_t *b, char *err, size_t errn)
     int flags = O_CREAT | O_RDWR | (resume_off > 0 ? 0 : O_TRUNC);
     int fd = open(part_path, flags, 0666);
     if (fd < 0) {
+        cleanup_part_and_empty_dirs(part_path, meta_path, resolved);
+        free(pb);
         snprintf(err, errn, "cannot create file: %s", strerror(errno));
         return 0;
     }
@@ -340,6 +394,7 @@ int upload_init(const char *body, jb_t *b, char *err, size_t errn)
     jb_printf(b, "{\"ok\":true,\"id\":%d,\"offset\":%lld,\"path\":", id, resume_off);
     jb_str(b, final_path);
     jb_printf(b, "}");
+    free(pb);
     return 1;
 }
 
@@ -402,6 +457,7 @@ static int upload_write_stream(int id, long long off, int fd, const unsigned cha
     }
     free(buf);
 
+    char err_part[FS_PATH_MAX + 16] = "", err_meta[FS_PATH_MAX + 24] = "", err_dir[FS_PATH_MAX] = "";
     pthread_mutex_lock(&g_lock);
     if (g_up.active && g_up.id == id && ok) {
         if (cur_off > g_up.got) g_up.got = cur_off;
@@ -414,10 +470,20 @@ static int upload_write_stream(int id, long long off, int fd, const unsigned cha
             g_up.spd_t = now;
         }
         if (got_out) *got_out = g_up.got;
+    } else if (!ok && g_up.active && g_up.id == id) {
+        snprintf(err_part, sizeof(err_part), "%s", g_up.part_path);
+        snprintf(err_meta, sizeof(err_meta), "%s", g_up.meta_path);
+        snprintf(err_dir, sizeof(err_dir), "%s", g_up.dir);
+        close_locked();
+        if (got_out) *got_out = 0;
     } else if (got_out) {
         *got_out = g_up.got;
     }
     pthread_mutex_unlock(&g_lock);
+    if (err_part[0]) {
+        cleanup_part_and_empty_dirs(err_part, err_meta, err_dir);
+        log_line("upload %d: error (%s) — cleaned up partial file", id, err[0] ? err : "write failed");
+    }
     return ok;
 }
 
@@ -458,6 +524,7 @@ int upload_finish(const char *body, jb_t *b, char *err, size_t errn)
             unlink(final_path);
         }
         if (rename(part_path, final_path) != 0) {
+            cleanup_part_and_empty_dirs(part_path, meta_path, dir);
             snprintf(err, errn, "cannot finalize file: %s", strerror(errno));
             return 0;
         }
@@ -490,7 +557,7 @@ int upload_finish(const char *body, jb_t *b, char *err, size_t errn)
 
 int upload_cancel(int id, char *err, size_t errn)
 {
-    char part_path[FS_PATH_MAX + 16] = "", meta_path[FS_PATH_MAX + 24] = "";
+    char part_path[FS_PATH_MAX + 16] = "", meta_path[FS_PATH_MAX + 24] = "", dir[FS_PATH_MAX] = "";
     pthread_mutex_lock(&g_lock);
     if (!g_up.active || (id > 0 && g_up.id != id)) {
         pthread_mutex_unlock(&g_lock);
@@ -499,11 +566,11 @@ int upload_cancel(int id, char *err, size_t errn)
     }
     snprintf(part_path, sizeof(part_path), "%s", g_up.part_path);
     snprintf(meta_path, sizeof(meta_path), "%s", g_up.meta_path);
+    snprintf(dir, sizeof(dir), "%s", g_up.dir);
     close_locked();
     pthread_mutex_unlock(&g_lock);
-    if (part_path[0]) unlink(part_path);
-    if (meta_path[0]) unlink(meta_path);
-    log_line("upload %d: cancelled", id);
+    cleanup_part_and_empty_dirs(part_path, meta_path, dir);
+    log_line("upload %d: cancelled (partial cleaned)", id);
     return 1;
 }
 

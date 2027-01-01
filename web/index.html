@@ -1958,23 +1958,64 @@ main #page-fs { max-width: none; min-height: 70vh; padding-bottom: 24px; }
 .compat-fix { margin-top: 7px; padding-top: 7px; border-top: 1px dashed color-mix(in srgb, #ef4444 35%, var(--line));
   color: var(--ink); font-size: .95em; }
 /* PC / Mobile Sender UI (Parte 2) */
-.ls-drop { border: 2px dashed color-mix(in srgb, var(--accent) 55%, var(--line)); border-radius: 12px;
-  padding: 18px 14px; text-align: center; background: color-mix(in srgb, var(--accent) 6%, transparent);
-  transition: border-color .15s, background .15s; margin-bottom: 10px; }
-.ls-drop.over { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, transparent); }
-.ls-drop-title { font-weight: 700; margin-bottom: 4px; }
-.ls-drop-btns { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 10px; }
-.ls-list { display: flex; flex-direction: column; gap: 8px; max-height: 40vh; overflow: auto; margin: 10px 0; }
-.ls-item { border: 1px solid var(--line); border-radius: 10px; padding: 9px 10px;
-  background: color-mix(in srgb, var(--bg) 45%, transparent); }
+.ls-wrap.drag-active .ls-drop, .ls-drop.over {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 18%, var(--card));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 26%, transparent), 0 10px 28px color-mix(in srgb, var(--accent) 18%, transparent);
+  transform: translateY(-1px);
+}
+.ls-drop {
+  border: 2px dashed color-mix(in srgb, var(--accent) 48%, var(--line));
+  border-radius: 14px;
+  padding: 22px 16px;
+  text-align: center;
+  background: radial-gradient(circle at 50% 0%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 70%),
+              color-mix(in srgb, var(--bg) 52%, var(--card));
+  transition: border-color .16s, background .16s, box-shadow .16s, transform .16s;
+  margin-bottom: 12px;
+}
+.ls-drop.compact { padding: 12px 14px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; text-align: left; }
+.ls-drop-ico { width: 46px; height: 46px; margin: 0 auto 8px; border-radius: 14px; display: grid; place-items: center;
+  color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 32%, transparent); }
+.ls-drop.compact .ls-drop-ico { width: 36px; height: 36px; margin: 0; border-radius: 10px; flex-shrink: 0; }
+.ls-drop-meta { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.ls-drop-title { font-weight: 700; font-size: 1.02em; margin-bottom: 3px; color: var(--ink); }
+.ls-drop.compact .ls-drop-title { font-size: .94em; margin-bottom: 1px; }
+.ls-pills { display: flex; flex-wrap: wrap; gap: 5px; justify-content: center; margin-top: 8px; }
+.ls-pill { font-size: .74em; font-weight: 600; padding: 2px 8px; border-radius: 999px; color: var(--muted);
+  background: color-mix(in srgb, var(--line) 45%, transparent); border: 1px solid color-mix(in srgb, var(--line) 80%, transparent); }
+.ls-drop-btns { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 12px; }
+.ls-drop.compact .ls-drop-btns { margin-top: 0; }
+.ls-head-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 8px 0 6px; font-size: .86em; color: var(--muted); }
+.ls-head-row b { color: var(--ink); }
+.ls-detect { margin: 8px 0 10px; padding: 9px 12px; border-radius: 10px; font-size: .86em; line-height: 1.4;
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--line));
+  background: color-mix(in srgb, var(--accent) 10%, transparent); color: var(--ink); }
+.ls-detect.ok { border-color: color-mix(in srgb, #22c55e 48%, var(--line)); background: color-mix(in srgb, #22c55e 10%, transparent); }
+.ls-detect.warn { border-color: color-mix(in srgb, #f59e0b 52%, var(--line)); background: color-mix(in srgb, #f59e0b 11%, transparent); }
+.ls-detect.bad { border-color: color-mix(in srgb, #ef4444 55%, var(--line)); background: color-mix(in srgb, #ef4444 10%, transparent); }
+.ls-list { display: flex; flex-direction: column; gap: 7px; max-height: 30vh; overflow: auto; margin: 6px 0 10px; padding-right: 2px; }
+.ls-item { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px;
+  background: color-mix(in srgb, var(--bg) 50%, var(--card)); }
 .ls-item.bad { border-color: color-mix(in srgb, #ef4444 55%, var(--line)); }
 .ls-item.warn { border-color: color-mix(in srgb, #f59e0b 55%, var(--line)); }
-.ls-item-top { display: flex; align-items: center; gap: 8px; justify-content: space-between; font-size: .92em; font-weight: 600; }
+.ls-item-top { display: flex; align-items: center; gap: 8px; justify-content: space-between; font-size: .9em; font-weight: 600; }
 .ls-item-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
-.ls-opts { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; padding: 10px;
-  border-radius: 10px; border: 1px solid var(--line); background: color-mix(in srgb, var(--bg) 45%, transparent); }
-.ls-note { margin-top: 8px; padding: 8px 10px; border-radius: 8px; font-size: .83em;
+.ls-mode-lbl { font-weight: 700; font-size: .88em; margin-top: 8px; margin-bottom: 6px; color: var(--ink); }
+.ls-mode-lbl.need { color: var(--accent); }
+.ls-wrap .es-mode-card { text-align: left; padding: 12px 13px; border-radius: 12px; transition: border-color .15s, background .15s, box-shadow .15s; }
+.ls-wrap .es-mode-card.sel { box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 32%, transparent); }
+.ls-wrap .es-mode-card.ls-mode-disabled { opacity: .5; cursor: not-allowed; }
+.ls-opts { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; padding: 11px 12px;
+  border-radius: 12px; border: 1px solid var(--line); background: color-mix(in srgb, var(--bg) 48%, var(--card)); }
+.ls-dest-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: .86em; }
+.ls-dest-row select { flex: 1; min-width: 200px; }
+.ls-note { margin-top: 8px; padding: 8px 11px; border-radius: 9px; font-size: .83em; line-height: 1.4;
   border: 1px solid color-mix(in srgb, #f59e0b 45%, var(--line)); background: color-mix(in srgb, #f59e0b 10%, transparent); }
+.ls-note.bad { border-color: color-mix(in srgb, #ef4444 55%, var(--line)); background: color-mix(in srgb, #ef4444 10%, transparent); }
+.ls-err-box { margin-top: 8px; padding: 10px 12px; border-radius: 10px; font-size: .86em; line-height: 1.45;
+  border: 1px solid color-mix(in srgb, #ef4444 55%, var(--line)); background: color-mix(in srgb, #ef4444 11%, transparent); color: var(--ink); }
 .up-card { margin-bottom: 12px; }
 @media (max-width: 560px) {
   .es-row { flex-direction: column; }
@@ -3021,6 +3062,20 @@ const I18N = {
     ls_stream_waiting: "Installing on PS5… keeping connection active.",
     ls_stream_done: "1× LAN install completed!",
     ls_stream_err: "1× LAN install stopped: {error}",
+    ls_pick_mode: "Choose a transfer mode",
+    ls_clear_all: "Clear list",
+    ls_files_summary: "{n} file(s) · {size}",
+    ls_det_multipart: "Multi-part archive detected ({n} parts) — all parts will be uploaded first and extracted together.",
+    ls_det_multipart_miss: "Warning: missing archive part(s) ({missing}). Add all parts before sending or extraction will fail.",
+    ls_det_bundle: "PKG bundle detected: {summary} (auto-ordered Base → Update → DLC).",
+    ls_det_multi_base: "{n} independent Base games detected.",
+    ls_det_folder: "Folder detected ({n} files · {size}) — subfolder structure will be preserved.",
+    ls_space_low: "Warning: selected files ({need}) exceed free space on {dir} ({free}). Pick another drive or free space.",
+    ls_1x_only_pkg: "1× Streaming is available only for .pkg/.fpkg files.",
+    ls_err_space: "Not enough free space on the PS5 drive ({detail}). Partial data was deleted automatically so no space was wasted.",
+    ls_err_net: "Connection between PC/Mobile and PS5 dropped (Wi-Fi instability, locked screen, or closed tab). Partial data was cleaned up — wired Gigabit LAN is recommended.",
+    ls_err_ps5: "The PS5 installer rejected this package ({detail}). Check compatibility and free space — any partial new install was cleaned up automatically.",
+    ls_err_disk: "Could not write to the selected drive ({detail}). Check if the USB drive is connected and writable.",
     pc_region: "Region {reg}",
     pc_ver: "v{ver}",
     sw_to_rd: "Resume on Real-Debrid (same byte)",
@@ -3490,6 +3545,20 @@ const I18N = {
     ls_stream_waiting: "Instalando no PS5… mantendo conexão ativa.",
     ls_stream_done: "Instalação 1× pela rede concluída!",
     ls_stream_err: "Instalação 1× interrompida: {error}",
+    ls_pick_mode: "Escolha o modo de envio",
+    ls_clear_all: "Limpar lista",
+    ls_files_summary: "{n} arquivo(s) · {size}",
+    ls_det_multipart: "Arquivo em partes detectado ({n} partes) — todas as partes serão enviadas primeiro e extraídas juntas.",
+    ls_det_multipart_miss: "Atenção: falta(m) parte(s) ({missing}). Adicione todas as partes antes de enviar ou a extração vai falhar.",
+    ls_det_bundle: "Pacote PKG detectado: {summary} (ordenado em Base → Update → DLC).",
+    ls_det_multi_base: "{n} jogos Base independentes detectados.",
+    ls_det_folder: "Pasta detectada ({n} arquivos · {size}) — a estrutura de subpastas será mantida.",
+    ls_space_low: "Atenção: os arquivos ({need}) passam do espaço livre em {dir} ({free}). Escolha outro drive ou libere espaço.",
+    ls_1x_only_pkg: "O modo 1× Streaming funciona apenas para arquivos .pkg/.fpkg.",
+    ls_err_space: "Sem espaço livre suficiente no drive do PS5 ({detail}). Os dados parciais foram apagados automaticamente para não ocupar espaço.",
+    ls_err_net: "A conexão entre o PC/Celular e o PS5 caiu (Wi-Fi instável, tela bloqueada ou aba fechada). Os dados parciais foram limpos — recomendamos rede cabeada Gigabit.",
+    ls_err_ps5: "O instalador do PS5 recusou este pacote ({detail}). Verifique compatibilidade e espaço — qualquer instalação parcial nova foi limpa automaticamente.",
+    ls_err_disk: "Não foi possível gravar no drive escolhido ({detail}). Verifique se o USB está conectado e gravável.",
     pc_region: "Região {reg}",
     pc_ver: "v{ver}",
     sw_to_rd: "Continuar no Real-Debrid (mesmo byte)",
@@ -3959,6 +4028,20 @@ const I18N = {
     ls_stream_waiting: "Instalando en PS5… manteniendo conexión activa.",
     ls_stream_done: "¡Instalación 1× por red completada!",
     ls_stream_err: "Instalación 1× detenida: {error}",
+    ls_pick_mode: "Elige un modo de envío",
+    ls_clear_all: "Limpiar lista",
+    ls_files_summary: "{n} archivo(s) · {size}",
+    ls_det_multipart: "Archivo en partes detectado ({n} partes) — todas las partes se subirán primero y se extraerán juntas.",
+    ls_det_multipart_miss: "Atención: falta(n) parte(s) ({missing}). Añade todas las partes antes de enviar o la extracción fallará.",
+    ls_det_bundle: "Paquete PKG detectado: {summary} (ordenado Base → Update → DLC).",
+    ls_det_multi_base: "{n} juegos Base independientes detectados.",
+    ls_det_folder: "Carpeta detectada ({n} archivos · {size}) — se conservará la estructura de subcarpetas.",
+    ls_space_low: "Atención: los archivos ({need}) superan el espacio libre en {dir} ({free}). Elige otra unidad o libera espacio.",
+    ls_1x_only_pkg: "El modo 1× Streaming solo está disponible para archivos .pkg/.fpkg.",
+    ls_err_space: "No hay suficiente espacio libre en la PS5 ({detail}). Los datos parciales se eliminaron automáticamente para no desperdiciar espacio.",
+    ls_err_net: "Se interrumpió la conexión entre PC/Móvil y PS5 (Wi-Fi, pantalla bloqueada o pestaña cerrada). Se limpiaron los datos parciales — se recomienda cable Gigabit.",
+    ls_err_ps5: "El instalador de PS5 rechazó este paquete ({detail}). Revisa compatibilidad y espacio — la instalación parcial nueva se limpió automáticamente.",
+    ls_err_disk: "No se pudo escribir en la unidad elegida ({detail}). Comprueba si el USB está conectado y permite escritura.",
     pc_region: "Región {reg}",
     pc_ver: "v{ver}",
     sw_to_rd: "Reanudar en Real-Debrid (mismo byte)",
@@ -4428,6 +4511,20 @@ const I18N = {
     ls_stream_waiting: "Installation sur PS5… connexion active.",
     ls_stream_done: "Installation LAN 1× terminée !",
     ls_stream_err: "Installation LAN 1× arrêtée : {error}",
+    ls_pick_mode: "Choisissez un mode de transfert",
+    ls_clear_all: "Vider la liste",
+    ls_files_summary: "{n} fichier(s) · {size}",
+    ls_det_multipart: "Archive multi-parties détectée ({n} parties) — toutes les parties seront envoyées puis extraites ensemble.",
+    ls_det_multipart_miss: "Attention : partie(s) manquante(s) ({missing}). Ajoutez toutes les parties avant d'envoyer.",
+    ls_det_bundle: "Pack PKG détecté : {summary} (ordre auto Base → Update → DLC).",
+    ls_det_multi_base: "{n} jeux de base indépendants détectés.",
+    ls_det_folder: "Dossier détecté ({n} fichiers · {size}) — la hiérarchie des sous-dossiers sera conservée.",
+    ls_space_low: "Attention : les fichiers ({need}) dépassent l'espace libre sur {dir} ({free}). Choisissez un autre disque.",
+    ls_1x_only_pkg: "Le streaming 1× est disponible uniquement pour .pkg/.fpkg.",
+    ls_err_space: "Espace libre insuffisant sur la PS5 ({detail}). Les données partielles ont été supprimées automatiquement.",
+    ls_err_net: "La connexion entre PC/Mobile et PS5 a été interrompue. Les données partielles ont été nettoyées — l'Ethernet Gigabit est recommandé.",
+    ls_err_ps5: "L'installateur PS5 a refusé ce package ({detail}). Vérifiez la compatibilité — l'installation partielle a été nettoyée.",
+    ls_err_disk: "Impossible d'écrire sur le disque choisi ({detail}). Vérifiez la connexion USB.",
     pc_region: "Région {reg}",
     pc_ver: "v{ver}",
     sw_to_rd: "Reprendre via Real-Debrid (même octet)",
@@ -4897,6 +4994,20 @@ const I18N = {
     ls_stream_waiting: "Installation auf PS5… Verbindung aktiv.",
     ls_stream_done: "1× LAN-Installation abgeschlossen!",
     ls_stream_err: "1× LAN-Installation gestoppt: {error}",
+    ls_pick_mode: "Übertragungsmodus wählen",
+    ls_clear_all: "Liste leeren",
+    ls_files_summary: "{n} Datei(en) · {size}",
+    ls_det_multipart: "Mehrteiliges Archiv erkannt ({n} Teile) — alle Teile werden zuerst hochgeladen und zusammen entpackt.",
+    ls_det_multipart_miss: "Warnung: fehlende(r) Teil(e) ({missing}). Alle Teile hinzufügen, sonst schlägt das Entpacken fehl.",
+    ls_det_bundle: "PKG-Paket erkannt: {summary} (Basis → Update → DLC).",
+    ls_det_multi_base: "{n} unabhängige Basisspiele erkannt.",
+    ls_det_folder: "Ordner erkannt ({n} Dateien · {size}) — Ordnerstruktur bleibt erhalten.",
+    ls_space_low: "Warnung: Dateien ({need}) überschreiten freien Speicher auf {dir} ({free}). Anderes Laufwerk wählen.",
+    ls_1x_only_pkg: "1× Streaming ist nur für .pkg/.fpkg-Dateien verfügbar.",
+    ls_err_space: "Nicht genügend Speicherplatz auf der PS5 ({detail}). Teildaten wurden automatisch gelöscht.",
+    ls_err_net: "Verbindung zwischen PC/Handy und PS5 unterbrochen. Teildaten wurden bereinigt — Gigabit-LAN wird empfohlen.",
+    ls_err_ps5: "Der PS5-Installer hat dieses Paket abgelehnt ({detail}). Kompatibilität prüfen — Teilinstallation wurde bereinigt.",
+    ls_err_disk: "Schreiben auf das gewählte Laufwerk fehlgeschlagen ({detail}). USB-Verbindung prüfen.",
     pc_region: "Region {reg}",
     pc_ver: "v{ver}",
     sw_to_rd: "Über Real-Debrid fortsetzen (gleiches Byte)",
@@ -5366,6 +5477,20 @@ const I18N = {
     ls_stream_waiting: "Установка на PS5… соединение активно.",
     ls_stream_done: "Установка LAN 1× завершена!",
     ls_stream_err: "Установка LAN 1× остановлена: {error}",
+    ls_pick_mode: "Выберите режим передачи",
+    ls_clear_all: "Очистить список",
+    ls_files_summary: "{n} файл(ов) · {size}",
+    ls_det_multipart: "Обнаружен многотомный архив ({n} ч.) — все части будут загружены и распакованы вместе.",
+    ls_det_multipart_miss: "Внимание: отсутствуют части ({missing}). Добавьте все части перед отправкой.",
+    ls_det_bundle: "Обнаружен набор PKG: {summary} (порядок Base → Update → DLC).",
+    ls_det_multi_base: "Обнаружено {n} отдельных базовых игр.",
+    ls_det_folder: "Обнаружена папка ({n} файлов · {size}) — структура подпапок будет сохранена.",
+    ls_space_low: "Внимание: размер файлов ({need}) превышает свободное место на {dir} ({free}). Выберите другой диск.",
+    ls_1x_only_pkg: "Режим стриминга 1× доступен только для .pkg/.fpkg.",
+    ls_err_space: "Недостаточно места на PS5 ({detail}). Временные файлы автоматически удалены.",
+    ls_err_net: "Соединение между ПК/телефоном и PS5 прервано. Частичные данные очищены — рекомендуется кабель Gigabit.",
+    ls_err_ps5: "Установщик PS5 отклонил этот пакет ({detail}). Проверьте совместимость — частичная установка очищена.",
+    ls_err_disk: "Ошибка записи на выбранный диск ({detail}). Проверьте подключение USB.",
     pc_region: "Регион {reg}",
     pc_ver: "v{ver}",
     sw_to_rd: "Продолжить в Real-Debrid (с того же байта)",
@@ -5835,6 +5960,20 @@ const I18N = {
     ls_stream_waiting: "PS5 でインストール中… 接続を維持しています。",
     ls_stream_done: "1× LAN インストール完了！",
     ls_stream_err: "1× LAN インストール停止: {error}",
+    ls_pick_mode: "転送モードを選択してください",
+    ls_clear_all: "リストをクリア",
+    ls_files_summary: "{n} 個のファイル · {size}",
+    ls_det_multipart: "分割アーカイブを検出 ({n} 個) — 全パートを送信後にまとめて展開します。",
+    ls_det_multipart_miss: "警告: 不足パートがあります ({missing})。全パートを追加してください。",
+    ls_det_bundle: "PKG セットを検出: {summary} (Base → Update → DLC 順)。",
+    ls_det_multi_base: "{n} 本の独立したベースゲームを検出。",
+    ls_det_folder: "フォルダを検出 ({n} 個 · {size}) — サブフォルダ構造を維持します。",
+    ls_space_low: "警告: 選択ファイル ({need}) が {dir} の空き容量 ({free}) を超えています。",
+    ls_1x_only_pkg: "1× ストリーミングは .pkg/.fpkg のみ対応しています。",
+    ls_err_space: "PS5 の空き容量が不足しています ({detail})。一時データは自動削除されました。",
+    ls_err_net: "PC/スマホと PS5 の接続が切断されました。一時データは削除されました（有線ギガビット LAN 推奨）。",
+    ls_err_ps5: "PS5 インストーラーがこのパッケージを拒否しました ({detail})。互換性を確認してください（途中データは自動削除）。",
+    ls_err_disk: "選択したドライブに書き込めません ({detail})。USB 接続を確認してください。",
     pc_region: "リージョン {reg}",
     pc_ver: "v{ver}",
     sw_to_rd: "Real-Debrid で再開（同じ位置から）",
@@ -14602,6 +14741,144 @@ async function parseLocalPkgHeader(file) {
   return res;
 }
 
+function explainLocalTransferError(raw, mode) {
+  const msg = String(raw || "").trim() || "unknown error";
+  if (/not enough free space|drive full|enospc|no space/i.test(msg)) {
+    return t("ls_err_space", { detail: errText(msg) });
+  }
+  if (/disconnected|timed out|connection closed|failed to fetch|networkerror|incomplete chunk/i.test(msg)) {
+    return t("ls_err_net");
+  }
+  if (/installer|stopped installing early|rejected|0x[0-9a-f]{8}/i.test(msg)) {
+    return t("ls_err_ps5", { detail: errText(msg) });
+  }
+  if (/cannot create file|write failed|cannot finalize|cannot create subfolder/i.test(msg)) {
+    return t("ls_err_disk", { detail: errText(msg) });
+  }
+  return errText(msg);
+}
+
+function isSecondaryArcPart(name) {
+  const mp = /\.part0*(\d+)\.rar$/i.exec(name);
+  if (mp && parseInt(mp[1], 10) > 1) return true;
+  if (/\.[rz]\d{2}$/i.test(name)) return true;
+  const mn = /\.(\d{3})$/i.exec(name);
+  if (mn && parseInt(mn[1], 10) > 1) return true;
+  return false;
+}
+
+function analyzeLocalSelection(entries) {
+  const totalBytes = entries.reduce(function (a, x) { return a + (x.file ? x.file.size : 0); }, 0);
+  const hasFolder = entries.some(function (x) { return !!(x.rel && x.rel.indexOf("/") >= 0); });
+  const arcEntries = entries.filter(function (x) { return x.meta && x.meta.file_kind === "archive"; });
+  const pkgEntries = entries.filter(function (x) { return x.meta && x.meta.file_kind === "pkg"; });
+  const allPkg = entries.length > 0 && pkgEntries.length === entries.length;
+
+  // Detect multi-part archive sets & missing parts
+  const partGroups = {};
+  arcEntries.forEach(function (x) {
+    const nm = x.file.name;
+    let m = /^(.+?)\.part0*(\d+)\.rar$/i.exec(nm);
+    if (m) {
+      const k = "rar:" + m[1].toLowerCase();
+      if (!partGroups[k]) partGroups[k] = { nums: [], kind: "part" };
+      partGroups[k].nums.push(parseInt(m[2], 10));
+      return;
+    }
+    m = /^(.+?)\.(\d{3})$/i.exec(nm);
+    if (m) {
+      const k = "num:" + m[1].toLowerCase();
+      if (!partGroups[k]) partGroups[k] = { nums: [], kind: "num" };
+      partGroups[k].nums.push(parseInt(m[2], 10));
+      return;
+    }
+    m = /^(.+?)\.(rar|r\d{2})$/i.exec(nm);
+    if (m && arcEntries.some(function (y) { return y.file.name.toLowerCase().startsWith(m[1].toLowerCase() + ".r"); })) {
+      const k = "oldrar:" + m[1].toLowerCase();
+      if (!partGroups[k]) partGroups[k] = { nums: [], kind: "oldrar" };
+      partGroups[k].nums.push(m[2].toLowerCase() === "rar" ? 0 : (parseInt(m[2].slice(1), 10) + 1));
+      return;
+    }
+    m = /^(.+?)\.(zip|z\d{2})$/i.exec(nm);
+    if (m && arcEntries.some(function (y) { return y.file.name.toLowerCase().startsWith(m[1].toLowerCase() + ".z") && !y.file.name.toLowerCase().endsWith(".zip"); })) {
+      const k = "oldzip:" + m[1].toLowerCase();
+      if (!partGroups[k]) partGroups[k] = { nums: [], kind: "oldzip" };
+      partGroups[k].nums.push(m[2].toLowerCase() === "zip" ? 0 : parseInt(m[2].slice(1), 10));
+    }
+  });
+  const missingParts = [];
+  let maxGroupCount = 0;
+  Object.values(partGroups).forEach(function (g) {
+    const uniq = Array.from(new Set(g.nums)).sort(function (a, b) { return a - b; });
+    if (uniq.length > maxGroupCount) maxGroupCount = uniq.length;
+    const minExp = (g.kind === "oldrar" || g.kind === "oldzip") ? 0 : 1;
+    const maxNum = uniq[uniq.length - 1] || 0;
+    if (g.kind === "part" || g.kind === "num") {
+      for (let k = minExp; k <= maxNum; k++) {
+        if (!uniq.includes(k)) missingParts.push(g.kind === "part" ? ("part" + k) : ("." + String(k).padStart(3, "0")));
+      }
+    } else if (!uniq.includes(0)) {
+      missingParts.push(g.kind === "oldrar" ? ".rar" : ".zip");
+    }
+  });
+  if (Object.keys(partGroups).length > 0 && (maxGroupCount > 1 || missingParts.length > 0)) {
+    return { kind: "multipart", count: arcEntries.length, missingParts: missingParts, totalBytes: totalBytes };
+  }
+  if (hasFolder) {
+    return { kind: "folder", count: entries.length, missingParts: [], totalBytes: totalBytes };
+  }
+  if (allPkg && pkgEntries.length > 0) {
+    let nBase = 0, nUpd = 0, nDlc = 0;
+    pkgEntries.forEach(function (x) {
+      const pr = x.probe || x.meta;
+      if (pr.pkg_type === "update") nUpd++;
+      else if (pr.pkg_type === "dlc") nDlc++;
+      else nBase++;
+    });
+    if (nBase > 1) return { kind: "multi_base", count: nBase, missingParts: [], totalBytes: totalBytes };
+    if (pkgEntries.length > 1 || nUpd > 0 || nDlc > 0) {
+      const parts = [];
+      if (nBase) parts.push(nBase + " Base");
+      if (nUpd) parts.push(nUpd + " Update");
+      if (nDlc) parts.push(nDlc + " DLC");
+      return { kind: "bundle", summary: parts.join(" + "), count: pkgEntries.length, missingParts: [], totalBytes: totalBytes };
+    }
+    return { kind: "pkg", count: 1, missingParts: [], totalBytes: totalBytes };
+  }
+  if (arcEntries.length > 0) {
+    return { kind: "archive", count: arcEntries.length, missingParts: [], totalBytes: totalBytes };
+  }
+  return { kind: "mixed", count: entries.length, missingParts: [], totalBytes: totalBytes };
+}
+
+async function readDroppedEntries(dataTransfer) {
+  const out = [];
+  const dtItems = dataTransfer && dataTransfer.items ? Array.prototype.slice.call(dataTransfer.items) : [];
+  const hasEntry = dtItems.some(function (it) { return it && typeof it.webkitGetAsEntry === "function"; });
+  if (hasEntry) {
+    async function walk(entry, prefix) {
+      if (!entry) return;
+      if (entry.isFile) {
+        const f = await new Promise(function (res) { entry.file(res, function () { res(null); }); });
+        if (f) out.push({ file: f, rel: prefix ? (prefix + "/" + f.name) : "" });
+      } else if (entry.isDirectory) {
+        const reader = entry.createReader();
+        const nextPref = prefix ? (prefix + "/" + entry.name) : entry.name;
+        for (;;) {
+          const batch = await new Promise(function (res) { reader.readEntries(res, function () { res([]); }); });
+          if (!batch || !batch.length) break;
+          for (let i = 0; i < batch.length; i++) await walk(batch[i], nextPref);
+        }
+      }
+    }
+    const entries = dtItems.map(function (it) { return it.webkitGetAsEntry && it.webkitGetAsEntry(); }).filter(Boolean);
+    for (let i = 0; i < entries.length; i++) await walk(entries[i], "");
+    if (out.length) return out;
+  }
+  const files = dataTransfer && dataTransfer.files ? Array.prototype.slice.call(dataTransfer.files) : [];
+  return files.map(function (f) { return { file: f, rel: f.webkitRelativePath || "" }; });
+}
+
 function renderUpload() {
   const box = $("upload-box"); if (!box) return;
   const st = localUploadCtrl;
@@ -14625,7 +14902,7 @@ function renderUpload() {
   if (st && st.paused) card.appendChild(el("p", "hint", t("ls_up_paused")));
   if (st && st.finishing) card.appendChild(el("p", "hint", t("ls_up_finishing")));
   if (st && st.done) card.appendChild(el("p", "msg ok", t("ls_up_done")));
-  if (st && st.failed) card.appendChild(el("p", "msg bad", t("ls_up_err", { error: st.error || "" })));
+  if (st && st.failed) card.appendChild(el("div", "ls-err-box", "❌ " + (st.error || "")));
   const acts = el("div", "actions");
   if (st && !st.done && !st.failed) {
     acts.appendChild(actionBtn(t(st.paused ? "resume" : "pause"), function () {
@@ -14659,7 +14936,8 @@ async function runLocalStreamQueue(items) {
     for (let qi = 0; qi < items.length && !ctrl.cancelled; qi++) {
       const it = items[qi];
       const file = it.file;
-      const startRes = await api("POST", "/api/local-stream/start", { name: file.name, size: file.size });
+      const tid = (it.probe && it.probe.title_id) || (it.meta && it.meta.title_id) || "";
+      const startRes = await api("POST", "/api/local-stream/start", { name: file.name, size: file.size, title_id: tid });
       if (!startRes || !startRes.id) throw new Error("failed to start local stream");
       const sid = startRes.id;
       addMsg(t("ls_stream_waiting"), false);
@@ -14714,21 +14992,12 @@ async function runLocalStreamQueue(items) {
     }
     if (!ctrl.cancelled) { addMsg(t("ls_stream_done"), false); setTimeout(function () { addMsg(""); }, 4500); }
   } catch (e) {
-    if (!ctrl.cancelled) addMsg(t("ls_stream_err", { error: e.message || String(e) }), true);
+    if (!ctrl.cancelled) addMsg(explainLocalTransferError(e.message || String(e), "stream"), true);
   } finally {
     localStreamCtrl = null;
     dropWakeLock();
     poll();
   }
-}
-
-function isSecondaryArcPart(name) {
-  const mp = /\.part0*(\d+)\.rar$/i.exec(name);
-  if (mp && parseInt(mp[1], 10) > 1) return true;
-  if (/\.[rz]\d{2}$/i.test(name)) return true;
-  const mn = /\.(\d{3})$/i.exec(name);
-  if (mn && parseInt(mn[1], 10) > 1) return true;
-  return false;
 }
 
 async function runFolderUploadQueue(items, dir, action, delAfter, password) {
@@ -14804,13 +15073,14 @@ async function runFolderUploadQueue(items, dir, action, delAfter, password) {
       const finRes = await api("POST", "/api/upload/finish", {
         id: ctrl.id, action: finAct, delete_after: !!delAfter, auto_install: true, password: password || ""
       });
-      if (finRes && finRes.action_error) addMsg(errText(finRes.action_error), true);
+      if (finRes && finRes.action_error) addMsg(explainLocalTransferError(finRes.action_error, "upload"), true);
       ctrl.id = 0;
     }
     if (!ctrl.cancelled) { ctrl.done = true; ctrl.finishing = false; ctrl.speed = 0; renderUpload(); poll(); }
   } catch (e) {
     if (ctrl.cancelled) return;
-    ctrl.failed = true; ctrl.finishing = false; ctrl.speed = 0; ctrl.error = e.message || String(e);
+    ctrl.failed = true; ctrl.finishing = false; ctrl.speed = 0;
+    ctrl.error = explainLocalTransferError(e.message || String(e), "upload");
     if (ctrl.id > 0) api("DELETE", "/api/upload?id=" + ctrl.id).catch(function () {});
     renderUpload();
   } finally {
@@ -14820,29 +15090,56 @@ async function runFolderUploadQueue(items, dir, action, delAfter, password) {
 }
 
 async function openLocalSendModal(defaultDir) {
-  const destDir = defaultDir || dlFolder || (roots && roots[0] ? roots[0].path : "/data");
+  let destDir = defaultDir || dlFolder || (roots && roots[0] ? roots[0].path : "/data");
   let entries = []; // { file, rel, meta, probe }
   let baseCtx = { source: "bundle", name: "", title_id: "", region: "", version: "", marriage_digest: "" };
-  let mode = "stream";
+  let mode = ""; // explicit choice required for PKGs (1x is NOT default)
   let postAction = "install";
   let delAfter = !!(state && state.settings && state.settings.pkg_auto_delete);
   let arcPw = "";
   let checking = false;
   let confirmBad = false;
+  let dragDepth = 0;
+
+  function buildDestOptions() {
+    const seen = new Set(), out = [];
+    function addOpt(p, freeB) {
+      if (!p || seen.has(p)) return;
+      seen.add(p);
+      let fb = freeB;
+      if (fb === undefined && roots) {
+        const mr = roots.find(function (r) { return p === r.path || p.startsWith(r.path + "/"); });
+        if (mr && mr.free >= 0) fb = mr.free;
+      }
+      out.push({ path: p, free: fb });
+    }
+    addOpt(destDir);
+    addOpt(dlFolder);
+    if (typeof fsPath === "string" && fsPath) addOpt(fsPath);
+    if (typeof favorites === "function") (favorites() || []).forEach(function (f) { addOpt(f); });
+    if (roots) roots.forEach(function (r) { addOpt(r.path, r.free); });
+    return out;
+  }
 
   async function refreshLocalPrecheck() {
     if (!entries.length) {
-      mode = "stream";
+      mode = "";
       postAction = "install";
       baseCtx = { source: "bundle", name: "", title_id: "", region: "", version: "", marriage_digest: "" };
       return;
     }
     const hasPkg = entries.some(function (x) { return x.meta.file_kind === "pkg"; });
     const hasArc = entries.some(function (x) { return x.meta.file_kind === "archive"; });
-    const allPkg = entries.length > 0 && entries.every(function (x) { return x.meta.file_kind === "pkg"; });
-    if (!allPkg) mode = "upload";
-    if (postAction === "install" && !hasPkg) postAction = hasArc ? "extract" : "none";
-    if (postAction === "extract" && !hasArc) postAction = hasPkg ? "install" : "none";
+    const allPkg = entries.every(function (x) { return x.meta.file_kind === "pkg"; });
+    if (!allPkg) {
+      mode = "upload";
+      if (hasArc && postAction !== "extract" && postAction !== "none") postAction = "extract";
+      else if (!hasArc && !hasPkg) postAction = "none";
+      else if (postAction === "install" && !hasPkg) postAction = hasArc ? "extract" : "none";
+      else if (postAction === "extract" && !hasArc) postAction = hasPkg ? "install" : "none";
+    } else {
+      if (postAction !== "install" && postAction !== "none") postAction = "install";
+    }
 
     const idxs = [];
     for (let i = 0; i < entries.length && idxs.length < 32; i++) {
@@ -14880,18 +15177,18 @@ async function openLocalSendModal(defaultDir) {
     } catch (e) {}
   }
 
-  async function ingestFiles(fileList) {
-    const arr = Array.prototype.slice.call(fileList || []);
-    if (!arr.length) return;
+  async function ingestPairList(pairList) {
+    if (!pairList || !pairList.length) return;
     checking = true; confirmBad = false; draw();
     const added = [];
-    for (let i = 0; i < arr.length; i++) {
-      const f = arr[i];
+    for (let i = 0; i < pairList.length; i++) {
+      const f = pairList[i].file;
+      if (!f) continue;
       const meta = (PKG_RX.test(f.name) || ARC_RX.test(f.name))
         ? await parseLocalPkgHeader(f)
         : { role: "base", filename: f.name, name: "", size: f.size, file_kind: "other", pkg_valid: false,
             pkg_type: "", content_id: "", title_id: "", region: "", version: "", min_fw: "", marriage_digest: "" };
-      added.push({ file: f, rel: f.webkitRelativePath || "", meta: meta, probe: null });
+      added.push({ file: f, rel: pairList[i].rel || f.webkitRelativePath || "", meta: meta, probe: null });
     }
     entries = entries.concat(added);
     await refreshLocalPrecheck();
@@ -14899,36 +15196,99 @@ async function openLocalSendModal(defaultDir) {
     draw();
   }
 
+  async function ingestFiles(fileList) {
+    const arr = Array.prototype.slice.call(fileList || []);
+    await ingestPairList(arr.map(function (f) { return { file: f, rel: f.webkitRelativePath || "" }; }));
+  }
+
+  function makeUploadIcon() {
+    const ns = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("width", "24");
+    svg.setAttribute("height", "24");
+    svg.setAttribute("fill", "none");
+    svg.setAttribute("stroke", "currentColor");
+    svg.setAttribute("stroke-width", "2");
+    svg.setAttribute("stroke-linecap", "round");
+    svg.setAttribute("stroke-linejoin", "round");
+    const p1 = document.createElementNS(ns, "path"); p1.setAttribute("d", "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4");
+    const p2 = document.createElementNS(ns, "polyline"); p2.setAttribute("points", "17 8 12 3 7 8");
+    const p3 = document.createElementNS(ns, "line"); p3.setAttribute("x1", "12"); p3.setAttribute("y1", "3"); p3.setAttribute("x2", "12"); p3.setAttribute("y2", "15");
+    svg.appendChild(p1); svg.appendChild(p2); svg.appendChild(p3);
+    return svg;
+  }
+
   let closed = false, doneFn = null;
-  const wrap = el("div");
+  const wrap = el("div", "ls-wrap");
+
+  function winPreventDrag(e) { e.preventDefault(); }
+  function onWrapDragEnter(e) { e.preventDefault(); dragDepth++; wrap.classList.add("drag-active"); }
+  function onWrapDragOver(e) { e.preventDefault(); if (e.dataTransfer) e.dataTransfer.dropEffect = "copy"; wrap.classList.add("drag-active"); }
+  function onWrapDragLeave(e) { e.preventDefault(); dragDepth = Math.max(0, dragDepth - 1); if (!dragDepth) wrap.classList.remove("drag-active"); }
+  async function onWrapDrop(e) {
+    e.preventDefault();
+    dragDepth = 0;
+    wrap.classList.remove("drag-active");
+    if (e.dataTransfer) {
+      const pairs = await readDroppedEntries(e.dataTransfer);
+      if (pairs.length) ingestPairList(pairs);
+    }
+  }
+  wrap.addEventListener("dragenter", onWrapDragEnter);
+  wrap.addEventListener("dragover", onWrapDragOver);
+  wrap.addEventListener("dragleave", onWrapDragLeave);
+  wrap.addEventListener("drop", onWrapDrop);
+  window.addEventListener("dragover", winPreventDrag);
+  window.addEventListener("drop", winPreventDrag);
+
+  function startChosenTransfer() {
+    const chosen = entries.slice(), m = mode, actV = postAction, dA = delAfter, pwV = arcPw;
+    if (doneFn) doneFn(true);
+    if (m === "stream") runLocalStreamQueue(chosen);
+    else runFolderUploadQueue(chosen, destDir, actV, dA, pwV);
+  }
+
   function draw() {
     wrap.innerHTML = "";
     if (confirmBad) {
-      wrap.appendChild(el("div", "compat-diff", ""));
-      wrap.lastChild.appendChild(el("div", "compat-head", "⚠️ " + t("es_bad_confirm_t")));
-      wrap.lastChild.appendChild(el("p", "", t("es_bad_confirm_msg")));
+      const box = el("div", "compat-diff");
+      box.appendChild(el("div", "compat-head", "⚠️ " + t("es_bad_confirm_t")));
+      box.appendChild(el("p", "", t("es_bad_confirm_msg")));
+      wrap.appendChild(box);
       const cFoot = el("div", "actions"); cFoot.style.marginTop = "12px";
       cFoot.appendChild(actionBtn(t("back"), function () { confirmBad = false; draw(); }));
-      cFoot.appendChild(actionBtn(t("es_bad_confirm_yes"), function () {
-        const chosen = entries.slice(), m = mode, actV = postAction, dA = delAfter, pwV = arcPw;
-        if (doneFn) doneFn(true);
-        if (m === "stream") runLocalStreamQueue(chosen);
-        else runFolderUploadQueue(chosen, destDir, actV, dA, pwV);
-      }, "danger"));
+      cFoot.appendChild(actionBtn(t("es_bad_confirm_yes"), startChosenTransfer, "danger"));
       wrap.appendChild(cFoot);
       return;
     }
 
-    const drop = el("div", "ls-drop");
-    drop.appendChild(el("div", "ls-drop-title", "📤 " + t("ls_drop_t")));
-    drop.appendChild(el("div", "hint", t("ls_drop_sub")));
+    const compact = entries.length > 0;
+    const drop = el("div", "ls-drop" + (compact ? " compact" : ""));
     const fIn = el("input"); fIn.type = "file"; fIn.multiple = true; fIn.hidden = true;
     const dIn = el("input"); dIn.type = "file"; dIn.setAttribute("webkitdirectory", ""); dIn.multiple = true; dIn.hidden = true;
-    fIn.onchange = function () { ingestFiles(fIn.files); };
-    dIn.onchange = function () { ingestFiles(dIn.files); };
-    drop.ondragover = function (e) { e.preventDefault(); drop.classList.add("over"); };
-    drop.ondragleave = function () { drop.classList.remove("over"); };
-    drop.ondrop = function (e) { e.preventDefault(); drop.classList.remove("over"); if (e.dataTransfer && e.dataTransfer.files) ingestFiles(e.dataTransfer.files); };
+    fIn.onchange = function () { ingestFiles(fIn.files); fIn.value = ""; };
+    dIn.onchange = function () { ingestFiles(dIn.files); dIn.value = ""; };
+
+    if (compact) {
+      const meta = el("div", "ls-drop-meta");
+      const ico = el("div", "ls-drop-ico"); ico.appendChild(makeUploadIcon());
+      const tx = el("div");
+      tx.appendChild(el("div", "ls-drop-title", t("ls_drop_t")));
+      tx.appendChild(el("div", "hint", t("ls_drop_sub")));
+      meta.appendChild(ico); meta.appendChild(tx);
+      drop.appendChild(meta);
+    } else {
+      const ico = el("div", "ls-drop-ico"); ico.appendChild(makeUploadIcon());
+      drop.appendChild(ico);
+      drop.appendChild(el("div", "ls-drop-title", t("ls_drop_t")));
+      drop.appendChild(el("div", "hint", t("ls_drop_sub")));
+      const pills = el("div", "ls-pills");
+      [".pkg", ".fpkg", ".rar / .partN", ".7z / .001", ".zip", ".tar.*", ".zst", "📁"].forEach(function (lbl) {
+        pills.appendChild(el("span", "ls-pill", lbl));
+      });
+      drop.appendChild(pills);
+    }
     const dBtns = el("div", "ls-drop-btns");
     dBtns.appendChild(actionBtn("📄 " + t("ls_pick_files"), function () { fIn.click(); }, "primary"));
     dBtns.appendChild(actionBtn("📁 " + t("ls_pick_folder"), function () { dIn.click(); }));
@@ -14937,9 +15297,37 @@ async function openLocalSendModal(defaultDir) {
 
     if (checking) wrap.appendChild(el("p", "hint", t("ls_checking")));
 
-    let hasBad = false, allPkg = entries.length > 0 && entries.every(function (x) { return x.meta.file_kind === "pkg"; });
-    let hasArc = entries.some(function (x) { return x.meta.file_kind === "archive"; });
+    let hasBad = false;
+    const allPkg = entries.length > 0 && entries.every(function (x) { return x.meta.file_kind === "pkg"; });
+    const hasArc = entries.some(function (x) { return x.meta.file_kind === "archive"; });
+    const hasPkg = entries.some(function (x) { return x.meta.file_kind === "pkg"; });
+    const analysis = analyzeLocalSelection(entries);
+
     if (entries.length) {
+      const hRow = el("div", "ls-head-row");
+      hRow.appendChild(el("span", "", t("ls_files_summary", { n: entries.length, size: fmtBytes(analysis.totalBytes) })));
+      hRow.appendChild(actionBtn(t("ls_clear_all"), async function () {
+        entries = [];
+        await refreshLocalPrecheck();
+        draw();
+      }, "small"));
+      wrap.appendChild(hRow);
+
+      // Smart detection banner
+      if (analysis.kind === "multipart") {
+        if (analysis.missingParts.length) {
+          wrap.appendChild(el("div", "ls-detect bad", "⚠️ " + t("ls_det_multipart_miss", { missing: analysis.missingParts.join(", ") })));
+        } else {
+          wrap.appendChild(el("div", "ls-detect ok", "🧩 " + t("ls_det_multipart", { n: analysis.count })));
+        }
+      } else if (analysis.kind === "bundle") {
+        wrap.appendChild(el("div", "ls-detect ok", "📦 " + t("ls_det_bundle", { summary: analysis.summary })));
+      } else if (analysis.kind === "multi_base") {
+        wrap.appendChild(el("div", "ls-detect", "🎮 " + t("ls_det_multi_base", { n: analysis.count })));
+      } else if (analysis.kind === "folder") {
+        wrap.appendChild(el("div", "ls-detect", "📁 " + t("ls_det_folder", { n: analysis.count, size: fmtBytes(analysis.totalBytes) })));
+      }
+
       const list = el("div", "ls-list");
       const maxShow = 40;
       entries.forEach(function (it, idx) {
@@ -14969,14 +15357,13 @@ async function openLocalSendModal(defaultDir) {
       }
       wrap.appendChild(list);
 
-      const mLbl = el("div", "hint", t("ls_mode_lbl"));
-      mLbl.style.fontWeight = "600"; mLbl.style.marginTop = "6px";
+      const mLbl = el("div", "ls-mode-lbl" + (!mode ? " need" : ""), !mode ? ("👉 " + t("ls_pick_mode")) : t("ls_mode_lbl"));
       wrap.appendChild(mLbl);
       const mGrid = el("div", "es-mode-grid");
-      const m1 = el("button", "es-mode-card" + (mode === "stream" ? " sel" : "")); m1.type = "button";
+      const m1 = el("button", "es-mode-card" + (mode === "stream" ? " sel" : "") + (!allPkg ? " ls-mode-disabled" : "")); m1.type = "button";
       m1.disabled = !allPkg;
       m1.appendChild(el("b", "", "⚡ " + t("ls_mode_1x_t")));
-      m1.appendChild(el("small", "", t("ls_mode_1x_sub")));
+      m1.appendChild(el("small", "", allPkg ? t("ls_mode_1x_sub") : t("ls_1x_only_pkg")));
       m1.onclick = function () { if (allPkg) { mode = "stream"; draw(); } };
       const m2 = el("button", "es-mode-card" + (mode === "upload" ? " sel" : "")); m2.type = "button";
       m2.appendChild(el("b", "", "💾 " + t("ls_mode_2x_t")));
@@ -14988,11 +15375,32 @@ async function openLocalSendModal(defaultDir) {
       if (!allPkg) wrap.appendChild(el("div", "ls-note", t("ls_arc_note")));
       if (mode === "upload") {
         const opts = el("div", "ls-opts");
-        opts.appendChild(el("div", "hint", t("ls_dest") + " " + destDir));
+        const destRow = el("div", "ls-dest-row");
+        destRow.appendChild(el("b", "", t("ls_dest")));
+        const dSel = el("select");
+        const dOpts = buildDestOptions();
+        let selFree = -1;
+        dOpts.forEach(function (o) {
+          const opt = document.createElement("option");
+          opt.value = o.path;
+          opt.textContent = o.path + (o.free >= 0 ? (" (" + fmtBytes(o.free) + " free)") : "");
+          if (o.path === destDir) { opt.selected = true; selFree = o.free >= 0 ? o.free : -1; }
+          dSel.appendChild(opt);
+        });
+        dSel.onchange = function () { destDir = dSel.value; draw(); };
+        destRow.appendChild(dSel);
+        opts.appendChild(destRow);
+
+        if (selFree >= 0 && analysis.totalBytes > 0 && analysis.totalBytes + 64 * 1024 * 1024 > selFree) {
+          opts.appendChild(el("div", "ls-note bad", "⚠️ " + t("ls_space_low", {
+            need: fmtBytes(analysis.totalBytes), dir: destDir, free: fmtBytes(selFree)
+          })));
+        }
+
         const rNone = el("label", "check"), cNone = el("input"); cNone.type = "radio"; cNone.name = "ls-act"; cNone.checked = postAction === "none";
         cNone.onchange = function () { postAction = "none"; draw(); };
         rNone.appendChild(cNone); rNone.appendChild(el("span", "", t("ls_act_none"))); opts.appendChild(rNone);
-        if (allPkg || entries.some(function (x) { return x.meta.file_kind === "pkg"; })) {
+        if (allPkg || hasPkg) {
           const rI = el("label", "check"), cI = el("input"); cI.type = "radio"; cI.name = "ls-act"; cI.checked = postAction === "install";
           cI.onchange = function () { postAction = "install"; draw(); };
           rI.appendChild(cI); rI.appendChild(el("span", "", t("ls_act_inst"))); opts.appendChild(rI);
@@ -15016,17 +15424,16 @@ async function openLocalSendModal(defaultDir) {
       wrap.appendChild(el("div", "ls-note", "ℹ️ " + t("ls_lan_tip")));
     }
 
-    const foot = el("div", "actions"); foot.style.marginTop = "12px";
+    const foot = el("div", "actions"); foot.style.marginTop = "14px";
     foot.appendChild(actionBtn(t("cancel"), function () { if (doneFn) doneFn(false); }));
-    const goBtn = actionBtn(mode === "stream" ? t("ls_start_1x") : t("ls_start_up"), function () {
+    const goLabel = (!mode && entries.length) ? t("ls_pick_mode") : (mode === "stream" ? t("ls_start_1x") : t("ls_start_up"));
+    const goBtn = actionBtn(goLabel, function () {
       if (!entries.length) { addMsg(t("ls_empty"), true); return; }
-      if (hasBad) { confirmBad = true; draw(); return; }
-      const chosen = entries.slice(), m = mode, actV = postAction, dA = delAfter, pwV = arcPw;
-      if (doneFn) doneFn(true);
-      if (m === "stream") runLocalStreamQueue(chosen);
-      else runFolderUploadQueue(chosen, destDir, actV, dA, pwV);
+      if (!mode) return;
+      if (hasBad || analysis.missingParts.length) { confirmBad = true; draw(); return; }
+      startChosenTransfer();
     }, "primary");
-    goBtn.disabled = !entries.length || checking;
+    goBtn.disabled = !entries.length || checking || !mode;
     foot.appendChild(goBtn);
     wrap.appendChild(foot);
   }
@@ -15035,6 +15442,8 @@ async function openLocalSendModal(defaultDir) {
     doneFn = function (v) {
       if (closed) return;
       closed = true;
+      window.removeEventListener("dragover", winPreventDrag);
+      window.removeEventListener("drop", winPreventDrag);
       $("modal").hidden = true;
       $("modal").firstElementChild.classList.remove("wide");
       modalDone = null;

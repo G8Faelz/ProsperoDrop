@@ -185,6 +185,7 @@ static struct {
     int local_req_seq;
     long long local_last_poll_ms;
     int local_inflight;
+    char local_tid[16];
     local_meta_t local_meta[LOCAL_META_MAX];
     int has_ring;
     pthread_t coord_th;
@@ -2116,16 +2117,26 @@ static void *coord_thread(void *arg)
     if (!accepted) {
         if (!is_resuming) {
             int existed = 1;
-            for (const char *p = name; p && *p; p++) {
-                if ((!strncasecmp(p, "PPSA", 4) || !strncasecmp(p, "CUSA", 4)) &&
-                    isdigit((unsigned char)p[4]) && isdigit((unsigned char)p[5]) &&
-                    isdigit((unsigned char)p[6]) && isdigit((unsigned char)p[7]) && isdigit((unsigned char)p[8])) {
-                    char tid[10];
-                    memcpy(tid, p, 9);
-                    tid[9] = 0;
-                    for (int k = 0; k < 4; k++) tid[k] = (char)toupper((unsigned char)tid[k]);
-                    existed = pkg_is_title_installed(tid, NULL, 0);
-                    break;
+            char tid_chk[16] = "";
+            if (is_local) {
+                pthread_mutex_lock(&g_lock);
+                if (g_st.id == stream_id && g_st.local_tid[0]) snprintf(tid_chk, sizeof(tid_chk), "%s", g_st.local_tid);
+                pthread_mutex_unlock(&g_lock);
+            }
+            if (strlen(tid_chk) == 9) {
+                existed = pkg_is_title_installed(tid_chk, NULL, 0);
+            } else {
+                for (const char *p = name; p && *p; p++) {
+                    if ((!strncasecmp(p, "PPSA", 4) || !strncasecmp(p, "CUSA", 4)) &&
+                        isdigit((unsigned char)p[4]) && isdigit((unsigned char)p[5]) &&
+                        isdigit((unsigned char)p[6]) && isdigit((unsigned char)p[7]) && isdigit((unsigned char)p[8])) {
+                        char tid[10];
+                        memcpy(tid, p, 9);
+                        tid[9] = 0;
+                        for (int k = 0; k < 4; k++) tid[k] = (char)toupper((unsigned char)tid[k]);
+                        existed = pkg_is_title_installed(tid, NULL, 0);
+                        break;
+                    }
                 }
             }
             pthread_mutex_lock(&g_lock);
@@ -2457,7 +2468,7 @@ static void *coord_thread(void *arg)
             if (ecode != 0) {
                 snprintf(g_st.error, sizeof(g_st.error), "installer error 0x%08x", ecode);
                 g_st.state = ST_FAILED;
-                g_st.can_fallback = 1;
+                g_st.can_fallback = g_st.local_mode ? 0 : 1;
                 pthread_cond_broadcast(&g_cond);
                 pthread_mutex_unlock(&g_lock);
                 notify_ps5(ui_text(UI_PKG_FAILED), name);
@@ -2475,7 +2486,7 @@ static void *coord_thread(void *arg)
                     snprintf(g_st.error, sizeof(g_st.error),
                              "PS5 stopped installing early — check PS5 Notifications or base/update FPKG compatibility");
                     g_st.state = ST_FAILED;
-                    g_st.can_fallback = 1;
+                    g_st.can_fallback = g_st.local_mode ? 0 : 1;
                     pthread_cond_broadcast(&g_cond);
                     pthread_mutex_unlock(&g_lock);
                     log_line("stream %d: PS5 stopped requesting at %lld / %lld bytes (status=%s) — update/base FPKG mismatch or rejected by PS5",
@@ -2513,6 +2524,8 @@ static void *coord_thread(void *arg)
     }
 
     pthread_mutex_lock(&g_lock);
+    int cleanup_local = 0, existed_snap = 1;
+    char cid_snap[49] = "", tid_snap[16] = "";
     if (g_st.id == stream_id && g_st.pause_req) {
         g_st.state = ST_PAUSED;
         g_st.can_fallback = g_st.orig_url[0] != 0;
@@ -2523,8 +2536,29 @@ static void *coord_thread(void *arg)
         g_st.can_fallback = g_st.orig_url[0] != 0;
         clear_stream_file();
     }
+    if (g_st.id == stream_id && g_st.local_mode && (g_st.state == ST_FAILED || g_st.state == ST_CANCELLED) && !g_st.existed_before) {
+        cleanup_local = 1;
+        existed_snap = g_st.existed_before;
+        snprintf(cid_snap, sizeof(cid_snap), "%s", g_st.content_id);
+        snprintf(tid_snap, sizeof(tid_snap), "%s", g_st.local_tid);
+    }
     pthread_cond_broadcast(&g_cond);
     pthread_mutex_unlock(&g_lock);
+
+    if (cleanup_local && !existed_snap) {
+        char tid[10] = "";
+        const char *dash = cid_snap[0] ? strchr(cid_snap, '-') : NULL;
+        if (dash && strlen(dash + 1) >= 9) {
+            memcpy(tid, dash + 1, 9);
+            tid[9] = 0;
+        } else if (strlen(tid_snap) == 9) {
+            snprintf(tid, sizeof(tid), "%s", tid_snap);
+        }
+        if (tid[0]) {
+            pkg_uninstall_partial(tid);
+            log_line("stream %d: cleaned up partial install %s to free SSD space", stream_id, tid);
+        }
+    }
 
     for (int i = 0; i < MAX_WORKERS; i++) {
         if (g_worker_started[i]) {
@@ -2704,6 +2738,7 @@ int stream_start(const char *url, const char *fallback_dir, const char *name, lo
     g_st.local_req_seq = 0;
     g_st.local_last_poll_ms = 0;
     g_st.local_inflight = 0;
+    g_st.local_tid[0] = 0;
     g_st.size = known_size > 0 ? known_size : 0;
     g_st.read_cursor = 0;
     g_st.net_bytes = 0;
@@ -2884,6 +2919,7 @@ int stream_clear(char *err, size_t errn)
     g_st.local_req_seq = 0;
     g_st.local_last_poll_ms = 0;
     g_st.local_inflight = 0;
+    g_st.local_tid[0] = 0;
     g_st.pause_req = 0;
     g_st.resuming = 0;
     g_st.speed = g_st.net_speed = g_st.write_speed = g_st.avg = 0;
@@ -3253,7 +3289,7 @@ fail:
     return 0;
 }
 
-int stream_start_local(const char *name, long long size, char *err, size_t errn)
+int stream_start_local(const char *name, long long size, const char *title_id, char *err, size_t errn)
 {
     if (!g_running) {
         snprintf(err, errn, "streaming proxy is not running");
@@ -3273,8 +3309,17 @@ int stream_start_local(const char *name, long long size, char *err, size_t errn)
     }
     stop_current_coord();
 
-    char clean_name[256] = "";
+    char clean_name[256] = "", clean_tid[16] = "";
     fs_clean_name(name, clean_name, sizeof(clean_name));
+    if (title_id && strlen(title_id) == 9 &&
+        (!strncasecmp(title_id, "CUSA", 4) || !strncasecmp(title_id, "PPSA", 4)) &&
+        isdigit((unsigned char)title_id[4]) && isdigit((unsigned char)title_id[5]) &&
+        isdigit((unsigned char)title_id[6]) && isdigit((unsigned char)title_id[7]) &&
+        isdigit((unsigned char)title_id[8])) {
+        memcpy(clean_tid, title_id, 9);
+        clean_tid[9] = 0;
+        for (int k = 0; k < 4; k++) clean_tid[k] = (char)toupper((unsigned char)clean_tid[k]);
+    }
 
     pthread_mutex_lock(&g_lock);
     int id = g_st.next_id++;
@@ -3287,6 +3332,7 @@ int stream_start_local(const char *name, long long size, char *err, size_t errn)
     g_st.local_req_seq = 1;
     g_st.local_last_poll_ms = now_ms();
     g_st.local_inflight = 0;
+    snprintf(g_st.local_tid, sizeof(g_st.local_tid), "%s", clean_tid);
     g_st.auto_conns = 0;
     g_st.target_workers = 4;
     g_st.workers_n = 0;
