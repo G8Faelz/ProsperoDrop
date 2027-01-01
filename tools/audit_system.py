@@ -143,6 +143,14 @@ def audit_static():
     expect("sceShellCoreUtilGetFreeSizeOfUserPartition" in fs_c and "ps5_user_partition_space" in fs_c,
            "fs.c queries Sony sceShellCoreUtilGetFreeSizeOfUserPartition with statvfs fallback")
     expect("function fmtStorageBytes(" in html, "web/index.html uses SI decimal fmtStorageBytes() for storage")
+    util_c = (ROOT / "src/util.c").read_text(encoding="utf-8")
+    util_h = (ROOT / "src/util.h").read_text(encoding="utf-8")
+    expect("j->batch = g_batch;" in pkg_c and r'\"batch\":%d' in pkg_c,
+           "pkg.c assigns and exposes batch id for accurate queue counters")
+    expect("local_net_type" in util_h and "local_net_type" in util_c and "local_net_type()" in web_c,
+           "local_net_type() wired into /api/state as ps5_net")
+    expect("function pkgBatchStats(" in html and "net_warn_both" in html and "net_warn_ps5_wifi" in html and "net_warn_mobile" in html,
+           "web/index.html has pkgBatchStats() and 7-language Wi-Fi/mobile wired warnings")
     expect("[data-theme][data-accent=" in html, "accent CSS overrides appear with [data-theme][data-accent] cascade priority")
     expect("#dl-grid > *" in html and "min-width: 0;" in html, "mobile #dl-grid > * min-width: 0 prevents horizontal blowout")
     expect("torTid = extractTitleId(" in html, "torrentBox attaches game cover backdrop")

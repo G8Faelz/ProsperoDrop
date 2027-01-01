@@ -37,12 +37,13 @@ static int ip_score(const struct ifaddrs *ifa, uint32_t host_ip)
     return score;
 }
 
-int local_ipv4(char *out, size_t n)
+static int best_lan_iface(struct in_addr *addr_out, char *name_out, size_t name_n)
 {
     struct ifaddrs *list, *ifa;
     int best_score = -1;
     struct in_addr best_addr;
     memset(&best_addr, 0, sizeof(best_addr));
+    if (name_out && name_n) name_out[0] = 0;
     if (getifaddrs(&list) != 0) return 0;
     for (ifa = list; ifa; ifa = ifa->ifa_next) {
         if (!ifa->ifa_addr || ifa->ifa_addr->sa_family != AF_INET) continue;
@@ -54,11 +55,34 @@ int local_ipv4(char *out, size_t n)
         if (score > best_score) {
             best_score = score;
             best_addr = addr;
+            if (name_out && name_n) snprintf(name_out, name_n, "%s", ifa->ifa_name ? ifa->ifa_name : "");
         }
     }
     freeifaddrs(list);
     if (best_score < 0) return 0;
+    if (addr_out) *addr_out = best_addr;
+    return 1;
+}
+
+int local_ipv4(char *out, size_t n)
+{
+    struct in_addr best_addr;
+    if (!best_lan_iface(&best_addr, NULL, 0)) return 0;
     return inet_ntop(AF_INET, &best_addr, out, (socklen_t)n) != NULL;
+}
+
+const char *local_net_type(void)
+{
+    char name[32] = "";
+    if (!best_lan_iface(NULL, name, sizeof(name)) || !name[0]) return "unknown";
+    if (!strncmp(name, "wlan", 4) || !strncmp(name, "wi", 2) || !strncmp(name, "ath", 3) ||
+        !strncmp(name, "iwm", 3) || !strncmp(name, "iwn", 3) || !strncmp(name, "rtw", 3) ||
+        !strncmp(name, "wlp", 3))
+        return "wifi";
+    if (!strncmp(name, "eth", 3) || !strncmp(name, "em", 2) || !strncmp(name, "igb", 3) ||
+        !strncmp(name, "re", 2) || !strncmp(name, "enp", 3) || !strncmp(name, "en0", 3))
+        return "wired";
+    return "unknown";
 }
 
 #define THREAD_STACK (512 * 1024)

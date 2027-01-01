@@ -217,9 +217,9 @@ static void send_state(int fd, const char *head)
     platform_firmware(firmware, sizeof(firmware));
     if (local_ipv4(ip, sizeof(ip))) snprintf(address, sizeof(address), "http://%s:%d", ip, g_web.port);
     jb_init(&b);
-    jb_printf(&b, "{\"version\":\"%s\",\"build\":%d,\"platform\":\"%s\",\"firmware\":\"%s\",\"lang\":\"%s\",\"uptime\":%lld,\"roots_loaded\":%d,\"phone\":%s,\"address\":",
+    jb_printf(&b, "{\"version\":\"%s\",\"build\":%d,\"platform\":\"%s\",\"firmware\":\"%s\",\"lang\":\"%s\",\"uptime\":%lld,\"roots_loaded\":%d,\"phone\":%s,\"ps5_net\":\"%s\",\"address\":",
               PSDM_VERSION, PSDM_BUILD, platform_target(), firmware, ui_lang_code(), (now_ms() - g_web.started) / 1000, http_roots_loaded(),
-              g_web.phone && now_ms() - g_web.phone < PHONE_MS ? "true" : "false");
+              g_web.phone && now_ms() - g_web.phone < PHONE_MS ? "true" : "false", local_net_type());
     jb_str(&b, address);
     jb_printf(&b, ",");
     dl_state_json(&b);

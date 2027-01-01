@@ -69,9 +69,9 @@ GAMES = {"/data/homebrew": [{"path": "/data/homebrew/Homebrew Store", "name": "H
                              "content_id": "", "version": "01.000.000", "kind": "game", "size": 0, "icon": True}]}
 ICON = ROOT / "assets" / "launcher" / "icon0.png"
 PKG_FREE = 42 * GB  # free on the console, for the installations
-INSTALLS = [dict(pkg("/mnt/usb0/backup/old.pkg", "Old Homebrew", "game", 3 * GB), id=1, state="failed", time=int(START), got=0, total=0,
+INSTALLS = [dict(pkg("/mnt/usb0/backup/old.pkg", "Old Homebrew", "game", 3 * GB), id=1, batch=1, state="failed", time=int(START), got=0, total=0,
                  code=0x80b21104, error="space"),
-            dict(pkg("/data/homebrew/store.pkg", "Homebrew Store", "game", 48 * 1024 ** 2), id=2, state="done", time=int(START), got=0,
+            dict(pkg("/data/homebrew/store.pkg", "Homebrew Store", "game", 48 * 1024 ** 2), id=2, batch=1, state="done", time=int(START), got=0,
                  total=0, code=0, error="")]
 SCANNED = False
 PHONE = 0
@@ -301,7 +301,7 @@ class H(BaseHTTPRequestHandler):
                 if any(x in (self.headers.get("User-Agent") or "") for x in ("iPhone", "Android", "Mobile")):
                     PHONE = time.time()
                 return self.send(200, {"version": VERSION, "build": BUILD, "firmware": "14.42", "lang": "pt", "uptime": int(time.time() - START),
-                                       "roots_loaded": 121, "phone": time.time() - PHONE < 6, "address": f"http://192.168.100.14:{self.server.server_port}",
+                                       "roots_loaded": 121, "phone": time.time() - PHONE < 6, "ps5_net": "wired", "address": f"http://192.168.100.14:{self.server.server_port}",
                                        "downloads": DOWNLOADS, "settings": SETTINGS, "catch": CATCH,
                                        "torbox": TORBOX, "realdebrid": REALDEBRID, "alldebrid": ALLDEBRID, "premiumize": PREMIUMIZE,
                                        "torrents": TORRENTS, "torrent": TOR_ENGINE, "update": update_state(), "support": SUPPORT,

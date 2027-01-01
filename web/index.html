@@ -1553,6 +1553,28 @@ main > .card, main > section:not(#page-dl), .dl-grid, footer { max-width: 1440px
 [data-theme$="sky"] .rest-hint, [data-theme$="turbo"] .rest-hint, [data-theme$="neko"] .rest-hint {
   color: #92400e; background: rgba(251, 191, 36, .18); border-color: rgba(217, 119, 6, .45);
 }
+.net-wired-warn {
+  display: flex; align-items: flex-start; gap: 10px;
+  margin: 0 0 12px; padding: 9px 12px; border-radius: 10px;
+  font-size: .86em; font-weight: 600; line-height: 1.4;
+  color: #fde68a; background: rgba(251, 191, 36, .11);
+  border: 1px solid rgba(251, 191, 36, .38);
+  border-left: 3px solid #fbbf24;
+}
+.net-wired-warn[hidden] { display: none !important; }
+.net-wired-warn .nww-txt { flex: 1 1 auto; min-width: 0; }
+.net-wired-warn .nww-x {
+  flex: none; border: 0; background: transparent; color: inherit;
+  font-size: 1.25em; line-height: 1; padding: 0 4px; cursor: pointer; opacity: .75;
+}
+.net-wired-warn .nww-x:hover { opacity: 1; }
+.dl .net-wired-warn { margin: 8px 0 4px; font-size: .81em; padding: 7px 10px; }
+[data-theme="light"] .net-wired-warn,
+[data-theme$="sky"] .net-wired-warn,
+[data-theme$="turbo"] .net-wired-warn,
+[data-theme$="neko"] .net-wired-warn {
+  color: #78350f; background: #fffbeb; border-color: #f59e0b; border-left-color: #d97706;
+}
 .help { max-width: 820px; margin-inline: auto; }
 .faq { border: 1px solid var(--line); border-radius: 12px; background: var(--surface-soft); margin: 0 0 8px; }
 .faq summary { cursor: pointer; padding: 12px 14px; font-weight: 600; }
@@ -2949,6 +2971,7 @@ header .ver,
             </div>
           </div>
           <div class="limit-alert" id="limit-alert-dl" hidden></div>
+          <div class="net-wired-warn" id="net-warn-dl" hidden></div>
           <p class="rest-hint" id="rest-hint" data-t="rest_hint" hidden></p>
           <div id="es-box"></div>
           <div id="dl-pkg-now"></div>
@@ -3412,6 +3435,9 @@ const I18N = {
     ls_mode_2x_t: "Send to PS5 folder",
     ls_mode_2x_sub: "Saves to the selected folder with pause/resume, then auto-extracts or installs.",
     ls_lan_tip: "Keep this tab open until finished. Wired Gigabit LAN is recommended for large games.",
+    net_warn_both: "PS5 on Wi-Fi and mobile/Wi-Fi device detected. For maximum speed and stability when transferring large games, connect both your PS5 and PC using wired Gigabit Ethernet cables.",
+    net_warn_ps5_wifi: "Your PS5 is connected over Wi-Fi. Plugging the PS5 into wired Ethernet (and using a wired PC for file transfers) gives much faster and more stable speeds.",
+    net_warn_mobile: "Mobile / Wi-Fi access detected. For much faster, drop-free transfers of large games, prefer a PC connected with a wired Ethernet cable.",
     ls_arc_note: "Archives (.rar/.7z/.zip) and folders use folder transfer so the PS5 can extract them.",
     ls_act_none: "Just save in folder",
     ls_act_inst: "Auto-install PKG after upload",
@@ -3946,6 +3972,9 @@ const I18N = {
     ls_mode_2x_t: "Enviar para pasta no PS5",
     ls_mode_2x_sub: "Salva na pasta escolhida com pausar/retomar e depois extrai ou instala automaticamente.",
     ls_lan_tip: "Mantenha esta aba aberta até terminar. Rede cabeada Gigabit é recomendada para jogos grandes.",
+    net_warn_both: "PS5 no Wi-Fi e acesso por celular/Wi-Fi detectados. Para máxima velocidade e estabilidade em jogos grandes, conecte o PS5 e o PC por cabo de rede Gigabit (Ethernet).",
+    net_warn_ps5_wifi: "Seu PS5 está no Wi-Fi. Conectar o PS5 por cabo de rede (e usar um PC cabeado para enviar arquivos) entrega velocidades muito maiores e sem quedas.",
+    net_warn_mobile: "Acesso por celular / Wi-Fi detectado. Para transferir jogos grandes muito mais rápido e sem oscilações, dê preferência a um PC conectado via cabo de rede.",
     ls_arc_note: "Arquivos compactados (.rar/.7z/.zip) e pastas usam envio para pasta para o PS5 extrair.",
     ls_act_none: "Apenas salvar na pasta",
     ls_act_inst: "Instalar PKG automaticamente após envio",
@@ -4480,6 +4509,9 @@ const I18N = {
     ls_mode_2x_t: "Enviar a carpeta en PS5",
     ls_mode_2x_sub: "Guarda en la carpeta con pausa/reanudar y luego extrae o instala automáticamente.",
     ls_lan_tip: "Mantén esta pestaña abierta hasta terminar. Se recomienda red cableada Gigabit para juegos grandes.",
+    net_warn_both: "PS5 en Wi-Fi y acceso desde móvil/Wi-Fi detectados. Para máxima velocidad y estabilidad en juegos grandes, conecta la PS5 y el PC por cable Ethernet Gigabit.",
+    net_warn_ps5_wifi: "Tu PS5 está conectada por Wi-Fi. Conectarla por cable Ethernet (y usar un PC con cable para enviar archivos) ofrece velocidades mucho mayores y más estables.",
+    net_warn_mobile: "Acceso desde móvil / Wi-Fi detectado. Para transferir juegos grandes mucho más rápido y sin cortes, usa un PC conectado por cable Ethernet.",
     ls_arc_note: "Los comprimidos (.rar/.7z/.zip) y carpetas usan envío a carpeta para extraer en PS5.",
     ls_act_none: "Solo guardar en la carpeta",
     ls_act_inst: "Instalar PKG automáticamente tras enviar",
@@ -5014,6 +5046,9 @@ const I18N = {
     ls_mode_2x_t: "Envoyer vers un dossier PS5",
     ls_mode_2x_sub: "Enregistre avec pause/reprise puis extrait ou installe automatiquement.",
     ls_lan_tip: "Gardez cet onglet ouvert jusqu'à la fin. Ethernet Gigabit recommandé pour les gros jeux.",
+    net_warn_both: "PS5 en Wi-Fi et appareil mobile/Wi-Fi détectés. Pour une vitesse et une stabilité maximales sur les gros jeux, branchez la PS5 et le PC en câble Ethernet Gigabit.",
+    net_warn_ps5_wifi: "Votre PS5 est en Wi-Fi. La relier par câble Ethernet (et utiliser un PC câblé pour les transferts) offre des débits bien plus rapides et stables.",
+    net_warn_mobile: "Accès mobile / Wi-Fi détecté. Pour envoyer de gros jeux bien plus vite et sans coupures, privilégiez un PC connecté par câble Ethernet.",
     ls_arc_note: "Les archives (.rar/.7z/.zip) et dossiers utilisent l'envoi vers un dossier.",
     ls_act_none: "Enregistrer seulement dans le dossier",
     ls_act_inst: "Installer le PKG automatiquement après l'envoi",
@@ -5548,6 +5583,9 @@ const I18N = {
     ls_mode_2x_t: "In PS5-Ordner senden",
     ls_mode_2x_sub: "Speichert mit Pause/Fortsetzen und entpackt oder installiert automatisch.",
     ls_lan_tip: "Diesen Tab bis zum Ende offen lassen. Für große Spiele wird Gigabit-LAN empfohlen.",
+    net_warn_both: "PS5 im WLAN und Mobilgerät/WLAN erkannt. Für maximale Geschwindigkeit und Stabilität bei großen Spielen verbinde PS5 und PC per Gigabit-Ethernet-Kabel.",
+    net_warn_ps5_wifi: "Deine PS5 nutzt WLAN. Per LAN-Kabel (und mit einem verkabelten PC für Übertragungen) erreichst du deutlich höhere und stabilere Geschwindigkeiten.",
+    net_warn_mobile: "Mobilgerät / WLAN erkannt. Für deutlich schnellere und stabilere Übertragungen großer Spiele nutze am besten einen PC mit LAN-Kabel.",
     ls_arc_note: "Archive (.rar/.7z/.zip) und Ordner nutzen den Ordner-Upload zum Entpacken.",
     ls_act_none: "Nur im Ordner speichern",
     ls_act_inst: "PKG nach Upload automatisch installieren",
@@ -6082,6 +6120,9 @@ const I18N = {
     ls_mode_2x_t: "Отправить в папку PS5",
     ls_mode_2x_sub: "Сохраняет с паузой/продолжением, затем распаковывает или устанавливает.",
     ls_lan_tip: "Не закрывайте эту вкладку до конца. Для больших игр рекомендуется кабель Gigabit.",
+    net_warn_both: "PS5 по Wi-Fi и мобильное устройство/Wi-Fi обнаружены. Для максимальной скорости и стабильности при передаче больших игр подключите PS5 и ПК кабелем Gigabit Ethernet.",
+    net_warn_ps5_wifi: "Ваша PS5 подключена по Wi-Fi. Подключение по кабелю Ethernet (и передача файлов с ПК по кабелю) даст гораздо более высокую и стабильную скорость.",
+    net_warn_mobile: "Обнаружен доступ со смартфона / Wi-Fi. Для быстрой и стабильной передачи больших игр лучше использовать ПК, подключённый по кабелю Ethernet.",
     ls_arc_note: "Архивы (.rar/.7z/.zip) и папки отправляются в папку для распаковки на PS5.",
     ls_act_none: "Только сохранить в папку",
     ls_act_inst: "Установить PKG после отправки",
@@ -6616,6 +6657,9 @@ const I18N = {
     ls_mode_2x_t: "PS5 フォルダへ送信",
     ls_mode_2x_sub: "一時停止/再開対応で保存後、自動展開や自動インストールが可能。",
     ls_lan_tip: "完了までこのタブを閉じないでください。大容量ゲームは有線ギガビット LAN 推奨。",
+    net_warn_both: "PS5 が Wi-Fi 接続、かつモバイル/Wi-Fi 端末を検出しました。大容量ゲームを高速・安定転送するには、PS5 と PC の両方をギガビット LAN ケーブルで接続してください。",
+    net_warn_ps5_wifi: "PS5 が Wi-Fi で接続されています。PS5 を有線 LAN 接続（転送元 PC も有線）にすると、大幅に高速かつ安定します。",
+    net_warn_mobile: "モバイル / Wi-Fi からのアクセスを検出しました。大容量ゲームをより高速・安定に転送するには、有線 LAN 接続の PC をおすすめします。",
     ls_arc_note: "書庫 (.rar/.7z/.zip) とフォルダは展開のためフォルダ送信を使用します。",
     ls_act_none: "フォルダに保存のみ",
     ls_act_inst: "送信後に PKG を自動インストール",
@@ -8809,7 +8853,7 @@ async function poll() {
     if (!roots.length || dlEnded || exEnded || streamEnded || Date.now() - rootsLoadedAt > 15000) loadRoots().then(renderDlSpace);
     renderPhone();
     checkNewDownloadForSupport(state);
-    renderEasySetup(); renderDlPkgNow(); renderUpload(); renderStream(); renderDownloads(); renderJob(); renderExNow(); renderRestHint(); renderLimitBanner(); renderSettings(); renderCatch(); renderTorbox(); renderRealDebrid(); renderAllDebrid(); renderPremiumize(); renderUseTb(); renderTorrents(); renderUpdate(); renderSupportAsk(); renderHelpDiag();
+    renderEasySetup(); renderDlPkgNow(); renderUpload(); renderStream(); renderDownloads(); renderJob(); renderExNow(); renderRestHint(); renderLimitBanner(); renderNetWarnBanner(); renderSettings(); renderCatch(); renderTorbox(); renderRealDebrid(); renderAllDebrid(); renderPremiumize(); renderUseTb(); renderTorrents(); renderUpdate(); renderSupportAsk(); renderHelpDiag();
     if (TV && typeof tvKeepFocusAlive === "function") tvKeepFocusAlive();
     if (!initialDlScroll) {
       initialDlScroll = true;
@@ -10764,6 +10808,14 @@ function renderStream() {
       sbar.appendChild(grp);
     }
     card.appendChild(sbar);
+    if (s.source_kind === "local_lan" || s.local_mode) {
+      const sDev = detectLanDevice();
+      if (sDev.warnKey) {
+        const nw = el("div", "net-wired-warn");
+        nw.appendChild(el("span", "nww-txt", "⚠️ " + t(sDev.warnKey)));
+        card.appendChild(nw);
+      }
+    }
     const bar = progressBar(bCls, s.state === "done" ? 100 : 0);
     const barFill = bar.firstChild;
     card.appendChild(bar);
@@ -13305,9 +13357,9 @@ function renderHistory() {
       const donePaths = {}, allPaths = {};
       (pkgData.installs || []).forEach(function (p) {
         if (p && p.state === "done" && p.path && exMatch.out && p.path.indexOf(exMatch.out + "/") === 0) {
+          if (!donePaths[p.path]) donePkgs.push(p);
           donePaths[p.path] = true;
           allPaths[p.path] = true;
-          donePkgs.push(p);
         }
       });
       (exMatch.pkgs || []).forEach(function (p) { if (p) allPaths[p] = true; });
@@ -13920,21 +13972,64 @@ function pkgHead(p, title) {
   head.appendChild(title);
   return head;
 }
+let netWarnDismissed = "", netWarnKeyShown = "";
+function renderNetWarnBanner() {
+  const box = $("net-warn-dl"); if (!box) return;
+  const dev = detectLanDevice();
+  const wk = dev && dev.warnKey ? dev.warnKey : "";
+  const show = !!wk && netWarnDismissed !== wk;
+  const key = lang + "|" + wk + "|" + (show ? "1" : "0");
+  if (key === netWarnKeyShown) return;
+  netWarnKeyShown = key;
+  box.hidden = !show;
+  box.innerHTML = "";
+  if (!show) return;
+  box.appendChild(el("span", "nww-txt", "⚠️ " + t(wk)));
+  const x = el("button", "nww-x", "×");
+  x.type = "button";
+  x.setAttribute("aria-label", t("support_close"));
+  x.onclick = function () { netWarnDismissed = wk; netWarnKeyShown = ""; renderNetWarnBanner(); };
+  box.appendChild(x);
+}
+function pkgBatchStats(installs) {
+  const list = installs || [];
+  const active = list.filter(function (p) { return p && (p.state === "installing" || p.state === "waiting"); });
+  if (!active.length) return { active: [], cur: null, doneCnt: 0, total: 0, curIdx: 0, waitCnt: 0 };
+  const cur = active.find(function (p) { return p.state === "installing"; }) || active[0];
+  const curBatch = cur.batch || 0;
+  let doneCnt = 0;
+  if (curBatch > 0) {
+    doneCnt = list.filter(function (p) { return p && p.state === "done" && p.batch === curBatch; }).length;
+  } else {
+    let minId = cur.id || 0;
+    active.forEach(function (p) { if (p.id && (!minId || p.id < minId)) minId = p.id; });
+    doneCnt = list.filter(function (p) {
+      return p && p.state === "done" && (
+        (minId > 0 && p.id >= minId) ||
+        (cur.time > 0 && p.time > 0 && Math.abs(p.time - cur.time) <= 600 && !active.some(function (a) { return a.path === p.path; }))
+      );
+    }).length;
+  }
+  return {
+    active: active,
+    cur: cur,
+    doneCnt: doneCnt,
+    total: active.length + doneCnt,
+    curIdx: doneCnt + 1,
+    waitCnt: active.length - 1
+  };
+}
 function renderDlPkgNow() {
   const host = $("dl-pkg-now"); if (!host) return;
   const installs = (pkgData && pkgData.installs) || [];
-  const active = installs.filter(function (p) { return p.state === "installing" || p.state === "waiting"; });
-  if (!active.length) {
+  const bs = pkgBatchStats(installs);
+  if (!bs.active.length || !bs.cur) {
     if (host.dataset.k !== "") { host.dataset.k = ""; host.innerHTML = ""; }
     return;
   }
-  const cur = active.find(function (p) { return p.state === "installing"; }) || active[0];
-  const doneCnt = installs.filter(function (p) { return p.state === "done"; }).length;
-  const total = active.length + doneCnt;
-  const curIdx = doneCnt + 1;
-  const waitCnt = active.length - 1;
+  const cur = bs.cur, doneCnt = bs.doneCnt, total = bs.total, curIdx = bs.curIdx, waitCnt = bs.waitCnt;
   const pct = cur.total > 0 ? Math.min(100, cur.got * 100 / cur.total) : 0;
-  const k = lang + "|" + cur.id + "|" + cur.state + "|" + Math.round(pct * 2) + "|" + cur.got + "|" + cur.total + "|" + active.length + "|" + doneCnt;
+  const k = lang + "|" + cur.id + "|" + (cur.batch || 0) + "|" + cur.state + "|" + Math.round(pct * 2) + "|" + cur.got + "|" + cur.total + "|" + bs.active.length + "|" + doneCnt;
   if (host.dataset.k === k) return;
   host.dataset.k = k;
   host.innerHTML = "";
@@ -16242,6 +16337,12 @@ function renderUpload() {
     if (dirPath) grp.appendChild(stepInfoPill("📁 " + placeText(dirPath)));
     if (grp.childNodes.length) sbar.appendChild(grp);
     card.appendChild(sbar);
+    const upDev = detectLanDevice();
+    if (upDev.warnKey) {
+      const nw = el("div", "net-wired-warn");
+      nw.appendChild(el("span", "nww-txt", "⚠️ " + t(upDev.warnKey)));
+      card.appendChild(nw);
+    }
 
     const bar = progressBar(badgeCls, modeState === "done" ? 100 : 0);
     const barFill = bar.firstChild;
@@ -16398,8 +16499,14 @@ function detectLanDevice() {
   const ua = (typeof navigator !== "undefined" && navigator.userAgent) ? navigator.userAgent : "";
   const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(ua) || !!(state && state.phone);
   const conn = (typeof navigator !== "undefined") ? (navigator.connection || navigator.mozConnection || navigator.webkitConnection || null) : null;
+  const clientWifi = !!(conn && (conn.type === "wifi" || conn.type === "cellular"));
+  const ps5Wifi = !!(state && state.ps5_net === "wifi");
   const isSlowLink = !!(conn && (conn.type === "cellular" || (typeof conn.downlink === "number" && conn.downlink > 0 && conn.downlink < 10)));
-  return { isMobile: isMobile, isSlowLink: isSlowLink };
+  const warnKey = (ps5Wifi && (isMobile || clientWifi)) ? "net_warn_both"
+    : ps5Wifi ? "net_warn_ps5_wifi"
+    : (isMobile || clientWifi || isSlowLink) ? "net_warn_mobile"
+    : "";
+  return { isMobile: isMobile, clientWifi: clientWifi, ps5Wifi: ps5Wifi, isSlowLink: isSlowLink, warnKey: warnKey };
 }
 
 async function runLocalStreamQueue(items, opts) {
@@ -16594,13 +16701,13 @@ async function waitForPs5ExtractAndInstall(ctrl) {
       }
     }
     const installs = (pkgData && pkgData.installs) || [];
-    const activeList = installs.filter(function (p) { return p && (p.state === "installing" || p.state === "waiting"); });
-    const doneCnt = installs.filter(function (p) { return p && p.state === "done"; }).length;
-    if (activeList.length > 0) {
+    const bs = pkgBatchStats(installs);
+    if (bs.active.length > 0 && bs.cur) {
       sawPkg = true;
       idleTicks = 0;
-      const activeInst = activeList.find(function (p) { return p.state === "installing"; }) || activeList[0];
-      const qTotal = activeList.length + doneCnt;
+      const activeInst = bs.cur;
+      const qTotal = bs.total;
+      const doneCnt = bs.doneCnt;
       if (qTotal > packTotal) packTotal = qTotal;
       const pct = activeInst.total > 0 ? Math.min(100, Math.round(activeInst.got * 100 / activeInst.total)) : 0;
       ctrl.waitPct = qTotal > 1 ? Math.min(100, Math.round(((doneCnt + pct / 100) / qTotal) * 100)) : pct;
@@ -17324,6 +17431,12 @@ async function openLocalSendModal(defaultDir) {
           }
         }
         wrap.appendChild(opts);
+      }
+      const modalDev = detectLanDevice();
+      if (modalDev.warnKey) {
+        const nw = el("div", "net-wired-warn");
+        nw.appendChild(el("span", "nww-txt", "⚠️ " + t(modalDev.warnKey)));
+        wrap.appendChild(nw);
       }
       wrap.appendChild(el("div", "ls-note", "ℹ️ " + t("ls_lan_tip")));
     }

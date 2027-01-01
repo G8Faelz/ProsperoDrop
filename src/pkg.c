@@ -44,7 +44,7 @@ enum { P_WAITING, P_INSTALLING, P_DONE, P_FAILED, P_UNKNOWN, P_COUNT };
 static const char *const k_state[P_COUNT] = { "waiting", "installing", "done", "failed", "unknown" };
 
 typedef struct {
-    int id, state;
+    int id, batch, state;
     char path[FS_PATH_MAX];
     pkg_info_t info;
     long long time, got, total;
@@ -71,7 +71,7 @@ typedef struct {
 static pthread_mutex_t g_lock = PTHREAD_MUTEX_INITIALIZER;
 static pthread_mutex_t g_inst_lock = PTHREAD_MUTEX_INITIALIZER;
 static job_t g_jobs[MAX_JOBS];   /* oldest first */
-static int g_n;
+static int g_n, g_batch;
 static found_t g_found[MAX_FOUND];
 static int g_nfound;
 static volatile int g_scanning, g_scanned, g_running;
@@ -1522,7 +1522,7 @@ static void jobs_json(jb_t *b, int newest_first)
     jb_printf(b, "\"installs\":[");
     for (int i = 0; i < g_n; i++) {
         const job_t *j = &g_jobs[newest_first ? g_n - 1 - i : i];
-        jb_printf(b, "%s{\"id\":%d,\"state\":\"%s\",", i ? "," : "", j->id, k_state[j->state]);
+        jb_printf(b, "%s{\"id\":%d,\"batch\":%d,\"state\":\"%s\",", i ? "," : "", j->id, j->batch, k_state[j->state]);
         info_json(b, j->path, &j->info);
         jb_printf(b, ",\"time\":%lld,\"got\":%lld,\"total\":%lld,\"code\":%lld,\"delete_after\":%s,\"deleted\":%s,\"error\":", j->time, j->got,
                   j->total, (long long)j->code, j->delete_after ? "true" : "false", j->deleted ? "true" : "false");
@@ -1551,6 +1551,7 @@ static void save_locked(void)
 static void load_locked(void)
 {
     g_n = 0;
+    g_batch = 0;
     FILE *f = fopen(g_file, "rb");
     char *s = f ? calloc(1, JOBS_MAX_BYTES) : NULL;
     if (s && fread(s, 1, JOBS_MAX_BYTES - 1, f) > 0) {
@@ -1560,6 +1561,8 @@ static void load_locked(void)
             job_t *j = &g_jobs[g_n++];
             memset(j, 0, sizeof(*j));
             j->id = (int)json_num(item, "id", 0);
+            j->batch = (int)json_num(item, "batch", 0);
+            if (j->batch > g_batch) g_batch = j->batch;
             json_str(item, "path", j->path, sizeof(j->path));
             json_str(item, "name", j->info.name, sizeof(j->info.name));
             json_str(item, "title_id", j->info.title_id, sizeof(j->info.title_id));
@@ -2063,9 +2066,10 @@ int pkg_install_ex(const char *path, int delete_after, int skip_installed, int *
         return 0;
     }
     pthread_mutex_lock(&g_lock);
-    int max = 0, there = 0;
+    int max = 0, there = 0, has_open = 0;
     for (int i = 0; i < g_n; i++) {
         if (g_jobs[i].id > max) max = g_jobs[i].id;
+        if (open_job(&g_jobs[i])) has_open = 1;
         there |= open_job(&g_jobs[i]) && !strcmp(g_jobs[i].path, real);
     }
     /* Full: the oldest one that ended makes room */
@@ -2076,9 +2080,11 @@ int pkg_install_ex(const char *path, int delete_after, int skip_installed, int *
     }
     int ok = !there && g_n < MAX_JOBS;
     if (ok) {
+        if (!has_open) g_batch++;
         job_t *j = &g_jobs[g_n++];
         memset(j, 0, sizeof(*j));
         j->id = max + 1;
+        j->batch = g_batch;
         snprintf(j->path, sizeof(j->path), "%s", real);
         j->info = info;
         j->time = (long long)time(NULL);
