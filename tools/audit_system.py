@@ -165,6 +165,39 @@ def audit_static():
     expect("pkg_installed_invalidate" in pkg_h and "pkg_installed_invalidate" in pkg_c and "INST_CACHE_TTL_MS 15000" in pkg_c,
            "pkg.c 15s installed-games cache & invalidation present")
 
+    # beta.25 release-readiness audit invariants: solid buttons, bridge refresh/licensing, TV focus, mobile transfer stability
+    expect("background: var(--trail);" not in re.sub(r"\.card h2::before\s*\{[^}]*\}", "", re.sub(r"\.(?:bar|dl-space-bar)\s*>\s*div\s*\{[^}]*\}", "", html)),
+           "zero button/non-progress rules use var(--trail) gradient")
+    expect("--btn-bg: #2563eb;" in html and "--btn-bg-hover: #3b82f6;" in html,
+           "solid --btn-bg / --btn-bg-hover tokens defined for Prospero theme")
+    expect("body.tv .hg-tile:focus" in html and "body.tv .hist-pack-log > summary:focus" in html,
+           "TV mode focus ring covers #home-games and history pack controls")
+    expect("ev.stopPropagation(); focusHomeTile(" in html,
+           "#hg-strip tile.onkeydown stops bubbling to prevent TV double-stepping")
+    expect("const prevTvFocus =" in html, "modal() saves and restores TV focus on close")
+    expect('prov === "pm" || PKG.test(clean)' in html,
+           "PIPELINE_HUB.resolveSingle() prompts 1x vs 2x for Premiumize links")
+    expect("xhr.timeout = 45000;" in html and "xhr.ontimeout =" in html,
+           "sendChunkXhr() sets 45s timeout with retryable ontimeout")
+    expect("function fetchWithTimeout(" in html and 'addEventListener("visibilitychange"' in html,
+           "mobile local stream has fetchWithTimeout() and visibilitychange Wake Lock re-acquisition")
+    expect("rd_resolve_direct(raw" in stream_c and "ad_resolve_direct(raw" in stream_c and "pm_resolve_direct(raw" in stream_c,
+           "stream.c refreshes expired RD, AD, and PM direct-resolved CDN URLs")
+    expect("long long stale_ms = is_wanted_locked(s->base) ? 12000 : 20000;" in stream_c,
+           "stream.c mobile-friendly local stream lease window (12s/20s)")
+    tb_c = (ROOT / "src/torbox.c").read_text(encoding="utf-8")
+    rd_c = (ROOT / "src/realdebrid.c").read_text(encoding="utf-8")
+    ad_c = (ROOT / "src/alldebrid.c").read_text(encoding="utf-8")
+    pm_c = (ROOT / "src/premiumize.c").read_text(encoding="utf-8")
+    expect("int has_rd = settings_rd_licensed();" in tb_c and "int has_tb = settings_torbox_licensed();" in rd_c,
+           "torbox.c and realdebrid.c gate can_switch_* on licensed accounts only")
+    expect("settings_torbox_licensed()" in tb_c and "settings_ad_licensed()" in ad_c and "settings_pm_licensed()" in pm_c,
+           "tb_resolve_direct, ad_resolve_direct, and pm_resolve_direct check active license")
+    expect("conns == DL_CONNS_AUTO ? 0 : conns" in ad_c and "conns == DL_CONNS_AUTO ? 0 : conns" in pm_c,
+           "alldebrid.c and premiumize.c normalize DL_CONNS_AUTO to 0 for stream_start")
+    expect('"Real-Debrid: "' in html and '"AllDebrid: "' in html and '"Premiumize: "' in html,
+           "reportDiagnostics() covers all 4 debrid bridges")
+
     # Check dist/ contains at most 1 ELF
     dist = ROOT / "dist"
     if dist.exists():

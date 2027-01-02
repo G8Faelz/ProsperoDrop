@@ -386,7 +386,7 @@ static int handoff_file(int job_id, const char *orig_link, const char *password,
     make_sentinel(orig_link, password, sentinel, sizeof(sentinel));
 
     if (want_stream && is_pkg_name(safe)) {
-        if (stream_start(sentinel, dir, safe, size, conns, err, errn)) {
+        if (stream_start(sentinel, dir, safe, size, conns == DL_CONNS_AUTO ? 0 : conns, err, errn)) {
             record_handoff(job_id, 0, 1);
             log_line("alldebrid %d: started direct streaming install for %s", job_id, safe);
             return 1;
@@ -493,6 +493,11 @@ int ad_resolve_direct(const char *link, const char *password, char *out_url, siz
     char key[SETTINGS_KEY_MAX];
     if (!settings_ad_key(key, sizeof(key))) {
         snprintf(err, errn, "no AllDebrid API key saved");
+        return 0;
+    }
+    if (!settings_ad_licensed()) {
+        memset(key, 0, sizeof(key));
+        snprintf(err, errn, "AllDebrid free/expired plan cannot unlock links");
         return 0;
     }
     int ok = unlock_call(key, link, password, out_url, un, NULL, 0, out_size, NULL, err, errn);

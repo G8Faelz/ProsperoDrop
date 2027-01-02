@@ -1920,8 +1920,7 @@ int tb_is_active(void)
 
 void tb_json(jb_t *b)
 {
-    char rd_chk[8];
-    int has_rd = settings_rd_token(rd_chk, sizeof(rd_chk));
+    int has_rd = settings_rd_licensed();
     pthread_mutex_lock(&g_lock);
     jb_printf(b, "\"torbox\":[");
     int first = 1;
@@ -2226,6 +2225,11 @@ int tb_resolve_direct(const char *link, const char *password, char *out_url, siz
     }
     if (!settings_torbox_key(key, sizeof(key))) {
         snprintf(err, errn, "TorBox is not connected");
+        return 0;
+    }
+    if (!settings_torbox_licensed()) {
+        memset(key, 0, sizeof(key));
+        snprintf(err, errn, "TorBox free plan cannot unlock links (active paid plan required)");
         return 0;
     }
     char *norm = malloc(MAGNET_MAX);

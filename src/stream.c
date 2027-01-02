@@ -630,6 +630,22 @@ static int resolve_upstream(int stream_id, char *out, size_t n, char *err, size_
         memset(pw, 0, sizeof(pw)); free(orig); free(raw);
         return 0;
     }
+    if ((!strcmp(skind, "realdebrid") || !strcmp(skind, "rd_cloud")) && raw[0]) {
+        long long sz = 0;
+        if (rd_resolve_direct(raw, pw, out, n, &sz, err, errn)) {
+            pthread_mutex_lock(&g_lock);
+            if (g_st.id == stream_id) {
+                snprintf(g_st.active_url, sizeof(g_st.active_url), "%s", out);
+                g_st.last_refresh_ms = now_ms();
+            }
+            pthread_mutex_unlock(&g_lock);
+            record_upstream_route(stream_id, orig, out);
+            memset(pw, 0, sizeof(pw)); free(orig); free(raw);
+            return 1;
+        }
+        memset(pw, 0, sizeof(pw)); free(orig); free(raw);
+        return 0;
+    }
     if (is_ad_source(orig)) {
         int r = ad_file_link(orig, out, n, err, errn);
         if (r == 1) {
@@ -646,9 +662,41 @@ static int resolve_upstream(int stream_id, char *out, size_t n, char *err, size_
         memset(pw, 0, sizeof(pw)); free(orig); free(raw);
         return 0;
     }
+    if (!strcmp(skind, "alldebrid") && raw[0]) {
+        long long sz = 0;
+        if (ad_resolve_direct(raw, pw, out, n, &sz, err, errn)) {
+            pthread_mutex_lock(&g_lock);
+            if (g_st.id == stream_id) {
+                snprintf(g_st.active_url, sizeof(g_st.active_url), "%s", out);
+                g_st.last_refresh_ms = now_ms();
+            }
+            pthread_mutex_unlock(&g_lock);
+            record_upstream_route(stream_id, orig, out);
+            memset(pw, 0, sizeof(pw)); free(orig); free(raw);
+            return 1;
+        }
+        memset(pw, 0, sizeof(pw)); free(orig); free(raw);
+        return 0;
+    }
     if (is_pm_source(orig)) {
         int r = pm_file_link(orig, out, n, err, errn);
         if (r == 1) {
+            pthread_mutex_lock(&g_lock);
+            if (g_st.id == stream_id) {
+                snprintf(g_st.active_url, sizeof(g_st.active_url), "%s", out);
+                g_st.last_refresh_ms = now_ms();
+            }
+            pthread_mutex_unlock(&g_lock);
+            record_upstream_route(stream_id, orig, out);
+            memset(pw, 0, sizeof(pw)); free(orig); free(raw);
+            return 1;
+        }
+        memset(pw, 0, sizeof(pw)); free(orig); free(raw);
+        return 0;
+    }
+    if (!strcmp(skind, "premiumize") && raw[0]) {
+        long long sz = 0;
+        if (pm_resolve_direct(raw, pw, out, n, &sz, err, errn)) {
             pthread_mutex_lock(&g_lock);
             if (g_st.id == stream_id) {
                 snprintf(g_st.active_url, sizeof(g_st.active_url), "%s", out);
@@ -3658,7 +3706,7 @@ int stream_local_next(int stream_id, int max_chunks, int wait_ms, int *req_out, 
             for (int i = 0; i < g_st.ring_n; i++) {
                 slot_t *s = &g_st.slots[i];
                 if (s->state == SL_FETCHING && s->local_req > 0) {
-                    long long stale_ms = is_wanted_locked(s->base) ? 5000 : 10000;
+                    long long stale_ms = is_wanted_locked(s->base) ? 12000 : 20000;
                     if (now - s->local_ms > stale_ms) {
                         s->local_req = 0;
                         s->local_ms = 0;

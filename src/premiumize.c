@@ -443,7 +443,7 @@ static int handoff_file(int job_id, const char *sentinel, const char *orig_link,
     int want_stream = (stream_mode == 1) || (stream_mode < 0 && settings_pkg_stream_install());
 
     if (want_stream && is_pkg_name(safe)) {
-        if (stream_start(sentinel, dir, safe, size, conns, err, errn)) {
+        if (stream_start(sentinel, dir, safe, size, conns == DL_CONNS_AUTO ? 0 : conns, err, errn)) {
             record_handoff(job_id, 0, 1);
             log_line("premiumize %d: started direct streaming install for %s", job_id, safe);
             return 1;
@@ -698,6 +698,11 @@ int pm_resolve_direct(const char *link, const char *password, char *out_url, siz
     char key[SETTINGS_KEY_MAX];
     if (!settings_pm_key(key, sizeof(key))) {
         snprintf(err, errn, "no Premiumize API key saved");
+        return 0;
+    }
+    if (!settings_pm_licensed()) {
+        memset(key, 0, sizeof(key));
+        snprintf(err, errn, "Premiumize free/expired plan cannot unlock links");
         return 0;
     }
     int ok = directdl_call(key, link, password, NULL, NULL, out_url, un, NULL, 0, out_size, NULL, err, errn);

@@ -43,7 +43,7 @@ body {
 
 /* Focus ring: luminous on TV (DualSense), clean :focus-visible on desktop/mobile */
 body.tv .btn:focus, body.tv nav button:focus, body.tv .path button:focus, body.tv .fav button:focus, body.tv .by-hand:focus, body.tv footer button:focus,
-body.tv summary:focus, body.tv .gear-btn:focus, body.tv .tb-dot-btn:focus, body.tv .support-btn:focus, body.tv .lang-sel:focus, body.tv .x:focus, body.tv .mode-seg button:focus, body.tv .check input:focus, body.tv .item:focus, body.tv .scroll-more:focus, body.tv a.btn:focus, body.tv .chip-btn:focus, body.tv .link-chip:focus, body.tv .pass-close:focus, body.tv .lib-fbtn:focus, body.tv .dp-card:focus, body.tv .choice-card:focus, body.tv .es-mode-card:focus, body.tv .live-prov-btn:focus, body.tv .tor-tr-edit:focus, body.tv .tv-dock-btn:focus, body.tv #tv-lib-quick:focus, body.tv .tv-focus,
+body.tv summary:focus, body.tv .gear-btn:focus, body.tv .tb-dot-btn:focus, body.tv .support-btn:focus, body.tv .lang-sel:focus, body.tv .x:focus, body.tv .mode-seg button:focus, body.tv .check input:focus, body.tv .item:focus, body.tv .scroll-more:focus, body.tv a.btn:focus, body.tv .chip-btn:focus, body.tv .link-chip:focus, body.tv .pass-close:focus, body.tv .lib-fbtn:focus, body.tv .dp-card:focus, body.tv .choice-card:focus, body.tv .es-mode-card:focus, body.tv .live-prov-btn:focus, body.tv .tor-tr-edit:focus, body.tv .tv-dock-btn:focus, body.tv #tv-lib-quick:focus, body.tv .hg-tile:focus, body.tv .hg-btn:focus, body.tv .hg-arr:focus, body.tv .hg-sw:focus, body.tv .hg-sw-def:focus, body.tv .es-gal-item:focus, body.tv .hist-pack-log > summary:focus, body.tv .tv-focus,
 body:not(.tv) .btn:focus-visible, body:not(.tv) nav button:focus-visible, body:not(.tv) .path button:focus-visible, body:not(.tv) .fav button:focus-visible, body:not(.tv) .by-hand:focus-visible, body:not(.tv) footer button:focus-visible,
 body:not(.tv) summary:focus-visible, body:not(.tv) .gear-btn:focus-visible, body:not(.tv) .tb-dot-btn:focus-visible, body:not(.tv) .support-btn:focus-visible, body:not(.tv) .lang-sel:focus-visible, body:not(.tv) .x:focus-visible, body:not(.tv) .mode-seg button:focus-visible, body:not(.tv) .check input:focus-visible, body:not(.tv) .item:focus-visible, body:not(.tv) .scroll-more:focus-visible, body:not(.tv) a.btn:focus-visible, body:not(.tv) .chip-btn:focus-visible, body:not(.tv) .link-chip:focus-visible, body:not(.tv) .pass-close:focus-visible {
   outline: 2.5px solid var(--ps-cyan);
@@ -182,7 +182,7 @@ body.has-job .upd-toast.upd-banner { transform: translateX(-50%); }
 .upd-pill::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #34d399; box-shadow: 0 0 8px #34d399; }
 .upd-toast.upd-banner.bad .upd-pill { background: rgba(248, 113, 113, .2); color: #fca5a5; border-color: rgba(248, 113, 113, .5); }
 .upd-toast.upd-banner.bad .upd-pill::before { background: #f87171; box-shadow: 0 0 8px #f87171; }
-.upd-pill.beta { background: linear-gradient(135deg, #f59e0b, #fbbf24); color: #111827; border-color: rgba(251, 191, 36, .75); }
+.upd-pill.beta { background: #f59e0b; color: #111827; border-color: rgba(251, 191, 36, .75); }
 .upd-pill.beta::before { background: #111827; box-shadow: none; }
 .db-ico { width: 1.15em; height: 1.15em; vertical-align: -0.18em; display: inline-block; flex-shrink: 0; }
 .db-ico.lg { width: 1.35em; height: 1.35em; vertical-align: -0.22em; }
@@ -212,8 +212,8 @@ nav button svg { width: 17px; height: 17px; opacity: .75; flex: none; }
 nav button:hover { color: var(--ink); background: rgba(255, 255, 255, .06); }
 nav button.sel {
   color: #fff;
-  background: linear-gradient(135deg, #0070f3 0%, #1d8cf8 100%);
-  box-shadow: 0 4px 16px rgba(0, 112, 243, .45), inset 0 1px 0 rgba(255, 255, 255, .28);
+  background: var(--btn-bg, #0070f3);
+  box-shadow: 0 4px 16px rgba(0, 112, 243, .45), inset 0 1px 0 rgba(255, 255, 255, .22);
 }
 nav button.sel svg { opacity: 1; }
 
@@ -299,13 +299,13 @@ select {
 .btn:active:not(:disabled) { transform: translateY(0); }
 .btn:disabled { opacity: .4; cursor: default; }
 .btn.primary {
-  background: linear-gradient(135deg, #0070f3 0%, #2589ff 100%);
+  background: var(--btn-bg, #0070f3);
   border-color: rgba(125, 211, 252, .35); color: #fff;
   box-shadow: 0 6px 20px rgba(0, 112, 243, .38);
 }
 .btn.primary:hover:not(:disabled) {
-  background: linear-gradient(135deg, #107eff 0%, #3b9eff 100%);
-  box-shadow: 0 8px 26px rgba(0, 112, 243, .55);
+  background: var(--btn-bg-hover, #1d84ff);
+  box-shadow: 0 8px 26px rgba(0, 112, 243, .52);
 }
 .btn.danger { color: #fca5a5; border-color: rgba(248, 113, 113, .28); background: rgba(248, 113, 113, .08); }
 .btn.danger:hover:not(:disabled) { background: rgba(248, 113, 113, .18); border-color: rgba(248, 113, 113, .55); color: #fff; }
@@ -1226,6 +1226,22 @@ pre.log {
   .modal .roots { grid-template-columns: 1fr; }
   .picker { max-height: 34vh; }
 }
+@media (max-width: 520px) {
+  .home-games { padding: 10px 10px 8px; max-width: 100%; }
+  .hg-head { gap: 6px; }
+  .hg-nav { gap: 4px; }
+  .hg-style-bar { gap: 6px 8px; padding: 7px 8px; }
+  .hg-detail { flex-direction: column; align-items: stretch; gap: 8px; }
+  .hg-detail .btn { width: 100%; justify-content: center; }
+  .dl-head, .dl-head-row { flex-wrap: wrap; gap: 6px; }
+  .modal .actions { flex-wrap: wrap; gap: 8px; }
+  .modal .actions .btn { flex: 1 1 auto; justify-content: center; }
+  .ls-dropzone, .dropzone, .up-dropzone { padding: 18px 12px; }
+  .dp-grid, .choice-grid { grid-template-columns: 1fr !important; }
+  .bar-actions { left: 8px; right: 8px; gap: 6px; flex-wrap: wrap; }
+  .card { min-width: 0; max-width: 100%; }
+  .dl-grid, .dl-grid > *, .dl-main, .dl-side { min-width: 0; max-width: 100%; }
+}
 
 .by-hand {
   display: block; margin: 0 auto 18px; border: 1px solid var(--line);
@@ -1999,6 +2015,8 @@ main #page-fs { max-width: none; min-height: 70vh; padding-bottom: 24px; }
   --ps-cyan: #38bdf8;
   --ps-blue: #3b82f6;
   --ps-indigo: #818cf8;
+  --btn-bg: #2563eb;
+  --btn-bg-hover: #3b82f6;
   --ink: #f1f5f9;
   --ink-dim: #cbd5e1;
   --ink-mute: #94a3b8;
@@ -2121,9 +2139,9 @@ main #page-fs { max-width: none; min-height: 70vh; padding-bottom: 24px; }
 }
 [data-theme="prospero"] nav button.sel {
   color: #ffffff;
-  background: var(--trail);
+  background: var(--btn-bg, #2563eb);
   border-radius: 10px;
-  box-shadow: 0 4px 14px color-mix(in srgb, var(--ps-cyan) 36%, transparent), inset 0 1px 0 rgba(255, 255, 255, .25);
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--btn-bg, #2563eb) 38%, transparent), inset 0 1px 0 rgba(255, 255, 255, .2);
 }
 @media (max-width: 900px) {
   [data-theme="prospero"] nav button { padding: 8px 6px; }
@@ -2131,12 +2149,17 @@ main #page-fs { max-width: none; min-height: 70vh; padding-bottom: 24px; }
 @media (max-width: 520px) {
   [data-theme="prospero"] nav button { padding: 7px 2px; }
 }
-[data-theme="prospero"] .btn.primary,
-[data-theme="prospero"] .btn.primary:hover:not(:disabled) {
-  background: var(--trail);
-  border-color: color-mix(in srgb, var(--ps-cyan) 48%, rgba(255, 255, 255, .3));
+[data-theme="prospero"] .btn.primary {
+  background: var(--btn-bg, #2563eb);
+  border-color: color-mix(in srgb, var(--btn-bg, #2563eb) 65%, rgba(255, 255, 255, .25));
   color: #ffffff;
-  box-shadow: 0 8px 22px color-mix(in srgb, var(--ps-cyan) 34%, transparent);
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--btn-bg, #2563eb) 36%, transparent);
+}
+[data-theme="prospero"] .btn.primary:hover:not(:disabled) {
+  background: var(--btn-bg-hover, #3b82f6);
+  border-color: color-mix(in srgb, var(--btn-bg-hover, #3b82f6) 65%, rgba(255, 255, 255, .3));
+  color: #ffffff;
+  box-shadow: 0 8px 22px color-mix(in srgb, var(--btn-bg-hover, #3b82f6) 44%, transparent);
 }
 [data-theme="prospero"] .scene {
   background:
@@ -2693,28 +2716,39 @@ header .ver,
 [data-theme="light"] .diag-sol-err { background: #e2e8f0; border-color: #cbd5e1; color: #334155; }
 [data-theme="light"] .lib-fbtn.active { background: #e0f2fe; border-color: #0284c7; color: #0c4a6e; }
 /* User-customizable accent color overrides (placed after all [data-theme] blocks so cascade always wins) */
-[data-theme][data-accent="cyan"]    { --ps-cyan: #22d3ee; --ps-blue: #06b6d4; --ps-indigo: #0891b2; --line-bright: rgba(34, 211, 238, .55); --trail: linear-gradient(90deg, #0891b2 0%, #22d3ee 75%, #cffafe 100%); }
-[data-theme][data-accent="blue"]    { --ps-cyan: #38bdf8; --ps-blue: #2563eb; --ps-indigo: #4f46e5; --line-bright: rgba(56, 189, 248, .55); --trail: linear-gradient(90deg, #1d4ed8 0%, #3b82f6 45%, #38bdf8 85%, #e0f2fe 100%); }
-[data-theme][data-accent="indigo"]  { --ps-cyan: #818cf8; --ps-blue: #6366f1; --ps-indigo: #4338ca; --line-bright: rgba(129, 140, 248, .58); --trail: linear-gradient(90deg, #4338ca 0%, #6366f1 50%, #a5b4fc 100%); }
-[data-theme][data-accent="purple"]  { --ps-cyan: #c084fc; --ps-blue: #a855f7; --ps-indigo: #7e22ce; --line-bright: rgba(192, 132, 252, .58); --trail: linear-gradient(90deg, #7e22ce 0%, #a855f7 50%, #e9d5ff 100%); }
-[data-theme][data-accent="emerald"] { --ps-cyan: #34d399; --ps-blue: #10b981; --ps-indigo: #059669; --line-bright: rgba(52, 211, 153, .55); --trail: linear-gradient(90deg, #059669 0%, #10b981 50%, #6ee7b7 100%); }
-[data-theme][data-accent="gold"]    { --ps-cyan: #fbbf24; --ps-blue: #f59e0b; --ps-indigo: #b45309; --line-bright: rgba(251, 191, 36, .58); --trail: linear-gradient(90deg, #b45309 0%, #f59e0b 50%, #fde68a 100%); }
-[data-theme][data-accent="crimson"] { --ps-cyan: #f87171; --ps-blue: #ef4444; --ps-indigo: #b91c1c; --line-bright: rgba(248, 113, 113, .58); --trail: linear-gradient(90deg, #b91c1c 0%, #ef4444 50%, #fecaca 100%); }
-[data-theme][data-accent="pink"]    { --ps-cyan: #f472b6; --ps-blue: #ec4899; --ps-indigo: #be185d; --line-bright: rgba(244, 114, 182, .58); --trail: linear-gradient(90deg, #be185d 0%, #ec4899 50%, #fbcfe8 100%); }
-[data-theme="prospero"][data-accent] nav button.sel,
-[data-theme="prospero"][data-accent] .btn.primary,
-[data-theme="prospero"][data-accent] .btn.primary:hover:not(:disabled) {
-  background: var(--trail);
-  box-shadow: 0 4px 16px color-mix(in srgb, var(--ps-cyan) 36%, transparent);
+[data-theme][data-accent="cyan"]    { --ps-cyan: #22d3ee; --ps-blue: #06b6d4; --ps-indigo: #0891b2; --btn-bg: #06b6d4; --btn-bg-hover: #22d3ee; --line-bright: rgba(34, 211, 238, .55); --trail: linear-gradient(90deg, #0891b2 0%, #22d3ee 75%, #cffafe 100%); }
+[data-theme][data-accent="blue"]    { --ps-cyan: #38bdf8; --ps-blue: #2563eb; --ps-indigo: #4f46e5; --btn-bg: #2563eb; --btn-bg-hover: #3b82f6; --line-bright: rgba(56, 189, 248, .55); --trail: linear-gradient(90deg, #1d4ed8 0%, #3b82f6 45%, #38bdf8 85%, #e0f2fe 100%); }
+[data-theme][data-accent="indigo"]  { --ps-cyan: #818cf8; --ps-blue: #6366f1; --ps-indigo: #4338ca; --btn-bg: #4f46e5; --btn-bg-hover: #6366f1; --line-bright: rgba(129, 140, 248, .58); --trail: linear-gradient(90deg, #4338ca 0%, #6366f1 50%, #a5b4fc 100%); }
+[data-theme][data-accent="purple"]  { --ps-cyan: #c084fc; --ps-blue: #a855f7; --ps-indigo: #7e22ce; --btn-bg: #9333ea; --btn-bg-hover: #a855f7; --line-bright: rgba(192, 132, 252, .58); --trail: linear-gradient(90deg, #7e22ce 0%, #a855f7 50%, #e9d5ff 100%); }
+[data-theme][data-accent="emerald"] { --ps-cyan: #34d399; --ps-blue: #10b981; --ps-indigo: #059669; --btn-bg: #10b981; --btn-bg-hover: #34d399; --line-bright: rgba(52, 211, 153, .55); --trail: linear-gradient(90deg, #059669 0%, #10b981 50%, #6ee7b7 100%); }
+[data-theme][data-accent="gold"]    { --ps-cyan: #fbbf24; --ps-blue: #f59e0b; --ps-indigo: #b45309; --btn-bg: #f59e0b; --btn-bg-hover: #fbbf24; --line-bright: rgba(251, 191, 36, .58); --trail: linear-gradient(90deg, #b45309 0%, #f59e0b 50%, #fde68a 100%); }
+[data-theme][data-accent="crimson"] { --ps-cyan: #f87171; --ps-blue: #ef4444; --ps-indigo: #b91c1c; --btn-bg: #dc2626; --btn-bg-hover: #ef4444; --line-bright: rgba(248, 113, 113, .58); --trail: linear-gradient(90deg, #b91c1c 0%, #ef4444 50%, #fecaca 100%); }
+[data-theme][data-accent="pink"]    { --ps-cyan: #f472b6; --ps-blue: #ec4899; --ps-indigo: #be185d; --btn-bg: #db2777; --btn-bg-hover: #ec4899; --line-bright: rgba(244, 114, 182, .58); --trail: linear-gradient(90deg, #be185d 0%, #ec4899 50%, #fbcfe8 100%); }
+[data-theme][data-accent] .btn.primary,
+[data-theme="prospero"][data-accent] nav button.sel {
+  background: var(--btn-bg, var(--ps-blue));
+  border-color: color-mix(in srgb, var(--btn-bg, var(--ps-blue)) 70%, rgba(255, 255, 255, .22));
+  color: #ffffff;
+  box-shadow: 0 4px 16px color-mix(in srgb, var(--btn-bg, var(--ps-blue)) 36%, transparent);
 }
+[data-theme][data-accent] .btn.primary:hover:not(:disabled) {
+  background: var(--btn-bg-hover, var(--ps-cyan));
+  border-color: color-mix(in srgb, var(--btn-bg-hover, var(--ps-cyan)) 70%, rgba(255, 255, 255, .28));
+  color: #ffffff;
+  box-shadow: 0 6px 20px color-mix(in srgb, var(--btn-bg-hover, var(--ps-cyan)) 44%, transparent);
+}
+[data-theme][data-accent="gold"] .btn.primary,
+[data-theme][data-accent="gold"] .btn.primary:hover:not(:disabled),
+[data-theme][data-accent="emerald"] .btn.primary,
+[data-theme][data-accent="emerald"] .btn.primary:hover:not(:disabled),
+[data-theme][data-accent="cyan"] .btn.primary,
+[data-theme][data-accent="cyan"] .btn.primary:hover:not(:disabled),
+[data-theme][data-accent="auto"][data-accent-bright="1"] .btn.primary,
+[data-theme][data-accent="auto"][data-accent-bright="1"] .btn.primary:hover:not(:disabled),
 [data-theme="prospero"][data-accent="gold"] nav button.sel,
-[data-theme="prospero"][data-accent="gold"] .btn.primary,
 [data-theme="prospero"][data-accent="emerald"] nav button.sel,
-[data-theme="prospero"][data-accent="emerald"] .btn.primary,
 [data-theme="prospero"][data-accent="cyan"] nav button.sel,
-[data-theme="prospero"][data-accent="cyan"] .btn.primary,
-[data-theme="prospero"][data-accent="auto"][data-accent-bright="1"] nav button.sel,
-[data-theme="prospero"][data-accent="auto"][data-accent-bright="1"] .btn.primary {
+[data-theme="prospero"][data-accent="auto"][data-accent-bright="1"] nav button.sel {
   color: #070b14;
 }
 [data-theme][data-accent] .card h2::before { background: var(--trail); }
@@ -7011,7 +7045,7 @@ function rgbToHex(r, g, b) {
 }
 function clearAutoAccentVars() {
   const rs = document.documentElement.style;
-  ["--ps-cyan", "--ps-blue", "--ps-indigo", "--line-bright", "--trail"].forEach(function (k) {
+  ["--ps-cyan", "--ps-blue", "--ps-indigo", "--btn-bg", "--btn-bg-hover", "--line-bright", "--trail"].forEach(function (k) {
     rs.removeProperty(k);
   });
   delete document.documentElement.dataset.accentBright;
@@ -7058,14 +7092,20 @@ function extractCoverAccent(img) {
     const mainHex = rgbToHex(mainRgb[0], mainRgb[1], mainRgb[2]);
     const darkHex = rgbToHex(darkRgb[0], darkRgb[1], darkRgb[2]);
     const hiHex = rgbToHex(hiRgb[0], hiRgb[1], hiRgb[2]);
-    const relLum = (0.2126 * mainRgb[0] + 0.7152 * mainRgb[1] + 0.0722 * mainRgb[2]) / 255;
+    const btnRgb = hslToRgb(h, s, Math.max(0.44, Math.min(0.56, l - 0.08)));
+    const btnHoverRgb = hslToRgb(h, s, Math.max(0.50, Math.min(0.62, l - 0.02)));
+    const btnHex = rgbToHex(btnRgb[0], btnRgb[1], btnRgb[2]);
+    const btnHoverHex = rgbToHex(btnHoverRgb[0], btnHoverRgb[1], btnHoverRgb[2]);
+    const btnLum = (0.2126 * btnRgb[0] + 0.7152 * btnRgb[1] + 0.0722 * btnRgb[2]) / 255;
     const rs = document.documentElement.style;
     rs.setProperty("--ps-cyan", mainHex);
     rs.setProperty("--ps-blue", darkHex);
     rs.setProperty("--ps-indigo", darkHex);
+    rs.setProperty("--btn-bg", btnHex);
+    rs.setProperty("--btn-bg-hover", btnHoverHex);
     rs.setProperty("--line-bright", "rgba(" + mainRgb[0] + ", " + mainRgb[1] + ", " + mainRgb[2] + ", .58)");
     rs.setProperty("--trail", "linear-gradient(90deg, " + darkHex + " 0%, " + mainHex + " 56%, " + hiHex + " 100%)");
-    document.documentElement.dataset.accentBright = relLum > 0.50 ? "1" : "0";
+    document.documentElement.dataset.accentBright = btnLum > 0.44 ? "1" : "0";
     return mainHex;
   } catch (e) {
     return null;
@@ -8082,10 +8122,16 @@ async function reportDiagnostics() {
     "Browser " + navigator.userAgent,
     "",
     "Downloads: " + JSON.stringify(scrub(s.downloads)),
+    "Stream: " + JSON.stringify(scrub(s.stream)),
+    "Upload: " + JSON.stringify(scrub(s.upload)),
+    "EasySetup: " + JSON.stringify(scrub(s.easysetup)),
     "Settings: " + JSON.stringify(scrub(s.settings)),
     "File job: " + JSON.stringify(scrub(s.job)),
     "Page link: " + JSON.stringify(scrub(s.catch)),
     "TorBox: " + JSON.stringify(scrub(s.torbox)),
+    "Real-Debrid: " + JSON.stringify(scrub(s.realdebrid)),
+    "AllDebrid: " + JSON.stringify(scrub(s.alldebrid)),
+    "Premiumize: " + JSON.stringify(scrub(s.premiumize)),
     "Torrents: " + JSON.stringify((s.torrents || []).map(function (x) {
       return { state: x.state, sub: x.sub, size: x.size, done: x.done, down: x.down, up: x.up, ratio: x.ratio, peers: x.peers, files: x.files, why: x.why, failed: !!x.error };
     })),
@@ -8364,6 +8410,7 @@ function renderSupportTextEl() {
   }
 }
 function modal(opts) {
+  const prevTvFocus = (TV && typeof tvFocusEl !== "undefined") ? (tvFocusEl || document.activeElement) : null;
   return new Promise(function (resolve) {
     const mt = $("modal-title");
     mt.innerHTML = "";
@@ -8422,6 +8469,13 @@ function modal(opts) {
       if (timer) { clearInterval(timer); timer = null; }
       if (TV && typeof tvClearFocusClass === "function") { tvClearFocusClass(); tvFocusEl = null; }
       $("modal").hidden = true; modalDone = null;
+      if (TV && prevTvFocus && prevTvFocus !== document.body && document.contains(prevTvFocus) && prevTvFocus.offsetParent !== null) {
+        setTimeout(function () {
+          if (!modalDone && document.contains(prevTvFocus) && typeof tvSetFocus === "function") {
+            tvSetFocus(prevTvFocus, false, false);
+          }
+        }, 20);
+      }
       resolve(ok ? (input ? input.value : true) : null);
     };
     if (opts.autoYes > 0) {
@@ -10193,7 +10247,7 @@ const PIPELINE_HUB = {
     const isArc = isObviousArchiveUrl(url) || (pr && pr.file_kind === "archive");
     if (isArc) return { prov: prov, installMode: "disk" };
     let installMode = null;
-    if (prov === "tb" || prov === "rd" || prov === "ad" || PKG.test(clean)) {
+    if (prov === "tb" || prov === "rd" || prov === "ad" || prov === "pm" || PKG.test(clean)) {
       installMode = await pickInstallModeModal(pr && pr.size > 0 ? pr.size : 0);
       if (!installMode) return null;
     }
@@ -10290,7 +10344,12 @@ $("start").onclick = async function () {
     pasted.forEach(function (it) { if (it.url) items.push({ url: it.url, password: it.password || sharedPw }); });
     if (!items.length) { addMsg(t("multi_empty"), true); return; }
     const hasMag = items.some(function (it) { return /^magnet:/i.test(it.url); });
-    const prov = await chooseDebridProvider(items[0].url, false, hasMag);
+    const sampleItem = items.find(function (it) {
+      if (/^magnet:/i.test(it.url)) return true;
+      const hc = hosterCheck(it.url);
+      return !!(hc && hc.known);
+    }) || items[0];
+    const prov = await chooseDebridProvider(sampleItem.url, false, hasMag);
     if (!prov) return;
     $("start").disabled = true;
     let ok = 0; const failed = [];
@@ -10320,7 +10379,12 @@ $("start").onclick = async function () {
     const quickMulti = parseMultiLines(url);
     if (quickMulti.length > 1) {
       const hasMag = quickMulti.some(function (it) { return /^magnet:/i.test(it.url); });
-      const prov = await chooseDebridProvider(quickMulti[0].url, false, hasMag);
+      const sampleItem = quickMulti.find(function (it) {
+        if (/^magnet:/i.test(it.url)) return true;
+        const hc = hosterCheck(it.url);
+        return !!(hc && hc.known);
+      }) || quickMulti[0];
+      const prov = await chooseDebridProvider(sampleItem.url, false, hasMag);
       if (!prov) return;
       const sharedPw = $("tb-pass") ? $("tb-pass").value.trim() : "";
       $("start").disabled = true;
@@ -13542,6 +13606,11 @@ function renderRestHint() {
     (state.stream && (state.stream.state === "probing" || state.stream.state === "streaming")) ||
     (state.torbox || []).some(function (j) { return j.state === "adding" || j.state === "waiting"; }) ||
     (state.realdebrid || []).some(function (j) { return j.state === "adding" || j.state === "waiting"; }) ||
+    (state.alldebrid || []).some(function (j) { return j.state === "adding" || j.state === "waiting"; }) ||
+    (state.premiumize || []).some(function (j) { return j.state === "adding" || j.state === "waiting"; }) ||
+    (state.easysetup && state.easysetup.state === "running") ||
+    (state.upload && state.upload.active) ||
+    !!localStreamCtrl || !!localUploadCtrl ||
     (state.job && state.job.op === "extract" && state.job.state === "running"));
   const tor = !!state && (state.torrents || []).some(function (x) { return x.state === "downloading" && x.sub !== "paused"; });
   $("rest-hint").hidden = !busy;
@@ -15731,6 +15800,18 @@ function tvSpatialMove(dir) {
     tvSetFocus(all[0], true, true);
     return;
   }
+  if (cur.classList && cur.classList.contains("hg-tile") && (dir === "left" || dir === "right")) {
+    const strip = $("hg-strip");
+    if (strip) {
+      const tiles = Array.prototype.slice.call(strip.querySelectorAll(".hg-tile"));
+      const idx = tiles.indexOf(cur);
+      const nextIdx = dir === "right" ? idx + 1 : idx - 1;
+      if (idx >= 0 && nextIdx >= 0 && nextIdx < tiles.length) {
+        tvSetFocus(tiles[nextIdx], true, true);
+        return;
+      }
+    }
+  }
   const cr = cur.getBoundingClientRect();
   const cx = cr.left + cr.width / 2, cy = cr.top + cr.height / 2;
   let best = null, bestScore = 1e18;
@@ -15949,6 +16030,44 @@ async function grabWakeLock() {
 }
 function dropWakeLock() {
   try { if (wakeLockRef) { wakeLockRef.release(); wakeLockRef = null; } } catch (e) {}
+}
+document.addEventListener("visibilitychange", function () {
+  if (!document.hidden && (localStreamCtrl || localUploadCtrl)) {
+    grabWakeLock();
+  }
+});
+function fetchWithTimeout(url, opts, timeoutMs, parentSignal) {
+  if (typeof AbortController === "undefined") {
+    return fetch(url, opts);
+  }
+  const tc = new AbortController();
+  let timedOut = false;
+  const tid = setTimeout(function () { timedOut = true; try { tc.abort(); } catch (e) {} }, timeoutMs);
+  function onParentAbort() { try { tc.abort(); } catch (e) {} }
+  if (parentSignal) {
+    if (parentSignal.aborted) { clearTimeout(tid); try { tc.abort(); } catch (e) {} }
+    else if (parentSignal.addEventListener) parentSignal.addEventListener("abort", onParentAbort);
+  }
+  const merged = Object.assign({}, opts || {}, { signal: tc.signal });
+  return fetch(url, merged).catch(function (err) {
+    if (timedOut) {
+      const te = new Error("request timeout");
+      te.timedOut = true;
+      throw te;
+    }
+    throw err;
+  }).finally(function () {
+    clearTimeout(tid);
+    if (parentSignal && parentSignal.removeEventListener) {
+      try { parentSignal.removeEventListener("abort", onParentAbort); } catch (e) {}
+    }
+  });
+}
+async function waitOnlineBriefly(ctrl, maxWaitMs) {
+  const limit = Date.now() + (maxWaitMs || 6000);
+  while (!ctrl.cancelled && typeof navigator !== "undefined" && navigator.onLine === false && Date.now() < limit) {
+    await new Promise(function (r) { setTimeout(r, 400); });
+  }
 }
 
 function readU32BE(v, o) { return v.getUint32(o, false); }
@@ -16517,10 +16636,11 @@ async function runLocalStreamQueue(items, opts) {
   localStreamCtrl = ctrl;
   if (!opts.keepWakeLock) await grabWakeLock();
   const dev = detectLanDevice();
-  // Keep 2 of Chrome's 6 per-origin sockets free for /api/state, cancel and metadata probes
-  const maxWorkers = 4;
+  // Keep 2 of Chrome's 6 per-origin sockets free for /api/state, cancel and metadata probes.
+  // Cap mobile workers & batch size to prevent WebKit OOM and Wi-Fi bufferbloat.
+  const maxWorkers = dev.isMobile ? 2 : 4;
   let activeTarget = (dev.isMobile || dev.isSlowLink) ? 2 : 4;
-  let batchChunks = (dev.isMobile || dev.isSlowLink) ? 2 : 4;
+  let batchChunks = dev.isMobile ? 2 : (dev.isSlowLink ? 2 : 4);
   let lanEmaBps = 0, okStreak = 0, lastAdaptMs = Date.now(), lastRetryMs = 0, retryTimes = [];
   try {
     for (let qi = 0; qi < items.length && !ctrl.cancelled; qi++) {
@@ -16543,7 +16663,7 @@ async function runLocalStreamQueue(items, opts) {
         const now = Date.now();
         if (now - lastAdaptMs < 3500 || now - lastRetryMs < 4000) return;
         const mbs = lanEmaBps / (1024 * 1024);
-        const maxBatch = (dev.isMobile || dev.isSlowLink) ? 4 : 6;
+        const maxBatch = dev.isMobile ? 2 : (dev.isSlowLink ? 4 : 6);
         if (activeTarget < maxWorkers && mbs >= 25 && okStreak >= 4) {
           activeTarget = Math.min(maxWorkers, activeTarget + 1);
           lastAdaptMs = now;
@@ -16576,10 +16696,9 @@ async function runLocalStreamQueue(items, opts) {
           pending = null;
           if (!nxt) {
             try {
-              const nr = await fetch("/api/local-stream/next?id=" + sid + "&max=" + batchChunks, {
-                cache: "no-store",
-                signal: ac ? ac.signal : undefined
-              });
+              const nr = await fetchWithTimeout("/api/local-stream/next?id=" + sid + "&max=" + batchChunks, {
+                cache: "no-store"
+              }, 15000, ac ? ac.signal : null);
               if (!nr.ok) {
                 await new Promise(function (r) { setTimeout(r, 150); });
                 continue;
@@ -16597,16 +16716,16 @@ async function runLocalStreamQueue(items, opts) {
           const blob = file.slice(nxt.start, nxt.end + 1);
           const url = "/api/local-stream/chunk?id=" + sid + "&req=" + nxt.req + "&start=" + nxt.start + "&end=" + nxt.end + "&next_max=" + batchChunks;
           let sent = false, releasedByServer = false;
-          const retryDelays = [150, 350];
+          const retryDelays = dev.isMobile ? [250, 700, 1600, 3200, 5000] : [200, 500, 1200, 2500];
           for (let attempt = 0; attempt <= retryDelays.length && !stopWorkers && !ctrl.cancelled; attempt++) {
             const t0 = Date.now();
             try {
-              const resp = await fetch(url, {
+              if (attempt > 0) await waitOnlineBriefly(ctrl, 6000);
+              const resp = await fetchWithTimeout(url, {
                 method: "POST",
                 headers: { "Content-Type": "application/octet-stream" },
-                body: blob,
-                signal: ac ? ac.signal : undefined
-              });
+                body: blob
+              }, 35000, ac ? ac.signal : null);
               let rj = null;
               try { rj = await resp.json(); } catch (je) {}
               if (resp.ok && rj && rj.ok) {
@@ -16738,6 +16857,7 @@ function sendChunkXhr(url, blob, ctrl, chunkKey, inFlight) {
     ctrl.xhrs.add(xhr);
     ctrl.activeConns = ctrl.xhrs.size;
     xhr.open("POST", url, true);
+    xhr.timeout = 45000;
     xhr.setRequestHeader("Content-Type", "application/octet-stream");
     xhr.upload.onprogress = function (ev) {
       if (ev.lengthComputable && !ctrl.cancelled) {
@@ -16776,6 +16896,16 @@ function sendChunkXhr(url, blob, ctrl, chunkKey, inFlight) {
       err.retryable = true;
       reject(err);
     };
+    xhr.ontimeout = function () {
+      ctrl.xhrs.delete(xhr);
+      ctrl.activeConns = ctrl.xhrs.size;
+      inFlight.delete(chunkKey);
+      if (ctrl.cancelled) { resolve({ aborted: true }); return; }
+      const err = new Error("upload chunk timed out");
+      err.fatal = false;
+      err.retryable = true;
+      reject(err);
+    };
     xhr.onabort = function () {
       ctrl.xhrs.delete(xhr);
       ctrl.activeConns = ctrl.xhrs.size;
@@ -16806,9 +16936,9 @@ async function runFolderUploadQueue(items, dir, action, delAfter, password, opts
   // USB exFAT stalls on concurrent sparse writes; /data and /mnt/ext* adapt between Desktop LAN and Mobile/Wi-Fi
   const isUsb = /^\/mnt\/usb/i.test(dir || "");
   const dev = detectLanDevice();
-  const maxWorkers = isUsb ? 1 : 4;
+  const maxWorkers = isUsb ? 1 : (dev.isMobile ? 2 : 4);
   let activeTarget = isUsb ? 1 : ((dev.isMobile || dev.isSlowLink) ? 2 : 4);
-  let chunkSize = isUsb ? ((dev.isMobile ? 16 : 32) * 1024 * 1024) : (((dev.isMobile || dev.isSlowLink) ? 8 : 16) * 1024 * 1024);
+  let chunkSize = isUsb ? ((dev.isMobile ? 8 : 32) * 1024 * 1024) : (((dev.isMobile || dev.isSlowLink) ? 8 : 16) * 1024 * 1024);
   let upOkStreak = 0, upLastAdaptMs = Date.now(), upLastRetryMs = 0, upRetryTimes = [];
   const ctrl = {
     sessionKey: String(Date.now()),
@@ -16866,7 +16996,7 @@ async function runFolderUploadQueue(items, dir, action, delAfter, password, opts
       let nextOff = resumeOff;
       let workerErr = null;
       let chunkSeq = 0;
-      const retryDelays = [250, 600, 1200];
+      const retryDelays = (dev.isMobile || dev.isSlowLink) ? [300, 800, 1800, 3500, 6000] : [250, 600, 1200, 2500];
       const worker = async function (wIdx) {
         while (!ctrl.cancelled && !workerErr) {
           if (ctrl.paused || wIdx >= activeTarget) {
@@ -16892,7 +17022,7 @@ async function runFolderUploadQueue(items, dir, action, delAfter, password, opts
               const now = Date.now();
               if (!isUsb && now - upLastAdaptMs >= 4000 && now - upLastRetryMs >= 4000) {
                 const mbs = ctrl.speed / (1024 * 1024);
-                const maxChunk = (dev.isMobile || dev.isSlowLink) ? (16 * 1024 * 1024) : (24 * 1024 * 1024);
+                const maxChunk = dev.isMobile ? (8 * 1024 * 1024) : (dev.isSlowLink ? (16 * 1024 * 1024) : (24 * 1024 * 1024));
                 if (activeTarget < maxWorkers && mbs >= 25 && upOkStreak >= 3) {
                   activeTarget = Math.min(maxWorkers, activeTarget + 1);
                   ctrl.maxConns = activeTarget;
@@ -16922,6 +17052,7 @@ async function runFolderUploadQueue(items, dir, action, delAfter, password, opts
                   }
                   if (chunkSize > (4 * 1024 * 1024)) chunkSize = Math.max(4 * 1024 * 1024, chunkSize > (16 * 1024 * 1024) ? (16 * 1024 * 1024) : Math.floor(chunkSize / 2));
                 }
+                await waitOnlineBriefly(ctrl, 6000);
                 await new Promise(function (r) { setTimeout(r, retryDelays[attempt]); });
               }
             }
@@ -17659,7 +17790,8 @@ function focusHomeTile(delta, fromEl) {
   idx = (idx + delta + tiles.length) % tiles.length;
   const target = tiles[idx];
   if (target) {
-    target.focus();
+    if (TV && typeof tvSetFocus === "function") tvSetFocus(target, false, true);
+    else target.focus();
     if (target.scrollIntoView) target.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
   }
 }
@@ -17698,9 +17830,9 @@ function renderHomeGames() {
     }
     tile.onclick = function () { selectHomeGame(g.title_id, true); };
     tile.onkeydown = function (ev) {
-      if (ev.key === "ArrowRight") { ev.preventDefault(); focusHomeTile(1, tile); }
-      else if (ev.key === "ArrowLeft") { ev.preventDefault(); focusHomeTile(-1, tile); }
-      else if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); selectHomeGame(g.title_id, true); }
+      if (ev.key === "ArrowRight") { ev.preventDefault(); ev.stopPropagation(); focusHomeTile(1, tile); }
+      else if (ev.key === "ArrowLeft") { ev.preventDefault(); ev.stopPropagation(); focusHomeTile(-1, tile); }
+      else if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); ev.stopPropagation(); selectHomeGame(g.title_id, true); }
     };
     strip.appendChild(tile);
   });

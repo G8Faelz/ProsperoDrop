@@ -1556,8 +1556,7 @@ int rd_is_active(void)
 
 void rd_json(jb_t *b)
 {
-    char tb_chk[8];
-    int has_tb = settings_torbox_key(tb_chk, sizeof(tb_chk));
+    int has_tb = settings_torbox_licensed();
     pthread_mutex_lock(&g_lock);
     jb_printf(b, "\"realdebrid\":[");
     int first = 1;
