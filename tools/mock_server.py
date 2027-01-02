@@ -6,6 +6,7 @@ Usage: python tools/mock_server.py [port]   (default port 8130)
 http://localhost:8130 is the page of a phone or PC, http://127.0.0.1:8130 the one on the TV.
 """
 import json
+import os
 import re
 import socket
 import sys
@@ -16,6 +17,9 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "tools"))
+LIVE_MODE = False
+LIVE = None
 PAGE = ROOT / "web" / "index.html"
 _VER = (ROOT / "src" / "version.h").read_text(encoding="utf-8")
 VERSION = re.search(r'#define PSDM_VERSION "([^"]+)"', _VER).group(1)
@@ -157,7 +161,17 @@ NEXT_ID = 4
 LOG = [f"[12:00:00.000] main | PS5 Download Manager {VERSION} (mock)"]
 
 
+def add_log(msg):
+    ts = time.strftime("%H:%M:%S")
+    with LOCK:
+        LOG.append(f"[{ts}.000] live | {msg}")
+        if len(LOG) > 600:
+            del LOG[:-400]
+
+
 def tick():
+    if LIVE_MODE:
+        return
     for d in DOWNLOADS:
         if d["state"] == "running":
             d["speed"] = 30 * 1024 * 1024 if d["active"] >= 4 else 9 * 1024 * 1024
@@ -283,6 +297,20 @@ class H(BaseHTTPRequestHandler):
         global PHONE
         u = urlparse(self.path)
         q = parse_qs(u.query)
+        if LIVE_MODE and LIVE:
+            if u.path == "/api/debrid/hosters":
+                return self.send(200, LIVE.hosters())
+            if u.path == "/api/torbox/library":
+                ok, items, err = LIVE.tb_library()
+                return self.send(200 if ok else 400, {"ok": ok, "items": items, "error": err})
+            if u.path == "/api/realdebrid/library":
+                ok, items, err = LIVE.rd_library()
+                return self.send(200 if ok else 400, {"ok": ok, "items": items, "error": err})
+            if u.path == "/api/alldebrid/library":
+                ok, items, err = LIVE.ad_library()
+                return self.send(200 if ok else 400, {"ok": ok, "items": items, "error": err})
+            if u.path == "/api/torbox/speedtest":
+                return self.send(200, LIVE.torbox_speedtest_get())
         with LOCK:
             tick()
             if u.path in ("/", "/index.html"):
@@ -300,12 +328,24 @@ class H(BaseHTTPRequestHandler):
             if u.path == "/api/state":
                 if any(x in (self.headers.get("User-Agent") or "") for x in ("iPhone", "Android", "Mobile")):
                     PHONE = time.time()
-                return self.send(200, {"version": VERSION, "build": BUILD, "firmware": "14.42", "lang": "pt", "uptime": int(time.time() - START),
-                                       "roots_loaded": 121, "phone": time.time() - PHONE < 6, "ps5_net": "wired", "address": f"http://192.168.100.14:{self.server.server_port}",
-                                       "downloads": DOWNLOADS, "settings": SETTINGS, "catch": CATCH,
-                                       "torbox": TORBOX, "realdebrid": REALDEBRID, "alldebrid": ALLDEBRID, "premiumize": PREMIUMIZE,
-                                       "torrents": TORRENTS, "torrent": TOR_ENGINE, "update": update_state(), "support": SUPPORT,
-                                       "job": JOB and {k: v for k, v in JOB.items() if k != "paths"}})
+                payload = {"version": VERSION, "build": BUILD, "firmware": "14.42", "lang": "pt", "uptime": int(time.time() - START),
+                           "roots_loaded": 121, "phone": time.time() - PHONE < 6, "ps5_net": "wired",
+                           "address": f"http://localhost:{self.server.server_port}",
+                           "downloads": LIVE.downloads_json() if (LIVE_MODE and LIVE) else DOWNLOADS,
+                           "settings": SETTINGS, "catch": CATCH,
+                           "torbox": LIVE.public_jobs("torbox") if (LIVE_MODE and LIVE) else TORBOX,
+                           "realdebrid": LIVE.public_jobs("realdebrid") if (LIVE_MODE and LIVE) else REALDEBRID,
+                           "alldebrid": LIVE.public_jobs("alldebrid") if (LIVE_MODE and LIVE) else ALLDEBRID,
+                           "premiumize": PREMIUMIZE,
+                           "torrents": TORRENTS, "torrent": TOR_ENGINE, "update": update_state(), "support": SUPPORT,
+                           "job": JOB and {k: v for k, v in JOB.items() if k != "paths"}}
+                if LIVE_MODE and LIVE:
+                    payload["live"] = True
+                    payload["stream"] = LIVE.stream_json()
+                    payload["torbox_auth"] = LIVE.tb_auth.to_json()
+                    payload["rd_auth"] = LIVE.rd_auth.to_json()
+                    payload["ad_auth"] = LIVE.ad_auth.to_json()
+                return self.send(200, payload)
             if u.path == "/api/debrid/hosters":
                 return self.send(200, MOCK_HOSTERS)
             if u.path == "/api/torbox/library":
@@ -362,6 +402,17 @@ class H(BaseHTTPRequestHandler):
         u = urlparse(self.path)
         if u.path == "/api/upload":
             return self.send(200, {"ok": True})
+        if LIVE_MODE and LIVE:
+            parts = u.path.split("/")
+            if u.path == "/api/stream":
+                LIVE.stream_action("clear")
+                return self.send(200, {"ok": True})
+            if len(parts) == 4 and parts[2] == "downloads":
+                LIVE.dl_action(int(parts[3]), "delete")
+                return self.send(200, {"ok": True})
+            if len(parts) == 4 and parts[2] in ("torbox", "realdebrid", "alldebrid"):
+                LIVE.remove_job(parts[2], int(parts[3]))
+                return self.send(200, {"ok": True})
         with LOCK:
             did = int(u.path.rsplit("/", 1)[1])
             items = {"history": HISTORY, "saved": SAVED, "extractions": EXTRACTIONS, "pkg": INSTALLS,
@@ -378,6 +429,88 @@ class H(BaseHTTPRequestHandler):
                 self.rfile.read(cl)
             return self.send(200, {"ok": True, "got": cl} if u.path == "/api/upload/chunk" else {"ok": True})
         b = self.body()
+        if LIVE_MODE and LIVE:
+            parts = u.path.split("/")
+            if u.path == "/api/precheck":
+                return self.send(200, LIVE.precheck(b))
+            if u.path == "/api/downloads":
+                url = str(b.get("url", "")).strip()
+                if not url.startswith(("http://", "https://")):
+                    return self.send(400, {"ok": False, "error": "the link must start with http:// or https://"})
+                tid = LIVE.start_download(url, b.get("dir", "/data"), "", int(b.get("connections") or 0), "direct", url)
+                return self.send(200, {"ok": True, "id": tid})
+            if len(parts) == 5 and parts[2] == "downloads":
+                ok = LIVE.dl_action(int(parts[3]), parts[4])
+                return self.send(200 if ok else 409, {"ok": ok, "error": "" if ok else "no such download"})
+            if u.path == "/api/stream":
+                url = str(b.get("url", "")).strip()
+                if not url.startswith(("http://", "https://")):
+                    return self.send(400, {"ok": False, "error": "the link must start with http:// or https://"})
+                tid = LIVE.start_stream(url, b.get("dir", "/data"), "", 0, int(b.get("connections") or 0), "direct", url)
+                return self.send(200, {"ok": True, "id": tid})
+            if u.path.startswith("/api/stream/"):
+                act = u.path.rsplit("/", 1)[-1]
+                ok, err = LIVE.stream_action(act, b)
+                return self.send(200 if ok else 400, {"ok": ok, "error": err})
+            # Auth flows
+            if u.path == "/api/torbox/auth/start":
+                ok, err = LIVE.tb_auth_start()
+                return self.send(200 if ok else 400, {"ok": ok, "error": err})
+            if u.path == "/api/torbox/auth/cancel":
+                LIVE.tb_auth_cancel()
+                return self.send(200, {"ok": True})
+            if u.path == "/api/realdebrid/auth/start":
+                ok, err = LIVE.rd_auth_start()
+                return self.send(200 if ok else 400, {"ok": ok, "error": err})
+            if u.path == "/api/realdebrid/auth/cancel":
+                LIVE.rd_auth_cancel()
+                return self.send(200, {"ok": True})
+            if u.path == "/api/alldebrid/auth/start":
+                ok, err = LIVE.ad_auth_start()
+                return self.send(200 if ok else 400, {"ok": ok, "error": err})
+            if u.path == "/api/alldebrid/auth/cancel":
+                LIVE.ad_auth_cancel()
+                return self.send(200, {"ok": True})
+            # Keys & defaults
+            if u.path == "/api/torbox/key":
+                ok, err = LIVE.tb_set_key(b.get("key", ""))
+                return self.send(200 if ok else 400, {"ok": ok, "error": err})
+            if u.path == "/api/realdebrid/key":
+                ok, err = LIVE.rd_set_key(b.get("key", ""))
+                return self.send(200 if ok else 400, {"ok": ok, "error": err})
+            if u.path == "/api/alldebrid/key":
+                ok, err = LIVE.ad_set_key(b.get("key", ""))
+                return self.send(200 if ok else 400, {"ok": ok, "error": err})
+            if u.path in ("/api/torbox/default", "/api/realdebrid/default", "/api/alldebrid/default"):
+                LIVE.set_default(parts[2], bool(b.get("on")))
+                return self.send(200, {"ok": True})
+            # Jobs & libraries
+            if u.path == "/api/torbox":
+                link = str(b.get("link") or b.get("magnet") or "").strip()
+                ok, err = LIVE.tb_add(link, b.get("dir", "/data"), int(b.get("connections") or 0), str(b.get("password") or ""), b.get("stream"))
+                return self.send(200 if ok else 400, {"ok": ok, "error": err})
+            if u.path == "/api/realdebrid":
+                link = str(b.get("link") or b.get("magnet") or "").strip()
+                ok, err = LIVE.rd_add(link, b.get("dir", "/data"), int(b.get("connections") or 0), str(b.get("password") or ""), b.get("stream"))
+                return self.send(200 if ok else 400, {"ok": ok, "error": err})
+            if u.path == "/api/alldebrid":
+                link = str(b.get("link") or b.get("magnet") or "").strip()
+                ok, err = LIVE.ad_add(link, b.get("dir", "/data"), int(b.get("connections") or 0), str(b.get("password") or ""), b.get("stream"))
+                return self.send(200 if ok else 400, {"ok": ok, "error": err})
+            if u.path in ("/api/torbox/pick", "/api/realdebrid/pick", "/api/alldebrid/pick"):
+                ok, err = LIVE.pick_job(parts[2], b.get("id"), b.get("files") or [], b.get("dir", "/data"))
+                return self.send(200 if ok else 400, {"ok": ok, "error": err})
+            if u.path in ("/api/torbox/library/download", "/api/realdebrid/library/download", "/api/alldebrid/library/download"):
+                ok, err = LIVE.library_download(parts[2], str(b.get("kind") or ""), b.get("id"), b.get("dir", "/data"), int(b.get("connections") or 0))
+                return self.send(200 if ok else 400, {"ok": ok, "error": err})
+            if u.path in ("/api/torbox/library/delete", "/api/realdebrid/library/delete", "/api/alldebrid/library/delete"):
+                ok, err = LIVE.library_delete(parts[2], str(b.get("kind") or ""), b.get("id"))
+                return self.send(200 if ok else 400, {"ok": ok, "error": err})
+            if u.path == "/api/torbox/speedtest":
+                LIVE.torbox_speedtest_start()
+                return self.send(200, {"ok": True})
+            if u.path == "/api/torbox/cdn":
+                return self.send(200, {"ok": True})
         with LOCK:
             parts = u.path.split("/")
             if parts[:3] == ["", "api", "saved"]:
@@ -663,12 +796,33 @@ class DualStackServer(ThreadingHTTPServer):
 
 
 def main():
-    port = int(sys.argv[1]) if len(sys.argv) > 1 else 8130
+    global LIVE_MODE, LIVE, SUPPORT
+    args = [a for a in sys.argv[1:] if a != "--live"]
+    LIVE_MODE = ("--live" in sys.argv[1:]) or (os.environ.get("PS5DM_LIVE") == "1")
+    port = int(args[0]) if args else 8130
+    if LIVE_MODE:
+        import live_engine
+        DOWNLOADS.clear()
+        TORBOX.clear()
+        REALDEBRID.clear()
+        ALLDEBRID.clear()
+        PREMIUMIZE.clear()
+        UPDATE.update(available=False, latest=VERSION)
+        SUPPORT = False
+        SETTINGS.update(
+            torbox=False, torbox_default=False, torbox_licensed=False, torbox_plan="", torbox_days=0,
+            realdebrid=False, realdebrid_default=False, realdebrid_licensed=False, realdebrid_days=0, realdebrid_user="",
+            alldebrid=False, alldebrid_default=False, alldebrid_licensed=False, alldebrid_days=0, alldebrid_user="",
+            premiumize=False, premiumize_default=False, premiumize_licensed=False, premiumize_days=0, premiumize_user="",
+        )
+        LIVE = live_engine.LiveEngine(add_log, SETTINGS, lambda: MOCK_INSTALLED)
+        add_log("LIVE REAL MODE enabled (TorBox, Real-Debrid, AllDebrid, Direct HTTP/HTTPS sink)")
     try:
         srv = DualStackServer(("::", port), H)
     except OSError:
         srv = ThreadingHTTPServer(("127.0.0.1", port), H)
-    print(f"mock PS5 Download Manager on http://localhost:{port}/ (Site) and http://127.0.0.1:{port}/ (TV)")
+    mode_lbl = "LIVE REAL SANDBOX" if LIVE_MODE else "mock"
+    print(f"{mode_lbl} ProsperoDrop on http://localhost:{port}/ (Site) and http://127.0.0.1:{port}/ (TV)")
     srv.serve_forever()
 
 

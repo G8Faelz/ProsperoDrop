@@ -4,3 +4,4 @@ dist/
 anotacoes/
 third_party/
 tests/archives/
+.ps5dm_local_secrets.json
