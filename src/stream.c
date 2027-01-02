@@ -35,12 +35,20 @@
 #define RING_CHUNK      (4 * 1024 * 1024)
 #define BATCH_CHUNKS_MAX 8
 #define MAX_WORKERS     64
-#define TB_AUTO_START_W      8
-#define TB_AUTO_MAX_W        24             /* TorBox CDN 429 ceiling near 16-24 sockets */
-#define DEBRID_AUTO_START_W  8
-#define DEBRID_AUTO_MAX_W    48             /* RD/AD/PM: max 48 fetching + >=16 SL_READY (64 MiB) in 64-slot ring */
+#define TB_AUTO_START_W      12
+#define TB_AUTO_MAX_W        24             /* Measured peak 745 Mbps @ 24 on tb-cdn (0 refusals) */
+#define RD_AUTO_START_W      12
+#define RD_AUTO_MAX_W        24             /* Measured peak 335 Mbps @ 24; 32+ causes RD TLS resets */
+#define AD_AUTO_START_W      12
+#define AD_AUTO_MAX_W        32             /* Measured peak 122 Mbps @ 32; 48 hits HTTP 429 */
+#define PM_AUTO_START_W      8
+#define PM_AUTO_MAX_W        24
+#define R2_AUTO_START_W      16
+#define R2_AUTO_MAX_W        48             /* Cloudflare R2/S3: linear scaling while keeping 16 ready slots */
+#define DEBRID_AUTO_START_W  12
+#define DEBRID_AUTO_MAX_W    24
 #define DIRECT_AUTO_START_W  4
-#define DIRECT_AUTO_MAX_W    32             /* Direct CDNs (R2/GoFile/PixelDrain) climb gently 4..32; clamp on 503 */
+#define DIRECT_AUTO_MAX_W    32             /* Direct CDNs climb gently 4..32; clamp on 503 */
 #define AUTO_COOLDOWN_MS     45000
 #define AUTO_COOLDOWN_MAX_MS 300000
 
@@ -492,6 +500,15 @@ static int is_pm_host(const char *host)
     return strstr(host, "premiumize.me") != NULL || strstr(host, "energycdn.com") != NULL || strstr(host, "fastcdn.me") != NULL;
 }
 
+static int is_r2_cdn_url(const char *url)
+{
+    if (!url || !url[0]) return 0;
+    return strstr(url, ".r2.cloudflarestorage.com/") != NULL ||
+           strstr(url, ".r2.dev/") != NULL ||
+           strstr(url, "backblazeb2.com/") != NULL ||
+           strstr(url, ".amazonaws.com/") != NULL;
+}
+
 static void stream_auto_profile(const char *orig_url, const char *source_kind, int source_chunks,
                                 int *start_out, int *cap_out)
 {
@@ -504,11 +521,20 @@ static void stream_auto_profile(const char *orig_url, const char *source_kind, i
     if (is_tb) {
         start = TB_AUTO_START_W;
         cap = TB_AUTO_MAX_W;
-    } else if (is_rd || is_ad || is_pm) {
-        start = DEBRID_AUTO_START_W;
-        cap = DEBRID_AUTO_MAX_W;
-        if (is_rd && source_chunks >= 4 && source_chunks <= 16 && source_chunks < cap)
+    } else if (is_rd) {
+        start = RD_AUTO_START_W;
+        cap = RD_AUTO_MAX_W;
+        if (source_chunks >= 4 && source_chunks <= 16 && source_chunks < cap)
             cap = source_chunks;
+    } else if (is_ad) {
+        start = AD_AUTO_START_W;
+        cap = AD_AUTO_MAX_W;
+    } else if (is_pm) {
+        start = PM_AUTO_START_W;
+        cap = PM_AUTO_MAX_W;
+    } else if (is_r2_cdn_url(orig_url)) {
+        start = R2_AUTO_START_W;
+        cap = R2_AUTO_MAX_W;
     }
     if (start_out) *start_out = start;
     if (cap_out) *cap_out = cap;

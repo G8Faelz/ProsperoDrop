@@ -45,9 +45,15 @@
 #define PAGE_MSG      "the link opens a web page, not a file"
 #define DEFAULT_CONNS     32
 #define AUTO_START_CONNS  8
-#define AUTO_TB_START        8
-#define AUTO_TB_MAX          24             /* TorBox CDN rate-limits near ~16-24 concurrent sockets (300s 429 lockout) */
-#define AUTO_DEBRID_MAX      64             /* RD/AD/PM: speed-verified climb up to 64 when route benefits */
+#define AUTO_TB_START        12
+#define AUTO_TB_MAX          24             /* Measured peak 745 Mbps @ 24 on tb-cdn (0 refusals) */
+#define AUTO_RD_START        12
+#define AUTO_RD_MAX          24             /* Measured peak 335 Mbps @ 24; 32+ triggers RD TLS resets */
+#define AUTO_AD_START        12
+#define AUTO_AD_MAX          32             /* Measured peak 122 Mbps @ 32; 48 hits HTTP 429 */
+#define AUTO_PM_START        8
+#define AUTO_PM_MAX          24
+#define AUTO_R2_START        16             /* Cloudflare R2/S3 object CDNs scale linearly up to 64 */
 #define AUTO_MIN_STEADY      4              /* never drop below 4 on a pure speed dip with 0 refusals/errors */
 #define AUTO_TB_MIN_STEADY   8              /* never drop bridges below 8 on a pure speed dip with 0 refusals/errors */
 #define AUTO_DROP_COOLDOWN_MS 30000         /* 30 s recovery probe after a pure speed-dip drop */
@@ -266,6 +272,12 @@ static int is_pm_host(const char *url)
 {
     static const char *const k_pm[] = { "premiumize.me", "energycdn.com", "fastcdn.me" };
     return host_matches_any(url, k_pm, sizeof(k_pm) / sizeof(k_pm[0]));
+}
+
+static int is_r2_cdn_host(const char *url)
+{
+    static const char *const k_r2[] = { "r2.cloudflarestorage.com", "r2.dev", "backblazeb2.com", "amazonaws.com" };
+    return host_matches_any(url, k_r2, sizeof(k_r2) / sizeof(k_r2[0]));
 }
 
 static const char *url_provider_kind(const char *url)
@@ -1873,18 +1885,36 @@ static void auto_init(auto_t *a, dl_t *d, long long now)
     const char *prov = dl_provider_kind(d);
     int is_tb = !strcmp(prov, "torbox");
     int is_rd = !strcmp(prov, "realdebrid");
+    int is_ad = !strcmp(prov, "alldebrid");
+    int is_pm = !strcmp(prov, "premiumize");
     int is_debrid = strcmp(prov, "direct") != 0;
-    int cap = is_tb ? AUTO_TB_MAX : (is_debrid ? AUTO_DEBRID_MAX : DL_MAX_CONNS);
-    if (is_rd) {
+    const char *eff_url = d->final_url[0] ? d->final_url : d->link;
+    int start_def = AUTO_START_CONNS;
+    int cap = DL_MAX_CONNS;
+    if (is_tb) {
+        start_def = AUTO_TB_START;
+        cap = AUTO_TB_MAX;
+    } else if (is_rd) {
+        start_def = AUTO_RD_START;
+        cap = AUTO_RD_MAX;
         int rd_chunks = 0;
         if (rd_last_route(NULL, 0, NULL, 0, &rd_chunks, NULL) && rd_chunks >= 4 && rd_chunks <= 16 && rd_chunks < cap)
             cap = rd_chunks;
+    } else if (is_ad) {
+        start_def = AUTO_AD_START;
+        cap = AUTO_AD_MAX;
+    } else if (is_pm) {
+        start_def = AUTO_PM_START;
+        cap = AUTO_PM_MAX;
+    } else if (is_r2_cdn_host(eff_url)) {
+        start_def = AUTO_R2_START;
+        cap = DL_MAX_CONNS;
     }
     a->enabled = 1;
     a->cap = cap;
     a->max_cap = cap;
     a->min_steady = is_debrid ? AUTO_TB_MIN_STEADY : AUTO_MIN_STEADY;
-    a->target = d->conns > 0 ? d->conns : (is_debrid ? AUTO_TB_START : AUTO_START_CONNS);
+    a->target = d->conns > 0 ? d->conns : start_def;
     if (a->target > a->cap) a->target = a->cap;
     a->eval_ms = AUTO_EVAL_MS;
     a->settle_ms = AUTO_SETTLE_MS;
@@ -2714,7 +2744,15 @@ int dl_add_sized(const char *url, const char *dir, const char *name, long long e
         return 0;
     }
     int auto_conns = conns == DL_CONNS_AUTO;
-    if (auto_conns) conns = strcmp(url_provider_kind(url), "direct") != 0 ? AUTO_TB_START : AUTO_START_CONNS;
+    if (auto_conns) {
+        const char *pk = url_provider_kind(url);
+        if (!strcmp(pk, "torbox")) conns = AUTO_TB_START;
+        else if (!strcmp(pk, "realdebrid")) conns = AUTO_RD_START;
+        else if (!strcmp(pk, "alldebrid")) conns = AUTO_AD_START;
+        else if (!strcmp(pk, "premiumize")) conns = AUTO_PM_START;
+        else if (is_r2_cdn_host(url)) conns = AUTO_R2_START;
+        else conns = AUTO_START_CONNS;
+    }
     else if (conns < 0) conns = DEFAULT_CONNS;
     if (conns > DL_MAX_CONNS) conns = DL_MAX_CONNS;
     pthread_mutex_lock(&g_lock);

@@ -43,15 +43,15 @@ VER_RX = re.compile(r"(?:^|[\s._\-])v?(\d{2}\.\d{3}\.\d{3}|\d{2}\.\d{2})(?:[\s._
 REG_MAP = {"UP": "USA", "EP": "EUR", "JP": "JPN", "HP": "ASIA", "KP": "KOR"}
 
 DEFAULT_AUTO_MAX = {
-    "realdebrid": 32,
-    "alldebrid": 24,
-    "torbox": 16,
-    "direct": 16,
+    "realdebrid": 24,
+    "alldebrid": 32,
+    "torbox": 24,
+    "direct": 32,
 }
 DEFAULT_AUTO_START = {
-    "realdebrid": 16,
+    "realdebrid": 12,
     "alldebrid": 12,
-    "torbox": 8,
+    "torbox": 12,
     "direct": 8,
 }
 
@@ -194,6 +194,9 @@ def parse_pkg_header(head_bytes, name=""):
                         info["pkg_type"] = "dlc"
                 except Exception:
                     pass
+        elif magic in (b"\x7fFIH", b"\x7fLIH"):
+            info["file_kind"] = "pkg"
+            info["pkg_valid"] = True
         elif magic[:3] == b"Rar" or magic[:4] == b"PK\x03\x04" or magic[:6] == b"7z\xbc\xaf\x27\x1c" or magic[:2] == b"\x1f\x8b":
             info["file_kind"] = "archive"
         elif head_bytes[:200].lstrip().lower().startswith((b"<!doctype html", b"<html")):
@@ -274,12 +277,13 @@ class _LiveSinkTask:
         self.log = log_fn
         self.asked_conns = int(conns) if conns else 0
         self.auto_mode = self.asked_conns <= 0
+        is_r2 = self.provider == "direct" and any(x in self.host for x in ("r2.cloudflarestorage.com", "r2.dev", "backblazeb2.com", "amazonaws.com"))
         self.conns = (
-            DEFAULT_AUTO_START.get(self.provider, 8)
+            (16 if is_r2 else DEFAULT_AUTO_START.get(self.provider, 8))
             if self.auto_mode
             else max(1, min(64, self.asked_conns))
         )
-        self.auto_cap = DEFAULT_AUTO_MAX.get(self.provider, 16)
+        self.auto_cap = 48 if is_r2 else DEFAULT_AUTO_MAX.get(self.provider, 16)
         self.auto_switched = False
         self.auto_from = 0
         self.auto_reason = ""

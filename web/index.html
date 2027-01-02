@@ -9554,8 +9554,12 @@ function hosterCheck(url) {
   const m = url.match(/^https?:\/\/(?:www\.)?([^\/?#:]+)/i);
   if (!m) return out;
   const host = m[1].toLowerCase();
-  /* Direct file-token endpoints (e.g. akirabox.com/download/...) are already direct links, not hoster pages */
-  if ((host === "akirabox.com" || host.endsWith(".akirabox.com")) && /\/download\//i.test(url)) {
+  /* Direct file-token & object-storage endpoints (already direct links, rejected by Debrid bridges) */
+  if (((host === "akirabox.com" || host.endsWith(".akirabox.com")) && /\/download\//i.test(url)) ||
+      host === "r2.cloudflarestorage.com" || host.endsWith(".r2.cloudflarestorage.com") ||
+      host === "r2.dev" || host.endsWith(".r2.dev") ||
+      host === "backblazeb2.com" || host.endsWith(".backblazeb2.com") ||
+      host === "amazonaws.com" || host.endsWith(".amazonaws.com")) {
     out.host = host;
     out.directUrl = true;
     return out;
